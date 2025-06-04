@@ -18,14 +18,12 @@
 package com.ttop.apex2.adapters.preference
 
 import android.annotation.SuppressLint
-import android.content.Context
 import com.ttop.apex2.R
 import com.ttop.apex2.adapters.DraggableItemAdapter
 import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.model.CategoryInfo
 
 class CategoryInfoAdapter(
-    private val context: Context,
     categoryInfos: MutableList<CategoryInfo>
 ) : DraggableItemAdapter<CategoryInfo>(categoryInfos) {
 
@@ -44,7 +42,7 @@ class CategoryInfoAdapter(
 
         holder.itemView.setOnClickListener {
             if (!canCheckCategory(categoryInfo)) {
-                context.showToast(R.string.you_cannot_select_more_than_five_categories)
+                holder.itemView.context.showToast(R.string.you_cannot_select_more_than_five_categories)
                 return@setOnClickListener
             }
 
@@ -52,7 +50,7 @@ class CategoryInfoAdapter(
                 categoryInfo.visible = !categoryInfo.visible
                 holder.checkBox.isChecked = categoryInfo.visible
             } else {
-                context.showToast(R.string.you_have_to_select_at_least_one_category)
+                holder.itemView.context.showToast(R.string.you_have_to_select_at_least_one_category)
             }
         }
     }

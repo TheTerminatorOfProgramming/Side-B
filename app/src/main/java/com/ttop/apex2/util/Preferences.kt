@@ -20,7 +20,6 @@ package com.ttop.apex2.util
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.navigation.NavigationBarView
@@ -28,10 +27,26 @@ import com.google.android.material.navigation.NavigationBarView.LabelVisibility
 import com.ttop.apex2.R
 import com.ttop.apex2.appContext
 import com.ttop.apex2.extensions.files.getCanonicalPathSafe
-import com.ttop.apex2.extensions.utilities.*
-import com.ttop.apex2.model.*
+import com.ttop.apex2.extensions.intRes
+import com.ttop.apex2.extensions.utilities.calendarSingleton
+import com.ttop.apex2.extensions.utilities.deserialize
+import com.ttop.apex2.extensions.utilities.getCutoffTimeMillis
+import com.ttop.apex2.extensions.utilities.serialize
+import com.ttop.apex2.extensions.utilities.toEnum
+import com.ttop.apex2.model.CategoryInfo
+import com.ttop.apex2.model.Cutoff
+import com.ttop.apex2.model.NowPlayingAction
+import com.ttop.apex2.model.NowPlayingInfo
+import com.ttop.apex2.model.QueueQuickAction
 import com.ttop.apex2.model.theme.NowPlayingScreen
-import com.ttop.apex2.transform.*
+import com.ttop.apex2.service.queue.ShuffleManager
+import com.ttop.apex2.transform.CascadingPageTransformer
+import com.ttop.apex2.transform.DepthTransformation
+import com.ttop.apex2.transform.HingeTransformation
+import com.ttop.apex2.transform.HorizontalFlipTransformation
+import com.ttop.apex2.transform.VerticalFlipTransformation
+import com.ttop.apex2.transform.VerticalStackTransformer
+import com.ttop.apex2.transform.ZoomOutPageTransformer
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -52,15 +67,8 @@ object Preferences : KoinComponent {
     }
 
     var generalTheme: String
-        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.AUTO)
+        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
-
-    fun getDayNightMode(themeName: String = generalTheme) = when (themeName) {
-        GeneralTheme.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-        GeneralTheme.DARK,
-        GeneralTheme.BLACK, -> AppCompatDelegate.MODE_NIGHT_YES
-        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-    }
 
     var libraryCategories: List<CategoryInfo>
         get() = preferences.nullString(LIBRARY_CATEGORIES).deserialize(
@@ -118,6 +126,9 @@ object Preferences : KoinComponent {
     var showFallbackLyrics: Boolean
         get() = preferences.getBoolean(FALLBACK_LYRICS, true)
         set(value) = preferences.edit { putBoolean(FALLBACK_LYRICS, value) }
+
+    fun getNowPlayingImageCornerRadius(context: Context): Int =
+        preferences.getInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, context.intRes(R.integer.now_playing_corner_radius))
 
     val isCarousalEffect: Boolean
         get() = preferences.getBoolean(CAROUSAL_EFFECT, true)
@@ -181,9 +192,6 @@ object Preferences : KoinComponent {
         else -> preferences.getFloat(REPLAYGAIN_PREAMP_WITHOUT_TAG, 0f)
     }
 
-    val audioDucking: Boolean
-        get() = preferences.getBoolean(AUDIO_DUCKING, true)
-
     val pauseOnTransientFocusLoss: Boolean
         get() = preferences.getBoolean(PAUSE_ON_TRANSIENT_FOCUS_LOSS, true)
 
@@ -193,14 +201,39 @@ object Preferences : KoinComponent {
     val queueNextSequentially: Boolean
         get() = preferences.requireString(QUEUE_NEXT_MODE, "1") == "1"
 
+    val playOnStartup: Boolean
+        get() = preferences.getBoolean(PLAY_ON_STARTUP, false)
+
+    val searchAutoQueue: Boolean
+        get() = preferences.getBoolean(SEARCH_AUTO_QUEUE, false)
+
     val rememberShuffleMode: Boolean
         get() = preferences.getBoolean(REMEMBER_SHUFFLE_MODE, true)
 
-    val albumShuffleMode: String
-        get() = preferences.requireString(ALBUM_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_SONGS)
+    val replaceWithVoiceSearch: Boolean
+        get() = preferences.getBoolean(VOICE_SEARCH_IN_HEADER, false)
 
-    val artistShuffleMode: String
-        get() = preferences.requireString(ARTIST_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_SONGS)
+    var isSearchFromNavigation
+        get() = preferences.getBoolean(
+            SEARCH_FROM_NAVIGATION, false
+        )
+        set(value) = preferences.edit {
+            putBoolean(SEARCH_FROM_NAVIGATION, value)
+        }
+
+    val albumShuffleMode: ShuffleManager.GroupShuffleMode
+        get() = getGroupShuffleMode(ALBUM_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_ALBUMS)
+
+    val artistShuffleMode: ShuffleManager.GroupShuffleMode
+        get() = getGroupShuffleMode(ARTIST_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_ALL)
+
+    private fun getGroupShuffleMode(key: String, default: String) =
+        when(preferences.requireString(key, default)) {
+            SelectedShuffleMode.SHUFFLE_ARTISTS,
+            SelectedShuffleMode.SHUFFLE_ALBUMS -> ShuffleManager.GroupShuffleMode.ByGroup
+            SelectedShuffleMode.SHUFFLE_SONGS -> ShuffleManager.GroupShuffleMode.BySong
+            else -> ShuffleManager.GroupShuffleMode.FullRandom
+        }
 
     val autoDownloadMetadataPolicy: String
         get() = preferences.requireString(AUTO_DOWNLOAD_METADATA_POLICY, "only_wifi")
@@ -244,7 +277,7 @@ object Preferences : KoinComponent {
             PlaylistCutoff.YESTERDAY -> context.getString(R.string.yesterday)
             PlaylistCutoff.THIS_WEEK -> context.getString(R.string.this_week)
             PlaylistCutoff.PAST_THREE_MONTHS -> context.getString(R.string.past_three_months)
-            PlaylistCutoff.LAST_YEAR -> context.getString(R.string.this_year)
+            PlaylistCutoff.THIS_YEAR -> context.getString(R.string.this_year)
             PlaylistCutoff.THIS_MONTH -> context.getString(R.string.this_month)
             else -> context.getString(R.string.this_month)
         }
@@ -253,6 +286,10 @@ object Preferences : KoinComponent {
         }
         return Cutoff(description, interval)
     }
+
+    var ignoreSingles: Boolean
+        get() = preferences.getBoolean(IGNORE_SINGLES, false)
+        set(value) = preferences.edit { putBoolean(IGNORE_SINGLES, value) }
 
     val whitelistEnabled: Boolean
         get() = preferences.getBoolean(WHITELIST_ENABLED, true)
@@ -290,6 +327,19 @@ object Preferences : KoinComponent {
         get() = preferences.getLong(LAST_UPDATE_ID, -1)
         set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
 
+    var transparentWidgets
+        get() = preferences.getBoolean(
+            WIDGET_STYLE, false
+        )
+        set(value) = preferences.edit {
+            putBoolean(WIDGET_STYLE, value)
+        }
+
+    val isAlbumArtRounded
+        get() = preferences.getBoolean(
+            ROUNDED_ART, false
+        )
+
     var startDirectory: File
         get() = File(preferences.requireString(START_DIRECTORY, FileUtil.getDefaultStartDirectory().path))
         set(file) = preferences.edit { putString(START_DIRECTORY, file.getCanonicalPathSafe()) }
@@ -301,10 +351,6 @@ object Preferences : KoinComponent {
     var initializedBlacklist: Boolean
         get() = preferences.getBoolean(INITIALIZED_BLACKLIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_BLACKLIST, value) }
-
-    var sAFSDCardUri: String?
-        get() = preferences.nullString(SAF_SDCARD_URI)
-        set(uri) = preferences.edit { putString(SAF_SDCARD_URI, uri) }
 
     var lastSleepTimerValue: Int
         get() = preferences.getInt(LAST_SLEEP_TIMER_VALUE, 30)
@@ -329,14 +375,17 @@ object Preferences : KoinComponent {
     private fun appBool(resid: Int): Boolean = appContext().resources.getBoolean(resid)
 
     private fun appStr(resid: Int): String = appContext().getString(resid)
+
+    fun migratePreferences() {
+        PreferenceMigrations.LIBRARY_CATEGORIES(preferences, "library_categories", LIBRARY_CATEGORIES)
+    }
 }
 
 interface GeneralTheme {
     companion object {
-        const val LIGHT = "light"
-        const val DARK = "dark"
-        const val BLACK = "black"
         const val AUTO = "auto"
+        const val BLACK = "black"
+        const val MD3 = "md3"
     }
 }
 
@@ -389,7 +438,7 @@ interface PlaylistCutoff {
         const val THIS_WEEK = "this_week"
         const val THIS_MONTH = "this_month"
         const val PAST_THREE_MONTHS = "past_three_months"
-        const val LAST_YEAR = "last_year"
+        const val THIS_YEAR = "this_year"
     }
 }
 
@@ -419,10 +468,12 @@ interface UpdateSearchMode {
     }
 }
 const val GENERAL_THEME = "general_theme"
-const val LIBRARY_CATEGORIES = "library_categories"
+const val LIBRARY_CATEGORIES = "library_categories_v2"
 const val REMEMBER_LAST_PAGE = "remember_last_page"
 const val TAB_TITLES_MODE = "tab_titles_mode"
 const val LAST_PAGE = "last_page"
+const val VOICE_SEARCH_IN_HEADER = "voice_search_in_header"
+const val SEARCH_FROM_NAVIGATION = "search_from_navigation"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val QUEUE_QUICK_ACTION = "play_queue_action"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
@@ -430,6 +481,7 @@ const val OPEN_ON_PLAY = "open_on_play"
 const val ADD_EXTRA_CONTROLS = "add_extra_controls"
 const val SWIPE_TO_DISMISS = "swipe_to_dismiss"
 const val FALLBACK_LYRICS = "fallback_lyrics"
+const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val CAROUSAL_EFFECT = "carousal_effect"
 const val COVER_SWIPING_EFFECT = "cover_swiping_effect"
 const val COVER_DOUBLE_TAP_ACTION = "cover_double_tap_action"
@@ -448,10 +500,11 @@ const val REPLAYGAIN_PREAMP = "replaygain_preamp"
 const val REPLAYGAIN_PREAMP_WITH_TAG = "replaygain_preamp_with_tag"
 const val REPLAYGAIN_PREAMP_WITHOUT_TAG = "replaygain_preamp_without_tag"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
+const val PLAY_ON_STARTUP = "play_on_startup"
+const val SEARCH_AUTO_QUEUE = "search_auto_queue"
 const val REMEMBER_SHUFFLE_MODE = "remember_shuffle_mode"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
-const val AUDIO_DUCKING = "audio_ducking"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
 const val PAUSE_ON_TRANSIENT_FOCUS_LOSS = "pause_on_transient_focus_loss"
 const val AUTO_DOWNLOAD_METADATA_POLICY = "auto_download_metadata_policy"
@@ -464,6 +517,7 @@ const val TRASH_MUSIC_FILES = "trash_music_files"
 const val ENABLE_HISTORY = "enable_history_playlist"
 const val HISTORY_CUTOFF = "history_interval"
 const val LAST_ADDED_CUTOFF = "last_added_interval"
+const val IGNORE_SINGLES = "ignore_singles"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ARTIST_MINIMUM_SONGS = "artist_minimum_songs"
@@ -480,7 +534,6 @@ const val EXPERIMENTAL_UPDATES = "experimental_updates"
 const val START_DIRECTORY = "start_directory"
 const val SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN = "saved_artwork_copyright_notice_shown"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
-const val SAF_SDCARD_URI = "saf_sdcard_uri"
 const val LAST_SLEEP_TIMER_VALUE = "last_sleep_timer_value"
 const val NEXT_SLEEP_TIMER_ELAPSED_REALTIME = "next_sleep_timer_elapsed_real_time"
 const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
@@ -488,3 +541,5 @@ const val SAVED_REPEAT_MODE = "SAVED_REPEAT_MODE"
 const val SAVED_SHUFFLE_MODE = "SAVED_SHUFFLE_MODE"
 const val SAVED_POSITION_IN_TRACK = "SAVED_POSITION_IN_TRACK"
 const val SAVED_QUEUE_POSITION = "SAVED_QUEUE_POSITION"
+const val WIDGET_STYLE = "widget_style"
+const val ROUNDED_ART = "rounded_art"

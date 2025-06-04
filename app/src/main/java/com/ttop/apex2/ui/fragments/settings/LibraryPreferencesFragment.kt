@@ -18,16 +18,20 @@
 package com.ttop.apex2.ui.fragments.settings
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import com.ttop.apex2.R
 import com.ttop.apex2.database.InclExclDao
 import com.ttop.apex2.dialogs.library.BlacklistWhitelistDialog
+import com.ttop.apex2.preferences.SwitchWithButtonPreference
 import com.ttop.apex2.ui.fragments.LibraryViewModel
 import com.ttop.apex2.ui.fragments.ReloadType
-import com.ttop.apex2.preferences.SwitchWithButtonPreference
 import com.ttop.apex2.util.BLACKLIST_ENABLED
+import com.ttop.apex2.util.ENABLE_HISTORY
 import com.ttop.apex2.util.LAST_ADDED_CUTOFF
+import com.ttop.apex2.util.TRASH_MUSIC_FILES
 import com.ttop.apex2.util.WHITELIST_ENABLED
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -65,6 +69,26 @@ class LibraryPreferencesFragment : PreferencesScreenFragment() {
                     showLibraryFolderSelector(InclExclDao.BLACKLIST)
                 }
             })
+        }
+
+        findPreference<SwitchPreferenceCompat>(TRASH_MUSIC_FILES)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ENABLE_HISTORY)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(WHITELIST_ENABLED)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(BLACKLIST_ENABLED)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
         }
     }
 

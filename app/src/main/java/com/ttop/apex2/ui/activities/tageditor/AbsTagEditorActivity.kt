@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.apex2.ui.activities.tageditor
+package com.ttop.apex2.activities.tageditor
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -39,15 +39,19 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.target.ImageViewTarget
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.apex2.R
-import com.ttop.apex2.ui.activities.base.AbsBaseActivity
 import com.ttop.apex2.databinding.ActivityTagEditorBinding
 import com.ttop.apex2.dialogs.SAFDialog
-import com.ttop.apex2.extensions.*
+import com.ttop.apex2.extensions.applyBottomWindowInsets
+import com.ttop.apex2.extensions.applyScrollableContentInsets
+import com.ttop.apex2.extensions.hideSoftKeyboard
 import com.ttop.apex2.extensions.resources.getResized
 import com.ttop.apex2.extensions.resources.setupStatusBarForeground
+import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.misc.TagWriter
 import com.ttop.apex2.misc.TagWriter.WriteInfo
 import com.ttop.apex2.mvvm.SaveTagsResult
+import com.ttop.apex2.ui.activities.base.AbsBaseActivity
+import com.ttop.apex2.ui.activities.tageditor.TagEditorViewModel
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.reference.GenreTypes
 import java.io.File

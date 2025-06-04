@@ -18,7 +18,7 @@ package com.ttop.apex2.model
 
 import java.util.Objects
 
-data class Album(val id: Long, val songs: List<Song>) {
+data class Album(val id: Long, override val songs: List<Song>) : SongProvider {
 
     val name: String
         get() = safeGetFirstSong().albumName
@@ -41,6 +41,9 @@ data class Album(val id: Long, val songs: List<Song>) {
     val duration: Long
         get() = songs.sumOf { it.duration }
 
+    val isSingle: Boolean
+        get() = songCount == 1
+
     fun safeGetFirstSong(): Song {
         return songs.firstOrNull() ?: Song.emptySong
     }
@@ -61,6 +64,8 @@ data class Album(val id: Long, val songs: List<Song>) {
     }
 
     companion object {
+        const val UNKNOWN_ALBUM_DISPLAY_NAME = "Unknown Album"
+
         val empty = Album(-1, arrayListOf())
     }
 }

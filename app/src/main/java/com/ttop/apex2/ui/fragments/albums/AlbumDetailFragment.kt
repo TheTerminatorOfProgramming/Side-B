@@ -59,6 +59,7 @@ import com.ttop.apex2.model.Album
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.search.searchFilter
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.util.Preferences
 import com.ttop.apex2.util.sort.SortOrder
 import com.ttop.apex2.util.sort.prepareSortOrder
 import com.ttop.apex2.util.sort.selectedSortOrder

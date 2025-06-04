@@ -28,7 +28,6 @@ import com.ttop.apex2.R
 import com.ttop.apex2.adapters.preference.CategoryInfoAdapter
 import com.ttop.apex2.databinding.DialogRecyclerViewBinding
 import com.ttop.apex2.extensions.create
-import com.ttop.apex2.extensions.utilities.toMutableListIfRequired
 import com.ttop.apex2.model.CategoryInfo
 import com.ttop.apex2.util.LIBRARY_CATEGORIES
 import com.ttop.apex2.util.Preferences
@@ -47,7 +46,7 @@ class CategoriesPreferenceDialog : DialogFragment() {
             )!!
         }
 
-        adapter = CategoryInfoAdapter(requireContext(), categoryInfos.toMutableList())
+        adapter = CategoryInfoAdapter(categoryInfos.toMutableList())
 
         binding.recyclerView.layoutManager = LinearLayoutManager(activity)
         binding.recyclerView.adapter = adapter
@@ -63,7 +62,7 @@ class CategoriesPreferenceDialog : DialogFragment() {
             .create { dialog ->
                 dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
                     adapter.items = Preferences.getDefaultLibraryCategoryInfos()
-                        .toMutableListIfRequired()
+                        .toMutableList()
                 }
             }
     }

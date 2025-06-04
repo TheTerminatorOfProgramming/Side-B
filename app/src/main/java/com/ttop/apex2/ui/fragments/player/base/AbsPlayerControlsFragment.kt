@@ -26,18 +26,22 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.Fragment
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.apex2.R
 import com.ttop.apex2.extensions.getShapeAppearanceModel
 import com.ttop.apex2.extensions.media.durationStr
+import com.ttop.apex2.extensions.resources.applyColor
 import com.ttop.apex2.helper.MusicProgressViewUpdateHelper
 import com.ttop.apex2.model.NowPlayingAction
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.service.playback.Playback
 import com.ttop.apex2.util.Preferences
+import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
 
 /**
  * @author Christians M. A. (mardous)
@@ -54,9 +58,22 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     protected open val playPauseFab: FloatingActionButton? = null
     protected open val progressSlider: Slider? = null
     protected open val seekBar: SeekBar? = null
+    protected open val repeatButton: MaterialButton? = null
+    protected open val shuffleButton: MaterialButton? = null
     protected open val songTotalTime: TextView? = null
     protected open val songCurrentProgress: TextView? = null
     protected open val songInfoView: TextView? = null
+
+    protected val isShuffleModeOn: Boolean
+    get() = MusicPlayer.shuffleMode == Playback.ShuffleMode.ON
+
+    protected val isRepeatModeOn: Boolean
+        get() = MusicPlayer.repeatMode.let {
+            it == Playback.RepeatMode.CURRENT || it == Playback.RepeatMode.ALL
+        }
+
+    private var lastPlaybackControlsColor: Int = 0
+    private var lastDisabledPlaybackControlsColor: Int = 0
 
     private var isSeeking = false
     private var progressAnimator: ObjectAnimator? = null
@@ -199,9 +216,13 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     abstract fun onUpdatePlayPause(isPlaying: Boolean)
 
-    abstract fun onUpdateRepeatMode(repeatMode: Int)
+    open fun onUpdateRepeatMode(repeatMode: Int) {
+        updateRepeatMode(repeatMode = repeatMode)
+    }
 
-    abstract fun onUpdateShuffleMode(shuffleMode: Int)
+    open fun onUpdateShuffleMode(shuffleMode: Int) {
+        updateShuffleMode(shuffleMode = shuffleMode)
+    }
 
     /**
      * Called to notify that the player has been expanded.
@@ -232,14 +253,10 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         progressViewUpdateHelper.stop()
     }
 
-    /**
-     * Called to initialize style-UI colors.
-     *
-     * This method will not be called automatically by the base [AbsPlayerFragment] or its presenter.
-     * Is responsibility of the player fragment to call this method manually according to its color
-     * styling preferences.
-     */
-    abstract fun setColors(backgroundColor: Int, primaryControlColor: Int, secondaryControlColor: Int)
+    open fun setColors(scheme: PlayerColorScheme) {
+        lastPlaybackControlsColor = scheme.primaryControlColor
+        lastDisabledPlaybackControlsColor = scheme.secondaryControlColor
+    }
 
     protected fun setViewAction(view: View, action: NowPlayingAction) {
         view.setOnClickListener {
@@ -255,6 +272,34 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     protected fun getExtraInfoString(song: Song) =
         playerFragment?.getExtraInfoString(song)
+
+    protected fun getPlaybackControlsColor(
+        isEnabled: Boolean,
+        controlColor: Int = lastPlaybackControlsColor,
+        disabledControlColor: Int = lastDisabledPlaybackControlsColor
+    ) = if (isEnabled) controlColor else disabledControlColor
+
+
+    protected fun updateShuffleMode(shuffleMode: Int = MusicPlayer.shuffleMode) {
+        shuffleButton?.applyColor(
+            getPlaybackControlsColor(shuffleMode == Playback.ShuffleMode.ON),
+            isIconButton = true
+        )
+    }
+
+    protected fun updateRepeatMode(repeatMode: Int = MusicPlayer.repeatMode) {
+        val iconResource = when (repeatMode) {
+            Playback.RepeatMode.CURRENT -> R.drawable.ic_repeat_one_24dp
+            else -> R.drawable.ic_repeat_24dp
+        }
+        repeatButton?.let {
+            it.setIconResource(iconResource)
+            it.applyColor(
+                getPlaybackControlsColor(repeatMode != Playback.RepeatMode.OFF),
+                isIconButton = true
+            )
+        }
+    }
 
     companion object {
         const val SLIDER_ANIMATION_TIME: Long = 400

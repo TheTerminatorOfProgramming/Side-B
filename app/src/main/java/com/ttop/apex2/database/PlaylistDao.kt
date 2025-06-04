@@ -18,7 +18,13 @@
 package com.ttop.apex2.database
 
 import androidx.lifecycle.LiveData
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.RewriteQueriesToDropUnusedColumns
+import androidx.room.Transaction
 
 @Dao
 interface PlaylistDao {
@@ -46,7 +52,7 @@ interface PlaylistDao {
 
     @Transaction
     @Query("SELECT * FROM PlaylistEntity WHERE playlist_id = :playlistId")
-    fun getPlaylist(playlistId: Long): LiveData<PlaylistWithSongs>
+    fun getPlaylist(playlistId: Long): LiveData<PlaylistWithSongs?>
 
     @Transaction
     @Query("SELECT * FROM PlaylistEntity WHERE playlist_name LIKE :playlistName")

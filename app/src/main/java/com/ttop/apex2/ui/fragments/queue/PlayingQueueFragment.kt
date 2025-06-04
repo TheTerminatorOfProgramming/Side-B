@@ -43,6 +43,7 @@ import com.ttop.apex2.extensions.applyScrollableContentInsets
 import com.ttop.apex2.extensions.media.songCountStr
 import com.ttop.apex2.extensions.resources.createFastScroller
 import com.ttop.apex2.extensions.resources.inflateMenu
+import com.ttop.apex2.extensions.resources.onVerticalScroll
 import com.ttop.apex2.extensions.utilities.buildInfoString
 import com.ttop.apex2.ui.fragments.base.AbsMusicServiceFragment
 import com.ttop.apex2.helper.menu.onSongMenu
@@ -136,12 +137,12 @@ class PlayingQueueFragment : AbsMusicServiceFragment(R.layout.fragment_queue),
         dragDropManager!!.attachRecyclerView(_binding!!.recyclerView)
         linearLayoutManager!!.scrollToPositionWithOffset(queuePosition + 1, 0)
 
-        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy > 0) _binding?.quickActionButton?.shrink()
-                else _binding?.quickActionButton?.extend()
-            }
-        })
+        binding.recyclerView.onVerticalScroll(
+            viewLifecycleOwner,
+            onScrollDown = { binding.quickActionButton.hide() },
+            onScrollUp = { binding.quickActionButton.show() }
+        )
+
         binding.recyclerView.createFastScroller()
 
         toolbar.isTitleCentered = false

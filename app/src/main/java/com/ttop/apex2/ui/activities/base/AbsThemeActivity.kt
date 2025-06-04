@@ -29,12 +29,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
-import com.ttop.apex2.R
 import com.ttop.apex2.extensions.resources.isColorLight
 import com.ttop.apex2.extensions.resources.surfaceColor
 import com.ttop.apex2.model.theme.AppTheme.Companion.createAppTheme
-import com.ttop.apex2.util.GeneralTheme
-import com.ttop.apex2.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -60,11 +57,6 @@ abstract class AbsThemeActivity : AppCompatActivity() {
             DynamicColors.applyToActivityIfAvailable(this,
                 DynamicColorsOptions.Builder()
                     .setContentBasedSource(appTheme.seedColor)
-                    .setOnAppliedCallback {
-                        if (Preferences.generalTheme == GeneralTheme.BLACK) {
-                            setTheme(R.style.BlackThemeOverlay)
-                        }
-                    }
                     .build()
             )
         }

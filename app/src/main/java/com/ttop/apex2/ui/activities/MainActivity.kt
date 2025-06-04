@@ -19,31 +19,23 @@ package com.ttop.apex2.ui.activities
 
 import android.content.Intent
 import android.os.Bundle
-import android.provider.MediaStore
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.ttop.apex2.R
-import com.ttop.apex2.ui.activities.base.AbsSlidingMusicPanelActivity
 import com.ttop.apex2.appshortcuts.DynamicShortcutManager
 import com.ttop.apex2.dialogs.UpdateDialog
 import com.ttop.apex2.extensions.currentFragment
 import com.ttop.apex2.extensions.navigation.isValidCategory
 import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.extensions.whichFragment
-import com.ttop.apex2.ui.fragments.lyrics.LyricsViewModel
-import com.ttop.apex2.helper.SearchQueryHelper
 import com.ttop.apex2.http.github.isAbleToUpdate
 import com.ttop.apex2.interfaces.IScrollHelper
 import com.ttop.apex2.model.CategoryInfo
-import com.ttop.apex2.model.Playlist
 import com.ttop.apex2.mvvm.UpdateSearchResult
 import com.ttop.apex2.service.MusicPlayer
-import com.ttop.apex2.service.playback.Playback
+import com.ttop.apex2.ui.activities.base.AbsSlidingMusicPanelActivity
+import com.ttop.apex2.ui.fragments.lyrics.LyricsViewModel
 import com.ttop.apex2.util.Preferences
-import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
@@ -160,9 +152,9 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
                 R.id.nav_albums,
                 R.id.nav_artists,
                 R.id.nav_file_explorer,
+                R.id.nav_folders,
                 R.id.nav_playlists,
-                R.id.nav_genres,
-                R.id.nav_years -> {
+                R.id.nav_genres -> {
                     // Save the last tab
                     if (Preferences.isRememberLastPage) {
                         saveTab(destination.id)
@@ -190,7 +182,7 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handlePlaybackIntent(intent)
+        handlePlaybackIntent(intent, false)
 
         intent.getBooleanExtra(EXPAND_PANEL, true)
 
@@ -203,65 +195,20 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        intent?.let {
-            handlePlaybackIntent(it)
-        }
+        intent?.let { handlePlaybackIntent(it, true) }
     }
 
     @Suppress("DEPRECATION")
-    private fun handlePlaybackIntent(intent: Intent) {
-        lifecycleScope.launch(IO) {
-            val uri = intent.data
-            val mimeType = intent.type
-            var handled = false
-            if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH && intent.extras != null) {
-                val songs = SearchQueryHelper.getSongs(intent.extras!!)
-                if (MusicPlayer.shuffleMode == Playback.ShuffleMode.ON) {
-                    MusicPlayer.openQueueShuffle(songs)
-                } else {
-                    MusicPlayer.openQueue(songs)
-                }
-                handled = true
+    private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
+        libraryViewModel.handleIntent(intent).observe(this) { result ->
+            if (result.handled) {
+                setIntent(Intent())
+            } else if (canRestorePlayback) {
+                libraryViewModel.restorePlayback()
             }
-            if (uri?.toString()?.isNotEmpty() == true) {
-                MusicPlayer.playFromUri(uri)
-                handled = true
-            } else if (MediaStore.Audio.Playlists.CONTENT_TYPE == mimeType) {
-                val id = parseIdFromIntent(intent, "playlistId", "playlist")
-                if (id >= 0) {
-                    val position = intent.getIntExtra("position", 0)
-                    val playlist = libraryViewModel.devicePlaylistById(id)
-                    if (playlist != Playlist.EmptyPlaylist && isActive) {
-                        MusicPlayer.openQueue(playlist.getSongs(), position)
-                    }
-                    handled = true
-                }
-            } else if (MediaStore.Audio.Albums.CONTENT_TYPE == mimeType) {
-                val id = parseIdFromIntent(intent, "albumId", "album")
-                if (id >= 0) {
-                    val position = intent.getIntExtra("position", 0)
-                    MusicPlayer.openQueue(libraryViewModel.albumById(id).songs, position)
-                    handled = true
-                }
-            } else if (MediaStore.Audio.Artists.CONTENT_TYPE == mimeType) {
-                val id = parseIdFromIntent(intent, "artistId", "artist")
-                if (id >= 0) {
-                    val position = intent.getIntExtra("position", 0)
-                    MusicPlayer.openQueue(libraryViewModel.artistById(id).songs, position)
-                    handled = true
-                }
-            }
-            if (handled) {
-                setIntent(Intent())  // Make sure to process intent only once
+            if (result.failed) {
+                showToast(R.string.unplayable_file)
             }
         }
-    }
-
-    private fun parseIdFromIntent(intent: Intent, longKey: String, stringKey: String): Long {
-        var id = intent.getLongExtra(longKey, -1)
-        if (id < 0) {
-            id = intent.getStringExtra(stringKey)?.toLongOrNull() ?: -1
-        }
-        return id
     }
 }

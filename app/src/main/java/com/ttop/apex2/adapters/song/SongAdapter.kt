@@ -18,17 +18,22 @@
 package com.ttop.apex2.adapters.song
 
 import android.annotation.SuppressLint
-import android.view.*
+import android.content.res.Configuration
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.RequestManager
 import com.ttop.apex2.R
-import com.ttop.apex2.ui.activities.base.AbsSlidingMusicPanelActivity
 import com.ttop.apex2.adapters.base.AbsMultiSelectAdapter
 import com.ttop.apex2.adapters.base.MediaEntryViewHolder
 import com.ttop.apex2.adapters.extension.isActivated
@@ -40,6 +45,7 @@ import com.ttop.apex2.extensions.glide.getSongGlideModel
 import com.ttop.apex2.extensions.glide.songOptions
 import com.ttop.apex2.extensions.media.displayArtistName
 import com.ttop.apex2.extensions.media.songInfo
+import com.ttop.apex2.extensions.resources.accentColor
 import com.ttop.apex2.extensions.utilities.buildInfoString
 import com.ttop.apex2.glide.ApexColoredTarget
 import com.ttop.apex2.helper.color.MediaNotificationProcessor
@@ -48,6 +54,8 @@ import com.ttop.apex2.interfaces.ISongCallback
 import com.ttop.apex2.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.activities.base.AbsSlidingMusicPanelActivity
+import com.ttop.apex2.util.GeneralTheme
 import com.ttop.apex2.util.Preferences
 import com.ttop.apex2.util.sort.SortKeys
 import com.ttop.apex2.util.sort.SortOrder
@@ -81,7 +89,7 @@ open class SongAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view: View = LayoutInflater.from(activity).inflate(itemLayoutRes, parent, false)
+        val view: View = LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
         return createViewHolder(view, viewType)
     }
 
@@ -92,6 +100,37 @@ open class SongAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getSongTitle(song)
         holder.text?.text = getSongText(song)
+
+        when (Preferences.generalTheme) {
+            GeneralTheme.MD3 -> {
+                holder.menu?.setColorFilter(activity.accentColor())
+                holder.title?.setTextColor(activity.accentColor())
+                holder.text?.setTextColor(activity.accentColor())
+            }
+
+            GeneralTheme.AUTO,
+            GeneralTheme.BLACK -> {
+                when (activity.resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)) {
+                    Configuration.UI_MODE_NIGHT_YES -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(activity, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(activity, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(activity, android.R.color.white))
+                    }
+                    Configuration.UI_MODE_NIGHT_NO,
+                    Configuration.UI_MODE_NIGHT_UNDEFINED -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(activity, android.R.color.black))
+                        holder.title?.setTextColor(ContextCompat.getColor(activity, android.R.color.black))
+                        holder.text?.setTextColor(ContextCompat.getColor(activity, android.R.color.black))
+                    }
+                    else -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(activity, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(activity, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(activity, android.R.color.white))
+                    }
+                }
+            }
+        }
+
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {

@@ -80,7 +80,7 @@ class PlayingNotificationImpl24(service: MusicService, mediaSessionToken: MediaS
             retrievePlaybackAction(ServiceAction.ACTION_QUIT)
         )
 
-        setSmallIcon(R.drawable.icon_web_small_black)
+        setSmallIcon(R.drawable.icon_web_small_white)
         setContentIntent(clickIntent)
         setDeleteIntent(deleteIntent)
         setShowWhen(false)

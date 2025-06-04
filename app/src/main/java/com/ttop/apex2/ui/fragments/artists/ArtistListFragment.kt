@@ -23,29 +23,28 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
-import androidx.lifecycle.lifecycleScope
+import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.bumptech.glide.Glide
 import com.ttop.apex2.R
 import com.ttop.apex2.adapters.artist.ArtistAdapter
+import com.ttop.apex2.extensions.dpToPixel
+import com.ttop.apex2.extensions.isTablet
 import com.ttop.apex2.extensions.navigation.artistDetailArgs
 import com.ttop.apex2.extensions.navigation.asFragmentExtras
-import com.ttop.apex2.ui.fragments.ReloadType
-import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
-import com.ttop.apex2.helper.ShuffleHelper
+import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.helper.menu.onArtistMenu
 import com.ttop.apex2.helper.menu.onArtistsMenu
 import com.ttop.apex2.interfaces.IArtistCallback
 import com.ttop.apex2.model.Artist
 import com.ttop.apex2.model.GridViewType
-import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.fragments.ReloadType
+import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.apex2.util.Preferences
 import com.ttop.apex2.util.sort.SortOrder
 import com.ttop.apex2.util.sort.prepareSortOrder
 import com.ttop.apex2.util.sort.selectedSortOrder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, GridLayoutManager>(),
     IArtistCallback {
@@ -60,12 +59,20 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         libraryViewModel.getArtists().observe(viewLifecycleOwner) { artists ->
             adapter?.dataSet = artists
         }
+
+        if (isTablet) {
+            recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+        }else {
+            recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+        }
     }
 
     override fun onShuffleClicked() {
         super.onShuffleClicked()
-        lifecycleScope.launch(Dispatchers.IO) {
-            MusicPlayer.openQueue(ShuffleHelper.shuffleArtists(adapter?.dataSet), keepShuffleMode = false)
+        libraryViewModel.artistsShuffle(adapter?.dataSet).observe(viewLifecycleOwner) { success ->
+            if (success) {
+                showToast(R.string.artists_shuffle)
+            }
         }
     }
 

@@ -23,28 +23,27 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
-import androidx.lifecycle.lifecycleScope
+import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.bumptech.glide.Glide
 import com.ttop.apex2.R
 import com.ttop.apex2.adapters.album.AlbumAdapter
+import com.ttop.apex2.extensions.dpToPixel
+import com.ttop.apex2.extensions.isTablet
 import com.ttop.apex2.extensions.navigation.albumDetailArgs
 import com.ttop.apex2.extensions.navigation.asFragmentExtras
-import com.ttop.apex2.ui.fragments.ReloadType
-import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
-import com.ttop.apex2.helper.ShuffleHelper
+import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.helper.menu.onAlbumMenu
 import com.ttop.apex2.helper.menu.onAlbumsMenu
 import com.ttop.apex2.interfaces.IAlbumCallback
 import com.ttop.apex2.model.Album
 import com.ttop.apex2.model.GridViewType
-import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.fragments.ReloadType
+import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.apex2.util.sort.SortOrder
 import com.ttop.apex2.util.sort.prepareSortOrder
 import com.ttop.apex2.util.sort.selectedSortOrder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, GridLayoutManager>(),
     IAlbumCallback {
@@ -59,12 +58,20 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         libraryViewModel.getAlbums().observe(viewLifecycleOwner) { albums ->
             adapter?.dataSet = albums
         }
+
+        if (isTablet) {
+            recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+        }else {
+            recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+        }
     }
 
     override fun onShuffleClicked() {
         super.onShuffleClicked()
-        lifecycleScope.launch(Dispatchers.IO) {
-            MusicPlayer.openQueue(ShuffleHelper.shuffleAlbums(adapter?.dataSet), keepShuffleMode = false)
+        libraryViewModel.albumsShuffle(adapter?.dataSet).observe(viewLifecycleOwner) { success ->
+            if (success) {
+                showToast(R.string.albums_shuffle)
+            }
         }
     }
 

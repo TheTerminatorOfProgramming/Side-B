@@ -13,13 +13,15 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
 import com.ttop.apex2.R
-import com.ttop.apex2.ui.activities.MainActivity
 import com.ttop.apex2.appwidgets.base.BaseAppWidget
 import com.ttop.apex2.extensions.glide.getSongGlideModel
 import com.ttop.apex2.extensions.glide.songOptions
 import com.ttop.apex2.extensions.resources.getDrawableCompat
 import com.ttop.apex2.service.MusicService
 import com.ttop.apex2.service.constants.ServiceAction
+import com.ttop.apex2.ui.activities.MainActivity
+import com.ttop.apex2.util.Preferences
+
 
 class AppWidgetSimple : BaseAppWidget() {
 
@@ -30,7 +32,11 @@ class AppWidgetSimple : BaseAppWidget() {
      * actions if service not running.
      */
     override fun defaultAppWidget(context: Context, appWidgetIds: IntArray) {
-        val appWidgetView = RemoteViews(context.packageName, R.layout.app_widget_simple)
+        val appWidgetView = if (Preferences.transparentWidgets) {
+            RemoteViews(context.packageName, R.layout.app_widget_simple_transparent)
+        } else {
+            RemoteViews(context.packageName, R.layout.app_widget_simple_md3)
+        }
 
         val radius = getWidgetRadius(context)
         val imageSize = getImageSize(context)
@@ -47,7 +53,11 @@ class AppWidgetSimple : BaseAppWidget() {
     }
 
     override fun performUpdate(service: MusicService, appWidgetIds: IntArray?) {
-        val appWidgetView = RemoteViews(service.packageName, R.layout.app_widget_simple)
+        val appWidgetView = if (Preferences.transparentWidgets) {
+            RemoteViews(service.packageName, R.layout.app_widget_simple_transparent)
+        } else {
+            RemoteViews(service.packageName, R.layout.app_widget_simple_md3)
+        }
 
         val isPlaying = service.isPlaying
         val song = service.getCurrentSong()
@@ -59,6 +69,7 @@ class AppWidgetSimple : BaseAppWidget() {
             appWidgetView.setViewVisibility(R.id.media_titles, View.VISIBLE)
             appWidgetView.setTextViewText(R.id.title, song.title)
             appWidgetView.setTextViewText(R.id.text, getSongArtistAndAlbum(song))
+            appWidgetView.setTextViewText(R.id.next, service.getNextSongInfo(service))
         }
 
         // Set correct drawable for pause state

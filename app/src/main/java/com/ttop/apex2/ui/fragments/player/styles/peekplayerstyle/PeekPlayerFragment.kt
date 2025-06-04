@@ -17,6 +17,7 @@
 
 package com.ttop.apex2.ui.fragments.player.styles.peekplayerstyle
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -24,20 +25,23 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.ttop.apex2.R
 import com.ttop.apex2.databinding.FragmentPeekPlayerBinding
 import com.ttop.apex2.extensions.getOnBackPressedDispatcher
 import com.ttop.apex2.extensions.whichFragment
-import com.ttop.apex2.model.Song
+import com.ttop.apex2.model.NowPlayingAction
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerFragment
+import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
+import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
+import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
+import com.ttop.apex2.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
  */
-class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
+class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentPeekPlayerBinding? = null
     private val binding get() = _binding!!
@@ -62,6 +66,8 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
             insets
         }
+
+        Preferences.registerOnSharedPreferenceChangeListener(this)
     }
 
     private fun setupToolbar() {
@@ -72,7 +78,12 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.findItem(R.id.action_playing_queue)?.isVisible = true
+        menu.setShowAsAction(R.id.action_playing_queue)
+        menu.setShowAsAction(R.id.action_favorite)
+        menu.setShowAsAction(R.id.action_show_lyrics)
+        if (Preferences.coverSingleTapAction == NowPlayingAction.Lyrics || Preferences.coverDoubleTapAction == NowPlayingAction.Lyrics || Preferences.coverLongPressAction == NowPlayingAction.Lyrics){
+            menu.findItem(R.id.action_show_lyrics).isVisible = false
+        }
     }
 
     override fun onCreateChildFragments() {
@@ -80,21 +91,24 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
         controlsFragment = whichFragment(R.id.playbackControlsFragment)
     }
 
-    override fun onSongInfoChanged(song: Song) {
-        _binding?.let { nonNullBinding ->
-            nonNullBinding.title.text = song.title
-            nonNullBinding.text.text = getSongArtist(song)
-            if (isExtraInfoEnabled()) {
-                nonNullBinding.songInfo.text = getExtraInfoString(song)
-                nonNullBinding.songInfo.isVisible = true
-            } else {
-                nonNullBinding.songInfo.isVisible = false
-            }
-        }
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         _binding = null
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+        when (key) {
+            COVER_SINGLE_TAP_ACTION, COVER_DOUBLE_TAP_ACTION,
+            COVER_LONG_PRESS_ACTION -> {
+                val menu = playerToolbar.menu
+                if (Preferences.coverSingleTapAction == NowPlayingAction.Lyrics || Preferences.coverDoubleTapAction == NowPlayingAction.Lyrics || Preferences.coverLongPressAction == NowPlayingAction.Lyrics){
+                    menu.findItem(R.id.action_show_lyrics).isVisible = false
+                }else {
+                    menu.findItem(R.id.action_show_lyrics).isVisible = true
+                    menu.setShowAsAction(R.id.action_show_lyrics)
+                }
+            }
+        }
     }
 }

@@ -82,7 +82,7 @@ android {
 
         applicationId = namespace
         versionCode = currentVersionCode
-        versionName = "1.0.4"
+        versionName = "1.0.5"
     }
 
     val signingProperties = getProperties("keystore.properties")

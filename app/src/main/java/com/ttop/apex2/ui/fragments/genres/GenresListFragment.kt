@@ -23,18 +23,21 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.bumptech.glide.Glide
 import com.ttop.apex2.R
 import com.ttop.apex2.adapters.GenreAdapter
+import com.ttop.apex2.extensions.dpToPixel
+import com.ttop.apex2.extensions.isTablet
 import com.ttop.apex2.extensions.navigation.genreDetailArgs
-import com.ttop.apex2.ui.fragments.ReloadType
-import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.apex2.interfaces.IGenreCallback
 import com.ttop.apex2.model.Genre
 import com.ttop.apex2.model.GridViewType
+import com.ttop.apex2.ui.fragments.ReloadType
+import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.apex2.util.sort.SortOrder
 import com.ttop.apex2.util.sort.prepareSortOrder
 import com.ttop.apex2.util.sort.selectedSortOrder
@@ -59,6 +62,12 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         libraryViewModel.getGenres().observe(viewLifecycleOwner) { genres ->
             adapter?.dataSet = genres
         }
+
+        if (isTablet) {
+            recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+        }else {
+            recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+        }
     }
 
     override fun onResume() {
@@ -72,7 +81,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
 
     override fun createAdapter(): GenreAdapter {
         val dataSet = adapter?.dataSet ?: ArrayList()
-        return GenreAdapter(mainActivity, Glide.with(this), dataSet, itemLayoutRes, lifecycleScope, this)
+        return GenreAdapter(Glide.with(this), dataSet, itemLayoutRes, lifecycleScope, this)
     }
 
     override fun genreClick(genre: Genre) {
@@ -88,7 +97,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
             sortOrderSubmenu.add(0, R.id.action_sort_order_az, 0, R.string.sort_order_az)
             sortOrderSubmenu.add(0, R.id.action_sort_order_number_of_songs, 1, R.string.sort_order_number_of_songs)
             sortOrderSubmenu.add(1, R.id.action_sort_order_descending, 2, R.string.sort_order_descending)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_ignore_articles, 3, R.string.sort_order_ignore_articles)
             sortOrderSubmenu.setGroupCheckable(0, true, true)
             sortOrderSubmenu.prepareSortOrder(SortOrder.genreSortOrder)
         }

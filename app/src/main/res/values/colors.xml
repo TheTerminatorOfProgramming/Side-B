@@ -13,9 +13,7 @@
     <color name="footerLight">#E2E2E2</color>
     <color name="footerDark">#111111</color>
     <color name="footerBlack">#111111</color>
-    <color name="elevationOverlay">#9E9E9E</color>
     <color name="elevationOverlayBlack">@android:color/black</color>
-    <color name="favoriteColor">#FF1744</color>
     <color name="semi_transparent">#20000000</color>
     <color name="transparent">#00000000</color>
 
@@ -46,7 +44,7 @@
     <color name="md_theme_onErrorContainer">#410002</color>
     <color name="md_theme_background">#FAF8FF</color>
     <color name="md_theme_onBackground">#1A1B21</color>
-    <color name="md_theme_surface">#FAF8FF</color>
+    <color name="md_theme_surface">@android:color/white</color>
     <color name="md_theme_onSurface">#1A1B21</color>
     <color name="md_theme_surfaceVariant">#E2E1EC</color>
     <color name="md_theme_onSurfaceVariant">#45464F</color>
@@ -85,4 +83,8 @@
     <color name="m3_widget_foreground">@android:color/system_accent1_600</color>
     <color name="m3_widget_other_text">@android:color/system_accent3_600</color>
     <color name="menu_tint">#000000</color>
+
+    <color name="elevationOverlayLight">#9E9E9E</color>
+    <color name="elevationOverlayDark">#9E9E9E</color>
+    <color name="elevationOverlay">@color/elevationOverlayLight</color>
 </resources>

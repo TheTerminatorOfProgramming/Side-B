@@ -20,9 +20,12 @@ package com.ttop.apex2.ui.fragments.base
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
+import android.view.View
 import androidx.annotation.LayoutRes
+import androidx.core.bundle.Bundle
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.apex2.R
+import com.ttop.apex2.extensions.dip
 import com.ttop.apex2.extensions.isLandscape
 import com.ttop.apex2.model.GridViewType
 
@@ -78,10 +81,25 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
     protected val isLandscape: Boolean
         get() = resources.isLandscape
 
+    protected fun notifyLayoutResChanged(@LayoutRes res: Int) {
+        currentLayoutRes = res
+        applyRecyclerViewPaddingForLayoutRes(recyclerView, currentLayoutRes)
+    }
+
+    private fun applyRecyclerViewPaddingForLayoutRes(recyclerView: RecyclerView, @LayoutRes itemLayoutRes: Int) {
+        val padding = GridViewType.getMarginForLayout(itemLayoutRes)
+        recyclerView.setPadding(padding, padding, padding, padding + dip(R.dimen.mini_player_height))
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        applyRecyclerViewPaddingForLayoutRes(recyclerView, currentLayoutRes)
+    }
+
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
         menu.findItem(R.id.action_view_type).run {
-            this.isVisible = isGridMode
+            this.isEnabled = isGridMode
             this.subMenu?.findItem(viewType.itemId)?.isChecked = true
         }
         menu.findItem(R.id.action_grid_size).run {
@@ -160,7 +178,7 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
             this.gridSize = gridSize
             this.toolbar.menu
                 .findItem(R.id.action_view_type)
-                ?.isVisible = this.isGridMode
+                ?.isEnabled = this.isGridMode
             return true
         }
         return false

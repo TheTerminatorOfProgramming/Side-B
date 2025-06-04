@@ -24,7 +24,7 @@ import com.ttop.apex2.R
  * @author Christians M. A. (mardous)
  */
 enum class NowPlayingAction(@StringRes val titleRes: Int) {
-    Lyrics(R.string.action_show_lyrics),
+    Lyrics(R.string.action_toggle_lyrics),
     AddToPlaylist(R.string.action_add_to_playlist),
     TogglePlayState(R.string.action_play_pause),
     OpenAlbum(R.string.action_go_to_album),

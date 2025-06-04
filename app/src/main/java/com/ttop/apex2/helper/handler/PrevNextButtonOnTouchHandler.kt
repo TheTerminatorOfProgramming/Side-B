@@ -20,6 +20,7 @@ package com.ttop.apex2.helper.handler
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnGenericMotionListener
@@ -61,9 +62,10 @@ class PrevNextButtonOnTouchHandler(direction: Int) : OnTouchListener {
     }
 
     init {
-        genericMotionListener = OnGenericMotionListener { _: View?, motionEvent: MotionEvent ->
+        genericMotionListener = OnGenericMotionListener { view: View?, motionEvent: MotionEvent ->
             when (motionEvent.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     var seek = MusicPlayer.songProgressMillis
                     if (direction == DIRECTION_NEXT) {
                         seek += PLAYBACK_SKIP_AMOUNT_MILLI
@@ -76,6 +78,7 @@ class PrevNextButtonOnTouchHandler(direction: Int) : OnTouchListener {
                     return@OnGenericMotionListener true
                 }
                 MotionEvent.ACTION_CANCEL -> {
+                    view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     if (direction == DIRECTION_NEXT) {
                         MusicPlayer.playNextSongAuto(MusicPlayer.isPlaying)
                     } else if (direction == DIRECTION_PREVIOUS) {

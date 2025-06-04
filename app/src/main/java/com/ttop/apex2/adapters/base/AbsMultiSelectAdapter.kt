@@ -25,6 +25,7 @@ import androidx.annotation.MenuRes
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.apex2.R
+import com.ttop.apex2.extensions.resources.surfaceColor
 
 abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
     private val activity: FragmentActivity, @MenuRes protected var menuRes: Int
@@ -36,6 +37,7 @@ abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
     override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
         val inflater = mode.menuInflater
         inflater?.inflate(menuRes, menu)
+        activity.window.statusBarColor = activity.surfaceColor()
         return true
     }
 

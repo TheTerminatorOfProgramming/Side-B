@@ -43,17 +43,35 @@ import com.ttop.apex2.adapters.album.SimpleAlbumAdapter
 import com.ttop.apex2.adapters.artist.ArtistAdapter
 import com.ttop.apex2.adapters.song.SimpleSongAdapter
 import com.ttop.apex2.databinding.FragmentArtistDetailBinding
-import com.ttop.apex2.extensions.*
+import com.ttop.apex2.extensions.applyScrollableContentInsets
+import com.ttop.apex2.extensions.defaultGridColumns
+import com.ttop.apex2.extensions.dip
+import com.ttop.apex2.extensions.dp
 import com.ttop.apex2.extensions.glide.artistOptions
 import com.ttop.apex2.extensions.glide.getArtistGlideModel
-import com.ttop.apex2.extensions.media.albumCountStr
+import com.ttop.apex2.extensions.isAllowedToDownloadMetadata
+import com.ttop.apex2.extensions.isLandscape
+import com.ttop.apex2.extensions.materialSharedAxis
+import com.ttop.apex2.extensions.media.artistInfo
 import com.ttop.apex2.extensions.media.displayName
-import com.ttop.apex2.extensions.media.songCountStr
-import com.ttop.apex2.extensions.navigation.*
-import com.ttop.apex2.extensions.resources.*
-import com.ttop.apex2.extensions.utilities.buildInfoString
-import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
-import com.ttop.apex2.helper.menu.*
+import com.ttop.apex2.extensions.navigation.albumDetailArgs
+import com.ttop.apex2.extensions.navigation.artistDetailArgs
+import com.ttop.apex2.extensions.navigation.asFragmentExtras
+import com.ttop.apex2.extensions.navigation.playInfoArgs
+import com.ttop.apex2.extensions.navigation.searchArgs
+import com.ttop.apex2.extensions.plurals
+import com.ttop.apex2.extensions.resources.destroyOnDetach
+import com.ttop.apex2.extensions.resources.safeUpdateWithRetry
+import com.ttop.apex2.extensions.resources.setMarkdownText
+import com.ttop.apex2.extensions.resources.setupStatusBarForeground
+import com.ttop.apex2.extensions.resources.show
+import com.ttop.apex2.extensions.resources.surfaceColor
+import com.ttop.apex2.extensions.setSupportActionBar
+import com.ttop.apex2.helper.menu.onAlbumsMenu
+import com.ttop.apex2.helper.menu.onArtistMenu
+import com.ttop.apex2.helper.menu.onArtistsMenu
+import com.ttop.apex2.helper.menu.onSongMenu
+import com.ttop.apex2.helper.menu.onSongsMenu
 import com.ttop.apex2.http.Result
 import com.ttop.apex2.http.lastfm.LastFmArtist
 import com.ttop.apex2.interfaces.IAlbumCallback
@@ -64,6 +82,7 @@ import com.ttop.apex2.model.Artist
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.search.searchFilter
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.apex2.util.Preferences
 import com.ttop.apex2.util.sort.SortOrder
 import com.ttop.apex2.util.sort.prepareSortOrder
@@ -243,17 +262,19 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             loadBiography(artist.name)
         }
         binding.artistTitle.text = artist.displayName()
-        binding.artistText.text = buildInfoString(
-            artist.albumCountStr(requireContext()),
-            artist.songCountStr(requireContext())
-        )
+        binding.artistText.text = artist.artistInfo(requireContext())
 
         val songText = plurals(R.plurals.songs, artist.songCount)
         val albumText = plurals(R.plurals.albums, artist.albumCount)
         binding.songTitle.text = songText
         binding.albumTitle.text = albumText
         songAdapter.dataSet = artist.sortedSongs
+
+        val albums = artist.sortedAlbums
         albumAdapter.dataSet = artist.sortedAlbums
+        binding.albumTitle.isVisible = albums.isNotEmpty()
+        binding.albumSortOrder.isVisible = albums.isNotEmpty()
+        binding.albumRecyclerView.isVisible = albums.isNotEmpty()
 
         if (artist.isAlbumArtist) {
             loadSimilarArtists(artist)
@@ -401,6 +422,15 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 Preferences.horizontalArtistAlbums = isChecked
                 menuItem.isChecked = isChecked
                 setupAlbumGrid()
+                true
+            }
+
+            R.id.action_ignore_singles -> {
+
+                val isChecked = !menuItem.isChecked
+                Preferences.ignoreSingles = isChecked
+                menuItem.isChecked = isChecked
+                detailViewModel.loadArtistDetail()
                 true
             }
 

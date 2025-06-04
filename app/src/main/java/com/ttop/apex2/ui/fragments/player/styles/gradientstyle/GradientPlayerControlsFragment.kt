@@ -18,27 +18,29 @@
 package com.ttop.apex2.ui.fragments.player.styles.gradientstyle
 
 import android.annotation.SuppressLint
-import android.graphics.PorterDuff
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.slider.Slider
 import com.ttop.apex2.R
 import com.ttop.apex2.databinding.FragmentGradientPlayerPlaybackControlsBinding
 import com.ttop.apex2.extensions.resources.applyColor
-import com.ttop.apex2.extensions.resources.toColorStateList
-import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.apex2.helper.handler.PrevNextButtonOnTouchHandler
 import com.ttop.apex2.model.NowPlayingAction
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 
 class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_gradient_player_playback_controls),
     SeekBar.OnSeekBarChangeListener {
@@ -48,6 +50,12 @@ class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragme
 
     override val progressSlider: Slider
         get() = binding.progressSlider
+
+    override val repeatButton: MaterialButton
+        get() = binding.repeatButton
+
+    override val shuffleButton: MaterialButton
+        get() = binding.shuffleButton
 
     override val songCurrentProgress: TextView
         get() = binding.songCurrentProgress
@@ -59,13 +67,14 @@ class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragme
         get() = binding.songInfo
 
     private var isFavorite: Boolean = false
+    private var popupMenu: PopupMenu? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentGradientPlayerPlaybackControlsBinding.bind(view)
         setupListeners()
         setViewAction(binding.favorite, NowPlayingAction.ToggleFavoriteState)
-        playerFragment?.inflateMenuInView(binding.menu)
+        popupMenu = playerFragment?.inflateMenuInView(binding.menu)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
             val displayCutout = insets.getInsets(Type.displayCutout())
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
@@ -77,8 +86,8 @@ class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragme
     private fun setupListeners() {
         binding.text.setOnClickListener(this)
         binding.playPauseButton.setOnClickListener(this)
-        binding.next.setOnTouchListener(PrevNextButtonOnTouchHandler(PrevNextButtonOnTouchHandler.DIRECTION_NEXT))
-        binding.previous.setOnTouchListener(PrevNextButtonOnTouchHandler(PrevNextButtonOnTouchHandler.DIRECTION_PREVIOUS))
+        binding.nextButton.setOnTouchListener(PrevNextButtonOnTouchHandler(PrevNextButtonOnTouchHandler.DIRECTION_NEXT))
+        binding.previousButton.setOnTouchListener(PrevNextButtonOnTouchHandler(PrevNextButtonOnTouchHandler.DIRECTION_PREVIOUS))
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
     }
@@ -86,32 +95,42 @@ class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragme
     override fun onClick(view: View) {
         super.onClick(view)
         when (view) {
-            binding.shuffleButton -> MusicPlayer.toggleShuffleMode()
-            binding.repeatButton -> MusicPlayer.cycleRepeatMode()
-            binding.playPauseButton -> MusicPlayer.togglePlayPause()
+            binding.shuffleButton -> {
+                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                MusicPlayer.toggleShuffleMode()
+            }
+            binding.repeatButton -> {
+                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                MusicPlayer.cycleRepeatMode()
+            }
+            binding.playPauseButton -> {
+                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                MusicPlayer.togglePlayPause()
+            }
         }
     }
 
-    override fun setColors(backgroundColor: Int, primaryControlColor: Int, secondaryControlColor: Int) {
-        binding.controlContainer.setBackgroundColor(backgroundColor)
+    override fun setColors(scheme: PlayerColorScheme) {
+        super.setColors(scheme)
+        binding.controlContainer.setBackgroundColor(scheme.surfaceColor)
 
-        binding.title.setTextColor(primaryControlColor)
-        binding.text.setTextColor(primaryControlColor)
-        binding.songInfo.setTextColor(secondaryControlColor)
+        binding.title.setTextColor(scheme.primaryTextColor)
+        binding.text.setTextColor(scheme.secondaryTextColor)
+        binding.songInfo.setTextColor(scheme.secondaryTextColor)
 
-        val primaryTintList = primaryControlColor.toColorStateList()
-        binding.menu.imageTintList = primaryTintList
-        binding.favorite.imageTintList = primaryTintList
+        binding.menu.applyColor(scheme.primaryTextColor, isIconButton = true)
+        binding.favorite.applyColor(scheme.primaryTextColor, isIconButton = true)
 
-        binding.progressSlider.applyColor(primaryControlColor)
-        binding.songCurrentProgress.setTextColor(secondaryControlColor)
-        binding.songTotalTime.setTextColor(secondaryControlColor)
+        binding.progressSlider.applyColor(scheme.primaryControlColor)
+        binding.songCurrentProgress.setTextColor(scheme.secondaryControlColor)
+        binding.songTotalTime.setTextColor(scheme.secondaryControlColor)
 
-        binding.playPauseButton.setColorFilter(primaryControlColor, PorterDuff.Mode.SRC_IN)
-        binding.shuffleButton.setColors(secondaryControlColor, primaryControlColor)
-        binding.repeatButton.setColors(secondaryControlColor, primaryControlColor)
-        binding.next.setColorFilter(primaryControlColor, PorterDuff.Mode.SRC_IN)
-        binding.previous.setColorFilter(primaryControlColor, PorterDuff.Mode.SRC_IN)
+        binding.playPauseButton.applyColor(scheme.primaryControlColor, isIconButton = true)
+        binding.nextButton.applyColor(scheme.primaryControlColor, isIconButton = true)
+        binding.previousButton.applyColor(scheme.primaryControlColor, isIconButton = true)
+
+        updateRepeatMode()
+        updateShuffleMode()
     }
 
     override fun onSongInfoChanged(song: Song) {
@@ -131,18 +150,10 @@ class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragme
 
     override fun onUpdatePlayPause(isPlaying: Boolean) {
         if (isPlaying) {
-            _binding?.playPauseButton?.setImageResource(R.drawable.ic_pause_24dp)
+            _binding?.playPauseButton?.setIconResource(R.drawable.ic_pause_24dp)
         } else {
-            _binding?.playPauseButton?.setImageResource(R.drawable.ic_play_24dp)
+            _binding?.playPauseButton?.setIconResource(R.drawable.ic_play_24dp)
         }
-    }
-
-    override fun onUpdateRepeatMode(repeatMode: Int) {
-        _binding?.repeatButton?.setRepeatMode(repeatMode)
-    }
-
-    override fun onUpdateShuffleMode(shuffleMode: Int) {
-        _binding?.shuffleButton?.setShuffleMode(shuffleMode)
     }
 
     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -155,6 +166,16 @@ class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragme
 
     override fun onStopTrackingTouch(seekBar: SeekBar?) {}
 
+    internal fun setLyricsVisible(lyricsVisible: Boolean) {
+        popupMenu?.menu?.findItem(R.id.action_show_lyrics)?.let {
+            if (lyricsVisible) {
+                it.setTitle(R.string.action_hide_lyrics)
+            } else {
+                it.setTitle(R.string.action_show_lyrics)
+            }
+        }
+    }
+
     internal fun setFavorite(isFavorite: Boolean, withAnimation: Boolean) {
         if (this.isFavorite != isFavorite) {
             this.isFavorite = isFavorite
@@ -163,8 +184,8 @@ class GradientPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragme
             } else {
                 if (isFavorite) R.drawable.ic_favorite_24dp else R.drawable.ic_favorite_outline_24dp
             }
-            binding.favorite.setImageResource(iconRes)
-            binding.favorite.drawable?.let {
+            binding.favorite.setIconResource(iconRes)
+            binding.favorite.icon?.let {
                 if (it is AnimatedVectorDrawable) {
                     it.start()
                 }

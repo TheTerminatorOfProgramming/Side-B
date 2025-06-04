@@ -17,12 +17,14 @@
 
 package com.ttop.apex2.adapters.artist
 
+import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.RequestManager
@@ -37,19 +39,21 @@ import com.ttop.apex2.extensions.glide.getArtistGlideModel
 import com.ttop.apex2.extensions.glide.getDefaultGlideTransition
 import com.ttop.apex2.extensions.media.artistInfo
 import com.ttop.apex2.extensions.media.displayName
+import com.ttop.apex2.extensions.resources.accentColor
 import com.ttop.apex2.glide.ApexColoredTarget
 import com.ttop.apex2.helper.color.MediaNotificationProcessor
 import com.ttop.apex2.helper.menu.OnClickMenu
 import com.ttop.apex2.interfaces.IArtistCallback
 import com.ttop.apex2.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.apex2.model.Artist
+import com.ttop.apex2.util.GeneralTheme
 import com.ttop.apex2.util.Preferences
 import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
 open class ArtistAdapter(
-    protected val activity: FragmentActivity,
+    activity: FragmentActivity,
     protected val requestManager: RequestManager,
     dataSet: List<Artist>,
     @LayoutRes protected val itemLayoutRes: Int,
@@ -74,7 +78,7 @@ open class ArtistAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view: View = LayoutInflater.from(activity).inflate(itemLayoutRes, parent, false)
+        val view: View = LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
         return createArtistHolder(view, viewType)
     }
 
@@ -84,13 +88,44 @@ open class ArtistAdapter(
         holder.isActivated = isChecked
         holder.menu?.isGone = isChecked
         holder.title?.text = getArtistTitle(artist)
-        holder.text?.text = getArtistText(artist)
+        holder.text?.text = getArtistText(holder, artist)
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = transitionName
         } else {
             holder.image?.transitionName = transitionName
         }
+
+        when (Preferences.generalTheme) {
+            GeneralTheme.MD3 -> {
+                holder.menu?.setColorFilter(holder.itemView.context.accentColor())
+                holder.title?.setTextColor(holder.itemView.context.accentColor())
+                holder.text?.setTextColor(holder.itemView.context.accentColor())
+            }
+
+            GeneralTheme.AUTO,
+            GeneralTheme.BLACK -> {
+                when (holder.itemView.context.resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)) {
+                    Configuration.UI_MODE_NIGHT_YES -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                    }
+                    Configuration.UI_MODE_NIGHT_NO,
+                    Configuration.UI_MODE_NIGHT_UNDEFINED -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                    }
+                    else -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                    }
+                }
+            }
+        }
+
         loadArtistImage(artist, holder)
     }
 
@@ -112,8 +147,8 @@ open class ArtistAdapter(
         return artist.displayName()
     }
 
-    private fun getArtistText(artist: Artist): String {
-        return artist.artistInfo(activity)
+    private fun getArtistText(holder: ViewHolder, artist: Artist): String {
+        return artist.artistInfo(holder.itemView.context)
     }
 
     override fun getItemCount(): Int {

@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import com.ttop.apex2.R
+import com.ttop.apex2.activities.tageditor.AbsTagEditorActivity
 import com.ttop.apex2.databinding.TagEditorAlbumFieldBinding
 import com.ttop.apex2.extensions.files.toBitmap
 import com.ttop.apex2.extensions.glide.DEFAULT_ALBUM_IMAGE

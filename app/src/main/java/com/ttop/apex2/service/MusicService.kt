@@ -47,6 +47,7 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
@@ -61,7 +62,6 @@ import com.ttop.apex2.R
 import com.ttop.apex2.androidauto.AutoMediaIDHelper
 import com.ttop.apex2.androidauto.AutoMusicProvider
 import com.ttop.apex2.androidauto.PackageValidator
-import com.ttop.apex2.appwidgets.AppWidgetBig
 import com.ttop.apex2.appwidgets.AppWidgetSimple
 import com.ttop.apex2.appwidgets.AppWidgetSmall
 import com.ttop.apex2.audio.SoundSettings
@@ -131,12 +131,13 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
     private val serviceScope = CoroutineScope(Job() + Main)
     private val repository by inject<Repository>()
 
-    private val appWidgetBig = AppWidgetBig.instance
     private val appWidgetSimple = AppWidgetSimple.instance
     private val appWidgetSmall = AppWidgetSmall.instance
 
     private lateinit var playingQueue: SmartPlayingQueue
     private var queuesRestored = false
+    private var playbackRestored = false
+    private var needsToRestorePlayback = false
 
     private val sharedPreferences: SharedPreferences by inject()
     private val equalizerManager: EqualizerManager by inject()
@@ -160,6 +161,17 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
     private var packageValidator: PackageValidator? = null
 
     private val songPlayCountHelper = SongPlayCountHelper()
+
+    private var becomingNoisyReceiverRegistered = false
+    private val becomingNoisyReceiverIntentFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+    private val becomingNoisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                pause()
+            }
+        }
+    }
+
     var pendingQuit = false
 
     override fun onCreate() {
@@ -210,6 +222,8 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
 
         val audioVolumeObserver = AudioVolumeObserver(this)
         audioVolumeObserver.register(AudioManager.STREAM_MUSIC, this)
+
+        registerBecomingNoisyReceiver()
 
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
     }
@@ -276,7 +290,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
                     ServiceAction.ACTION_PLAY -> play()
                     ServiceAction.ACTION_PLAY_PLAYLIST -> playFromPlaylist(intent)
                     ServiceAction.ACTION_PREVIOUS -> back(true)
-                    ServiceAction.ACTION_NEXT -> playNextSong(true)
+                    ServiceAction.ACTION_NEXT -> playNextSongAuto(true, isPlaying)
                     ServiceAction.ACTION_STOP,
                     ServiceAction.ACTION_QUIT -> {
                         pendingQuit = false
@@ -303,6 +317,11 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
 
         val audioVolumeObserver = AudioVolumeObserver(this)
         audioVolumeObserver.register(AudioManager.STREAM_MUSIC, this)
+
+        if (becomingNoisyReceiverRegistered) {
+            unregisterReceiver(becomingNoisyReceiver)
+            becomingNoisyReceiverRegistered = false
+        }
 
         mediaSession?.isActive = false
         quit()
@@ -405,11 +424,16 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
                             notHandledMetaChangedForCurrentTrack = true
                             sendChangeInternal(ServiceEvent.META_CHANGED)
                         }
+                        if (needsToRestorePlayback) {
+                            play()
+                        }
                     }
 
                     sendChangeInternal(ServiceEvent.QUEUE_CHANGED)
                     mediaSession?.setQueueTitle(getString(R.string.playing_queue_label))
                     mediaSession?.setQueue(playingQueue.playingQueue.asQueueItems())
+                } else {
+                    needsToRestorePlayback = false
                 }
             }
             queuesRestored = true
@@ -432,6 +456,18 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
         bumpPlayCount()
 
         stopSelf()
+    }
+
+    private fun registerBecomingNoisyReceiver() {
+        if (!becomingNoisyReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                becomingNoisyReceiver,
+                becomingNoisyReceiverIntentFilter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            becomingNoisyReceiverRegistered = true
+        }
     }
 
     private fun releaseResources() {
@@ -679,6 +715,17 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
         }
     }
 
+    fun restorePlayback() {
+        if (!playbackRestored) {
+            if (queuesRestored) {
+                play()
+            } else {
+                needsToRestorePlayback = true
+            }
+            playbackRestored = true
+        }
+    }
+
     fun openQueue(queue: List<Song>, startPosition: Int, startPlaying: Boolean) {
         playingQueue.open(queue, startPosition) { position ->
             if (startPlaying) {
@@ -870,7 +917,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
 
     private fun sendChangeInternal(what: String) {
         LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(what))
-        appWidgetBig.notifyChange(this, what)
         appWidgetSimple.notifyChange(this, what)
         appWidgetSmall.notifyChange(this, what)
     }
@@ -1142,9 +1188,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
             val command = intent.getStringExtra(ServiceAction.Extras.EXTRA_APP_WIDGET_NAME) ?: return
             val ids = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
             when (command) {
-                AppWidgetBig.NAME -> {
-                    appWidgetBig.performUpdate(this@MusicService, ids)
-                }
                 AppWidgetSimple.NAME -> {
                     appWidgetSimple.performUpdate(this@MusicService, ids)
                 }
@@ -1166,6 +1209,9 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, OnSharedPre
         private const val MEDIA_SESSION_ACTIONS = (PlaybackStateCompat.ACTION_PLAY
                 or PlaybackStateCompat.ACTION_PAUSE
                 or PlaybackStateCompat.ACTION_PLAY_PAUSE
+                or PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH
+                or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+                or PlaybackStateCompat.ACTION_PLAY_FROM_URI
                 or PlaybackStateCompat.ACTION_SKIP_TO_NEXT
                 or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
                 or PlaybackStateCompat.ACTION_STOP

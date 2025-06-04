@@ -19,7 +19,11 @@ package com.ttop.apex2.ui.fragments.base
 
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.*
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.isVisible
@@ -32,12 +36,15 @@ import com.ttop.apex2.adapters.base.AbsMultiSelectAdapter
 import com.ttop.apex2.databinding.FragmentMainRecyclerBinding
 import com.ttop.apex2.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.apex2.dialogs.playlists.ImportPlaylistDialog
+import com.ttop.apex2.extensions.getDrawableCompat
 import com.ttop.apex2.extensions.resources.accentColor
+import com.ttop.apex2.extensions.resources.onVerticalScroll
 import com.ttop.apex2.extensions.resources.shake
 import com.ttop.apex2.extensions.resources.surfaceColor
 import com.ttop.apex2.extensions.setSupportActionBar
 import com.ttop.apex2.extensions.topLevelTransition
 import com.ttop.apex2.interfaces.IScrollHelper
+import com.ttop.apex2.util.Preferences
 import org.koin.android.ext.android.inject
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
@@ -74,21 +81,13 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         // Add listeners when shuffle is visible
         if (isShuffleVisible) {
-            binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    super.onScrolled(recyclerView, dx, dy)
-                    if (dy > 0) {
-                        binding.shuffleButton.hide()
-                    } else if (dy < 0) {
-                        binding.shuffleButton.show()
-                    }
-
-                }
-            })
-            binding.shuffleButton.apply {
-                setOnClickListener {
-                    onShuffleClicked()
-                }
+            binding.recyclerView.onVerticalScroll(
+                viewLifecycleOwner,
+                onScrollDown = { binding.shuffleButton.hide() },
+                onScrollUp = { binding.shuffleButton.show() }
+            )
+            binding.shuffleButton.setOnClickListener {
+                onShuffleClicked()
             }
         } else {
             binding.shuffleButton.isVisible = false
@@ -108,7 +107,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     }
 
     private fun setupToolbar() {
+        toolbar.navigationIcon = if (Preferences.replaceWithVoiceSearch) {
+            getDrawableCompat(R.drawable.ic_mic_24dp)
+        } else {
+            getDrawableCompat(R.drawable.ic_search_24dp)
+        }
+
         toolbar.setNavigationOnClickListener {
+            Preferences.isSearchFromNavigation = true
             findNavController().navigate(R.id.nav_search, null, navOptions)
         }
         val appName = resources.getString(titleRes)
@@ -201,7 +207,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     }
 
     override fun onDestroyView() {
-        binding.recyclerView.clearOnScrollListeners()
         super.onDestroyView()
         _binding = null
     }

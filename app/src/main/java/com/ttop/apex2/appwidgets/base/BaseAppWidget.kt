@@ -23,7 +23,13 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.*
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.widget.RemoteViews
 import androidx.core.graphics.createBitmap
@@ -72,6 +78,14 @@ abstract class BaseAppWidget : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetIds, views)
         } else {
             appWidgetManager.updateAppWidget(ComponentName(context, javaClass), views)
+        }
+    }
+
+    open fun notifyThemeChange(service: MusicService?) {
+        if (service != null) {
+            if (hasInstances(service.applicationContext)) {
+                performUpdate(service, null)
+            }
         }
     }
 

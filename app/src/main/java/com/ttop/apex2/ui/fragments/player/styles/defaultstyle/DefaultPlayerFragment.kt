@@ -17,6 +17,7 @@
 
 package com.ttop.apex2.ui.fragments.player.styles.defaultstyle
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -34,11 +35,15 @@ import com.ttop.apex2.extensions.whichFragment
 import com.ttop.apex2.model.NowPlayingAction
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerFragment
+import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
+import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
+import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
+import com.ttop.apex2.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
  */
-class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player) {
+class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player), SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentDefaultPlayerBinding? = null
     private val binding get() = _binding!!
@@ -77,6 +82,8 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
             WindowInsetsCompat.CONSUMED
         }
+
+        Preferences.registerOnSharedPreferenceChangeListener(this)
     }
 
     private fun setupToolbar() {
@@ -87,7 +94,13 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
+        menu.removeItem(R.id.action_playing_queue)
         menu.removeItem(R.id.action_sound_settings)
+        menu.setShowAsAction(R.id.action_favorite)
+        menu.setShowAsAction(R.id.action_show_lyrics)
+        if (Preferences.coverSingleTapAction == NowPlayingAction.Lyrics || Preferences.coverDoubleTapAction == NowPlayingAction.Lyrics || Preferences.coverLongPressAction == NowPlayingAction.Lyrics){
+            menu.findItem(R.id.action_show_lyrics).isVisible = false
+        }
     }
 
     override fun onCreateChildFragments() {
@@ -97,6 +110,22 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
 
     override fun onDestroyView() {
         super.onDestroyView()
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         _binding = null
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+        when (key) {
+            COVER_SINGLE_TAP_ACTION, COVER_DOUBLE_TAP_ACTION,
+            COVER_LONG_PRESS_ACTION -> {
+                val menu = playerToolbar.menu
+                if (Preferences.coverSingleTapAction == NowPlayingAction.Lyrics || Preferences.coverDoubleTapAction == NowPlayingAction.Lyrics || Preferences.coverLongPressAction == NowPlayingAction.Lyrics){
+                    menu.findItem(R.id.action_show_lyrics).isVisible = false
+                }else {
+                    menu.findItem(R.id.action_show_lyrics).isVisible = true
+                    menu.setShowAsAction(R.id.action_show_lyrics)
+                }
+            }
+        }
     }
 }

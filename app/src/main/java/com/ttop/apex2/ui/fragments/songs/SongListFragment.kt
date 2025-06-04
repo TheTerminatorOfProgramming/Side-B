@@ -30,14 +30,14 @@ import com.ttop.apex2.R
 import com.ttop.apex2.adapters.song.SongAdapter
 import com.ttop.apex2.extensions.dpToPixel
 import com.ttop.apex2.extensions.isTablet
-import com.ttop.apex2.ui.fragments.ReloadType
-import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.apex2.helper.menu.onSongMenu
 import com.ttop.apex2.helper.menu.onSongsMenu
 import com.ttop.apex2.interfaces.ISongCallback
 import com.ttop.apex2.model.GridViewType
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.fragments.ReloadType
+import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.apex2.util.sort.SortOrder
 import com.ttop.apex2.util.sort.prepareSortOrder
 import com.ttop.apex2.util.sort.selectedSortOrder
@@ -63,9 +63,9 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         }
 
         if (isTablet) {
-            recyclerView.updatePadding(right = dpToPixel(60f).toInt())
+            recyclerView.updatePadding(right = dpToPixel(50f).toInt())
         }else {
-            recyclerView.updatePadding(right = dpToPixel(40f).toInt())
+            recyclerView.updatePadding(right = dpToPixel(30f).toInt())
         }
     }
 

@@ -20,24 +20,55 @@ package com.ttop.apex2.ui.fragments
 import android.animation.ValueAnimator
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
+import android.provider.MediaStore
 import android.util.Log
 import androidx.core.animation.doOnEnd
 import androidx.core.content.getSystemService
-import androidx.lifecycle.*
-import com.ttop.apex2.database.*
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.liveData
+import androidx.lifecycle.viewModelScope
+import com.ttop.apex2.database.InclExclDao
+import com.ttop.apex2.database.InclExclEntity
+import com.ttop.apex2.database.PlaylistEntity
+import com.ttop.apex2.database.PlaylistWithSongs
+import com.ttop.apex2.database.SongEntity
+import com.ttop.apex2.database.toSong
+import com.ttop.apex2.database.toSongEntity
+import com.ttop.apex2.database.toSongsEntity
 import com.ttop.apex2.extensions.dp
+import com.ttop.apex2.extensions.files.getCanonicalPathSafe
+import com.ttop.apex2.extensions.media.indexOfSong
+import com.ttop.apex2.helper.UriSongResolver
 import com.ttop.apex2.http.github.GitHubRelease
 import com.ttop.apex2.http.github.GitHubService
-import com.ttop.apex2.model.*
-import com.ttop.apex2.mvvm.*
+import com.ttop.apex2.model.Album
+import com.ttop.apex2.model.Artist
+import com.ttop.apex2.model.ContentType
+import com.ttop.apex2.model.Folder
+import com.ttop.apex2.model.Genre
+import com.ttop.apex2.model.Playlist
+import com.ttop.apex2.model.Song
+import com.ttop.apex2.mvvm.AddToPlaylistResult
+import com.ttop.apex2.mvvm.HandleIntentResult
+import com.ttop.apex2.mvvm.ImportResult
+import com.ttop.apex2.mvvm.ImportablePlaylistResult
+import com.ttop.apex2.mvvm.SuggestedResult
+import com.ttop.apex2.mvvm.UpdateSearchResult
 import com.ttop.apex2.mvvm.event.Event
 import com.ttop.apex2.repository.RealSmartRepository
 import com.ttop.apex2.repository.Repository
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.service.queue.ShuffleManager
+import com.ttop.apex2.service.queue.ShuffleManager.GroupShuffleMode
 import com.ttop.apex2.util.Preferences
+import com.ttop.apex2.util.sort.SortKeys
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -45,6 +76,9 @@ import java.util.Date
 
 class LibraryViewModel(
     private val repository: Repository,
+    private val inclExclDao: InclExclDao,
+    private val uriSongResolver: UriSongResolver,
+    private val shuffleManager: ShuffleManager,
     private val updateService: GitHubService
 ) : ViewModel() {
 
@@ -61,7 +95,7 @@ class LibraryViewModel(
     private val artists = MutableLiveData<List<Artist>>()
     private val playlists = MutableLiveData<List<PlaylistWithSongs>>()
     private val genres = MutableLiveData<List<Genre>>()
-    private val years = MutableLiveData<List<ReleaseYear>>()
+    private val folders = MutableLiveData<List<Folder>>()
     private val fabMargin = MutableLiveData(0)
     private val songHistory = MutableLiveData<List<Song>>()
     private val paletteColor = MutableLiveData<Int>()
@@ -73,7 +107,7 @@ class LibraryViewModel(
     fun getArtists(): LiveData<List<Artist>> = artists
     fun getPlaylists(): LiveData<List<PlaylistWithSongs>> = playlists
     fun getGenres(): LiveData<List<Genre>> = genres
-    fun getYears(): LiveData<List<ReleaseYear>> = years
+    fun getFolders(): LiveData<List<Folder>> = folders
     fun getFabMargin(): LiveData<Int> = fabMargin
     fun getPaletteColor(): LiveData<Int> = paletteColor
     fun getUpdateSearchEvent(): LiveData<Event<UpdateSearchResult>> = updateSearch
@@ -115,8 +149,8 @@ class LibraryViewModel(
             ReloadType.Albums -> fetchAlbums()
             ReloadType.Artists -> fetchArtists()
             ReloadType.Playlists -> fetchPlaylists()
+            ReloadType.Folders -> fetchFolders()
             ReloadType.Genres -> fetchGenres()
-            ReloadType.Years -> fetchYears()
             ReloadType.Suggestions -> fetchSuggestions()
         }
     }
@@ -154,8 +188,19 @@ class LibraryViewModel(
         genres.postValue(repository.allGenres())
     }
 
-    private suspend fun fetchYears() {
-        years.postValue(repository.allYears())
+    private suspend fun fetchFolders() {
+        folders.postValue(repository.allFolders())
+    }
+
+    fun blacklistPath(file: File) = viewModelScope.launch(IO) {
+        inclExclDao.insertPath(InclExclEntity(file.getCanonicalPathSafe(), InclExclDao.BLACKLIST))
+        forceReload(ReloadType.Folders)
+    }
+
+    @JvmName("songsFromFolder")
+    fun songs(folders: List<Folder>): LiveData<List<Song>> = liveData(IO) {
+        val songs = folders.flatMap { it.songs }
+        emit(songs)
     }
 
     fun artists(type: ContentType): LiveData<List<Artist>> = liveData(IO) {
@@ -171,6 +216,28 @@ class LibraryViewModel(
             ContentType.TopAlbums -> emit(repository.topAlbums())
             ContentType.RecentAlbums -> emit(repository.recentAlbums())
             else -> emit(arrayListOf())
+        }
+    }
+
+    fun restorePlayback() = viewModelScope.launch(IO) {
+        if (Preferences.playOnStartup) {
+            MusicPlayer.restorePlayback()
+        }
+    }
+
+    fun playFromSearch(
+        song: Song,
+        results: List<Any>,
+        autoQueue: Boolean = Preferences.searchAutoQueue
+    ) = viewModelScope.launch(IO) {
+        if (autoQueue) {
+            val songs = results.filterIsInstance<Song>()
+            val startPos = songs.indexOfSong(song.id).coerceAtLeast(0)
+            if (isActive) {
+                MusicPlayer.openQueue(songs, position = startPos)
+            }
+        } else {
+            MusicPlayer.openQueue(listOf(song))
         }
     }
 
@@ -216,6 +283,24 @@ class LibraryViewModel(
 
     fun notRecentlyPlayedSongs(): LiveData<List<Song>> = liveData(IO) {
         emit(repository.notRecentlyPlayedSongs())
+    }
+
+    fun albumsShuffle(
+        albums: List<Album>?,
+        mode: GroupShuffleMode = Preferences.albumShuffleMode
+    ): LiveData<Boolean> = liveData(IO) {
+        val shuffledSongs = shuffleManager.shuffleByProvider(albums, mode, SortKeys.TRACK_NUMBER)
+        MusicPlayer.openQueue(shuffledSongs, keepShuffleMode = false)
+        emit(shuffledSongs.isNotEmpty())
+    }
+
+    fun artistsShuffle(
+        artists: List<Artist>?,
+        mode: GroupShuffleMode = Preferences.artistShuffleMode
+    ): LiveData<Boolean> = liveData(IO) {
+        val shuffledSongs = shuffleManager.shuffleByProvider(artists, mode, SortKeys.AZ)
+        MusicPlayer.openQueue(shuffledSongs, keepShuffleMode = false)
+        emit(shuffledSongs.isNotEmpty())
     }
 
     fun renamePlaylist(playListId: Long, name: String) = viewModelScope.launch(IO) {
@@ -383,6 +468,70 @@ class LibraryViewModel(
             }
         }
 
+    @Suppress("DEPRECATION")
+
+
+    fun handleIntent(intent: Intent): LiveData<HandleIntentResult> = liveData(IO) {
+        val result = HandleIntentResult(handled = true)
+        val uri = intent.data
+        if (uri == null) {
+            emit(result.copy(handled = false))
+        } else {
+            if (uri.toString().isNotEmpty()) {
+                val songs = uriSongResolver.resolve(uri)
+                if (songs.isNotEmpty()) {
+                    withContext(Main) {
+                        MusicPlayer.openQueue(songs)
+                    }
+                    emit(result)
+                } else {
+                    emit(result.copy(failed = true))
+                }
+            } else {
+                when (intent.type) {
+                    MediaStore.Audio.Playlists.CONTENT_TYPE -> {
+                        val id = parseIdFromIntent(intent, "playlistId", "playlist")
+                        if (id >= 0) {
+                            val position = intent.getIntExtra("position", 0)
+                            val playlist = devicePlaylistById(id)
+                            if (playlist != Playlist.EmptyPlaylist) {
+                                MusicPlayer.openQueue(playlist.getSongs(), position)
+                            }
+                            emit(result)
+                        }
+                    }
+
+                    MediaStore.Audio.Albums.CONTENT_TYPE -> {
+                        val id = parseIdFromIntent(intent, "albumId", "album")
+                        if (id >= 0) {
+                            val position = intent.getIntExtra("position", 0)
+                            MusicPlayer.openQueue(albumById(id).songs, position)
+                            emit(result)
+                        }
+                    }
+
+                    MediaStore.Audio.Artists.CONTENT_TYPE -> {
+                        val id = parseIdFromIntent(intent, "artistId", "artist")
+                        if (id >= 0) {
+                            val position = intent.getIntExtra("position", 0)
+                            MusicPlayer.openQueue(artistById(id).songs, position)
+                            emit(result)
+                        }
+                    }
+                    else -> emit(result.copy(handled = false))
+                }
+            }
+        }
+    }
+
+    private fun parseIdFromIntent(intent: Intent, longKey: String, stringKey: String): Long {
+        var id = intent.getLongExtra(longKey, -1)
+        if (id < 0) {
+            id = intent.getStringExtra(stringKey)?.toLongOrNull() ?: -1
+        }
+        return id
+    }
+
     private val ioHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e("Coroutines", "An unexpected error occurred", throwable)
     }
@@ -394,6 +543,6 @@ enum class ReloadType {
     Artists,
     Playlists,
     Genres,
-    Years,
+    Folders,
     Suggestions
 }

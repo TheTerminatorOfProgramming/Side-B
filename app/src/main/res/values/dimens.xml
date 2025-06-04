@@ -6,7 +6,7 @@
     <dimen name="m3_card_large_radius">40dp</dimen>
     <dimen name="m3_dialog_corner_size">28dp</dimen>
 
-    <dimen name="adaptive_icon_size">48dp</dimen>
+
     <dimen name="button_padding_vertical">10dp</dimen>
     <dimen name="fab_margin_top_left_right">16dp</dimen>
     <dimen name="fab_custom_size">56dp</dimen>
@@ -34,7 +34,6 @@
     <dimen name="preference_widget_size">32dp</dimen>
     <dimen name="preference_widget_margin">4dp</dimen>
 
-    <dimen name="play_pause_button_size">56dp</dimen>
     <dimen name="player_landscape_vertical_space">16dp</dimen>
 
     <dimen name="lyrics_editor_padding_horizontal">16dp</dimen>
@@ -47,12 +46,13 @@
 
     <!--App Widgets-->
     <dimen name="widget_background_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="widget_image_radius">20dp</dimen>
     <dimen name="widget_inner_radius">@android:dimen/system_app_widget_inner_radius</dimen>
 
     <dimen name="app_widget_small_min_width">250dp</dimen>
     <dimen name="app_widget_small_min_height">56dp</dimen>
-    <dimen name="app_widget_small_height">90dp</dimen>
-    <dimen name="app_widget_small_image_size">70dp</dimen>
+    <dimen name="app_widget_small_height">100dp</dimen>
+    <dimen name="app_widget_small_image_size">80dp</dimen>
 
     <dimen name="app_widget_big_min_width">250dp</dimen>
     <dimen name="app_widget_big_min_height">110dp</dimen>

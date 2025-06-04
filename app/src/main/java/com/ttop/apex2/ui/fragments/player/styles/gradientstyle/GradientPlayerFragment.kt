@@ -19,8 +19,7 @@ package com.ttop.apex2.ui.fragments.player.styles.gradientstyle
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
-import android.graphics.Color
-import android.graphics.PorterDuff
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -31,6 +30,7 @@ import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import com.ttop.apex2.R
 import com.ttop.apex2.databinding.FragmentGradientPlayerBinding
+import com.ttop.apex2.extensions.resources.applyColor
 import com.ttop.apex2.extensions.resources.darkenColor
 import com.ttop.apex2.extensions.resources.toColorStateList
 import com.ttop.apex2.extensions.whichFragment
@@ -38,16 +38,20 @@ import com.ttop.apex2.helper.color.MediaNotificationProcessor
 import com.ttop.apex2.model.NowPlayingAction
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerFragment
+import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
+import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
+import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
+import com.ttop.apex2.util.Preferences
 
-class GradientPlayerFragment : AbsPlayerFragment(R.layout.fragment_gradient_player), View.OnClickListener {
+class GradientPlayerFragment : AbsPlayerFragment(R.layout.fragment_gradient_player), View.OnClickListener, SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentGradientPlayerBinding? = null
     private val binding get() = _binding!!
 
     private lateinit var controlsFragment: GradientPlayerControlsFragment
-    private var lastColor: Int = Color.TRANSPARENT
 
     override val playerControlsFragment: AbsPlayerControlsFragment
         get() = controlsFragment
@@ -63,6 +67,8 @@ class GradientPlayerFragment : AbsPlayerFragment(R.layout.fragment_gradient_play
             insets
         }
         setupListeners()
+
+        Preferences.registerOnSharedPreferenceChangeListener(this)
     }
 
     private fun setupListeners() {
@@ -117,8 +123,13 @@ class GradientPlayerFragment : AbsPlayerFragment(R.layout.fragment_gradient_play
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
+        menu.removeItem(R.id.action_playing_queue)
         menu.removeItem(R.id.action_sound_settings)
         menu.removeItem(R.id.action_favorite)
+
+        if (Preferences.coverSingleTapAction == NowPlayingAction.Lyrics || Preferences.coverDoubleTapAction == NowPlayingAction.Lyrics || Preferences.coverLongPressAction == NowPlayingAction.Lyrics){
+            menu.findItem(R.id.action_show_lyrics).isVisible = false
+        }
     }
 
     override fun onCreateChildFragments() {
@@ -128,28 +139,44 @@ class GradientPlayerFragment : AbsPlayerFragment(R.layout.fragment_gradient_play
 
     override fun onDestroyView() {
         super.onDestroyView()
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         _binding = null
     }
 
     override fun onColorChanged(color: MediaNotificationProcessor) {
         super.onColorChanged(color)
         if (_binding == null) return
-        this.lastColor = color.backgroundColor
-        binding.colorBackground.setBackgroundColor(lastColor)
-        binding.darkColorBackground.setBackgroundColor(lastColor.darkenColor)
-        binding.mask.backgroundTintList = lastColor.toColorStateList()
 
-        controlsFragment.setColors(color.backgroundColor, color.primaryTextColor, color.secondaryTextColor)
-        binding.volumeIcon.setColorFilter(color.primaryTextColor, PorterDuff.Mode.SRC_IN)
-        binding.nextSongLabel.setTextColor(color.primaryTextColor)
-        TextViewCompat.setCompoundDrawableTintList(binding.nextSongLabel, color.primaryTextColor.toColorStateList())
+        controlsFragment.setColors(
+            PlayerColorScheme.vibrantColorScheme(color).also { scheme ->
+                binding.colorBackground.setBackgroundColor(scheme.surfaceColor)
+                binding.darkColorBackground.setBackgroundColor(scheme.surfaceColor.darkenColor)
+                binding.mask.backgroundTintList = scheme.surfaceColor.toColorStateList()
+
+                binding.volumeIcon.applyColor(scheme.primaryTextColor, isIconButton = true)
+                binding.nextSongLabel.setTextColor(scheme.primaryTextColor)
+                TextViewCompat.setCompoundDrawableTintList(binding.nextSongLabel, scheme.primaryTextColor.toColorStateList())
+            }
+        )
     }
 
     override fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean) {
+        controlsFragment.setLyricsVisible(lyricsVisible)
         if (lyricsVisible) {
             animatorSet.play(ObjectAnimator.ofFloat(binding.mask, View.ALPHA, 0f))
         } else {
             animatorSet.play(ObjectAnimator.ofFloat(binding.mask, View.ALPHA, 1f))
+        }
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+        when (key) {
+            COVER_SINGLE_TAP_ACTION, COVER_DOUBLE_TAP_ACTION,
+            COVER_LONG_PRESS_ACTION -> {
+                val menu = playerToolbar?.menu
+                menu?.findItem(R.id.action_show_lyrics)?.isVisible =
+                    !(Preferences.coverSingleTapAction == NowPlayingAction.Lyrics || Preferences.coverDoubleTapAction == NowPlayingAction.Lyrics || Preferences.coverLongPressAction == NowPlayingAction.Lyrics)
+            }
         }
     }
 }

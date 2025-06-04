@@ -24,6 +24,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
+import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.bumptech.glide.Glide
@@ -32,13 +33,15 @@ import com.ttop.apex2.adapters.PlaylistAdapter
 import com.ttop.apex2.database.PlaylistWithSongs
 import com.ttop.apex2.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.apex2.dialogs.playlists.ImportPlaylistDialog
+import com.ttop.apex2.extensions.dpToPixel
+import com.ttop.apex2.extensions.isTablet
 import com.ttop.apex2.extensions.navigation.playlistDetailArgs
-import com.ttop.apex2.ui.fragments.ReloadType
-import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.apex2.helper.menu.onPlaylistMenu
 import com.ttop.apex2.helper.menu.onPlaylistsMenu
 import com.ttop.apex2.interfaces.IPlaylistCallback
 import com.ttop.apex2.model.GridViewType
+import com.ttop.apex2.ui.fragments.ReloadType
+import com.ttop.apex2.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 
 /**
  * @author Christians M. A. (mardous)
@@ -63,6 +66,12 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getPlaylists().observe(viewLifecycleOwner) { playlists ->
             adapter?.dataSet = playlists
+        }
+
+        if (isTablet) {
+            recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+        }else {
+            recyclerView.updatePadding(right = dpToPixel(30f).toInt())
         }
     }
 

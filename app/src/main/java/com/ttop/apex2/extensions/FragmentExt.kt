@@ -18,12 +18,15 @@
 package com.ttop.apex2.extensions
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.DialogFragment
@@ -35,10 +38,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.NavHostFragment
 import androidx.transition.Fade
-import com.ttop.apex2.R
 import com.google.android.material.transition.MaterialSharedAxis
-import com.ttop.apex2.extensions.resources.createApexBalloon
 import com.skydoves.balloon.Balloon
+import com.ttop.apex2.R
+import com.ttop.apex2.extensions.resources.createApexBalloon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -68,6 +71,9 @@ inline fun <R> Fragment.requestActivity(crossinline consumer: (AppCompatActivity
 
 inline fun <R> Fragment.requestContext(crossinline consumer: (Context) -> R) =
     context?.let(consumer)
+
+inline fun <R> Fragment.requestView(crossinline consumer: (View) -> R) =
+    view?.let(consumer)
 
 inline fun Fragment.runOnUi(crossinline consumer: (View) -> Unit) {
     view?.let { it.post { consumer(it) } }
@@ -147,4 +153,8 @@ fun Fragment.topLevelTransition(view: View = requireView()) {
     Fade().let { enterTransition = it; reenterTransition = it }
     postponeEnterTransition()
     view.doOnPreDraw { startPostponedEnterTransition() }
+}
+
+fun Fragment.getDrawableCompat(@DrawableRes drawableRes: Int): Drawable {
+    return AppCompatResources.getDrawable(requireContext(), drawableRes)!!
 }

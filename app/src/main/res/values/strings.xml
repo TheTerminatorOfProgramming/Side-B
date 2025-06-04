@@ -25,6 +25,7 @@
     <string name="search_list_x_label">Search list: %s</string>
     <string name="search_from_x_label">Search from \"%s\"</string>
     <string name="search_year_x_label">Search year: %s</string>
+    <string name="search_in_folder_x">Search in folder: %s</string>
     <string name="search_last_added">Search latest music</string>
     <string name="shuffle_mode_album">Album shuffle</string>
     <string name="shuffle_mode_artist">Artist shuffle</string>
@@ -115,6 +116,7 @@
     <string name="audio_focus_denied">Audio focus denied.</string>
     <string name="no_audio_ID">Bad audio ID.</string>
     <string name="unplayable_file">Couldn\'t play this song.</string>
+    <string name="unplayable_file_code_x">Couldn\'t play this song (code: %d).</string>
     <string name="permission_external_storage_title">Storage Access</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage.</string>
@@ -140,7 +142,6 @@
     <string name="scanned_x_of_x_files">Scanned %1$d of %2$d files.</string>
     <string name="could_not_scan_files">Couldn\'t scan %d files.</string>
     <string name="select_storage_title">Select storage</string>
-    <string name="app_widget_big_name">Big</string>
     <string name="app_widget_simple_name">Simple</string>
     <string name="app_widget_small_name">Small</string>
     <string name="now_playing">Now playing</string>
@@ -199,6 +200,7 @@
     <string name="album_artists_label">Album artists</string>
     <string name="genres_label">Genres</string>
     <string name="folders_label">Folders</string>
+    <string name="files_label">Files</string>
     <string name="playlists_label">Playlists</string>
     <string name="playlist_label">Playlist</string>
     <string name="composers_label">Composers</string>
@@ -215,6 +217,7 @@
     <string name="song_stat_one_time_label">played one time on %s</string>
     <string name="song_stat_label">played %1$d times, last was on %2$s</string>
     <string name="horizontal_albums">Horizontal albums</string>
+    <string name="ignore_singles">Ignore singles</string>
     <string name="action_view_type">View type</string>
     <string name="view_type_normal">Normal</string>
     <string name="view_type_card">Card</string>
@@ -391,6 +394,24 @@
     <string name="recent_albums">Recent albums</string>
     <string name="no_suggestions">There are no suggestions for you</string>
 
+    <!-- Shuffle modes -->
+    <string name="shuffle_mode_pure_random">Pure random</string>
+    <string name="shuffle_mode_most_played">Most played</string>
+    <string name="shuffle_mode_most_played_artists">Most played artists</string>
+    <string name="shuffle_mode_most_played_albums">Most played albums</string>
+    <string name="shuffle_mode_favorite_songs">Favorites first</string>
+    <string name="shuffle_mode_forgotten_songs">Forgotten songs</string>
+    <string name="shuffle_mode_recently_added">Recently added</string>
+    <string name="shuffle_mode_combined">Smart mix</string>
+    <string name="shuffle_mode_pure_random_description">Completely random shuffle.</string>
+    <string name="shuffle_mode_most_played_description">Favors your most played songs.</string>
+    <string name="shuffle_mode_most_played_artists_description">Favors songs from your top artists.</string>
+    <string name="shuffle_mode_most_played_albums_description">Favors songs from your most played albums.</string>
+    <string name="shuffle_mode_favorite_songs_description">Gives priority to your favorite songs.</string>
+    <string name="shuffle_mode_forgotten_songs_description">Prioritizes songs you haven\'t played in a while.</string>
+    <string name="shuffle_mode_recently_added_description">Favors songs recently added to your library.</string>
+    <string name="shuffle_mode_combined_description">Mix based on favorites, plays, and recency.</string>
+
     <!-- Equalizer -->
     <string name="equalizer_label">Equalizer</string>
     <string name="share_eq_configuration">Share EQ configuration</string>
@@ -451,6 +472,7 @@
     <!-- Lyrics viewer -->
     <string name="action_show_lyrics">Show lyrics</string>
     <string name="action_hide_lyrics">Hide lyrics</string>
+    <string name="action_toggle_lyrics">Toggle lyrics</string>
     <string name="plain_lyrics">Plain</string>
     <string name="synced_lyrics">Synced</string>
     <string name="embedded_lyrics">Embedded</string>
@@ -522,7 +544,7 @@
 
     <!-- SAF -->
     <string name="saf_access_required_title">Storage Access Required</string>
-    <string name="saf_access_required_message">Apex2 requires permission to access these files. Please pick the SD card root directory.</string>
+    <string name="saf_access_required_message">Apex2 requires permission to access these files. Please select the root folder where your music files are stored.</string>
     <string name="saf_show_files_button">Show files</string>
     <string name="saf_error_uri">Can\'t get SAF URI</string>
     <string name="saf_write_failed">File write failed: %s</string>
@@ -562,6 +584,7 @@
     <string name="backup_restore_header">Backup/restore</string>
     <string name="notification_header">Notification</string>
     <string name="widgets_header">Widgets</string>
+    <string name="visuals_header">Visual</string>
 
     <!-- Interface preferences -->
     <string name="general_theme_title">General theme</string>
@@ -572,6 +595,8 @@
     <string name="remember_last_page_summary">Go to the last opened page on launch.</string>
     <string name="start_page_title">Start page</string>
     <string name="tab_mode_title">Tab titles mode</string>
+    <string name="voice_search_navigation_title">Use voice search</string>
+    <string name="voice_search_navigation_summary">Replace the search function with voice search.</string>
 
     <!-- Now playing preferences -->
     <string name="now_playing_screen_title">Style</string>
@@ -583,6 +608,8 @@
     <string name="swipe_to_dismiss_summary">Swipe down the mini player to stop playback and clear playing queues.</string>
     <string name="double_tap_on_album_cover_title">Double tap on cover</string>
     <string name="long_press_on_album_cover_title">Long press on cover</string>
+    <string name="now_playing_corner_radius_title">Image corner radius</string>
+    <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
     <string name="single_tap_on_album_cover_title">Single tap on cover</string>
     <string name="carousal_effect_title">Carousel effect</string>
     <string name="album_cover_effect_title">Album cover effect</string>
@@ -599,18 +626,20 @@
     <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Song-artist\'s name (if available).</string>
 
     <!-- Playback preferences -->
+    <string name="play_on_startup_title">Play on startup</string>
+    <string name="play_on_startup_summary">When you open the app, it starts playing from where you last left off.</string>
     <string name="gapless_playback_title">Gapless playback</string>
     <string name="gapless_playback_summary">Smooth transition between songs. Can cause playback issues on some devices.</string>
     <string name="replaygain_source_mode_title">Source mode</string>
     <string name="replaygain_preamp_title">PreAmp level</string>
     <string name="replaygain_preamp_summary">Set volume level when ReplayGain is enabled.</string>
     <string name="queue_next_mode_title">\"Queue next\" mode</string>
+    <string name="search_auto_queue_title">Enqueue all search results</string>
+    <string name="search_auto_queue_summary">When playing a song from the search screen, all other results will also be enqueued.</string>
     <string name="remember_shuffle_mode_title">Remember Shuffle</string>
     <string name="remember_shuffle_mode_summary">Shuffle mode will stay on when selecting a new list of songs.</string>
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
-    <string name="audio_ducking_title">Reduce volume on focus loss</string>
-    <string name="audio_ducking_summary">Notifications, navigation etc.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="pause_on_transient_focus_loss_title">Transient focus loss</string>
@@ -652,12 +681,8 @@
     <!-- Remote preferences -->
     <string name="transparent_widgets_title">Transparent widgets</string>
     <string name="transparent_widgets_summary">Transparent widgets</string>
-    <string name="hide_update_title">Hide update button</string>
-    <string name="hide_update_summary">Hide the update button from the widgets</string>
     <string name="rounded_art_widgets_title">Rounded album art</string>
     <string name="rounded_art_widgets_summary">Make the album art shown on the widgets as a rounded square instead of a flat sided square</string>
-    <string name="disable_widgets_title">Disable widgets</string>
-    <string name="disable_widgets_summary">Disable all widgets and hide them from the widget selector</string>
 
 
     <string name="app_language_title">App language</string>
@@ -673,11 +698,11 @@
     <string name="black_theme_name">Jet</string>
     <string name="follow_system">Follow System (Dark)</string>
     <string name="follow_system_black">Follow System (Jet)</string>
+    <string name="follow_system_md3">Follow System (MD3)</string>
     <string name="label_auto">Auto</string>
     <string name="labeled">Labeled</string>
     <string name="unlabeled">Unlabeled</string>
     <string name="selected">Selected</string>
-    <string name="full_cover">Full Cover</string>
     <string name="gradient">Gradient</string>
     <string name="peek">Peek</string>
     <string name="normal">Normal</string>
@@ -691,6 +716,8 @@
     <string name="stack">Stack</string>
     <string name="add_after_playing_track">Add after playing track</string>
     <string name="add_tracks_sequentially">Add tracks sequentially</string>
+    <string name="albums_shuffle">Albums shuffle</string>
+    <string name="artists_shuffle">Artists shuffle</string>
     <string name="shuffle_albums_ordered_songs">Shuffle albums, ordered songs</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle songs</string>
     <string name="shuffle_artists_ordered_songs">Shuffle artists, ordered songs</string>

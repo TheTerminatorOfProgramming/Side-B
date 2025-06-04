@@ -36,6 +36,7 @@ import com.ttop.apex2.ui.fragments.playlists.PlaylistDetailFragmentArgs
 import com.ttop.apex2.ui.fragments.search.SearchFragmentArgs
 import com.ttop.apex2.model.*
 import com.ttop.apex2.search.SearchFilter
+import com.ttop.apex2.ui.fragments.folders.FolderDetailFragmentArgs
 import com.ttop.apex2.util.Preferences
 
 fun playInfoArgs(album: Album) =
@@ -66,6 +67,11 @@ fun songDetailArgs(song: Song) =
 
 fun genreDetailArgs(genre: Genre) =
     GenreDetailFragmentArgs.Builder(genre)
+        .build()
+        .toBundle()
+
+fun folderDetailArgs(folder: Folder) =
+    FolderDetailFragmentArgs.Builder(folder.path)
         .build()
         .toBundle()
 

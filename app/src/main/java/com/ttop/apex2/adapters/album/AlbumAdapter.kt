@@ -17,12 +17,14 @@
 
 package com.ttop.apex2.adapters.album
 
+import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.RequestManager
@@ -37,6 +39,7 @@ import com.ttop.apex2.extensions.glide.getDefaultGlideTransition
 import com.ttop.apex2.extensions.media.albumInfo
 import com.ttop.apex2.extensions.media.displayArtistName
 import com.ttop.apex2.extensions.media.songCountStr
+import com.ttop.apex2.extensions.resources.accentColor
 import com.ttop.apex2.extensions.utilities.buildInfoString
 import com.ttop.apex2.glide.ApexColoredTarget
 import com.ttop.apex2.helper.color.MediaNotificationProcessor
@@ -44,6 +47,8 @@ import com.ttop.apex2.helper.menu.OnClickMenu
 import com.ttop.apex2.interfaces.IAlbumCallback
 import com.ttop.apex2.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.apex2.model.Album
+import com.ttop.apex2.util.GeneralTheme
+import com.ttop.apex2.util.Preferences
 import com.ttop.apex2.util.sort.SortKeys
 import com.ttop.apex2.util.sort.SortOrder
 import java.util.Locale
@@ -51,7 +56,7 @@ import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
 open class AlbumAdapter(
-    protected val activity: FragmentActivity,
+    activity: FragmentActivity,
     protected val requestManager: RequestManager,
     dataSet: List<Album>,
     @LayoutRes
@@ -85,7 +90,7 @@ open class AlbumAdapter(
         holder.isActivated = isChecked
         holder.menu?.isGone = isChecked
         holder.title?.text = getAlbumTitle(album)
-        holder.text?.text = getAlbumText(album)
+        holder.text?.text = getAlbumText(holder, album)
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
@@ -93,6 +98,37 @@ open class AlbumAdapter(
         } else {
             holder.image?.transitionName = album.id.toString()
         }
+
+        when (Preferences.generalTheme) {
+            GeneralTheme.MD3 -> {
+                holder.menu?.setColorFilter(holder.itemView.context.accentColor())
+                holder.title?.setTextColor(holder.itemView.context.accentColor())
+                holder.text?.setTextColor(holder.itemView.context.accentColor())
+            }
+
+            GeneralTheme.AUTO,
+            GeneralTheme.BLACK -> {
+                when (holder.itemView.context.resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)) {
+                    Configuration.UI_MODE_NIGHT_YES -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                    }
+                    Configuration.UI_MODE_NIGHT_NO,
+                    Configuration.UI_MODE_NIGHT_UNDEFINED -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                    }
+                    else -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                    }
+                }
+            }
+        }
+
         loadAlbumCover(album, holder)
     }
 
@@ -114,9 +150,9 @@ open class AlbumAdapter(
         return album.name
     }
 
-    protected open fun getAlbumText(album: Album): String? {
+    protected open fun getAlbumText(holder: ViewHolder, album: Album): String? {
         if (sortOrder?.value == SortKeys.NUMBER_OF_SONGS) {
-            return buildInfoString(album.displayArtistName(), album.songCountStr(activity))
+            return buildInfoString(album.displayArtistName(), album.songCountStr(holder.itemView.context))
         }
         return album.albumInfo()
     }

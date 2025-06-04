@@ -147,14 +147,8 @@ class MiniPlayerFragment : AbsMusicServiceFragment(R.layout.fragment_mini_player
 
     private fun updateCurrentSong(){
         val indicatorColor = when (Preferences.generalTheme) {
-            GeneralTheme.LIGHT -> {
-                ContextCompat.getColor(requireContext(), android.R.color.black)
-            }
 
-            GeneralTheme.DARK, GeneralTheme.BLACK -> {
-                ContextCompat.getColor(requireContext(), android.R.color.white)
-            }
-
+            GeneralTheme.BLACK,
             GeneralTheme.AUTO -> {
                 when (requireContext().resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)) {
                     Configuration.UI_MODE_NIGHT_YES -> {
@@ -169,7 +163,9 @@ class MiniPlayerFragment : AbsMusicServiceFragment(R.layout.fragment_mini_player
                     }
                 }
             }
-
+            GeneralTheme.MD3 -> {
+                ContextCompat.getColor(requireContext(), R.color.m3_accent_color)
+            }
             else -> {
                 ContextCompat.getColor(requireContext(), android.R.color.black)
             }

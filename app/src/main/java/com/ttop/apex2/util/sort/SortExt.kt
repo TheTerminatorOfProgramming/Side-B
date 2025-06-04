@@ -21,7 +21,12 @@ import android.view.Menu
 import android.view.MenuItem
 import com.ttop.apex2.R
 import com.ttop.apex2.extensions.media.albumArtistName
-import com.ttop.apex2.model.*
+import com.ttop.apex2.model.Album
+import com.ttop.apex2.model.Artist
+import com.ttop.apex2.model.Folder
+import com.ttop.apex2.model.Genre
+import com.ttop.apex2.model.ReleaseYear
+import com.ttop.apex2.model.Song
 import java.text.Collator
 import java.util.Locale
 
@@ -125,6 +130,15 @@ fun List<ReleaseYear>.sortedYears(sortOrder: SortOrder): List<ReleaseYear> {
         else -> this
     }
     return years.applyOrder(sortOrder.isDescending)
+}
+
+fun List<Folder>.sortedFolders(sortOrder: SortOrder): List<Folder> {
+    val folders = when (sortOrder.value) {
+        SortKeys.AZ -> sortedWith(compareBy { it.name })
+        SortKeys.NUMBER_OF_SONGS -> sortedWith(compareBy { it.songCount })
+        else -> this
+    }
+    return folders.applyOrder(sortOrder.isDescending)
 }
 
 fun Menu.prepareSortOrder(sortOrder: SortOrder) {

@@ -20,23 +20,9 @@
 
         <SwitchPreferenceCompat
             app:defaultValue="false"
-            app:key="disable_update"
-            app:title="@string/hide_update_title"
-            app:summary="@string/hide_update_summary"
-            app:allowDividerBelow="false" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:key="squircle_art"
+            app:key="rounded_art"
             app:title="@string/rounded_art_widgets_title"
             app:summary="@string/rounded_art_widgets_summary"
-            app:allowDividerBelow="false" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:key="disable_widgets"
-            app:title="@string/disable_widgets_title"
-            app:summary="@string/disable_widgets_summary"
             app:allowDividerBelow="false" />
     </PreferenceCategory>
 </androidx.preference.PreferenceScreen>

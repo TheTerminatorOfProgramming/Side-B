@@ -32,7 +32,7 @@ import com.ttop.apex2.ui.activities.MainActivity
 import com.ttop.apex2.ui.fragments.settings.SettingsScreen
 import com.ttop.apex2.misc.ReplayGainTagExtractor
 import com.ttop.apex2.util.EXPERIMENTAL_UPDATES
-import com.ttop.apex2.util.Preferences.getDayNightMode
+import com.ttop.apex2.util.Preferences
 import org.jaudiotagger.tag.TagOptionSingleton
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -61,6 +61,9 @@ class App : Application() {
 
         TagOptionSingleton.getInstance().isPadNumbers = true
 
+        // Migrate old preferences
+        Preferences.migratePreferences()
+
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         // we cannot call setDefaultValues for multiple fragment based XML preference
         // files with readAgain flag set to false, so always check KEY_HAS_SET_DEFAULT_VALUES
@@ -79,7 +82,7 @@ class App : Application() {
             .restartActivity(MainActivity::class.java)
             .apply()
 
-        AppCompatDelegate.setDefaultNightMode(getDayNightMode())
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
     }
 
     override fun onTrimMemory(level: Int) {

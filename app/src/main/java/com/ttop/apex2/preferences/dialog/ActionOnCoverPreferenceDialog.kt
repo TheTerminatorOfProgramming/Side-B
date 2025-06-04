@@ -21,6 +21,7 @@ import android.app.Dialog
 import android.content.DialogInterface
 import android.content.SharedPreferences
 import android.os.Bundle
+import androidx.core.content.edit
 import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -53,9 +54,9 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
                 selectedIndex = selected
             }
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
-                get<SharedPreferences>().edit()
-                    .putString(prefKey, actions[selectedIndex].name)
-                    .apply()
+                get<SharedPreferences>().edit {
+                    putString(prefKey, actions[selectedIndex].name)
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .create()

@@ -27,15 +27,14 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
 import com.ttop.apex2.R
-import com.ttop.apex2.ui.activities.MainActivity
 import com.ttop.apex2.appwidgets.base.BaseAppWidget
 import com.ttop.apex2.extensions.glide.getSongGlideModel
 import com.ttop.apex2.extensions.glide.songOptions
-import com.ttop.apex2.extensions.media.displayArtistName
 import com.ttop.apex2.extensions.resources.getDrawableCompat
-import com.ttop.apex2.extensions.toHtml
 import com.ttop.apex2.service.MusicService
 import com.ttop.apex2.service.constants.ServiceAction
+import com.ttop.apex2.ui.activities.MainActivity
+import com.ttop.apex2.util.Preferences
 
 class AppWidgetSmall : BaseAppWidget() {
     private var target: Target<Bitmap>? = null // for cancellation
@@ -45,7 +44,11 @@ class AppWidgetSmall : BaseAppWidget() {
      * actions if service not running.
      */
     override fun defaultAppWidget(context: Context, appWidgetIds: IntArray) {
-        val appWidgetView = RemoteViews(context.packageName, R.layout.app_widget_small)
+        val appWidgetView = if (Preferences.transparentWidgets) {
+            RemoteViews(context.packageName, R.layout.app_widget_small_transparent)
+        } else {
+            RemoteViews(context.packageName, R.layout.app_widget_small_md3)
+        }
 
         val innerRadius = getInnerRadius(context)
         val imageSize = getImageSize(context)
@@ -65,7 +68,11 @@ class AppWidgetSmall : BaseAppWidget() {
      * Update all active widget instances by pushing changes
      */
     override fun performUpdate(service: MusicService, appWidgetIds: IntArray?) {
-        val appWidgetView = RemoteViews(service.packageName, R.layout.app_widget_small)
+        val appWidgetView = if (Preferences.transparentWidgets) {
+            RemoteViews(service.packageName, R.layout.app_widget_small_transparent)
+        } else {
+            RemoteViews(service.packageName, R.layout.app_widget_small_md3)
+        }
 
         val isPlaying = service.isPlaying
         val song = service.getCurrentSong()
@@ -75,15 +82,17 @@ class AppWidgetSmall : BaseAppWidget() {
             appWidgetView.setViewVisibility(R.id.media_titles, View.INVISIBLE)
         } else {
             appWidgetView.setViewVisibility(R.id.media_titles, View.VISIBLE)
-            appWidgetView.setTextViewText(R.id.title, "<b>${song.title}</b> - ${song.displayArtistName()}".toHtml())
+            appWidgetView.setTextViewText(R.id.title, song.title)
+            appWidgetView.setTextViewText(R.id.text, getSongArtistAndAlbum(song))
+            appWidgetView.setTextViewText(R.id.next, service.getNextSongInfo(service))
         }
 
         // Set correct drawable for pause state
-        val playPauseRes = if (isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
+        val playPauseRes = if (isPlaying) R.drawable.ic_pause_circle_34px_md3 else R.drawable.ic_play_circle_34dp_md3
         appWidgetView.setImageViewResource(R.id.button_toggle_play_pause, playPauseRes)
         // Set prev/next button drawables
-        appWidgetView.setImageViewResource(R.id.button_next, R.drawable.ic_next_24dp)
-        appWidgetView.setImageViewResource(R.id.button_prev, R.drawable.ic_previous_24dp)
+        appWidgetView.setImageViewResource(R.id.button_next, R.drawable.ic_next_24dp_md3)
+        appWidgetView.setImageViewResource(R.id.button_prev, R.drawable.ic_previous_24dp_md3)
 
         // Link actions buttons to intents
         linkButtons(service, appWidgetView)

@@ -25,11 +25,13 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
@@ -40,10 +42,11 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.apex2.R
+import com.ttop.apex2.activities.tageditor.AbsTagEditorActivity
 import com.ttop.apex2.database.toSongEntity
 import com.ttop.apex2.dialogs.SleepTimerDialog
 import com.ttop.apex2.dialogs.WebSearchDialog
-import com.ttop.apex2.dialogs.playlists.CreatePlaylistDialog
+import com.ttop.apex2.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.apex2.dialogs.songs.ShareSongDialog
 import com.ttop.apex2.extensions.currentFragment
 import com.ttop.apex2.extensions.media.albumArtistName
@@ -67,7 +70,6 @@ import com.ttop.apex2.model.Song
 import com.ttop.apex2.service.MusicPlayer
 import com.ttop.apex2.service.constants.ServiceEvent
 import com.ttop.apex2.ui.activities.MainActivity
-import com.ttop.apex2.ui.activities.tageditor.AbsTagEditorActivity
 import com.ttop.apex2.ui.activities.tageditor.SongTagEditorActivity
 import com.ttop.apex2.ui.fragments.LibraryViewModel
 import com.ttop.apex2.ui.fragments.ReloadType
@@ -118,7 +120,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         coverFragment?.setCallbacks(this)
     }
 
-    internal fun inflateMenuInView(view: View?) {
+    internal fun inflateMenuInView(view: View?): PopupMenu? {
         if (view != null) {
             if (view is Toolbar) {
                 view.inflateMenu(R.menu.menu_now_playing, this) {
@@ -133,12 +135,18 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
                 view.setOnClickListener {
                     popupMenu.show()
                 }
+                return popupMenu
             }
         }
+        return null
     }
 
     @CallSuper
     protected open fun onMenuInflated(menu: Menu) {}
+
+    protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM) {
+        findItem(itemId)?.setShowAsAction(mode)
+    }
 
     override fun onMenuItemClick(menuItem: MenuItem): Boolean {
         val currentSong = MusicPlayer.currentSong
@@ -301,6 +309,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     }
 
     internal fun onQuickActionEvent(action: NowPlayingAction): Boolean {
+        view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         val currentSong = MusicPlayer.currentSong
         return when (action) {
             NowPlayingAction.OpenAlbum -> {
@@ -352,7 +361,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
             }
 
             NowPlayingAction.AddToPlaylist -> {
-                CreatePlaylistDialog.create(currentSong)
+                AddToPlaylistDialog.create(currentSong)
                     .show(childFragmentManager, "ADD_TO_PLAYLIST")
                 true
             }
@@ -389,6 +398,11 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
     fun onHide() {
         playerControlsFragment.onHide()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        onSongInfoChanged(MusicPlayer.currentSong)
     }
 
     protected open fun onIsFavoriteChanged(isFavorite: Boolean, withAnimation: Boolean) {

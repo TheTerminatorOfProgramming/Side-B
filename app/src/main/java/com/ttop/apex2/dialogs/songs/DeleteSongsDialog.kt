@@ -35,8 +35,8 @@ import com.ttop.apex2.R
 import com.ttop.apex2.databinding.DialogDeleteSongsBinding
 import com.ttop.apex2.dialogs.SAFDialog
 import com.ttop.apex2.extensions.EXTRA_SONGS
+import com.ttop.apex2.extensions.files.isSAFAccessGranted
 import com.ttop.apex2.extensions.files.isSAFRequiredForSongs
-import com.ttop.apex2.extensions.files.isSDCardAccessGranted
 import com.ttop.apex2.extensions.media.isPlayingSong
 import com.ttop.apex2.extensions.requestContext
 import com.ttop.apex2.extensions.requireAlertDialog
@@ -119,7 +119,7 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         if (!songsToDelete.isSAFRequiredForSongs()) {
             onDeleteSongs(songsToDelete)
         } else {
-            if (requireContext().isSDCardAccessGranted()) {
+            if (requireContext().isSAFAccessGranted()) {
                 onDeleteSongs(songsToDelete)
             } else {
                 SAFDialog.show(this)

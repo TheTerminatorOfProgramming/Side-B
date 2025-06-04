@@ -21,26 +21,67 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.text.style.ForegroundColorSpan
-import android.widget.Button
 import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
-import androidx.annotation.FloatRange
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
 import com.ttop.apex2.R
 import com.ttop.apex2.extensions.isNightMode
 import com.ttop.apex2.extensions.resolveColor
 import com.ttop.apex2.util.ApexColorUtil
-import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.abs
 
 val Int.isColorLight: Boolean
     get() = (1 - (0.299 * Color.red(this) + 0.587 * Color.green(this) + 0.114 * Color.blue(this)) / 255) < 0.4
 
 val Int.darkenColor: Int
     get() = shiftColor(0.9f)
+
+/**
+ * Ensures that the color has enough contrast against a given background.
+ */
+@ColorInt
+fun Int.ensureContrastAgainst(@ColorInt background: Int, minContrastRatio: Double = 2.0): Int {
+    return if (ColorUtils.calculateContrast(this, background) < minContrastRatio) {
+        if (ColorUtils.calculateLuminance(background) > 0.5)
+            ColorUtils.blendARGB(this, 0xFF000000.toInt(), 0.3f)
+        else
+            ColorUtils.blendARGB(this, 0xFFFFFFFF.toInt(), 0.3f)
+    } else {
+        this
+    }
+}
+
+/**
+ * Desaturates the color if it's too dark compared to the reference background.
+ */
+@ColorInt
+fun Int.desaturateIfTooDarkComparedTo(@ColorInt background: Int): Int {
+    val luminanceDiff = ColorUtils.calculateLuminance(background) - ColorUtils.calculateLuminance(this)
+    return if (luminanceDiff > 0.3) ColorUtils.blendARGB(this, background, 0.3f) else this
+}
+
+fun Int.adjustSaturationIfTooHigh(surfaceColor: Int, isNightMode: Boolean): Int {
+    if (isNightMode) return this
+
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(this, hsl)
+
+    val backgroundLuminance = ColorUtils.calculateLuminance(surfaceColor)
+    val colorLuminance = ColorUtils.calculateLuminance(this)
+
+    val delta = abs(colorLuminance - backgroundLuminance)
+
+    if (hsl[1] > 0.5f && delta < 0.3f) {
+        hsl[1] = 0.4f + (hsl[1] - 0.5f) * 0.5f
+    }
+
+    return ColorUtils.HSLToColor(hsl)
+}
 
 fun Int.shiftColor(by: Float): Int {
     if (by == 1f) return this
@@ -50,6 +91,12 @@ fun Int.shiftColor(by: Float): Int {
     hsv[2] *= by // value component
 
     return (alpha shl 24) + (0x00ffffff and Color.HSVToColor(hsv))
+}
+
+fun Int.withAlpha(alpha: Float): Int {
+    val a = 255.coerceAtMost(0.coerceAtLeast((alpha * 255).toInt())) shl 24
+    val rgb = 0x00ffffff and this
+    return a + rgb
 }
 
 fun Int.toForegroundColorSpan() = ForegroundColorSpan(this)
@@ -70,12 +117,6 @@ fun Fragment.accentColor() = requireContext().accentColor()
 
 @ColorInt
 fun Context.accentColor() = getColorCompat(R.color.m3_accent_color)
-
-@ColorInt
-fun Fragment.desaturatedAccentColor() = requireContext().desaturatedAccentColor()
-
-@ColorInt
-fun Context.desaturatedAccentColor() = ApexColorUtil.desaturateColor(getColorCompat(R.color.m3_accent_color), 0.0f)
 
 @ColorInt
 fun Fragment.primaryColor() = requireContext().primaryColor()
@@ -114,17 +155,29 @@ fun Slider.applyColor(@ColorInt color: Int) {
     color.toColorStateList().run {
         thumbTintList = this
         trackActiveTintList = this
-        trackInactiveTintList = ColorStateList.valueOf(withAlpha(color, 0.1f))
+        trackInactiveTintList = ColorStateList.valueOf(color.withAlpha(0.1f))
         haloTintList = this
     }
 }
 
-fun MaterialButton.applyColor(color: Int) {
-    val backgroundColorStateList = color.toColorStateList()
-    val textColorColorStateList = getPrimaryTextColor(context, color.isColorLight).toColorStateList()
-    backgroundTintList = backgroundColorStateList
-    setTextColor(textColorColorStateList)
-    iconTint = textColorColorStateList
+fun MaterialButton.applyColor(color: Int, isIconButton: Boolean = false) {
+    if (isIconButton) {
+        val colorTintList = color.toColorStateList()
+        setTextColor(colorTintList)
+        iconTint = colorTintList
+    } else {
+        val backgroundColorStateList = color.toColorStateList()
+        val textColorColorStateList = getPrimaryTextColor(context, color.isColorLight).toColorStateList()
+        backgroundTintList = backgroundColorStateList
+        setTextColor(textColorColorStateList)
+        iconTint = textColorColorStateList
+    }
+}
+
+fun FloatingActionButton.applyColor(color: Int) {
+    val textColor = getPrimaryTextColor(context, color.isColorLight)
+    backgroundTintList = ColorStateList.valueOf(color)
+    imageTintList = ColorStateList.valueOf(textColor)
 }
 
 fun getPrimaryTextColor(context: Context, isDark: Boolean = !context.isNightMode, isDisabled: Boolean = false): Int {
@@ -145,27 +198,36 @@ fun getSecondaryTextColor(context: Context, isDark: Boolean = !context.isNightMo
     return context.getColorCompat(resolveColor)
 }
 
-fun Button.accentTextColor() {
-    setTextColor(ContextCompat.getColor(context, R.color.m3_accent_color))
-}
+@ColorInt
+fun Fragment.desaturatedAccentColor() = requireContext().desaturatedAccentColor()
 
-fun Slider.addAccentColor() {
-    val accentColor = ContextCompat.getColor(context, R.color.m3_accent_color)
-    trackActiveTintList = accentColor.colorStateList
-    trackInactiveTintList = withAlpha(accentColor, 0.5F).colorStateList
-    thumbTintList = accentColor.colorStateList
-}
-
-inline val Int.colorStateList: ColorStateList
-    get() = ColorStateList.valueOf(this)
+@ColorInt
+fun Context.desaturatedAccentColor() = ApexColorUtil.desaturateColor(getColorCompat(R.color.m3_accent_color), 0.0f)
 
 fun @receiver:ColorInt Int.addAlpha(alpha: Float): Int {
-    return withAlpha(this, alpha)
+    return withAlpha(alpha)
 }
 
 @ColorInt
-fun withAlpha(@ColorInt baseColor: Int, @FloatRange(from = 0.0, to = 1.0) alpha: Float): Int {
-    val a = min(255, max(0, (alpha * 255).toInt())) shl 24
-    val rgb = 0x00ffffff and baseColor
-    return a + rgb
+fun lightenColor(
+    @ColorInt color: Int,
+    value: Float
+): Int {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(color, hsl)
+    hsl[2] += value
+    hsl[2] = hsl[2].coerceIn(0f, 1f)
+    return ColorUtils.HSLToColor(hsl)
+}
+
+@ColorInt
+fun darkenColor(
+    @ColorInt color: Int,
+    value: Float
+): Int {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(color, hsl)
+    hsl[2] -= value
+    hsl[2] = hsl[2].coerceIn(0f, 1f)
+    return ColorUtils.HSLToColor(hsl)
 }

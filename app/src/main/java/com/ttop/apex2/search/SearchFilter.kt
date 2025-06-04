@@ -25,6 +25,7 @@ import com.ttop.apex2.database.PlaylistEntity
 import com.ttop.apex2.extensions.media.displayName
 import com.ttop.apex2.model.Album
 import com.ttop.apex2.model.Artist
+import com.ttop.apex2.model.Folder
 import com.ttop.apex2.model.Genre
 import com.ttop.apex2.model.ReleaseYear
 import com.ttop.apex2.search.SearchQuery.FilterMode
@@ -92,11 +93,11 @@ fun Artist.searchFilter(context: Context): SmartSearchFilter {
     }
 }
 
+fun Folder.searchFilter(context: Context): SearchFilter =
+    BasicSearchFilter(context.getString(R.string.search_in_folder_x, name), this)
+
 fun Genre.searchFilter(context: Context): SearchFilter =
     BasicSearchFilter(context.getString(R.string.search_from_x_label, name), this)
-
-fun ReleaseYear.searchFilter(context: Context): SearchFilter =
-    BasicSearchFilter(context.getString(R.string.search_year_x_label, name), this)
 
 fun PlaylistEntity.searchFilter(context: Context): SearchFilter =
     BasicSearchFilter(context.getString(R.string.search_list_x_label, playlistName), this)

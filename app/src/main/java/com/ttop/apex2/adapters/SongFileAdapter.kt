@@ -17,14 +17,16 @@
 
 package com.ttop.apex2.adapters
 
+import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
-import com.bumptech.glide.Glide
+import com.bumptech.glide.RequestManager
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.signature.MediaStoreSignature
 import com.ttop.apex2.R
@@ -34,13 +36,17 @@ import com.ttop.apex2.extensions.files.getHumanReadableSize
 import com.ttop.apex2.extensions.glide.DEFAULT_SONG_IMAGE
 import com.ttop.apex2.extensions.glide.getDefaultGlideTransition
 import com.ttop.apex2.extensions.media.sectionName
+import com.ttop.apex2.extensions.resources.accentColor
 import com.ttop.apex2.glide.audiocover.AudioFileCover
 import com.ttop.apex2.interfaces.IFileCallbacks
+import com.ttop.apex2.util.GeneralTheme
+import com.ttop.apex2.util.Preferences
 import me.zhanghai.android.fastscroll.PopupTextProvider
 import java.io.File
 
 class SongFileAdapter(
-    private val activity: AppCompatActivity,
+    activity: AppCompatActivity,
+    private val requestManager: RequestManager,
     private var dataSet: List<File>,
     private val itemLayoutRes: Int,
     private val callbacks: IFileCallbacks?
@@ -64,7 +70,7 @@ class SongFileAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        return ViewHolder(LayoutInflater.from(activity).inflate(itemLayoutRes, parent, false))
+        return ViewHolder(LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false))
     }
 
     override fun onBindViewHolder(holder: ViewHolder, index: Int) {
@@ -78,6 +84,36 @@ class SongFileAdapter(
                 holder.text.text = getFileText(file)
             } else {
                 holder.text.visibility = View.GONE
+            }
+        }
+
+        when (Preferences.generalTheme) {
+            GeneralTheme.MD3 -> {
+                holder.menu?.setColorFilter(holder.itemView.context.accentColor())
+                holder.title?.setTextColor(holder.itemView.context.accentColor())
+                holder.text?.setTextColor(holder.itemView.context.accentColor())
+            }
+
+            GeneralTheme.AUTO,
+            GeneralTheme.BLACK -> {
+                when (holder.itemView.context.resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)) {
+                    Configuration.UI_MODE_NIGHT_YES -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                    }
+                    Configuration.UI_MODE_NIGHT_NO,
+                    Configuration.UI_MODE_NIGHT_UNDEFINED -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.black))
+                    }
+                    else -> {
+                        holder.menu?.setColorFilter(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.title?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                        holder.text?.setTextColor(ContextCompat.getColor(holder.itemView.context, android.R.color.white))
+                    }
+                }
             }
         }
 
@@ -102,8 +138,7 @@ class SongFileAdapter(
             holder.image.scaleType = ImageView.ScaleType.CENTER
             holder.image.setImageResource(R.drawable.ic_folder_24dp)
         } else {
-            Glide.with(activity)
-                .load(AudioFileCover(file.path, true))
+            requestManager.load(AudioFileCover(file.path, true))
                 .diskCacheStrategy(DiskCacheStrategy.NONE)
                 .error(DEFAULT_SONG_IMAGE)
                 .placeholder(DEFAULT_SONG_IMAGE)

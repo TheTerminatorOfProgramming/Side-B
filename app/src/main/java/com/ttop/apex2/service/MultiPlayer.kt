@@ -53,7 +53,6 @@ open class MultiPlayer(private val context: Context) : Playback,
     // Index 0 = left volume.
     // Index 1 = right volume.
     private val mBalance = FloatArray(2)
-    private var mDuckingFactor = 1f
     private var mReplayGain = Float.NaN
 
     override fun setDataSource(path: String, completion: (success: Boolean) -> Unit) {
@@ -307,11 +306,6 @@ open class MultiPlayer(private val context: Context) : Playback,
         updateVolume()
     }
 
-    override fun setDuckingFactor(vol: Float) {
-        mDuckingFactor = vol
-        updateVolume()
-    }
-
     override fun setVolume(leftVol: Float, rightVol: Float) {
         mCurrentMediaPlayer.execSafe {
             setVolume(leftVol, rightVol)
@@ -344,9 +338,6 @@ open class MultiPlayer(private val context: Context) : Playback,
             recordException(error)
         }
 
-        leftVol *= mDuckingFactor
-        rightVol *= mDuckingFactor
-
         setVolume(leftVol, rightVol)
     }
 
@@ -369,8 +360,9 @@ open class MultiPlayer(private val context: Context) : Playback,
      * {@inheritDoc}
      */
     override fun onError(mp: MediaPlayer, what: Int, extra: Int): Boolean {
+        Log.e(TAG, "onError(): what=$what, extra=$extra")
         if (mp === mCurrentMediaPlayer) {
-            context.showToast(R.string.unplayable_file)
+            context.showToast(context.getString(R.string.unplayable_file_code_x, what))
             mIsInitialized = false
             mCurrentMediaPlayer.release()
             if (mNextMediaPlayer != null) {
@@ -388,7 +380,7 @@ open class MultiPlayer(private val context: Context) : Playback,
             mCurrentMediaPlayer.release()
             mCurrentMediaPlayer = MediaPlayer()
             mCurrentMediaPlayer.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
-            context.showToast(R.string.unplayable_file)
+            context.showToast(context.getString(R.string.unplayable_file_code_x, what))
         }
         return false
     }

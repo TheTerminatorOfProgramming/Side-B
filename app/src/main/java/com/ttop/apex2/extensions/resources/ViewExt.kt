@@ -21,6 +21,7 @@ import android.animation.Animator
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.util.TypedValue
@@ -36,6 +37,7 @@ import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.ColorInt
 import androidx.annotation.MenuRes
 import androidx.appcompat.widget.Toolbar
 import androidx.core.animation.addListener
@@ -47,11 +49,16 @@ import androidx.core.view.drawToBitmap
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
+import androidx.core.widget.ImageViewCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.slider.Slider
@@ -216,6 +223,65 @@ fun View.hitTest(x: Int, y: Int): Boolean {
     return x >= left && x <= right && y >= top && y <= bottom
 }
 
+fun View.animateBackgroundColor(
+
+
+    toColor: Int,
+
+
+    duration: Long = 300,
+
+
+    onCompleted: AnimationCompleted? = null
+
+
+): Animator {
+
+
+    val fromColor = backgroundColor
+
+
+    return ObjectAnimator.ofArgb(this, "backgroundColor", fromColor, toColor).apply {
+
+
+        this.doOnEnd { onCompleted?.invoke() }
+
+
+        this.duration = duration
+
+
+    }
+
+
+}
+
+
+
+
+
+fun View.animateTintColor(
+    fromColor: Int,
+    toColor: Int,
+    duration: Long = 300,
+    isIconButton: Boolean = false
+): Animator {
+    return ValueAnimator.ofArgb(fromColor, toColor).apply {
+        this.duration = duration
+        addUpdateListener { animation ->
+            val animatedColor = animation.animatedValue as Int
+            val colorStateList = animatedColor.toColorStateList()
+
+            when (this@animateTintColor) {
+                is Slider -> applyColor(animatedColor)
+                is FloatingActionButton -> applyColor(animatedColor)
+                is MaterialButton -> applyColor(animatedColor, isIconButton)
+                is ImageView -> ImageViewCompat.setImageTintList(this@animateTintColor, colorStateList)
+                is TextView -> setTextColor(animatedColor)
+            }
+        }
+    }
+}
+
 fun EditText.requestInputMethod() {
     requestFocus()
     post {
@@ -290,6 +356,32 @@ fun RecyclerView.destroyOnDetach() {
             it.recycleChildrenOnDetach = true
         }
     }
+}
+
+fun RecyclerView.onVerticalScroll(
+    lifecycleOwner: LifecycleOwner,
+    stopOnEvent: Lifecycle.Event = Lifecycle.Event.ON_STOP,
+    onScrollUp: () -> Unit = {},
+    onScrollDown: () -> Unit = {}
+) {
+    val scrollListener = object : RecyclerView.OnScrollListener() {
+        override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+            if (dy > 0) {
+                onScrollDown()
+            } else if (dy < 0) {
+                onScrollUp()
+            }
+        }
+    }
+    addOnScrollListener(scrollListener)
+
+    lifecycleOwner.lifecycle.addObserver(object : LifecycleEventObserver {
+        override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
+            if (event == stopOnEvent) {
+                removeOnScrollListener(scrollListener)
+            }
+        }
+    })
 }
 
 fun ViewGroup.createFastScroller(): FastScroller {
@@ -435,3 +527,12 @@ fun AppBarLayout.setupStatusBarForeground() {
 }
 
 fun CompoundButton.animateToggle() = post { isChecked = !isChecked }
+
+fun NavigationBarView.setItemColors(@ColorInt normalColor: Int, @ColorInt selectedColor: Int) {
+    val csl = ColorStateList(
+        arrayOf(intArrayOf(-android.R.attr.state_checked), intArrayOf(android.R.attr.state_checked)),
+        intArrayOf(normalColor, selectedColor)
+    )
+    itemIconTintList = csl
+    itemTextColor = csl
+}

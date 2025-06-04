@@ -20,7 +20,13 @@ package com.ttop.apex2.repository
 import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.map
-import com.ttop.apex2.database.*
+import com.ttop.apex2.database.HistoryEntity
+import com.ttop.apex2.database.PlayCountEntity
+import com.ttop.apex2.database.PlaylistEntity
+import com.ttop.apex2.database.PlaylistWithSongs
+import com.ttop.apex2.database.SongEntity
+import com.ttop.apex2.database.fromHistoryToSongs
+import com.ttop.apex2.database.toSong
 import com.ttop.apex2.http.Result
 import com.ttop.apex2.http.Result.Error
 import com.ttop.apex2.http.Result.Success
@@ -30,7 +36,15 @@ import com.ttop.apex2.http.deezer.DeezerTrack
 import com.ttop.apex2.http.lastfm.LastFmAlbum
 import com.ttop.apex2.http.lastfm.LastFmArtist
 import com.ttop.apex2.http.lastfm.LastFmService
-import com.ttop.apex2.model.*
+import com.ttop.apex2.model.Album
+import com.ttop.apex2.model.Artist
+import com.ttop.apex2.model.ContentType
+import com.ttop.apex2.model.Folder
+import com.ttop.apex2.model.Genre
+import com.ttop.apex2.model.Playlist
+import com.ttop.apex2.model.ReleaseYear
+import com.ttop.apex2.model.Song
+import com.ttop.apex2.model.Suggestion
 import com.ttop.apex2.search.SearchFilter
 import com.ttop.apex2.search.SearchQuery
 import com.ttop.apex2.service.MusicPlayer
@@ -44,6 +58,7 @@ interface Repository {
     suspend fun allAlbumArtists(): List<Artist>
     suspend fun allGenres(): List<Genre>
     suspend fun allYears(): List<ReleaseYear>
+    suspend fun allFolders(): List<Folder>
     suspend fun playlists(): List<PlaylistEntity>
     fun playlistSongs(playListId: Long): LiveData<List<SongEntity>>
     suspend fun playlistSongs(playlistWithSongs: PlaylistWithSongs): List<Song>
@@ -81,6 +96,7 @@ interface Repository {
     fun songByGenre(genreId: Long): Song
     suspend fun genreBySong(song: Song): Genre
     suspend fun yearById(year: Int): ReleaseYear
+    suspend fun folderByPath(path: String): Folder
     suspend fun homeSuggestions(): List<Suggestion>
     suspend fun topArtistsSuggestion(): Suggestion
     suspend fun topAlbumsSuggestion(): Suggestion
@@ -111,6 +127,8 @@ interface Repository {
     suspend fun searchSongs(query: String): List<Song>
     suspend fun searchArtists(query: String): List<Artist>
     suspend fun searchAlbums(query: String): List<Album>
+    suspend fun searchPlaylists(query: String): List<PlaylistWithSongs>
+    suspend fun searchGenres(query: String): List<Genre>
     suspend fun deezerTrack(artist: String, title: String): Result<DeezerTrack>
     suspend fun deezerAlbum(artist: String, name: String): Result<DeezerAlbum>
     suspend fun artistInfo(name: String, lang: String?, cache: String?): Result<LastFmArtist>
@@ -142,6 +160,8 @@ class RealRepository(
     override suspend fun allGenres(): List<Genre> = genreRepository.genres()
 
     override suspend fun allYears(): List<ReleaseYear> = specialRepository.releaseYears()
+
+    override suspend fun allFolders(): List<Folder> = specialRepository.musicFolders()
 
     override suspend fun playlists(): List<PlaylistEntity> = playlistRepository.playlists()
 
@@ -268,6 +288,8 @@ class RealRepository(
 
     override suspend fun yearById(year: Int): ReleaseYear = specialRepository.releaseYear(year)
 
+    override suspend fun folderByPath(path: String): Folder = specialRepository.folderByPath(path)
+
     override suspend fun homeSuggestions(): List<Suggestion> {
         return listOf(
             topArtistsSuggestion(),
@@ -374,6 +396,10 @@ class RealRepository(
         artistRepository.artists(query)
 
     override suspend fun searchAlbums(query: String): List<Album> = albumRepository.albums(query)
+
+    override suspend fun searchPlaylists(query: String): List<PlaylistWithSongs> = playlistRepository.searchPlaylists(query)
+
+    override suspend fun searchGenres(query: String): List<Genre> = genreRepository.genres(query)
 
     override suspend fun deezerTrack(artist: String, title: String): Result<DeezerTrack> {
         return try {

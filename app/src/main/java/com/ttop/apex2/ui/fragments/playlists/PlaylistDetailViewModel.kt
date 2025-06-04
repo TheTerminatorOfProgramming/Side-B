@@ -19,7 +19,6 @@ package com.ttop.apex2.ui.fragments.playlists
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
-import com.ttop.apex2.database.PlaylistWithSongs
 import com.ttop.apex2.database.SongEntity
 import com.ttop.apex2.repository.PlaylistRepository
 
@@ -33,5 +32,5 @@ class PlaylistDetailViewModel(
     fun playlistExists(): LiveData<Boolean> =
         playlistRepository.checkPlaylistExists(playlistId)
 
-    fun getPlaylist(): LiveData<PlaylistWithSongs> = playlistRepository.playlistWithSongsObservable(playlistId)
+    fun getPlaylist() = playlistRepository.playlistWithSongsObservable(playlistId)
 }

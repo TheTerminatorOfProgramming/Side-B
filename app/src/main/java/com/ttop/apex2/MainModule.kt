@@ -19,20 +19,10 @@ package com.ttop.apex2
 
 import androidx.preference.PreferenceManager
 import androidx.room.Room
-import com.ttop.apex2.ui.activities.tageditor.TagEditorViewModel
 import com.ttop.apex2.androidauto.AutoMusicProvider
 import com.ttop.apex2.audio.SoundSettings
 import com.ttop.apex2.database.ApexDatabase
-import com.ttop.apex2.ui.fragments.LibraryViewModel
-import com.ttop.apex2.ui.fragments.albums.AlbumDetailViewModel
-import com.ttop.apex2.ui.fragments.artists.ArtistDetailViewModel
-import com.ttop.apex2.ui.fragments.equalizer.EqualizerViewModel
-import com.ttop.apex2.ui.fragments.genres.GenreDetailViewModel
-import com.ttop.apex2.ui.fragments.info.InfoViewModel
-import com.ttop.apex2.ui.fragments.lyrics.LyricsViewModel
-import com.ttop.apex2.ui.fragments.playlists.PlaylistDetailViewModel
-import com.ttop.apex2.ui.fragments.search.SearchViewModel
-import com.ttop.apex2.ui.fragments.years.YearDetailViewModel
+import com.ttop.apex2.helper.UriSongResolver
 import com.ttop.apex2.http.deezer.DeezerService
 import com.ttop.apex2.http.github.GitHubService
 import com.ttop.apex2.http.jsonHttpClient
@@ -42,8 +32,37 @@ import com.ttop.apex2.http.provideDefaultCache
 import com.ttop.apex2.http.provideOkHttp
 import com.ttop.apex2.model.Genre
 import com.ttop.apex2.providers.MediaStoreWriter
-import com.ttop.apex2.repository.*
+import com.ttop.apex2.repository.AlbumRepository
+import com.ttop.apex2.repository.ArtistRepository
+import com.ttop.apex2.repository.GenreRepository
+import com.ttop.apex2.repository.PlaylistRepository
+import com.ttop.apex2.repository.RealAlbumRepository
+import com.ttop.apex2.repository.RealArtistRepository
+import com.ttop.apex2.repository.RealGenreRepository
+import com.ttop.apex2.repository.RealPlaylistRepository
+import com.ttop.apex2.repository.RealRepository
+import com.ttop.apex2.repository.RealSearchRepository
+import com.ttop.apex2.repository.RealSmartRepository
+import com.ttop.apex2.repository.RealSongRepository
+import com.ttop.apex2.repository.RealSpecialRepository
+import com.ttop.apex2.repository.Repository
+import com.ttop.apex2.repository.SearchRepository
+import com.ttop.apex2.repository.SmartRepository
+import com.ttop.apex2.repository.SongRepository
+import com.ttop.apex2.repository.SpecialRepository
 import com.ttop.apex2.service.equalizer.EqualizerManager
+import com.ttop.apex2.service.queue.ShuffleManager
+import com.ttop.apex2.ui.activities.tageditor.TagEditorViewModel
+import com.ttop.apex2.ui.fragments.LibraryViewModel
+import com.ttop.apex2.ui.fragments.albums.AlbumDetailViewModel
+import com.ttop.apex2.ui.fragments.artists.ArtistDetailViewModel
+import com.ttop.apex2.ui.fragments.equalizer.EqualizerViewModel
+import com.ttop.apex2.ui.fragments.folders.FolderDetailViewModel
+import com.ttop.apex2.ui.fragments.genres.GenreDetailViewModel
+import com.ttop.apex2.ui.fragments.info.InfoViewModel
+import com.ttop.apex2.ui.fragments.lyrics.LyricsViewModel
+import com.ttop.apex2.ui.fragments.playlists.PlaylistDetailViewModel
+import com.ttop.apex2.ui.fragments.search.SearchViewModel
 import com.ttop.apex2.ui.fragments.sound.SoundSettingsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -173,11 +192,19 @@ private val dataModule = module {
     single {
         RealSpecialRepository(get())
     } bind SpecialRepository::class
+
+    single {
+        UriSongResolver(androidContext(), get(), get())
+    }
+
+    single {
+        ShuffleManager(get())
+    }
 }
 
 private val viewModule = module {
     viewModel {
-        LibraryViewModel(get(), get())
+        LibraryViewModel(get(), get(), get(), get(), get())
     }
 
     viewModel {
@@ -200,8 +227,8 @@ private val viewModule = module {
         GenreDetailViewModel(get(), genre)
     }
 
-    viewModel { (year: Int) ->
-        YearDetailViewModel(get(), year)
+    viewModel { (path: String) ->
+        FolderDetailViewModel(get(), path)
     }
 
     viewModel {

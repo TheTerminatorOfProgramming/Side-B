@@ -19,15 +19,23 @@ package com.ttop.apex2.ui.fragments.settings
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import com.bumptech.glide.Glide
 import com.ttop.apex2.R
 import com.ttop.apex2.extensions.glide.clearCache
 import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.ui.fragments.lyrics.LyricsViewModel
-import com.ttop.apex2.util.*
+import com.ttop.apex2.util.ALLOW_ONLINE_ARTIST_IMAGES
+import com.ttop.apex2.util.AUTO_DOWNLOAD_METADATA_POLICY
+import com.ttop.apex2.util.AutoDownloadMetadataPolicy
+import com.ttop.apex2.util.IGNORE_MEDIA_STORE
+import com.ttop.apex2.util.PREFERRED_ARTIST_IMAGE_SIZE
+import com.ttop.apex2.util.Preferences
+import com.ttop.apex2.util.USE_FOLDER_ART
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -69,6 +77,21 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
                 showToast(R.string.lyrics_cleared)
                 true
             }
+
+        findPreference<SwitchPreferenceCompat>(IGNORE_MEDIA_STORE)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(USE_FOLDER_ART)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ALLOW_ONLINE_ARTIST_IMAGES)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
 
         updateOnlineArtistImagesState()
     }

@@ -48,11 +48,7 @@ class AddToPlaylistDialog : DialogFragment(), AddToPlaylistAdapter.IAddToPlaylis
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        adapter = AddToPlaylistAdapter(
-            requireActivity() as AppCompatActivity,
-            Glide.with(this),
-            this
-        )
+        adapter = AddToPlaylistAdapter(Glide.with(this), this)
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {

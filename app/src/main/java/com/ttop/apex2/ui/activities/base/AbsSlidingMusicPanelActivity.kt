@@ -28,34 +28,60 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.core.animation.doOnEnd
-import androidx.core.view.*
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
+import androidx.core.view.size
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.commit
 import androidx.navigation.fragment.NavHostFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetBehavior.*
+import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
+import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.navigation.NavigationBarView
 import com.ttop.apex2.R
-import com.ttop.apex2.ui.activities.PermissionsActivity
 import com.ttop.apex2.databinding.SlidingMusicPanelLayoutBinding
-import com.ttop.apex2.extensions.*
-import com.ttop.apex2.extensions.resources.*
+import com.ttop.apex2.extensions.applyWindowInsets
+import com.ttop.apex2.extensions.currentFragment
+import com.ttop.apex2.extensions.dip
+import com.ttop.apex2.extensions.getBottomInsets
+import com.ttop.apex2.extensions.isLandscape
+import com.ttop.apex2.extensions.resources.darkenColor
+import com.ttop.apex2.extensions.resources.hide
+import com.ttop.apex2.extensions.resources.isColorLight
+import com.ttop.apex2.extensions.resources.peekHeightAnimate
+import com.ttop.apex2.extensions.resources.show
+import com.ttop.apex2.extensions.resources.surfaceColor
+import com.ttop.apex2.extensions.whichFragment
+import com.ttop.apex2.model.CategoryInfo
+import com.ttop.apex2.model.theme.NowPlayingScreen
+import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.activities.PermissionsActivity
 import com.ttop.apex2.ui.fragments.LibraryViewModel
 import com.ttop.apex2.ui.fragments.other.MiniPlayerFragment
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerFragment
 import com.ttop.apex2.ui.fragments.player.styles.defaultstyle.DefaultPlayerFragment
-import com.ttop.apex2.ui.fragments.player.styles.fullcoverstyle.FullCoverPlayerFragment
 import com.ttop.apex2.ui.fragments.player.styles.gradientstyle.GradientPlayerFragment
 import com.ttop.apex2.ui.fragments.player.styles.peekplayerstyle.PeekPlayerFragment
 import com.ttop.apex2.ui.fragments.queue.PlayingQueueFragment
-import com.ttop.apex2.model.CategoryInfo
-import com.ttop.apex2.model.theme.NowPlayingScreen
-import com.ttop.apex2.service.MusicPlayer
-import com.ttop.apex2.util.*
-import org.koin.androidx.viewmodel.ext.android.viewModel
-import androidx.core.view.size
+import com.ttop.apex2.util.ADD_EXTRA_CONTROLS
+import com.ttop.apex2.util.CAROUSAL_EFFECT
+import com.ttop.apex2.util.COVER_SWIPING_EFFECT
+import com.ttop.apex2.util.LIBRARY_CATEGORIES
+import com.ttop.apex2.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
+import com.ttop.apex2.util.NOW_PLAYING_SCREEN
+import com.ttop.apex2.util.Preferences
+import com.ttop.apex2.util.SWIPE_TO_DISMISS
+import com.ttop.apex2.util.TAB_TITLES_MODE
 import com.ttop.apex2.views.TintedBottomNavigationView
 import com.ttop.apex2.views.TintedNavigationRailView
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * @author Christians M. A. (mardous)
@@ -341,11 +367,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsMusicServiceActivity(),
                     setLightStatusBar(navigationbarColor.isColorLight)
                     setLightNavigationBar(navigationbarColor.isColorLight)
                 }
-                NowPlayingScreen.FullCover -> {
-                    navigationbarColor = paletteColor
-                    setLightNavigationBar(isColorLight)
-                    setLightStatusBar(false)
-                }
                 NowPlayingScreen.Gradient -> {
                     navigationbarColor = paletteColor.darkenColor
                     setLightNavigationBar(navigationbarColor.isColorLight)
@@ -396,7 +417,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsMusicServiceActivity(),
             }
 
             CAROUSAL_EFFECT,
-            COVER_SWIPING_EFFECT -> {
+            COVER_SWIPING_EFFECT,
+            NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
                 chooseFragmentForTheme()
                 onServiceConnected()
             }
@@ -410,7 +432,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsMusicServiceActivity(),
         nowPlayingScreen = Preferences.nowPlayingScreen
 
         val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
-            NowPlayingScreen.FullCover -> FullCoverPlayerFragment()
             NowPlayingScreen.Gradient -> GradientPlayerFragment()
             NowPlayingScreen.Peek -> PeekPlayerFragment()
             else -> DefaultPlayerFragment()

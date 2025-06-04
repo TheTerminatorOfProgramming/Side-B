@@ -18,14 +18,18 @@
 package com.ttop.apex2.ui.fragments.settings
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import com.ttop.apex2.R
 import com.ttop.apex2.extensions.requestContext
 import com.ttop.apex2.extensions.utilities.dateStr
-import com.ttop.apex2.ui.fragments.LibraryViewModel
 import com.ttop.apex2.mvvm.UpdateSearchResult
 import com.ttop.apex2.preferences.ProgressIndicatorPreference
+import com.ttop.apex2.ui.fragments.LibraryViewModel
+import com.ttop.apex2.util.EXPERIMENTAL_UPDATES
+import com.ttop.apex2.util.ONLY_WIFI
 import com.ttop.apex2.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -57,6 +61,16 @@ class UpdatePreferencesFragment : PreferencesScreenFragment() {
                     defaultState(preference, result.executedAtMillis)
                 }
             }
+        }
+
+        findPreference<SwitchPreferenceCompat>(EXPERIMENTAL_UPDATES)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ONLY_WIFI)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
         }
     }
 

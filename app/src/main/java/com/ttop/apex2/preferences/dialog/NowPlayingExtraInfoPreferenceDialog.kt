@@ -28,7 +28,6 @@ import com.ttop.apex2.R
 import com.ttop.apex2.adapters.preference.ExtraInfoAdapter
 import com.ttop.apex2.databinding.DialogRecyclerViewBinding
 import com.ttop.apex2.extensions.create
-import com.ttop.apex2.extensions.utilities.toMutableListIfRequired
 import com.ttop.apex2.model.NowPlayingInfo
 import com.ttop.apex2.util.Preferences
 
@@ -59,7 +58,7 @@ class NowPlayingExtraInfoPreferenceDialog : DialogFragment() {
             .setNeutralButton(R.string.reset_action, null)
             .create { dialog ->
                 dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
-                    adapter.items = Preferences.getDefaultNowPlayingInfo().toMutableListIfRequired()
+                    adapter.items = Preferences.getDefaultNowPlayingInfo().toMutableList()
                 }
             }
     }

@@ -51,10 +51,6 @@ val DEFAULT_ALBUM_IMAGE: Int = com.ttop.apex2.R.drawable.default_album_art
 private val DEFAULT_DISK_CACHE_STRATEGY_ARTIST = DiskCacheStrategy.RESOURCE
 private val DEFAULT_DISK_CACHE_STRATEGY = DiskCacheStrategy.DATA
 
-private val glideDispatcher: CoroutineDispatcher by lazy {
-    Executors.newFixedThreadPool(4).asCoroutineDispatcher()
-}
-
 suspend fun Glide.clearCache(clearDiskCache: Boolean = false) {
     clearMemory()
     withContext(Dispatchers.IO) {
@@ -65,7 +61,7 @@ suspend fun Glide.clearCache(clearDiskCache: Boolean = false) {
 }
 
 @Suppress("FunctionName")
-fun GlideScope(): CoroutineScope = CoroutineScope(SupervisorJob() + glideDispatcher)
+fun GlideScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(4))
 
 @SuppressLint("CheckResult")
 fun <T> RequestBuilder<T>.blurImage(context: Context, model: Any?): RequestBuilder<T> = apply {

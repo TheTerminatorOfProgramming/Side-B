@@ -19,11 +19,26 @@ package com.ttop.apex2.ui.fragments.settings
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import com.ttop.apex2.R
 import com.ttop.apex2.extensions.isTablet
-import com.ttop.apex2.util.*
+import com.ttop.apex2.util.ADD_EXTRA_CONTROLS
+import com.ttop.apex2.util.CAROUSAL_EFFECT
+import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
+import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
+import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
+import com.ttop.apex2.util.DISPLAY_ALBUM_TITLE
+import com.ttop.apex2.util.DISPLAY_EXTRA_INFO
+import com.ttop.apex2.util.FALLBACK_LYRICS
+import com.ttop.apex2.util.NOW_PLAYING_SCREEN
+import com.ttop.apex2.util.OPEN_ON_PLAY
+import com.ttop.apex2.util.PREFER_ALBUM_ARTIST_NAME
+import com.ttop.apex2.util.PREFER_REMAINING_TIME
+import com.ttop.apex2.util.Preferences
+import com.ttop.apex2.util.SWIPE_TO_DISMISS
 
 /**
  * @author Christians M. A. (mardous)
@@ -40,6 +55,51 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
         updateNowPlayingScreen()
         updateCoverActions()
         Preferences.registerOnSharedPreferenceChangeListener(this)
+
+        findPreference<SwitchPreferenceCompat>(SWIPE_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(OPEN_ON_PLAY)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(FALLBACK_LYRICS)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(CAROUSAL_EFFECT)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ADD_EXTRA_CONTROLS)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(DISPLAY_ALBUM_TITLE)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(PREFER_REMAINING_TIME)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(PREFER_ALBUM_ARTIST_NAME)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
     }
 
     private fun updateNowPlayingScreen() {

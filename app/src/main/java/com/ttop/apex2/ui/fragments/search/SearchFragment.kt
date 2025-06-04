@@ -23,7 +23,12 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import android.view.*
+import android.view.KeyEvent
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.MotionEvent
+import android.view.View
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
@@ -45,11 +50,19 @@ import com.ttop.apex2.adapters.SearchAdapter
 import com.ttop.apex2.adapters.extension.isEmpty
 import com.ttop.apex2.database.PlaylistWithSongs
 import com.ttop.apex2.databinding.FragmentSearchBinding
-import com.ttop.apex2.extensions.*
-import com.ttop.apex2.extensions.navigation.*
+import com.ttop.apex2.extensions.applyScrollableContentInsets
+import com.ttop.apex2.extensions.hideSoftKeyboard
+import com.ttop.apex2.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.apex2.extensions.materialSharedAxis
+import com.ttop.apex2.extensions.navigation.albumDetailArgs
+import com.ttop.apex2.extensions.navigation.artistDetailArgs
+import com.ttop.apex2.extensions.navigation.asFragmentExtras
+import com.ttop.apex2.extensions.navigation.genreDetailArgs
+import com.ttop.apex2.extensions.navigation.playlistDetailArgs
 import com.ttop.apex2.extensions.resources.reactionToKey
 import com.ttop.apex2.extensions.resources.setupStatusBarForeground
-import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
+import com.ttop.apex2.extensions.setSupportActionBar
+import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.helper.menu.onAlbumMenu
 import com.ttop.apex2.helper.menu.onArtistMenu
 import com.ttop.apex2.helper.menu.onPlaylistMenu
@@ -61,6 +74,7 @@ import com.ttop.apex2.model.Genre
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.search.SearchFilter
 import com.ttop.apex2.search.SearchQuery
+import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
 import kotlinx.coroutines.Job
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.util.Locale
@@ -79,7 +93,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     private lateinit var searchAdapter: SearchAdapter
     private lateinit var voiceSearchLauncher: ActivityResultLauncher<Intent>
 
-    private var job: Job? = null
+    private var playSongJob: Job? = null
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -91,27 +105,32 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
         view.applyScrollableContentInsets(binding.recyclerView)
 
-        viewModel.getSearchFilter().observe(viewLifecycleOwner) { searchFilter ->
-            if (searchFilter != null) {
-                val compatibleModes = searchFilter.getCompatibleModes().map { it.chipId }
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            viewModel.searchFilter.collect { searchFilter ->
+                if (searchFilter != null) {
+                    val compatibleModes = searchFilter.getCompatibleModes().map { it.chipId }
 
-                binding.chipGroup.children.map { it as Chip }
-                    .filter { !compatibleModes.contains(it.id) }
-                    .forEach { it.isVisible = false }
-                binding.chipGroup.isSelectionRequired = true
-                binding.chipGroup.check(compatibleModes.first())
+                    binding.chipGroup.children.map { it as Chip }
+                        .filter { !compatibleModes.contains(it.id) }
+                        .forEach { it.isVisible = false }
+                    binding.chipGroup.isSelectionRequired = true
+                    binding.chipGroup.check(compatibleModes.first())
 
-                binding.searchView.hint = searchFilter.getName()
-                binding.filterScrollView.isVisible = searchFilter.getCompatibleModes().size > 1
+                    binding.searchView.hint = searchFilter.getName()
+                    binding.filterScrollView.isVisible = searchFilter.getCompatibleModes().size > 1
+                }
             }
         }
-        viewModel.getSearchResult().observe(viewLifecycleOwner) { result ->
-            searchAdapter.dataSet = result
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            viewModel.searchResult.collect { result ->
+                searchAdapter.dataSet = result
+            }
         }
 
         // Observe playlists-related changes
         libraryViewModel.getPlaylists().observe(viewLifecycleOwner) {
-            viewModel.submitLatest()
+            viewModel.refresh()
         }
 
         binding.appBar.setupStatusBarForeground()
@@ -138,7 +157,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
         if (savedInstanceState == null) {
             binding.searchView.setText(arguments?.getString(QUERY))
-            viewModel.useSearchFilter(arguments?.let {
+            viewModel.updateFilter(arguments?.let {
                 BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
             })
         }
@@ -157,7 +176,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupRecyclerView() {
-        searchAdapter = SearchAdapter(mainActivity, Glide.with(this), emptyList(), this).apply {
+        searchAdapter = SearchAdapter(Glide.with(this), emptyList(), this).apply {
             registerAdapterDataObserver(adapterDataObserver)
         }
         binding.recyclerView.apply {
@@ -184,7 +203,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             checkedIds.isNotEmpty() -> SearchQuery.FilterMode.entries.firstOrNull { it.chipId == checkedIds.single() }
             else -> null
         }
-        viewModel.useFilterMode(searchMode)
+        viewModel.updateQuery(mode = searchMode)
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
@@ -198,6 +217,11 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
             else -> false
         }
+    }
+
+    override fun songClick(song: Song, results: List<Any>) {
+        playSongJob?.cancel()
+        playSongJob = libraryViewModel.playFromSearch(song, results)
     }
 
     override fun songMenuItemClick(song: Song, menuItem: MenuItem): Boolean {
@@ -255,8 +279,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         TransitionManager.beginDelayedTransition(binding.appBar)
         binding.voiceSearch.isGone = query.isNotEmpty()
         binding.clearText.isVisible = query.isNotEmpty()
-        job?.cancel()
-        job = viewModel.submit(query)
+        viewModel.updateQuery(query = query)
     }
 
     private fun startVoiceSearch() {
@@ -283,10 +306,11 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     override fun onMediaStoreChanged() {
         super.onMediaStoreChanged()
-        viewModel.submitLatest()
+        viewModel.refresh()
     }
 
     override fun onDestroyView() {
+        playSongJob?.cancel()
         super.onDestroyView()
         searchAdapter.unregisterAdapterDataObserver(adapterDataObserver)
         binding.searchView.setOnKeyListener(null)

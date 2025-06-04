@@ -28,8 +28,13 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.transition.Transition
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.apex2.R
+import com.ttop.apex2.activities.tageditor.AbsTagEditorActivity
 import com.ttop.apex2.databinding.TagEditorArtistFieldBinding
-import com.ttop.apex2.extensions.glide.*
+import com.ttop.apex2.extensions.glide.DEFAULT_ARTIST_IMAGE
+import com.ttop.apex2.extensions.glide.artistOptions
+import com.ttop.apex2.extensions.glide.getArtistGlideModel
+import com.ttop.apex2.extensions.glide.resetCustomImage
+import com.ttop.apex2.extensions.glide.setCustomImage
 import com.ttop.apex2.extensions.resources.getDrawableCompat
 import com.ttop.apex2.extensions.webSearch
 import com.ttop.apex2.glide.ApexSimpleTarget

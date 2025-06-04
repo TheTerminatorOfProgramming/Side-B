@@ -34,22 +34,16 @@ class AppTheme private constructor(
     val hasSeedColor: Boolean
         get() = (seedColor != EMPTY_PRIMARY_COLOR)
 
-    enum class Mode(@StyleRes val themeRes: Int) {
-        Light(R.style.Theme_Apex2_Light),
-        Dark(R.style.Theme_Apex2),
-        Black(R.style.Theme_Apex2_Black),
-        FollowSystem(R.style.Theme_Apex2_FollowSystem),
-        FollowSystemBlack(R.style.Theme_Apex2_Black)
-    }
-
     companion object {
         private const val EMPTY_PRIMARY_COLOR = Color.TRANSPARENT
 
         fun createAppTheme(): AppTheme {
             val generalTheme = Preferences.generalTheme
             val themeRes = when (generalTheme) {
-                GeneralTheme.BLACK -> R.style.Theme_Apex2_DynamicColors_Black
-                else -> R.style.Theme_Apex2_DynamicColors
+                GeneralTheme.AUTO -> R.style.Theme_Apex2_FollowSystem
+                GeneralTheme.BLACK -> R.style.Theme_Apex2_FollowSystem_Black
+                GeneralTheme.MD3 -> R.style.Theme_Apex2_MD3
+                else -> R.style.Theme_Apex2_MD3
             }
             return AppTheme(generalTheme, themeRes)
         }

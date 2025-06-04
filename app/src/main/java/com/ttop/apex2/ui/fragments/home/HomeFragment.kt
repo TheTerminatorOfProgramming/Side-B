@@ -36,20 +36,42 @@ import com.ttop.apex2.adapters.extension.isNullOrEmpty
 import com.ttop.apex2.adapters.song.SongAdapter
 import com.ttop.apex2.databinding.FragmentHomeBinding
 import com.ttop.apex2.extensions.dp
-import com.ttop.apex2.extensions.navigation.*
+import com.ttop.apex2.extensions.getDrawableCompat
+import com.ttop.apex2.extensions.navigation.albumDetailArgs
+import com.ttop.apex2.extensions.navigation.artistDetailArgs
+import com.ttop.apex2.extensions.navigation.asFragmentExtras
+import com.ttop.apex2.extensions.navigation.detailArgs
+import com.ttop.apex2.extensions.navigation.playlistDetailArgs
+import com.ttop.apex2.extensions.resources.accentColor
 import com.ttop.apex2.extensions.resources.addPaddingRelative
 import com.ttop.apex2.extensions.resources.destroyOnDetach
 import com.ttop.apex2.extensions.resources.primaryColor
 import com.ttop.apex2.extensions.resources.setupStatusBarForeground
+import com.ttop.apex2.extensions.resources.surfaceColor
 import com.ttop.apex2.extensions.setSupportActionBar
 import com.ttop.apex2.extensions.toHtml
 import com.ttop.apex2.extensions.topLevelTransition
+import com.ttop.apex2.extensions.utilities.elevatedAccentColor
+import com.ttop.apex2.helper.menu.onAlbumMenu
+import com.ttop.apex2.helper.menu.onAlbumsMenu
+import com.ttop.apex2.helper.menu.onArtistMenu
+import com.ttop.apex2.helper.menu.onArtistsMenu
+import com.ttop.apex2.helper.menu.onSongMenu
+import com.ttop.apex2.helper.menu.onSongsMenu
+import com.ttop.apex2.interfaces.IAlbumCallback
+import com.ttop.apex2.interfaces.IArtistCallback
+import com.ttop.apex2.interfaces.IHomeCallback
+import com.ttop.apex2.interfaces.IScrollHelper
+import com.ttop.apex2.interfaces.ISongCallback
+import com.ttop.apex2.model.Album
+import com.ttop.apex2.model.Artist
+import com.ttop.apex2.model.ContentType
+import com.ttop.apex2.model.Song
+import com.ttop.apex2.model.Suggestion
+import com.ttop.apex2.mvvm.SuggestedResult
 import com.ttop.apex2.ui.fragments.ReloadType
 import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
-import com.ttop.apex2.helper.menu.*
-import com.ttop.apex2.interfaces.*
-import com.ttop.apex2.model.*
-import com.ttop.apex2.mvvm.SuggestedResult
+import com.ttop.apex2.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -81,15 +103,17 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         topLevelTransition(view)
 
         setupTitle()
+        colorButtons()
         setupListeners()
         checkForMargins()
 
-        homeAdapter = HomeAdapter(requireActivity(), arrayListOf(), this).also {
+        homeAdapter = HomeAdapter(arrayListOf(), this).also {
             it.registerAdapterDataObserver(adapterDataObserver)
         }
-        binding.toolbar.setOnClickListener {
+        /*binding.toolbar.setOnClickListener {
             findNavController().navigate(R.id.nav_search, null, navOptions)
-        }
+        }*/
+
         binding.recyclerView.apply {
             layoutManager = LinearLayoutManager(activity)
             adapter = homeAdapter
@@ -114,6 +138,8 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         applyWindowInsetsFromView(view)
 
         binding.appBarLayout.pinWhenScrolled()
+
+        binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
     private val adapterDataObserver = object : RecyclerView.AdapterDataObserver() {
@@ -123,7 +149,14 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
     }
 
     private fun setupTitle() {
+        binding.appBarLayout.toolbar.navigationIcon = if (Preferences.replaceWithVoiceSearch) {
+            getDrawableCompat(R.drawable.ic_mic_24dp)
+        } else {
+            getDrawableCompat(R.drawable.ic_search_24dp)
+        }
+
         binding.appBarLayout.toolbar.setNavigationOnClickListener {
+            Preferences.isSearchFromNavigation = true
             findNavController().navigate(R.id.nav_search, null, navOptions)
         }
         val hexColor = String.format("#%06X", 0xFFFFFF and primaryColor())
@@ -144,6 +177,18 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
     private fun checkForMargins() {
         checkForMargins(binding.recyclerView)
+    }
+
+    fun colorButtons() {
+        binding.history.elevatedAccentColor()
+        binding.lastAdded.elevatedAccentColor()
+        binding.myTopTracks.elevatedAccentColor()
+        binding.shuffleButton.elevatedAccentColor()
+
+        binding.history.setTextColor(accentColor())
+        binding.lastAdded.setTextColor(accentColor())
+        binding.myTopTracks.setTextColor(accentColor())
+        binding.shuffleButton.setTextColor(accentColor())
     }
 
     override fun onClick(view: View) {

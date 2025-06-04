@@ -31,6 +31,7 @@ import com.ttop.apex2.R
 import com.ttop.apex2.databinding.FragmentSettingsBinding
 import com.ttop.apex2.extensions.applyHorizontalWindowInsets
 import com.ttop.apex2.extensions.getOnBackPressedDispatcher
+import com.ttop.apex2.extensions.resources.surfaceColor
 import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
 
 /**
@@ -63,6 +64,8 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), Na
         getOnBackPressedDispatcher().addCallback(viewLifecycleOwner, onBackPressedCallback)
 
         binding.appBarLayout.pinWhenScrolled()
+
+        binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
     override fun onDestinationChanged(controller: NavController, destination: NavDestination, arguments: Bundle?) {

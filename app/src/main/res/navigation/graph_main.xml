@@ -31,25 +31,25 @@
         android:label="GenresFragment"/>
 
     <fragment
-        android:id="@+id/nav_years"
-        android:name="com.ttop.apex2.ui.fragments.years.YearsListFragment"
-        android:label="YearsFragment"/>
-
-    <fragment
         android:id="@+id/nav_playlists"
         android:name="com.ttop.apex2.ui.fragments.playlists.PlaylistListFragment"
         android:label="PlaylistsFragment"/>
 
     <fragment
         android:id="@+id/nav_file_explorer"
-        android:name="com.ttop.apex2.ui.fragments.folders.FoldersFragment"
-        android:label="FoldersFragment">
+        android:name="com.ttop.apex2.ui.fragments.files.FilesFragment"
+        android:label="FilesFragment">
         <argument
             android:name="path"
             app:argType="java.io.File"
             app:nullable="true"
             android:defaultValue="@null"/>
     </fragment>
+
+    <fragment
+        android:id="@+id/nav_folders"
+        android:name="com.ttop.apex2.ui.fragments.folders.FoldersListFragment"
+        android:label="FoldersFragment"/>
 
     <fragment
         android:id="@+id/nav_search"
@@ -111,12 +111,12 @@
     </fragment>
 
     <fragment
-        android:id="@+id/nav_year_detail"
-        android:name="com.ttop.apex2.ui.fragments.years.YearDetailFragment"
-        android:label="YearDetailFragment">
+        android:id="@+id/nav_folder_detail"
+        android:name="com.ttop.apex2.ui.fragments.folders.FolderDetailFragment"
+        android:label="FolderDetailFragment">
         <argument
-            android:name="extraYear"
-            app:argType="integer"/>
+            android:name="extraFolderPath"
+            app:argType="string"/>
     </fragment>
 
     <fragment

@@ -61,7 +61,7 @@ class AnimSlider @JvmOverloads constructor(context: Context, attrs: AttributeSet
 
     fun setSliderColor(color: Int) {
         val colorStateList = color.toColorStateList()
-        val colorWithAlpha = withAlpha(color, 0.25f).toColorStateList()
+        val colorWithAlpha = color.withAlpha(0.25f).toColorStateList()
         thumbTintList = colorStateList
         haloTintList = colorWithAlpha
         trackActiveTintList = colorStateList

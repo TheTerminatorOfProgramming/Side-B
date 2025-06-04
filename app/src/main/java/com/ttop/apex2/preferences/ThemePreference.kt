@@ -39,10 +39,9 @@ class ThemePreference @JvmOverloads constructor(
     var customCallback: Callback? = null
     private var widgetView: View? = null
     private val selectorIds = hashMapOf(
-        GeneralTheme.LIGHT to R.id.light_theme,
-        GeneralTheme.DARK to R.id.dark_theme,
-        GeneralTheme.BLACK to R.id.black_theme,
-        GeneralTheme.AUTO to R.id.system_default,
+        GeneralTheme.MD3 to R.id.system_default_md3,
+        GeneralTheme.BLACK to R.id.system_default_black,
+        GeneralTheme.AUTO to R.id.system_default
     )
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -66,10 +65,9 @@ class ThemePreference @JvmOverloads constructor(
 
     override fun onClick(v: View) {
         when (v.id) {
-            R.id.light_theme -> customCallback?.onThemeSelected(GeneralTheme.LIGHT)
-            R.id.dark_theme -> customCallback?.onThemeSelected(GeneralTheme.DARK)
-            R.id.black_theme -> customCallback?.onThemeSelected(GeneralTheme.BLACK)
             R.id.system_default -> customCallback?.onThemeSelected(GeneralTheme.AUTO)
+            R.id.system_default_black -> customCallback?.onThemeSelected(GeneralTheme.BLACK)
+            R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
         }
     }
 

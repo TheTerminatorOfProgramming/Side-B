@@ -17,15 +17,16 @@
 
 package com.ttop.apex2.service
 
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.support.v4.media.session.MediaSessionCompat
 import android.util.Log
 import com.ttop.apex2.androidauto.AutoMediaIDHelper
 import com.ttop.apex2.database.fromHistoryToSongs
+import com.ttop.apex2.database.toSongs
 import com.ttop.apex2.extensions.media.indexOfSong
-import com.ttop.apex2.extensions.utilities.toMutableListIfRequired
-import com.ttop.apex2.helper.ShuffleHelper
+import com.ttop.apex2.helper.UriSongResolver
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.providers.databases.PlaybackQueueStore
 import com.ttop.apex2.repository.Repository
@@ -39,6 +40,7 @@ class MediaSessionCallback(private val musicService: MusicService, private val c
     MediaSessionCompat.Callback(), KoinComponent {
 
     private val repository by inject<Repository>()
+    private val uriSongResolver by inject<UriSongResolver>()
 
     override fun onPrepare() {
         super.onPrepare()
@@ -61,14 +63,12 @@ class MediaSessionCallback(private val musicService: MusicService, private val c
 
     override fun onSkipToNext() {
         super.onSkipToNext()
-        val isPlaying = musicService.isPlaying
-        musicService.playNextSongAuto(true, isPlaying)
+        musicService.playNextSongAuto(true, musicService.isPlaying)
     }
 
     override fun onSkipToPrevious() {
         super.onSkipToPrevious()
-        val isPlaying = musicService.isPlaying
-        musicService.playPreviousSongAuto(true, isPlaying)
+        musicService.back(true)
     }
 
     override fun onStop() {
@@ -152,8 +152,7 @@ class MediaSessionCallback(private val musicService: MusicService, private val c
                 }
 
                 AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_SHUFFLE -> {
-                    val allSongs = repository.allSongs().toMutableListIfRequired()
-                    ShuffleHelper.makeShuffleList(allSongs, -1)
+                    val allSongs = repository.allSongs().shuffled()
                     musicService.openQueue(allSongs, 0, true)
                 }
             }
@@ -164,6 +163,7 @@ class MediaSessionCallback(private val musicService: MusicService, private val c
     /**
      * Inspired by https://developer.android.com/guide/topics/media-apps/interacting-with-assistant
      */
+    @Suppress("DEPRECATION")
     override fun onPlayFromSearch(query: String, extras: Bundle) {
         coroutineScope.launch(IO) {
             val songs = ArrayList<Song>()
@@ -172,20 +172,43 @@ class MediaSessionCallback(private val musicService: MusicService, private val c
             } else {
                 // Build a queue based on songs that match "query" or "extras" param
                 val mediaFocus = extras.getString(MediaStore.EXTRA_MEDIA_FOCUS)
-                if (mediaFocus.equals(MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE)) {
-                    val artistQuery = extras.getString(MediaStore.EXTRA_MEDIA_ARTIST)
-                    if (artistQuery != null) {
-                        val artists = repository.searchArtists(artistQuery)
-                        if (artists.isNotEmpty()) {
-                            songs.addAll(artists.first().songs)
+                when (mediaFocus) {
+                    MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE -> {
+                        val artistQuery = extras.getString(MediaStore.EXTRA_MEDIA_ARTIST)
+                        if (artistQuery != null) {
+                            val artists = repository.searchArtists(artistQuery)
+                            if (artists.isNotEmpty()) {
+                                songs.addAll(artists.first().songs)
+                            }
                         }
                     }
-                } else if (mediaFocus.equals(MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE)) {
-                    val albumQuery = extras.getString(MediaStore.EXTRA_MEDIA_ALBUM)
-                    if (albumQuery != null) {
-                        val albums = repository.searchAlbums(albumQuery)
-                        if (albums.isNotEmpty()) {
-                            songs.addAll(albums.first().songs)
+                    MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE -> {
+                        val albumQuery = extras.getString(MediaStore.EXTRA_MEDIA_ALBUM)
+                        if (albumQuery != null) {
+                            val albums = repository.searchAlbums(albumQuery)
+                            if (albums.isNotEmpty()) {
+                                songs.addAll(albums.first().songs)
+                            }
+                        }
+                    }
+                    MediaStore.Audio.Playlists.ENTRY_CONTENT_TYPE -> {
+                        val playlistQuery = extras.getString(MediaStore.EXTRA_MEDIA_PLAYLIST)
+                        if (playlistQuery != null) {
+                            val playlists = repository.searchPlaylists(playlistQuery)
+                            if (playlists.isNotEmpty()) {
+                                songs.addAll(playlists.first().songs.toSongs())
+                            }
+                        }
+                    }
+                    MediaStore.Audio.Genres.ENTRY_CONTENT_TYPE -> {
+                        val genresQuery = extras.getString(MediaStore.EXTRA_MEDIA_GENRE)
+                        if (genresQuery != null) {
+                            val genres = repository.searchGenres(genresQuery)
+                            if (genres.isNotEmpty()) {
+                                songs.addAll(
+                                    genres.flatMap { repository.songsByGenre(it.id) }
+                                )
+                            }
                         }
                     }
                 }
@@ -198,6 +221,16 @@ class MediaSessionCallback(private val musicService: MusicService, private val c
 
             musicService.openQueue(songs, 0, true)
             musicService.play()
+        }
+    }
+
+    override fun onPlayFromUri(uri: Uri, extras: Bundle) {
+        coroutineScope.launch(IO) {
+            val songs = uriSongResolver.resolve(uri)
+            if (songs.isNotEmpty()) {
+                musicService.openQueue(songs, 0, true)
+                musicService.play()
+            }
         }
     }
 }

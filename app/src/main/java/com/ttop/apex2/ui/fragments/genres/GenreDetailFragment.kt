@@ -17,12 +17,14 @@
 
 package com.ttop.apex2.ui.fragments.genres
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.view.updateLayoutParams
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -41,9 +43,9 @@ import com.ttop.apex2.extensions.materialSharedAxis
 import com.ttop.apex2.extensions.media.songCountStr
 import com.ttop.apex2.extensions.media.songsDurationStr
 import com.ttop.apex2.extensions.navigation.searchArgs
+import com.ttop.apex2.extensions.resources.accentColor
 import com.ttop.apex2.extensions.setSupportActionBar
 import com.ttop.apex2.extensions.utilities.buildInfoString
-import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.apex2.helper.menu.onSongMenu
 import com.ttop.apex2.helper.menu.onSongsMenu
 import com.ttop.apex2.interfaces.ISongCallback
@@ -51,6 +53,9 @@ import com.ttop.apex2.model.Genre
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.search.searchFilter
 import com.ttop.apex2.service.MusicPlayer
+import com.ttop.apex2.ui.fragments.base.AbsMainActivityFragment
+import com.ttop.apex2.util.GeneralTheme
+import com.ttop.apex2.util.Preferences
 import com.ttop.apex2.util.sort.SortOrder
 import com.ttop.apex2.util.sort.prepareSortOrder
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -79,6 +84,40 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
         view.applyScrollableContentInsets(binding.recyclerView)
         binding.collapsingAppBarLayout.title = genre.name
         binding.title.text = genre.name
+
+        when (Preferences.generalTheme) {
+            GeneralTheme.MD3 -> {
+                binding.collapsingAppBarLayout.setCollapsedTitleTextColor(requireActivity().accentColor())
+                binding.collapsingAppBarLayout.setCollapsedTitleTextColor(requireActivity().accentColor())
+                binding.title.setTextColor(requireActivity().accentColor())
+                binding.subtitle.setTextColor(requireActivity().accentColor())
+            }
+
+            GeneralTheme.AUTO,
+            GeneralTheme.BLACK -> {
+                when (requireActivity().resources?.configuration?.uiMode?.and(Configuration.UI_MODE_NIGHT_MASK)) {
+                    Configuration.UI_MODE_NIGHT_YES -> {
+                        binding.collapsingAppBarLayout.setCollapsedTitleTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                        binding.collapsingAppBarLayout.setCollapsedTitleTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                        binding.title.setTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                        binding.subtitle.setTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                    }
+                    Configuration.UI_MODE_NIGHT_NO,
+                    Configuration.UI_MODE_NIGHT_UNDEFINED -> {
+                        binding.collapsingAppBarLayout.setCollapsedTitleTextColor(ContextCompat.getColor(requireActivity(), android.R.color.black))
+                        binding.collapsingAppBarLayout.setCollapsedTitleTextColor(ContextCompat.getColor(requireActivity(), android.R.color.black))
+                        binding.title.setTextColor(ContextCompat.getColor(requireActivity(), android.R.color.black))
+                        binding.subtitle.setTextColor(ContextCompat.getColor(requireActivity(), android.R.color.black))
+                    }
+                    else -> {
+                        binding.collapsingAppBarLayout.setCollapsedTitleTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                        binding.collapsingAppBarLayout.setCollapsedTitleTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                        binding.title.setTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                        binding.subtitle.setTextColor(ContextCompat.getColor(requireActivity(), android.R.color.white))
+                    }
+                }
+            }
+        }
 
         setupButtons()
         setupRecyclerView()
