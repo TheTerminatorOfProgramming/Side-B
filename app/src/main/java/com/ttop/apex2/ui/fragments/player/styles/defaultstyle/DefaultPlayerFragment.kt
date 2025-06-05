@@ -33,8 +33,14 @@ import com.ttop.apex2.databinding.FragmentDefaultPlayerBinding
 import com.ttop.apex2.extensions.dp
 import com.ttop.apex2.extensions.whichFragment
 import com.ttop.apex2.model.NowPlayingAction
+import com.ttop.apex2.model.theme.NowPlayingScreen
+import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.apex2.ui.fragments.player.PlayerTintTarget
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerFragment
+import com.ttop.apex2.ui.fragments.player.surfaceTintTarget
+import com.ttop.apex2.ui.fragments.player.tintTarget
 import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
 import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
 import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
@@ -53,8 +59,14 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
     override val playerControlsFragment: AbsPlayerControlsFragment
         get() = controlsFragment
 
+    override val colorSchemeMode: PlayerColorSchemeMode
+
+    get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Default)
+
     override val playerToolbar: Toolbar
         get() = binding.toolbar
+
+    private var primaryControlColor: Int = 0
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -89,6 +101,17 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
     private fun setupToolbar() {
         playerToolbar.setNavigationOnClickListener {
             onQuickActionEvent(NowPlayingAction.SoundSettings)
+        }
+    }
+
+    override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        val oldPrimaryControlColor = primaryControlColor
+        primaryControlColor = scheme.primaryControlColor
+        return mutableListOf(
+            binding.root.surfaceTintTarget(scheme.surfaceColor),
+            binding.toolbar.tintTarget(oldPrimaryControlColor, scheme.primaryControlColor)
+        ).also {
+            it.addAll(playerControlsFragment.getTintTargets(scheme))
         }
     }
 

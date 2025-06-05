@@ -34,7 +34,10 @@ import com.ttop.apex2.helper.handler.PrevNextButtonOnTouchHandler
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.service.MusicPlayer
 import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.PlayerTintTarget
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
+import com.ttop.apex2.ui.fragments.player.iconButtonTintTarget
+import com.ttop.apex2.ui.fragments.player.tintTarget
 
 /**
  * @author Christians M. A. (mardous)
@@ -77,8 +80,49 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
         binding.previousButton.setOnTouchListener(PrevNextButtonOnTouchHandler(PrevNextButtonOnTouchHandler.DIRECTION_PREVIOUS))
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
+    }
 
-        setColors(PlayerColorScheme.themeColorScheme(view.context))
+    override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        val oldPrimaryTextColor = binding.title.currentTextColor
+        val oldSecondaryTextColor = binding.text.currentTextColor
+        val oldControlColor = binding.nextButton.iconTint.defaultColor
+        val oldSliderColor = binding.progressSlider.trackActiveTintList.defaultColor
+        val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
+        val newShuffleColor = getPlaybackControlsColor(
+            isShuffleModeOn,
+            scheme.primaryControlColor,
+            scheme.secondaryControlColor
+        )
+
+        val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
+        val newRepeatColor = getPlaybackControlsColor(
+            isRepeatModeOn,
+            scheme.primaryControlColor,
+            scheme.secondaryControlColor
+        )
+
+        return listOf(
+            binding.progressSlider.tintTarget(oldSliderColor, scheme.emphasisColor),
+            binding.songCurrentProgress.tintTarget(
+                oldSecondaryTextColor,
+                scheme.secondaryTextColor
+            ),
+            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
+            binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.playPauseButton.iconButtonTintTarget(
+                oldControlColor,
+                scheme.primaryControlColor
+            ),
+            binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
+            binding.previousButton.iconButtonTintTarget(
+                oldControlColor,
+                scheme.primaryControlColor
+            ),
+            binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
+            binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor)
+        )
     }
 
     override fun onSongInfoChanged(song: Song) {

@@ -31,8 +31,13 @@ import com.ttop.apex2.databinding.FragmentPeekPlayerBinding
 import com.ttop.apex2.extensions.getOnBackPressedDispatcher
 import com.ttop.apex2.extensions.whichFragment
 import com.ttop.apex2.model.NowPlayingAction
+import com.ttop.apex2.model.theme.NowPlayingScreen
+import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.apex2.ui.fragments.player.PlayerTintTarget
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerFragment
+import com.ttop.apex2.ui.fragments.player.surfaceTintTarget
 import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
 import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
 import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
@@ -50,6 +55,9 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
 
     override val playerControlsFragment: AbsPlayerControlsFragment
         get() = controlsFragment
+
+    override val colorSchemeMode: PlayerColorSchemeMode
+    get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Peek)
 
     override val playerToolbar: Toolbar
         get() = binding.playerToolbar
@@ -89,6 +97,14 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
     override fun onCreateChildFragments() {
         super.onCreateChildFragments()
         controlsFragment = whichFragment(R.id.playbackControlsFragment)
+    }
+
+    override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        return mutableListOf(
+            binding.root.surfaceTintTarget(scheme.surfaceColor),
+        ).also {
+            it.addAll(playerControlsFragment.getTintTargets(scheme))
+        }
     }
 
     override fun onDestroyView() {

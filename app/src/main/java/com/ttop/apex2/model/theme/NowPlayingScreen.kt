@@ -21,6 +21,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import com.ttop.apex2.R
+import com.ttop.apex2.ui.fragments.player.PlayerColorSchemeList
+import com.ttop.apex2.ui.fragments.player.PlayerColorSchemeMode
 
 enum class NowPlayingScreen(
     @StringRes
@@ -57,4 +59,30 @@ enum class NowPlayingScreen(
         supportsCarouselEffect = true,
         supportsCustomCornerRadius = false
     );
+
+    val defaultColorScheme: PlayerColorSchemeMode
+    get() = when (this) {
+        Default -> PlayerColorSchemeMode.AppTheme
+        Gradient -> PlayerColorSchemeMode.VibrantColor
+        Peek -> PlayerColorSchemeMode.SimpleColor
+    }
+
+    val supportedColorSchemes: PlayerColorSchemeList
+        get() = when (this) {
+            Default -> listOf(
+                PlayerColorSchemeMode.AppTheme,
+                PlayerColorSchemeMode.SimpleColor,
+                PlayerColorSchemeMode.MaterialYou
+            )
+
+            Gradient -> listOf(
+                PlayerColorSchemeMode.VibrantColor
+            )
+
+            Peek -> listOf(
+                PlayerColorSchemeMode.AppTheme,
+                PlayerColorSchemeMode.MaterialYou
+
+            )
+        }
 }

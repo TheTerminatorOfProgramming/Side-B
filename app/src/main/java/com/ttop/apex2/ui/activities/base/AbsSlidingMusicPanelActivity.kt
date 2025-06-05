@@ -71,7 +71,7 @@ import com.ttop.apex2.ui.fragments.player.styles.gradientstyle.GradientPlayerFra
 import com.ttop.apex2.ui.fragments.player.styles.peekplayerstyle.PeekPlayerFragment
 import com.ttop.apex2.ui.fragments.queue.PlayingQueueFragment
 import com.ttop.apex2.util.ADD_EXTRA_CONTROLS
-import com.ttop.apex2.util.CAROUSAL_EFFECT
+import com.ttop.apex2.util.CAROUSEL_EFFECT
 import com.ttop.apex2.util.COVER_SWIPING_EFFECT
 import com.ttop.apex2.util.LIBRARY_CATEGORIES
 import com.ttop.apex2.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
@@ -416,7 +416,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsMusicServiceActivity(),
                 miniPlayerFragment?.setupExtraControls()
             }
 
-            CAROUSAL_EFFECT,
+            CAROUSEL_EFFECT,
             COVER_SWIPING_EFFECT,
             NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
                 chooseFragmentForTheme()

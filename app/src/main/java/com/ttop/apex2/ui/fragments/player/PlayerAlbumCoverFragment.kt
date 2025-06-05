@@ -59,7 +59,7 @@ import com.ttop.apex2.lyrics.LrcLyrics
 import com.ttop.apex2.model.GestureOnCover
 import com.ttop.apex2.model.theme.NowPlayingScreen
 import com.ttop.apex2.service.MusicPlayer
-import com.ttop.apex2.transform.CarousalPagerTransformer
+import com.ttop.apex2.transform.CarouselPagerTransformer
 import com.ttop.apex2.ui.fragments.base.AbsMusicServiceFragment
 import com.ttop.apex2.ui.fragments.lyrics.LyricsEditorFragmentArgs
 import com.ttop.apex2.ui.fragments.lyrics.LyricsFragment
@@ -161,14 +161,14 @@ class PlayerAlbumCoverFragment : AbsMusicServiceFragment(), ViewPager.OnPageChan
     }
 
     private fun setupPageTransformer() {
-        if (nps.supportsCarouselEffect && Preferences.isCarousalEffect && !resources.isLandscape) {
+        if (nps.supportsCarouselEffect && Preferences.isCarouselEffect && !resources.isLandscape) {
             val metrics = resources.displayMetrics
             val ratio = metrics.heightPixels.toFloat() / metrics.widthPixels.toFloat()
             val padding = if (ratio >= 1.777f) 40 else 100
             viewPager.clipToPadding = false
             viewPager.setPadding(padding, 0, padding, 0)
             viewPager.pageMargin = 0
-            viewPager.setPageTransformer(false, CarousalPagerTransformer(requireContext()))
+            viewPager.setPageTransformer(false, CarouselPagerTransformer(requireContext()))
         } else {
             viewPager.offscreenPageLimit = 2
             viewPager.setPageTransformer(true, Preferences.coverSwipingEffect)
@@ -187,8 +187,9 @@ class PlayerAlbumCoverFragment : AbsMusicServiceFragment(), ViewPager.OnPageChan
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
-        /*when (key) {
-        }*/
+        if (Preferences.getNowPlayingColorSchemeKey(nps) == key) {
+            requestColor(currentPosition)
+        }
     }
 
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}

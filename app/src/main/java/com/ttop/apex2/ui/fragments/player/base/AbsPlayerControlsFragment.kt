@@ -40,8 +40,9 @@ import com.ttop.apex2.model.Song
 import com.ttop.apex2.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.apex2.service.MusicPlayer
 import com.ttop.apex2.service.playback.Playback
-import com.ttop.apex2.util.Preferences
 import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.PlayerTintTarget
+import com.ttop.apex2.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -253,7 +254,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         progressViewUpdateHelper.stop()
     }
 
-    open fun setColors(scheme: PlayerColorScheme) {
+    abstract fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget>
+
+    open fun applyColorScheme(scheme: PlayerColorScheme) {
         lastPlaybackControlsColor = scheme.primaryControlColor
         lastDisabledPlaybackControlsColor = scheme.secondaryControlColor
     }

@@ -26,7 +26,7 @@ import androidx.preference.SwitchPreferenceCompat
 import com.ttop.apex2.R
 import com.ttop.apex2.extensions.isTablet
 import com.ttop.apex2.util.ADD_EXTRA_CONTROLS
-import com.ttop.apex2.util.CAROUSAL_EFFECT
+import com.ttop.apex2.util.CAROUSEL_EFFECT
 import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
 import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
 import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
@@ -71,7 +71,7 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(CAROUSAL_EFFECT)?.setOnPreferenceChangeListener { _, _ ->
+        findPreference<SwitchPreferenceCompat>(CAROUSEL_EFFECT)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             true
         }

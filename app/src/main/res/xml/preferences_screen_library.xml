@@ -32,7 +32,7 @@
             app:defaultValue="this_month"
             app:dependency="enable_history_playlist"
             app:layout="@layout/list_item_view"
-            app:key="recently_played_interval"/>
+            app:key="history_interval"/>
 
         <ListPreference
             app:iconSpaceReserved="true"

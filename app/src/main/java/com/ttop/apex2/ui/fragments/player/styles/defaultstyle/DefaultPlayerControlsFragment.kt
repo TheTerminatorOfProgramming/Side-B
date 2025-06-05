@@ -18,6 +18,7 @@
 package com.ttop.apex2.ui.fragments.player.styles.defaultstyle
 
 import android.annotation.SuppressLint
+import android.graphics.Color
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -28,15 +29,23 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.slider.Slider
 import com.ttop.apex2.R
 import com.ttop.apex2.databinding.FragmentDefaultPlayerPlaybackControlsBinding
+import com.ttop.apex2.extensions.isNightMode
 import com.ttop.apex2.extensions.resources.accentColor
+import com.ttop.apex2.extensions.resources.adjustSaturationIfTooHigh
 import com.ttop.apex2.extensions.resources.centerPivot
+import com.ttop.apex2.extensions.resources.desaturateIfTooDarkComparedTo
+import com.ttop.apex2.extensions.resources.ensureContrastAgainst
 import com.ttop.apex2.extensions.resources.surfaceColor
 import com.ttop.apex2.helper.handler.PrevNextButtonOnTouchHandler
 import com.ttop.apex2.model.NowPlayingAction
 import com.ttop.apex2.model.Song
 import com.ttop.apex2.service.MusicPlayer
 import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.apex2.ui.fragments.player.PlayerTintTarget
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
+import com.ttop.apex2.ui.fragments.player.iconButtonTintTarget
+import com.ttop.apex2.ui.fragments.player.tintTarget
 
 /**
  * @author Christians M. A. (mardous)
@@ -83,7 +92,6 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
 
-        setColors(PlayerColorScheme.themeColorScheme(view.context))
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
     }
 
@@ -133,5 +141,50 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+
+        val oldPlayPauseColor = binding.playPauseButton.backgroundTintList?.defaultColor
+            ?: Color.TRANSPARENT
+
+        val oldControlColor = binding.nextButton.iconTint.defaultColor
+        val oldSliderColor = binding.progressSlider.trackActiveTintList.defaultColor
+        val oldPrimaryTextColor = binding.title.currentTextColor
+        val oldSecondaryTextColor = binding.text.currentTextColor
+        val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
+        val newShuffleColor = getPlaybackControlsColor(
+            isShuffleModeOn,
+            scheme.primaryControlColor,
+            scheme.secondaryControlColor
+        )
+        val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
+        val newRepeatColor = getPlaybackControlsColor(
+            isRepeatModeOn,
+            scheme.primaryControlColor,
+            scheme.secondaryControlColor
+        )
+        val newEmphasisColor = if (scheme.mode == PlayerColorSchemeMode.SimpleColor) {
+            scheme.emphasisColor
+                .ensureContrastAgainst(scheme.surfaceColor, minContrastRatio = 4.5)
+                .adjustSaturationIfTooHigh(scheme.surfaceColor, requireContext().isNightMode)
+                .desaturateIfTooDarkComparedTo(scheme.surfaceColor)
+        } else {
+            scheme.emphasisColor
+        }
+
+        return listOfNotNull(
+            binding.playPauseButton.tintTarget(oldPlayPauseColor, newEmphasisColor),
+            binding.progressSlider.tintTarget(oldSliderColor, newEmphasisColor),
+            binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
+            binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
+            binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
+            binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
+            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
+            binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.songInfo?.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
+        )
     }
 }

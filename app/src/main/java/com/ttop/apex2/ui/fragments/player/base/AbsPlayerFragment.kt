@@ -25,6 +25,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Bundle
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
@@ -33,6 +34,7 @@ import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
+import androidx.core.animation.doOnEnd
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.navigation.findNavController
@@ -55,6 +57,8 @@ import com.ttop.apex2.extensions.navigation.albumDetailArgs
 import com.ttop.apex2.extensions.navigation.artistDetailArgs
 import com.ttop.apex2.extensions.navigation.genreDetailArgs
 import com.ttop.apex2.extensions.openIntent
+import com.ttop.apex2.extensions.resources.animateBackgroundColor
+import com.ttop.apex2.extensions.resources.animateTintColor
 import com.ttop.apex2.extensions.resources.inflateMenu
 import com.ttop.apex2.extensions.showToast
 import com.ttop.apex2.extensions.utilities.buildInfoString
@@ -75,6 +79,9 @@ import com.ttop.apex2.ui.fragments.LibraryViewModel
 import com.ttop.apex2.ui.fragments.ReloadType
 import com.ttop.apex2.ui.fragments.base.AbsMusicServiceFragment
 import com.ttop.apex2.ui.fragments.player.PlayerAlbumCoverFragment
+import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.apex2.ui.fragments.player.PlayerTintTarget
 import com.ttop.apex2.util.DISPLAY_ALBUM_TITLE
 import com.ttop.apex2.util.DISPLAY_EXTRA_INFO
 import com.ttop.apex2.util.EXTRA_INFO
@@ -82,6 +89,7 @@ import com.ttop.apex2.util.PREFER_ALBUM_ARTIST_NAME
 import com.ttop.apex2.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -102,10 +110,14 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         CoverSaverCoroutine(requireContext(), viewLifecycleOwner.lifecycleScope, IO)
     }
 
+    protected abstract val colorSchemeMode: PlayerColorSchemeMode
     protected abstract val playerControlsFragment: AbsPlayerControlsFragment
 
     protected open val playerToolbar: Toolbar?
         get() = null
+
+    private var colorAnimatorSet: AnimatorSet? = null
+    private var colorJob: Job? = null
 
     @CallSuper
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -219,7 +231,44 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     }
 
     override fun onColorChanged(color: MediaNotificationProcessor) {
-        libraryViewModel.setPaletteColor(color.backgroundColor)
+        cancelOngoingColorTransition()
+
+        colorJob = viewLifecycleOwner.lifecycleScope.launch {
+            val scheme = runCatching {
+                PlayerColorScheme.autoColorScheme(requireContext(), color, colorSchemeMode)
+            }
+            if (scheme.isSuccess) {
+                applyColorScheme(scheme.getOrThrow()).start()
+            } else if (scheme.isFailure) {
+                Log.w("AbsPlayerFragment", "Failed to apply color scheme", scheme.exceptionOrNull())
+            }
+        }
+    }
+
+    protected abstract fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget>
+
+    protected open fun getAnimationDuration(scheme: PlayerColorScheme) =
+        scheme.mode.preferredAnimDuration
+
+    protected fun applyColorScheme(scheme: PlayerColorScheme): AnimatorSet {
+        return AnimatorSet()
+            .setDuration(scheme.mode.preferredAnimDuration)
+            .apply {
+                playTogether(getTintTargets(scheme).map {
+                    if (it.isSurface) {
+                        it.target.animateBackgroundColor(it.newColor)
+                    } else {
+                        it.target.animateTintColor(
+                            it.oldColor,
+                            it.newColor,
+                            isIconButton = it.isIcon
+                        )
+                    }
+                })
+                doOnEnd { playerControlsFragment.applyColorScheme(scheme) }
+            }.also {
+                colorAnimatorSet = it
+            }
     }
 
     override fun onGestureDetected(gestureOnCover: GestureOnCover): Boolean {
@@ -304,6 +353,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     }
 
     override fun onDestroyView() {
+        cancelOngoingColorTransition()
         super.onDestroyView()
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
     }
@@ -475,6 +525,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
     fun getExtraInfoString(song: Song) =
         if (isExtraInfoEnabled()) song.extraInfo(Preferences.nowPlayingExtraInfoList) else null
+
+    private fun cancelOngoingColorTransition() {
+        colorJob?.cancel()
+        colorAnimatorSet?.cancel()
+        colorAnimatorSet = null
+    }
 
     private fun requestSaveCover() {
         if (!Preferences.savedArtworkCopyrightNoticeShown) {

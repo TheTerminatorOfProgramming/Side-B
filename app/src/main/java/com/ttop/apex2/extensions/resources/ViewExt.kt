@@ -36,6 +36,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.MenuRes
@@ -255,10 +256,6 @@ fun View.animateBackgroundColor(
 
 }
 
-
-
-
-
 fun View.animateTintColor(
     fromColor: Int,
     toColor: Int,
@@ -272,11 +269,14 @@ fun View.animateTintColor(
             val colorStateList = animatedColor.toColorStateList()
 
             when (this@animateTintColor) {
+                is Toolbar -> colorizeToolbar(animatedColor)
                 is Slider -> applyColor(animatedColor)
+                is SeekBar -> applyColor(animatedColor)
                 is FloatingActionButton -> applyColor(animatedColor)
                 is MaterialButton -> applyColor(animatedColor, isIconButton)
                 is ImageView -> ImageViewCompat.setImageTintList(this@animateTintColor, colorStateList)
-                is TextView -> setTextColor(animatedColor)
+                is TextView -> applyColor(animatedColor)
+                else -> backgroundTintList = colorStateList
             }
         }
     }

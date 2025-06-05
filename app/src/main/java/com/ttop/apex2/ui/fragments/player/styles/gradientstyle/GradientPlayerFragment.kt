@@ -20,6 +20,7 @@ package com.ttop.apex2.ui.fragments.player.styles.gradientstyle
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.SharedPreferences
+import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -27,20 +28,22 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.updatePadding
-import androidx.core.widget.TextViewCompat
 import com.ttop.apex2.R
 import com.ttop.apex2.databinding.FragmentGradientPlayerBinding
-import com.ttop.apex2.extensions.resources.applyColor
 import com.ttop.apex2.extensions.resources.darkenColor
-import com.ttop.apex2.extensions.resources.toColorStateList
 import com.ttop.apex2.extensions.whichFragment
-import com.ttop.apex2.helper.color.MediaNotificationProcessor
 import com.ttop.apex2.model.NowPlayingAction
 import com.ttop.apex2.model.Song
+import com.ttop.apex2.model.theme.NowPlayingScreen
 import com.ttop.apex2.service.MusicPlayer
 import com.ttop.apex2.ui.fragments.player.PlayerColorScheme
+import com.ttop.apex2.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.apex2.ui.fragments.player.PlayerTintTarget
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.apex2.ui.fragments.player.base.AbsPlayerFragment
+import com.ttop.apex2.ui.fragments.player.iconButtonTintTarget
+import com.ttop.apex2.ui.fragments.player.surfaceTintTarget
+import com.ttop.apex2.ui.fragments.player.tintTarget
 import com.ttop.apex2.util.COVER_DOUBLE_TAP_ACTION
 import com.ttop.apex2.util.COVER_LONG_PRESS_ACTION
 import com.ttop.apex2.util.COVER_SINGLE_TAP_ACTION
@@ -55,6 +58,9 @@ class GradientPlayerFragment : AbsPlayerFragment(R.layout.fragment_gradient_play
 
     override val playerControlsFragment: AbsPlayerControlsFragment
         get() = controlsFragment
+
+    override val colorSchemeMode: PlayerColorSchemeMode
+    get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Gradient)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -143,21 +149,19 @@ class GradientPlayerFragment : AbsPlayerFragment(R.layout.fragment_gradient_play
         _binding = null
     }
 
-    override fun onColorChanged(color: MediaNotificationProcessor) {
-        super.onColorChanged(color)
-        if (_binding == null) return
-
-        controlsFragment.setColors(
-            PlayerColorScheme.vibrantColorScheme(color).also { scheme ->
-                binding.colorBackground.setBackgroundColor(scheme.surfaceColor)
-                binding.darkColorBackground.setBackgroundColor(scheme.surfaceColor.darkenColor)
-                binding.mask.backgroundTintList = scheme.surfaceColor.toColorStateList()
-
-                binding.volumeIcon.applyColor(scheme.primaryTextColor, isIconButton = true)
-                binding.nextSongLabel.setTextColor(scheme.primaryTextColor)
-                TextViewCompat.setCompoundDrawableTintList(binding.nextSongLabel, scheme.primaryTextColor.toColorStateList())
-            }
-        )
+    override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        val oldMaskColor = binding.mask.backgroundTintList?.defaultColor
+            ?: Color.TRANSPARENT
+        val oldPrimaryTextColor = binding.volumeIcon.iconTint.defaultColor
+        return mutableListOf(
+            binding.colorBackground.surfaceTintTarget(scheme.surfaceColor),
+            binding.darkColorBackground.surfaceTintTarget(scheme.surfaceColor.darkenColor),
+            binding.mask.tintTarget(oldMaskColor, scheme.surfaceColor),
+            binding.nextSongLabel.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
+            binding.volumeIcon.iconButtonTintTarget(oldPrimaryTextColor, scheme.primaryTextColor)
+        ).also {
+            it.addAll(playerControlsFragment.getTintTargets(scheme))
+        }
     }
 
     override fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean) {
