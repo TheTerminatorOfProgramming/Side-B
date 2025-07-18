@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <com.ttop.apex2.views.TintedNavigationRailView
+        <com.ttop.audiodeck.views.TintedNavigationRailView
             android:id="@+id/navigationView"
             style="?navigationRailStyle"
             android:layout_width="wrap_content"
@@ -48,7 +48,7 @@
 
         <fragment
             android:id="@+id/mini_player_container"
-            android:name="com.ttop.apex2.ui.fragments.other.MiniPlayerFragment"
+            android:name="com.ttop.audiodeck.ui.fragments.other.MiniPlayerFragment"
             android:layout_width="match_parent"
             android:layout_height="@dimen/mini_player_height"
             tools:layout="@layout/fragment_mini_player"/>

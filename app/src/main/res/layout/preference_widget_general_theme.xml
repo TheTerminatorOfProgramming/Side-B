@@ -17,7 +17,7 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.Material3.CardView.Outlined"
+    style="?materialCardViewOutlinedStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     app:cardCornerRadius="@dimen/m3_card_corner_radius">
@@ -28,7 +28,7 @@
         android:padding="8dp">
 
         <CheckedTextView
-            android:id="@+id/system_default_md3"
+            android:id="@+id/system_default"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="4dp"
@@ -42,39 +42,38 @@
             android:drawableTint="@color/checked_accent_color"
             android:textAlignment="gravity"
             android:textColor="@color/checked_accent_color"
-            android:text="@string/follow_system_md3"
+            android:text="@string/follow_system"
             android:background="?rectSelector"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/system_default"
+            app:layout_constraintEnd_toStartOf="@+id/light_theme"
             tools:textStyle="bold"
             tools:checked="true"/>
 
         <CheckedTextView
-            android:id="@+id/system_default"
+            android:id="@+id/light_theme"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="4dp"
-            android:background="?rectSelector"
-            android:drawableTop="@drawable/ic_phone_android_24dp"
+            android:paddingVertical="8dp"
+            android:paddingHorizontal="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:gravity="center"
+            android:drawableTop="@drawable/ic_light_mode_24dp"
             android:drawablePadding="16dp"
             android:drawableTint="@color/checked_accent_color"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="2"
-            android:paddingHorizontal="4dp"
-            android:paddingVertical="8dp"
-            android:text="@string/follow_system"
             android:textAlignment="gravity"
             android:textColor="@color/checked_accent_color"
-            app:layout_constraintEnd_toStartOf="@+id/system_default_black"
-            app:layout_constraintHorizontal_bias="0.666"
-            app:layout_constraintStart_toEndOf="@+id/system_default_md3"
-            app:layout_constraintTop_toTopOf="@id/system_default_md3"
-            tools:enabled="false" />
+            android:text="@string/light_theme_name"
+            android:background="?rectSelector"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toEndOf="@+id/system_default"
+            app:layout_constraintEnd_toStartOf="@+id/dark_theme"
+            tools:enabled="false"/>
 
         <CheckedTextView
-            android:id="@+id/system_default_black"
+            android:id="@+id/dark_theme"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
@@ -88,10 +87,10 @@
             android:drawableTint="@color/checked_accent_color"
             android:textAlignment="gravity"
             android:textColor="@color/checked_accent_color"
-            android:text="@string/follow_system_black"
+            android:text="@string/dark_theme_name"
             android:background="?rectSelector"
-            app:layout_constraintTop_toTopOf="@id/system_default"
-            app:layout_constraintStart_toEndOf="@+id/system_default"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toEndOf="@+id/light_theme"
             app:layout_constraintEnd_toEndOf="parent"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

@@ -13,15 +13,15 @@
     <color name="footerLight">#E2E2E2</color>
     <color name="footerDark">#111111</color>
     <color name="footerBlack">#111111</color>
+    <color name="elevationOverlay">#9E9E9E</color>
     <color name="elevationOverlayBlack">@android:color/black</color>
     <color name="semi_transparent">#20000000</color>
-    <color name="transparent">#00000000</color>
 
     <color name="twenty_percent_black_overlay">#34000000</color>
     <color name="fifty_percent_black_overlay">#88000000</color>
     <color name="eighty_percent_black_overlay">#D0000000</color>
 
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#ffffff</color>
 
     <color name="app_shortcut_default_foreground">#2D276A</color>
     <color name="app_shortcut_default_background">@color/ic_launcher_background</color>
@@ -44,7 +44,7 @@
     <color name="md_theme_onErrorContainer">#410002</color>
     <color name="md_theme_background">#FAF8FF</color>
     <color name="md_theme_onBackground">#1A1B21</color>
-    <color name="md_theme_surface">@android:color/white</color>
+    <color name="md_theme_surface">#FAF8FF</color>
     <color name="md_theme_onSurface">#1A1B21</color>
     <color name="md_theme_surfaceVariant">#E2E1EC</color>
     <color name="md_theme_onSurfaceVariant">#45464F</color>
@@ -74,17 +74,6 @@
     <color name="md_theme_surfaceContainerHigh">#E9E7EF</color>
     <color name="md_theme_surfaceContainerHighest">#E3E1E9</color>
 
-    <color name="day_night">#000000</color>
-    <color name="day_night_reversed">#FFFFFF</color>
-
     <color name="m3_accent_color">@android:color/system_accent1_600</color>
     <color name="m3_selection_color">@android:color/system_accent1_50</color>
-    <color name="m3_widget_background">@android:color/system_accent2_50</color>
-    <color name="m3_widget_foreground">@android:color/system_accent1_600</color>
-    <color name="m3_widget_other_text">@android:color/system_accent3_600</color>
-    <color name="menu_tint">#000000</color>
-
-    <color name="elevationOverlayLight">#9E9E9E</color>
-    <color name="elevationOverlayDark">#9E9E9E</color>
-    <color name="elevationOverlay">@color/elevationOverlayLight</color>
 </resources>

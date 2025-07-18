@@ -68,7 +68,7 @@
         app:tint="?attr/colorControlNormal"
         tools:ignore="ContentDescription"/>
 
-    <androidx.appcompat.widget.AppCompatImageView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/menu"
         style="@style/MenuButtonStyle"
         android:layout_gravity="center_vertical"/>

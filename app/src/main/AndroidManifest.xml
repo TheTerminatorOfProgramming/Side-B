@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
     <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30"/>
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_CONNECT"
+        android:minSdkVersion="31"
+        android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission
         android:name="android.permission.POST_NOTIFICATIONS"
         android:minSdkVersion="33"/>
     <uses-permission
@@ -43,11 +50,12 @@
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Apex2.FollowSystem"
+        android:theme="@style/Theme.AudioDeck.FollowSystem"
         tools:ignore="UnusedAttribute">
         <activity
-            android:name="com.ttop.apex2.ui.activities.MainActivity"
+            android:name="com.ttop.audiodeck.ui.activities.MainActivity"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.AudioDeck.SplashScreen"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -141,17 +149,17 @@
 
         <activity
             android:label="@string/action_tag_editor"
-            android:name="com.ttop.apex2.ui.activities.tageditor.SongTagEditorActivity"/>
+            android:name="com.ttop.audiodeck.ui.activities.tageditor.SongTagEditorActivity"/>
 
         <activity
             android:label="@string/action_tag_editor"
-            android:name="com.ttop.apex2.ui.activities.tageditor.AlbumTagEditorActivity"/>
+            android:name="com.ttop.audiodeck.ui.activities.tageditor.AlbumTagEditorActivity"/>
 
         <activity
             android:label="@string/action_tag_editor"
-            android:name="com.ttop.apex2.ui.activities.tageditor.ArtistTagEditorActivity"/>
+            android:name="com.ttop.audiodeck.ui.activities.tageditor.ArtistTagEditorActivity"/>
 
-        <activity android:name="com.ttop.apex2.ui.activities.PermissionsActivity"/>
+        <activity android:name="com.ttop.audiodeck.ui.activities.PermissionsActivity"/>
 
         <activity
             android:name=".appshortcuts.AppShortcutLauncherActivity"
@@ -159,7 +167,7 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
 
         <activity
-            android:name="com.ttop.apex2.ui.activities.ErrorActivity"
+            android:name="com.ttop.audiodeck.ui.activities.ErrorActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="cat.ereza.customactivityoncrash.RESTART"/>
@@ -183,6 +191,20 @@
                 <action
                     android:name="android.intent.action.MEDIA_BUTTON"/>
             </intent-filter>
+        </receiver>
+
+        <!-- Widgets -->
+        <receiver
+            android:name=".appwidgets.AppWidgetBig"
+            android:exported="false"
+            android:label="@string/app_widget_big_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_big_info"/>
         </receiver>
         <receiver
             android:name=".appwidgets.AppWidgetSimple"

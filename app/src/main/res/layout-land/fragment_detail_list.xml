@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:fitsSystemWindows="true"
             app:expandedTitleTextColor="@android:color/transparent"
-            app:layout_scrollFlags="noScroll">
+            app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
@@ -45,7 +45,7 @@
                     tools:ignore="MissingPrefix"
                     tools:text="@tools:sample/full_names" />
 
-                <com.ttop.apex2.views.BaselineGridTextView
+                <com.ttop.audiodeck.views.BaselineGridTextView
                     android:id="@+id/subtitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -101,21 +101,13 @@
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <com.ttop.apex2.libraries.alphabetindex.IndexFastScrollRecyclerView
+        <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
             android:overScrollMode="@integer/overScrollMode"
-            android:paddingBottom="0dp"
+            android:clipToPadding="false"
             android:scrollbars="none"
-            android:transitionGroup="true"
-            android:paddingEnd="40dp"
-            android:paddingStart="0dp"
-            app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-            app:setIndexBarTransparentValue="0"
-            app:setIndexBarStrokeColor="@color/transparent"
-            app:setPreviewTransparentValue="0"
             tools:listitem="@layout/item_grid"
             tools:spanCount="2"
             tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager" />

@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:background="?colorSurface">
 
-    <com.ttop.apex2.views.TopAppBarLayout
+    <com.ttop.audiodeck.views.TopAppBarLayout
         android:id="@+id/appBarLayout"
         style="?appBarLayoutStyle"
         android:layout_width="match_parent"

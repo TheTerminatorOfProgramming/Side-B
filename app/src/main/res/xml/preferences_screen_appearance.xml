@@ -2,7 +2,7 @@
 <androidx.preference.PreferenceScreen
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <com.ttop.apex2.preferences.ThemePreference
+    <com.ttop.audiodeck.preferences.ThemePreference
         app:icon="@drawable/ic_contrast_24dp"
         app:title="@string/general_theme_title"
         app:persistent="false"
@@ -10,23 +10,37 @@
         app:widgetLayout="@layout/preference_widget_general_theme"
         app:key="general_theme"/>
 
+    <SwitchPreferenceCompat
+        app:iconSpaceReserved="true"
+        app:title="@string/material_you_title"
+        app:defaultValue="true"
+        app:layout="@layout/list_item_view_switch_no_title"
+        app:key="material_you"/>
+
+    <SwitchPreferenceCompat
+        app:iconSpaceReserved="true"
+        app:title="@string/pure_black_theme_title"
+        app:defaultValue="false"
+        app:layout="@layout/list_item_view_switch_no_title"
+        app:key="black_theme"/>
+
     <PreferenceCategory
         app:title="@string/library_header"
         app:layout="@layout/preference_category_title">
 
-        <com.ttop.apex2.preferences.dialog.CategoriesPreference
+        <com.ttop.audiodeck.preferences.dialog.CategoriesPreference
             app:icon="@drawable/ic_tab_24dp"
             app:title="@string/library_categories_title"
             app:summary="@string/library_categories_summary"
             app:layout="@layout/list_item_view"
             app:persistent="false"
-            app:key="library_categories_v2"/>
+            app:key="library_categories"/>
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
             app:title="@string/remember_last_page_title"
             app:summary="@string/remember_last_page_summary"
-            app:defaultValue="true"
+            app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
             app:key="remember_last_page"/>
 
@@ -40,19 +54,13 @@
             app:layout="@layout/list_item_view"
             app:key="tab_titles_mode"/>
 
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/visuals_header"
-        app:layout="@layout/preference_category_title">
-
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
-            app:title="@string/voice_search_navigation_title"
-            app:summary="@string/voice_search_navigation_summary"
-            app:defaultValue="false"
+            app:title="@string/hold_tab_to_search_title"
+            app:summary="@string/hold_tab_to_search_summary"
+            app:defaultValue="true"
             app:layout="@layout/list_item_view_switch"
-            app:key="voice_search_in_header"/>
+            app:key="hold_tab_to_search"/>
 
     </PreferenceCategory>
 

@@ -3,11 +3,7 @@
 Booming Music requests the following permissions:
 
 | Permission                   | Description                                                                                 | Android version |
-
-
 |------------------------------|---------------------------------------------------------------------------------------------|-----------------|
-
-
 | **READ\_MEDIA\_AUDIO**       | Allows access to audio files on the device. Required starting from Android 13.              | From 13         |
 | **POST\_NOTIFICATIONS**      | Required to show playback notifications on Android 13 or higher.                            | From 13         |
 | **SCHEDULE\_EXACT\_ALARM**   | Allows the sleep timer to work with precision on Android 12 and above.                      | From 12         |

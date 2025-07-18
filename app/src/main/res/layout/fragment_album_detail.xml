@@ -24,7 +24,6 @@
         android:id="@+id/container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="0dp"
         android:descendantFocusability="beforeDescendants"
         android:focusableInTouchMode="true"
         android:overScrollMode="@integer/overScrollMode"
@@ -72,7 +71,7 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     tools:text="@tools:sample/cities"/>
 
-                <com.ttop.apex2.views.BaselineGridTextView
+                <com.ttop.audiodeck.views.BaselineGridTextView
                     android:id="@+id/albumText"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

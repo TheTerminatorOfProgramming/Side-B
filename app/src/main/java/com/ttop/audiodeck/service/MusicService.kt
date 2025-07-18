@@ -1,0 +1,1399 @@
+/*
+ * Copyright (c) 2024 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package com.ttop.audiodeck.service
+
+import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.bluetooth.BluetoothDevice
+import android.content.*
+import android.content.SharedPreferences.OnSharedPreferenceChangeListener
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
+import android.media.AudioManager
+import android.net.Uri
+import android.os.*
+import android.os.PowerManager.WakeLock
+import android.provider.MediaStore
+import android.support.v4.media.MediaBrowserCompat
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
+import android.support.v4.media.session.PlaybackStateCompat.CustomAction
+import android.util.Log
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
+import androidx.core.content.getSystemService
+import androidx.core.util.Predicate
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import androidx.media.AudioAttributesCompat
+import androidx.media.AudioFocusRequestCompat
+import androidx.media.AudioManagerCompat
+import androidx.media.MediaBrowserServiceCompat
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.transition.Transition
+import com.ttop.audiodeck.BuildConfig
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.androidauto.AutoMediaIDHelper
+import com.ttop.audiodeck.androidauto.AutoMusicProvider
+import com.ttop.audiodeck.androidauto.PackageValidator
+import com.ttop.audiodeck.appwidgets.AppWidgetBig
+import com.ttop.audiodeck.appwidgets.AppWidgetSimple
+import com.ttop.audiodeck.appwidgets.AppWidgetSmall
+import com.ttop.audiodeck.database.fromHistoryToSongs
+import com.ttop.audiodeck.database.toPlayCount
+import com.ttop.audiodeck.database.toSongs
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.glide.getSongGlideModel
+import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.indexOfSong
+import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.extensions.utilities.buildInfoString
+import com.ttop.audiodeck.glide.transformation.BlurTransformation
+import com.ttop.audiodeck.helper.UriSongResolver
+import com.ttop.audiodeck.model.Playlist
+import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.providers.databases.HistoryStore
+import com.ttop.audiodeck.providers.databases.SongPlayCountStore
+import com.ttop.audiodeck.repository.Repository
+import com.ttop.audiodeck.service.constants.ServiceAction
+import com.ttop.audiodeck.service.constants.ServiceAction.Extras.Companion.EXTRA_PLAYLIST
+import com.ttop.audiodeck.service.constants.ServiceAction.Extras.Companion.EXTRA_SHUFFLE_MODE
+import com.ttop.audiodeck.service.constants.SessionCommand
+import com.ttop.audiodeck.service.constants.SessionEvent
+import com.ttop.audiodeck.service.equalizer.EqualizerManager
+import com.ttop.audiodeck.service.notification.PlayingNotification
+import com.ttop.audiodeck.service.notification.PlayingNotificationImpl24
+import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.service.playback.Playback.PlaybackCallbacks
+import com.ttop.audiodeck.service.playback.PlaybackManager
+import com.ttop.audiodeck.service.queue.NO_POSITION
+import com.ttop.audiodeck.service.queue.QueueManager
+import com.ttop.audiodeck.service.queue.QueueObserver
+import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
+import com.ttop.audiodeck.util.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.Dispatchers.Main
+import org.koin.android.ext.android.inject
+import org.koin.java.KoinJavaComponent.get
+import kotlin.math.log10
+import kotlin.math.min
+import kotlin.random.Random
+
+class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserver,
+    OnSharedPreferenceChangeListener, AudioManager.OnAudioFocusChangeListener {
+
+    private val serviceScope = CoroutineScope(Job() + Main)
+
+    private val repository by inject<Repository>()
+    private val uriSongResolver by inject<UriSongResolver>()
+    private val queueManager by inject<QueueManager>()
+    private val playbackManager by inject<PlaybackManager>()
+
+    private val appWidgetBig = AppWidgetBig.instance
+    private val appWidgetSimple = AppWidgetSimple.instance
+    private val appWidgetSmall = AppWidgetSmall.instance
+
+    private var playbackRestored = false
+    private var needsToRestorePlayback = false
+
+    private var trackEndedByCrossfade = false
+    private var isPausedByTransientLossOfFocus = false
+
+    private val sharedPreferences: SharedPreferences by inject()
+    private val equalizerManager: EqualizerManager by inject()
+
+    private var mediaSession: MediaSessionCompat? = null
+    private var playingNotification: PlayingNotification? = null
+    private var notificationManager: NotificationManager? = null
+    private var playerHandler: Handler? = null
+
+    private var musicPlayerHandlerThread: HandlerThread? = null
+    private var throttledSeekHandler: ThrottledSeekHandler? = null
+
+    private lateinit var persistentStorage: PersistentStorage
+    private lateinit var mediaStoreObserver: MediaStoreObserver
+    private var uiThreadHandler: Handler? = null
+    private var wakeLock: WakeLock? = null
+
+    // Android Auto
+    private var musicProvider = get<AutoMusicProvider>(AutoMusicProvider::class.java)
+    private var packageValidator: PackageValidator? = null
+
+    private val songPlayCountHelper = SongPlayCountHelper()
+
+    private val audioManager by lazy { getSystemService<AudioManager>() }
+    private val audioFocusRequest: AudioFocusRequestCompat =
+        AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN)
+            .setOnAudioFocusChangeListener(this)
+            .setAudioAttributes(
+                AudioAttributesCompat.Builder()
+                    .setUsage(AudioAttributesCompat.USAGE_MEDIA)
+                    .setContentType(AudioAttributesCompat.CONTENT_TYPE_MUSIC)
+                    .build()
+            ).build()
+
+    val isPlaying get() = playbackManager.isPlaying()
+    val currentSongProgress get() = playbackManager.position()
+    val currentSongDuration get() = playbackManager.duration()
+
+    private val playbackSpeed get() = playbackManager.getPlaybackSpeed()
+    private val shuffleMode get() = queueManager.shuffleMode
+    private val repeatMode get() = queueManager.repeatMode
+    private val isFirstTrack get() = queueManager.isFirstTrack
+    private val isLastTrack get() = queueManager.isLastTrack
+    private val playingQueue get() = queueManager.playingQueue
+    private val currentPosition get() = queueManager.position
+
+    val currentSong get() = queueManager.currentSong
+
+    override fun onCreate() {
+        super.onCreate()
+        val powerManager = getSystemService<PowerManager>()
+        if (powerManager != null) {
+            wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, javaClass.name)
+            wakeLock!!.setReferenceCounted(false)
+        }
+
+        // Set up PlaybackHandler.
+        musicPlayerHandlerThread = HandlerThread("PlaybackHandler", Process.THREAD_PRIORITY_BACKGROUND)
+        musicPlayerHandlerThread!!.start()
+        playerHandler = Handler(musicPlayerHandlerThread!!.looper)
+
+        persistentStorage = PersistentStorage(this, serviceScope)
+
+        queueManager.addObserver(this)
+        playbackManager.initialize(this, serviceScope)
+        setupMediaSession()
+
+        // Create the UI-thread handler.
+        uiThreadHandler = Handler(Looper.getMainLooper())
+        LocalBroadcastManager.getInstance(this)
+            .registerReceiver(widgetIntentReceiver, IntentFilter(ServiceAction.ACTION_APP_WIDGET_UPDATE))
+        sessionToken = mediaSession?.sessionToken
+        notificationManager = getSystemService()
+        initNotification()
+
+        mediaStoreObserver = MediaStoreObserver(this, playerHandler!!)
+        throttledSeekHandler = ThrottledSeekHandler(this, persistentStorage, playerHandler!!)
+        contentResolver.registerContentObserver(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaStoreObserver
+        )
+        contentResolver.registerContentObserver(
+            MediaStore.Audio.Media.INTERNAL_CONTENT_URI, true, mediaStoreObserver
+        )
+
+        restoreState()
+        serviceScope.launch(IO) {
+            equalizerManager.initializeEqualizer()
+        }
+
+        packageValidator = PackageValidator(this, R.xml.allowed_media_browser_callers)
+
+        LocalBroadcastManager.getInstance(this)
+            .sendBroadcast(Intent("${ServiceAction.AUDIODECK_PACKAGE_NAME}.AUDIODECK_SERVICE_CREATED"))
+        registerHeadsetEvents()
+        registerBluetoothConnected()
+        registerBecomingNoisyReceiver()
+
+        sharedPreferences.registerOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent != null && intent.action != null) {
+            serviceScope.launch {
+                restoreQueue()
+                when (intent.action) {
+                    ServiceAction.ACTION_TOGGLE_PAUSE -> if (isPlaying) {
+                        pause()
+                    } else {
+                        play()
+                    }
+
+                    ServiceAction.ACTION_PAUSE -> pause()
+                    ServiceAction.ACTION_PLAY -> play()
+                    ServiceAction.ACTION_PLAY_PLAYLIST -> playFromPlaylist(intent)
+                    ServiceAction.ACTION_PREVIOUS -> back(true)
+                    ServiceAction.ACTION_NEXT -> playNextSong(true)
+                    ServiceAction.ACTION_STOP,
+                    ServiceAction.ACTION_QUIT -> {
+                        playbackManager.pendingQuit = false
+                        queueManager.stopPosition = NO_POSITION
+                        quit()
+                    }
+
+                    ServiceAction.ACTION_PENDING_QUIT -> {
+                        playbackManager.pendingQuit = isPlaying
+                        if (!playbackManager.pendingQuit) {
+                            queueManager.stopPosition = NO_POSITION
+                            quit()
+                        }
+                    }
+                    ServiceAction.ACTION_TOGGLE_FAVORITE -> toggleFavorite()
+                }
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        if (!isPlaying && !isPausedByTransientLossOfFocus) {
+            stopSelf()
+        }
+        return super.onUnbind(intent)
+    }
+
+    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot? {
+        // Check origin to ensure we're not allowing any arbitrary app to browse app contents
+        if (!packageValidator!!.isKnownCaller(clientPackageName, clientUid)) {
+            return null
+        }
+
+        // System UI query (Android 11+)
+        val isSystemMediaQuery = Predicate { hints: Bundle? ->
+            if (hints == null) {
+                false
+            } else hints.getBoolean(BrowserRoot.EXTRA_RECENT) ||
+                    hints.getBoolean(BrowserRoot.EXTRA_SUGGESTED) ||
+                    hints.getBoolean(BrowserRoot.EXTRA_OFFLINE)
+        }
+        return if (isSystemMediaQuery.test(rootHints)) {
+            // By returning null, we explicitly disable support for content discovery/suggestions
+            null
+        } else {
+            BrowserRoot(AutoMediaIDHelper.MEDIA_ID_ROOT, null)
+        }
+    }
+
+    override fun onLoadChildren(parentId: String, result: Result<List<MediaBrowserCompat.MediaItem>>) {
+        var resultSent = false
+        serviceScope.launch(IO) {
+            result.sendResult(musicProvider.getChildren(parentId, resources))
+            resultSent = true
+        }
+        if (!resultSent) {
+            result.detach()
+        }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent) {
+        if (!isPlaying && !isPausedByTransientLossOfFocus) {
+            quit()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(widgetIntentReceiver)
+        if (headsetReceiverRegistered) {
+            unregisterReceiver(headsetReceiver)
+            headsetReceiverRegistered = false
+        }
+        if (bluetoothConnectedRegistered) {
+            unregisterReceiver(bluetoothReceiver)
+            bluetoothConnectedRegistered = false
+        }
+        if (becomingNoisyReceiverRegistered) {
+            unregisterReceiver(becomingNoisyReceiver)
+            becomingNoisyReceiverRegistered = false
+        }
+        mediaSession?.isActive = false
+        quit()
+        abandonFocus()
+        serviceScope.cancel()
+        playerHandler?.removeCallbacksAndMessages(null)
+        musicPlayerHandlerThread?.quitSafely()
+        playbackManager.release()
+        mediaSession?.release()
+        wakeLock?.release()
+        queueManager.removeObserver(this)
+        queueManager.disconnect()
+        contentResolver.unregisterContentObserver(mediaStoreObserver)
+        sharedPreferences.unregisterOnSharedPreferenceChangeListener(this)
+        LocalBroadcastManager.getInstance(this)
+            .sendBroadcast(Intent("${ServiceAction.AUDIODECK_PACKAGE_NAME}.AUDIODECK_SERVICE_DESTROYED"))
+    }
+
+    override fun queueChanged(queue: List<Song>) {
+        updateQueue(queue)
+    }
+
+    override fun queuePositionChanged(position: Int, rePosition: Boolean) {
+        if (rePosition) {
+            prepareSongAt(position)
+        } else if (position == NO_POSITION) {
+            openCurrentAndPrepareNext()
+        }
+    }
+
+    override fun repeatModeChanged(repeatMode: Playback.RepeatMode) {
+        persistentStorage.saveRepeatMode(repeatMode)
+        mediaSession?.setRepeatMode(repeatMode.value)
+        prepareNext()
+    }
+
+    override fun shuffleModeChanged(shuffleMode: Playback.ShuffleMode) {
+        persistentStorage.saveShuffleMode(shuffleMode)
+        mediaSession?.setShuffleMode(shuffleMode.value)
+    }
+
+    override fun songChanged(currentSong: Song, nextSong: Song) {
+        updateMetadata(currentSong)
+        updateWidgets()
+
+        playbackManager.setCrossFadeNextDataSource(nextSong)
+    }
+
+    private val mediaSessionCallback = object : MediaSessionCompat.Callback() {
+        override fun onPrepare() {
+            super.onPrepare()
+            if (currentSong != Song.emptySong) {
+                restoreState(::onPlay)
+            }
+        }
+
+        override fun onPlay() {
+            super.onPlay()
+            if (currentSong != Song.emptySong) {
+                play()
+            }
+        }
+
+        override fun onPause() {
+            super.onPause()
+            pause()
+        }
+
+        override fun onSkipToNext() {
+            super.onSkipToNext()
+            playNextSong(true)
+        }
+
+        override fun onFastForward() {
+            super.onFastForward()
+            val currentPosition = currentSongProgress
+            val songDuration = currentSongDuration
+            seek((currentPosition + FAST_FORWARD_THRESHOLD).coerceAtMost(songDuration))
+        }
+
+        override fun onRewind() {
+            super.onRewind()
+            val currentPosition = currentSongProgress
+            seek((currentPosition - REWIND_THRESHOLD).coerceAtLeast(0))
+        }
+
+        override fun onSkipToPrevious() {
+            super.onSkipToPrevious()
+            back(true)
+        }
+
+        override fun onStop() {
+            quit()
+        }
+
+        override fun onSeekTo(pos: Long) {
+            seek(pos.toInt())
+        }
+
+        override fun onCustomAction(action: String, extras: Bundle) {
+            when (action) {
+                SessionCommand.RESTORE_PLAYBACK -> {
+                    restorePlayback()
+                }
+
+                SessionCommand.CYCLE_REPEAT -> {
+                    when (repeatMode) {
+                        Playback.RepeatMode.Off -> queueManager.setRepeatMode(Playback.RepeatMode.All)
+                        Playback.RepeatMode.All -> queueManager.setRepeatMode(Playback.RepeatMode.One)
+                        else -> queueManager.setRepeatMode(Playback.RepeatMode.Off)
+                    }
+                    updateMediaSessionPlaybackState()
+                }
+
+                SessionCommand.TOGGLE_SHUFFLE -> {
+                    if (shuffleMode == Playback.ShuffleMode.Off) {
+                        queueManager.setShuffleMode(Playback.ShuffleMode.On)
+                    } else {
+                        queueManager.setShuffleMode(Playback.ShuffleMode.Off)
+                    }
+                    updateMediaSessionPlaybackState()
+                }
+
+                SessionCommand.TOGGLE_FAVORITE -> {
+                    toggleFavorite()
+                }
+
+                SessionCommand.PLAY_SONG_AT -> {
+                    val position = extras.getInt(SessionCommand.Extras.POSITION, -1)
+                    if (position >= 0) {
+                        playSongAt(position, extras.getBoolean(SessionCommand.Extras.IS_NEW_PLAYBACK))
+                    }
+                }
+
+                else -> Log.d("MediaSession", "Unsupported action: $action")
+            }
+        }
+
+        override fun onPlayFromMediaId(mediaId: String, extras: Bundle) {
+            super.onPlayFromMediaId(mediaId, extras)
+
+            val musicId = AutoMediaIDHelper.extractMusicID(mediaId)
+            val itemId = musicId?.toLong() ?: -1
+
+            val songs = ArrayList<Song>()
+
+            serviceScope.launch(IO) {
+                when (val category = AutoMediaIDHelper.extractCategory(mediaId)) {
+                    AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_ALBUM -> {
+                        val album = repository.albumById(itemId)
+                        songs.addAll(album.songs)
+                        openQueue(songs, 0, true)
+                    }
+
+                    AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_ARTIST -> {
+                        val artist = repository.artistById(itemId)
+                        songs.addAll(artist.songs)
+                        openQueue(songs, 0, true)
+                    }
+
+                    AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_PLAYLIST -> {
+                        val playlist = repository.playlistWithSongs(itemId)
+                        songs.addAll(playlist.songs.toSongs())
+                        openQueue(songs, 0, true)
+                    }
+
+                    AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_HISTORY,
+                    AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_TOP_TRACKS,
+                    AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_QUEUE -> {
+                        val tracks: List<Song> = when (category) {
+                            AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_HISTORY -> {
+                                repository.historySongs().fromHistoryToSongs()
+                            }
+
+                            AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_TOP_TRACKS -> {
+                                repository.topPlayedSongs()
+                            }
+
+                            else -> queueManager.playingQueue
+                        }
+                        songs.addAll(tracks)
+                        var songIndex = tracks.indexOfSong(itemId)
+                        if (songIndex == -1) {
+                            songIndex = 0
+                        }
+                        openQueue(songs, songIndex, true)
+                    }
+
+                    AutoMediaIDHelper.MEDIA_ID_MUSICS_BY_SHUFFLE -> {
+                        val allSongs = repository.allSongs().shuffled()
+                        openQueue(allSongs, 0, true, Playback.ShuffleMode.On)
+                    }
+                }
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        override fun onPlayFromSearch(query: String, extras: Bundle) {
+            serviceScope.launch(IO) {
+                val songs = ArrayList<Song>()
+                if (query.isEmpty()) {
+                    songs.addAll(repository.allSongs())
+                } else {
+                    // Build a queue based on songs that match "query" or "extras" param
+                    val mediaFocus = extras.getString(MediaStore.EXTRA_MEDIA_FOCUS)
+                    when (mediaFocus) {
+                        MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE -> {
+                            val artistQuery = extras.getString(MediaStore.EXTRA_MEDIA_ARTIST)
+                            if (artistQuery != null) {
+                                val artists = repository.searchArtists(artistQuery)
+                                if (artists.isNotEmpty()) {
+                                    songs.addAll(artists.first().songs)
+                                }
+                            }
+                        }
+                        MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE -> {
+                            val albumQuery = extras.getString(MediaStore.EXTRA_MEDIA_ALBUM)
+                            if (albumQuery != null) {
+                                val albums = repository.searchAlbums(albumQuery)
+                                if (albums.isNotEmpty()) {
+                                    songs.addAll(albums.first().songs)
+                                }
+                            }
+                        }
+                        MediaStore.Audio.Playlists.ENTRY_CONTENT_TYPE -> {
+                            val playlistQuery = extras.getString(MediaStore.EXTRA_MEDIA_PLAYLIST)
+                            if (playlistQuery != null) {
+                                val playlists = repository.searchPlaylists(playlistQuery)
+                                if (playlists.isNotEmpty()) {
+                                    songs.addAll(playlists.first().songs.toSongs())
+                                }
+                            }
+                        }
+                        MediaStore.Audio.Genres.ENTRY_CONTENT_TYPE -> {
+                            val genresQuery = extras.getString(MediaStore.EXTRA_MEDIA_GENRE)
+                            if (genresQuery != null) {
+                                val genres = repository.searchGenres(genresQuery)
+                                if (genres.isNotEmpty()) {
+                                    songs.addAll(genres.flatMap { repository.songsByGenre(it.id) })
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Search by title
+                if (songs.isEmpty()) {
+                    songs.addAll(repository.searchSongs(query))
+                }
+
+                openQueue(songs, 0, true)
+            }
+        }
+
+        override fun onPlayFromUri(uri: Uri, extras: Bundle) {
+            serviceScope.launch(IO) {
+                val songs = uriSongResolver.resolve(uri)
+                if (songs.isNotEmpty()) {
+                    openQueue(songs, 0, true)
+                }
+            }
+        }
+    }
+
+    override fun onTrackEnded() {
+        acquireWakeLock()
+
+        // bump play count before anything else
+        bumpPlayCount()
+        // if there is a timer finished, don't continue
+        if ((queueManager.repeatMode == Playback.RepeatMode.Off && isLastTrack) || checkShouldStop(false)) {
+            pause()
+            seek(0, false)
+            if (checkShouldStop(true)) {
+                quit()
+            }
+        } else {
+            playNextSong(false)
+        }
+        releaseWakeLock()
+    }
+
+    override fun onTrackEndedWithCrossFade() {
+        trackEndedByCrossfade = true
+        onTrackEnded()
+    }
+
+    override fun onPlayStateChanged() {
+        updatePlayState()
+    }
+
+    private fun playFromPlaylist(intent: Intent) {
+        val playlist =
+            IntentCompat.getParcelableExtra(intent, EXTRA_PLAYLIST, Playlist::class.java)
+        val shuffleMode =
+            IntentCompat.getSerializableExtra(intent, EXTRA_SHUFFLE_MODE, Playback.ShuffleMode::class.java)
+        if (playlist != null) {
+            serviceScope.launch(IO) {
+                val playlistSongs = playlist.getSongs()
+                if (playlistSongs.isNotEmpty()) {
+                    if (shuffleMode == Playback.ShuffleMode.On) {
+                        val startPosition = Random.nextInt(playlistSongs.size)
+                        openQueue(playlistSongs, startPosition, true, shuffleMode)
+                    } else {
+                        openQueue(playlistSongs, 0, true)
+                    }
+                } else {
+                    showToast(R.string.playlist_empty_text)
+                }
+            }
+        } else {
+            showToast(R.string.playlist_empty_text)
+        }
+    }
+
+    private fun acquireWakeLock() {
+        wakeLock?.acquire(30000)
+    }
+
+    private fun releaseWakeLock() {
+        if (wakeLock?.isHeld == true) {
+            wakeLock!!.release()
+        }
+    }
+
+    private fun restoreState(completion: () -> Unit = {}) {
+        persistentStorage.restoreState()
+        restoreQueue()
+        completion()
+    }
+
+    private fun restoreQueue() {
+        persistentStorage.restoreQueue { restored, restoredPositionInTrack ->
+            if (restored) {
+                openCurrent { success ->
+                    prepareNext()
+                    if (restoredPositionInTrack > 0) {
+                        seek(restoredPositionInTrack)
+                    }
+                    if (needsToRestorePlayback || receivedHeadsetConnected) {
+                        play()
+                        if (success && needsToRestorePlayback) {
+                            needsToRestorePlayback = false
+                            mediaSession?.sendSessionEvent(SessionEvent.PLAYBACK_RESTORED, null)
+                        }
+                        if (receivedHeadsetConnected) {
+                            receivedHeadsetConnected = false
+                        }
+                    }
+                }
+            } else {
+                needsToRestorePlayback = false
+            }
+        }
+    }
+
+    fun quit() {
+        pause()
+        stopForegroundAndNotification()
+
+        //force to update play count if necessary
+        bumpPlayCount()
+
+        stopSelf()
+    }
+
+    private fun registerBluetoothConnected() {
+        if (!bluetoothConnectedRegistered) {
+            ContextCompat.registerReceiver(this, bluetoothReceiver, bluetoothConnectedIntentFilter,
+                ContextCompat.RECEIVER_EXPORTED)
+            bluetoothConnectedRegistered = true
+        }
+    }
+
+    private fun registerHeadsetEvents() {
+        if (!headsetReceiverRegistered) {
+            ContextCompat.registerReceiver(this, headsetReceiver, headsetReceiverIntentFilter,
+                ContextCompat.RECEIVER_EXPORTED)
+            headsetReceiverRegistered = true
+        }
+    }
+
+    private fun registerBecomingNoisyReceiver() {
+        if (!becomingNoisyReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                becomingNoisyReceiver,
+                becomingNoisyReceiverIntentFilter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            becomingNoisyReceiverRegistered = true
+        }
+    }
+
+    private var isForeground = false
+
+    @SuppressLint("InlinedApi")
+    private fun startForegroundOrNotify() {
+        if (playingNotification != null && currentSong.id != -1L) {
+            if (!isForeground && isPlaying) {
+                // Specify that this is a media service, if supported.
+                ServiceCompat.startForeground(
+                    this,
+                    PlayingNotification.NOTIFICATION_ID,
+                    playingNotification!!.build(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+
+                isForeground = true
+            } else {
+                // If we are already in foreground just update the notification
+                notificationManager?.notify(PlayingNotification.NOTIFICATION_ID, playingNotification!!.build())
+            }
+        } else {
+            stopForegroundAndNotification()
+        }
+    }
+
+    private fun stopForegroundAndNotification() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        notificationManager?.cancel(PlayingNotification.NOTIFICATION_ID)
+        isForeground = false
+    }
+
+    fun playNextSong(force: Boolean) {
+        if (isLastTrack && queueManager.repeatMode == Playback.RepeatMode.Off) {
+            showToast(R.string.list_end)
+            return
+        }
+        // Try to bump play/skip count only if the user is skipping manually (force == true).
+        if (force && !bumpPlayCount()) {
+            val currentSong = songPlayCountHelper.song
+            if (currentSong != Song.emptySong) {
+                serviceScope.launch(IO) {
+                    val playCountEntity = repository.findSongInPlayCount(currentSong.id)
+                        ?.apply { skipCount += 1 } ?: currentSong.toPlayCount(skipCount = 1)
+
+                    repository.upsertSongInPlayCount(playCountEntity)
+                }
+            }
+        }
+        playOrPrepareSongAt(getNextPosition(force), !force)
+    }
+
+    private fun openCurrentAndPrepareNext(completion: (success: Boolean) -> Unit = {}) {
+        openCurrent { success ->
+            completion(success)
+            if (success) {
+                prepareNext()
+            }
+        }
+    }
+
+    private fun openCurrent(completion: (success: Boolean) -> Unit) {
+        val force = if (!trackEndedByCrossfade) {
+            true
+        } else {
+            trackEndedByCrossfade = false
+            false
+        }
+        playbackManager.setDataSource(currentSong, force) { success ->
+            completion(success)
+        }
+    }
+
+    private fun prepareNext() {
+        try {
+            val nextPosition = getNextPosition(false)
+            if (nextPosition == queueManager.stopPosition) {
+                playbackManager.setNextDataSource(null)
+            } else {
+                playbackManager.setNextDataSource(getSongAt(nextPosition))
+            }
+            queueManager.nextPosition = nextPosition
+        } catch (_: Exception) {
+        }
+    }
+
+    fun toggleFavorite() = serviceScope.launch {
+        val isFavorite = withContext(IO) {
+            repository.toggleFavorite(currentSong)
+        }
+        if (!isForeground) {
+            playingNotification?.updateMetadata(currentSong) {
+                playingNotification?.setPlaying(isPlaying)
+                playingNotification?.updateFavorite(isFavorite)
+                startForegroundOrNotify()
+            }
+        } else {
+            playingNotification?.updateFavorite(isFavorite)
+            startForegroundOrNotify()
+        }
+        mediaSession?.sendSessionEvent(SessionEvent.FAVORITE_CONTENT_CHANGED, null)
+    }
+
+    private fun isCurrentFavorite(completion: (isFavorite: Boolean) -> Unit) = serviceScope.launch {
+        val isFavorite = withContext(IO) {
+            repository.isSongFavorite(currentSong.id)
+        }
+        completion(isFavorite)
+    }
+
+    private fun initNotification() {
+        playingNotification = PlayingNotificationImpl24.from(this, notificationManager!!, mediaSession!!)
+    }
+
+    internal fun updateMediaSessionPlaybackState() {
+        val stateBuilder = PlaybackStateCompat.Builder()
+            .setActions(MEDIA_SESSION_ACTIONS)
+            .setState(
+                if (isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
+                currentSongProgress.toLong(),
+                playbackSpeed
+            )
+        setCustomAction(stateBuilder)
+        mediaSession?.setPlaybackState(stateBuilder.build())
+    }
+
+    @SuppressLint("CheckResult")
+    private fun updateMediaSessionMetadata(onCompletion: () -> Unit) {
+        val song = currentSong
+        if (song.id == -1L) {
+            mediaSession?.setMetadata(null)
+            return
+        }
+        val metadata = MediaMetadataCompat.Builder()
+            .putString(MediaMetadataCompat.METADATA_KEY_TITLE, song.title)
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, song.albumName)
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ARTIST, song.albumArtistName)
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, song.displayArtistName())
+            .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_URI, song.mediaStoreUri.toString())
+            .putString(MediaMetadataCompat.METADATA_KEY_GENRE, song.genreName)
+            .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, song.id.toString())
+            .putLong(MediaMetadataCompat.METADATA_KEY_TRACK_NUMBER, song.trackNumber.toLong())
+            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, song.duration)
+            .putLong(MediaMetadataCompat.METADATA_KEY_YEAR, song.year.toLong())
+            .putLong(MediaMetadataCompat.METADATA_KEY_NUM_TRACKS, playingQueue.size.toLong())
+
+        // If we're in car mode, don't wait for the artwork to load before setting session metadata.
+        if (resources.isCarMode) {
+            mediaSession?.setMetadata(metadata.build())
+        }
+
+        // We must send the album art in METADATA_KEY_ALBUM_ART key on A13+ or
+        // else album art is blurry in notification
+        val request = Glide.with(this)
+            .asBitmap()
+            .songOptions(song)
+            .load(song.getSongGlideModel())
+
+
+        runOnUiThread {
+            request.into(object : CustomTarget<Bitmap?>(SIZE_ORIGINAL, SIZE_ORIGINAL) {
+                override fun onLoadFailed(errorDrawable: Drawable?) {
+                    super.onLoadFailed(errorDrawable)
+                    metadata.putBitmap(
+                        MediaMetadataCompat.METADATA_KEY_ALBUM_ART,
+                        BitmapFactory.decodeResource(resources, R.drawable.default_audio_art)
+                    )
+                    mediaSession?.setMetadata(metadata.build())
+                    onCompletion()
+                }
+
+                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap?>?) {
+                    metadata.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, resource)
+                    mediaSession?.setMetadata(metadata.build())
+                    onCompletion()
+                }
+
+                override fun onLoadCleared(placeholder: Drawable?) {}
+            })
+        }
+    }
+
+    private fun updateNotification() {
+        if (playingNotification != null && currentSong.id != -1L) {
+            stopForegroundAndNotification()
+            initNotification()
+        }
+    }
+
+    fun runOnUiThread(runnable: Runnable?) {
+        uiThreadHandler?.post(runnable!!)
+    }
+
+    fun getSongAt(position: Int) = queueManager.getSongAt(position)
+
+    fun getNextPosition(force: Boolean) = queueManager.getNextPosition(force)
+
+    fun getQueueInfo(context: Context): String {
+        val position = (currentPosition + 1).toString()
+        val queueSize = playingQueue.size.toString()
+        val positionInfo = String.format("%s/%s", position, queueSize)
+
+        val nextSong = getSongAt(getNextPosition(false))
+        val nextSongInfo = if (!nextSong.isArtistNameUnknown()) {
+            context.getString(R.string.next_song_x_by_artist_x, nextSong.title, nextSong.displayArtistName())
+        } else {
+            context.getString(R.string.next_song_x, nextSong.title)
+        }
+        return buildInfoString(positionInfo, nextSongInfo)
+    }
+
+    private fun restorePlayback() {
+        if (!playbackRestored) {
+            if (persistentStorage.queuesRestored) {
+                play()
+                mediaSession?.sendSessionEvent(SessionEvent.PLAYBACK_RESTORED, null)
+            } else {
+                needsToRestorePlayback = true
+            }
+            playbackRestored = true
+        }
+    }
+
+    private fun openQueue(
+        queue: List<Song>,
+        startPosition: Int,
+        startPlaying: Boolean,
+        shuffleMode: Playback.ShuffleMode = Playback.ShuffleMode.Off
+    ) = serviceScope.launch(IO) {
+        val result = queueManager.open(queue, startPosition, shuffleMode)
+        val position = if (result == QueueManager.HANDLED_SOURCE) startPosition else queueManager.position
+        if (result != QueueManager.EMPTY_SOURCE && startPlaying) {
+            playSongAt(position)
+        } else {
+            prepareSongAt(position)
+        }
+    }
+
+    private fun requestFocus(): Boolean {
+        return audioManager?.let {
+            AudioManagerCompat.requestAudioFocus(it, audioFocusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        } ?: false
+    }
+
+    private fun abandonFocus() {
+        audioManager?.let {
+            AudioManagerCompat.abandonAudioFocusRequest(it, audioFocusRequest)
+        }
+    }
+
+    private fun pause(force: Boolean = false) {
+        playbackManager.pause(force)
+    }
+
+    private fun play(force: Boolean = false) {
+        if (!requestFocus()) {
+            showToast(R.string.audio_focus_denied)
+            return
+        }
+        playbackManager.play(force, serviceScope) {
+            playSongAt(currentPosition)
+        }
+    }
+
+    private fun playSongAt(position: Int, newPlayback: Boolean = false) {
+        prepareSongAt(position) { success ->
+            if (success) {
+                play()
+                if (newPlayback) {
+                    mediaSession?.sendSessionEvent(SessionEvent.PLAYBACK_STARTED, null)
+                }
+            } else {
+                val message = if (queueManager.isEmpty) {
+                    getString(R.string.empty_play_queue)
+                } else {
+                    getString(R.string.unplayable_file)
+                }
+                showToast(message)
+            }
+        }
+    }
+
+    private fun playPreviousSong(force: Boolean) {
+        if (isFirstTrack && queueManager.repeatMode == Playback.RepeatMode.Off) {
+            showToast(R.string.list_start)
+            return
+        }
+        playOrPrepareSongAt(getPreviousPosition(force))
+    }
+
+    private fun back(force: Boolean) {
+        if (Preferences.rewindWithBack && currentSongProgress > REWIND_INSTEAD_PREVIOUS_MILLIS) {
+            seek(0)
+        } else {
+            playPreviousSong(force)
+        }
+    }
+
+    private fun getPreviousPosition(force: Boolean) = queueManager.getPreviousPosition(force)
+
+    @Synchronized
+    private fun seek(millis: Int, force: Boolean = true) {
+        try {
+            playbackManager.seek(millis, force)
+            throttledSeekHandler?.notifySeek()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun playOrPrepareSongAt(position: Int, forcePlay: Boolean = false) {
+        if (isPlaying || Preferences.autoPlayOnSkip || forcePlay) {
+            playSongAt(position)
+        } else {
+            prepareSongAt(position)
+        }
+    }
+
+    private fun prepareSongAt(position: Int, completion: (Boolean) -> Unit = {}) {
+        queueManager.setPosition(position)
+        openCurrentAndPrepareNext(completion)
+    }
+
+    private fun updateMetadata(currentSong: Song) {
+        // We must call updateMediaSessionPlaybackState after the load of album art is completed
+        // if we are loading it, or it won't be updated in the notification
+        updateMediaSessionMetadata {
+            updateMediaSessionPlaybackState()
+            isCurrentFavorite { isFavorite ->
+                playingNotification?.updateMetadata(currentSong) {
+                    playingNotification?.updateFavorite(isFavorite)
+                    startForegroundOrNotify()
+                }
+            }
+        }
+        persistentStorage.savePosition()
+        persistentStorage.savePositionInTrack()
+        serviceScope.launch(IO) {
+            val currentSong = currentSong
+            HistoryStore.getInstance(this@MusicService).addSongId(currentSong.id)
+            repository.upsertSongInHistory(currentSong)
+            songPlayCountHelper.notifySongChanged(currentSong, isPlaying)
+            applyReplayGain(currentSong)
+        }
+    }
+
+    private fun updatePlayState() {
+        updateMediaSessionPlaybackState()
+        val isPlaying = isPlaying
+        if (!isPlaying) {
+            if (currentSongDuration > 0) {
+                persistentStorage.savePositionInTrack()
+            }
+        }
+        songPlayCountHelper.notifyPlayStateChanged(isPlaying)
+        playingNotification?.setPlaying(isPlaying)
+        startForegroundOrNotify()
+    }
+
+    private fun updateQueue(queue: List<Song>) {
+        mediaSession?.setQueueTitle(getString(R.string.playing_queue_label))
+        mediaSession?.setQueue(queueManager.getMediaSessionQueue())
+        updateMediaSessionMetadata(::updateMediaSessionPlaybackState) // because playing queue size might have changed
+        persistentStorage.saveState()
+        if (queue.isNotEmpty()) {
+            prepareNext()
+        } else {
+            stopForegroundAndNotification()
+        }
+    }
+
+    private fun updateWidgets() {
+        appWidgetBig.notifyChange(this)
+        appWidgetSimple.notifyChange(this)
+        appWidgetSmall.notifyChange(this)
+    }
+
+    internal fun mediaStoreChanged() = serviceScope.launch {
+        mediaSession?.sendSessionEvent(SessionEvent.MEDIA_CONTENT_CHANGED, null)
+    }
+
+    private fun setupMediaSession() {
+        val activityPi = packageManager?.getLaunchIntentForPackage(packageName)?.let { intent ->
+            PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        }
+        mediaSession = MediaSessionCompat(this, BuildConfig.APPLICATION_ID).apply {
+            isActive = true
+            setSessionActivity(activityPi)
+            setCallback(mediaSessionCallback)
+        }
+    }
+
+    private fun setCustomAction(stateBuilder: PlaybackStateCompat.Builder) {
+        var repeatIcon = R.drawable.ic_repeat_24dp // REPEAT_MODE_NONE
+        if (repeatMode == Playback.RepeatMode.One) {
+            repeatIcon = R.drawable.ic_repeat_one_on_24dp
+        } else if (repeatMode == Playback.RepeatMode.All) {
+            repeatIcon = R.drawable.ic_repeat_on_24dp
+        }
+        val shuffleIcon = if (shuffleMode == Playback.ShuffleMode.On) {
+            R.drawable.ic_shuffle_on_24dp
+        } else {
+            R.drawable.ic_shuffle_24dp
+        }
+        stateBuilder.addCustomAction(
+            CustomAction.Builder(
+                SessionCommand.CYCLE_REPEAT,
+                getString(R.string.action_cycle_repeat),
+                repeatIcon
+            ).build()
+        )
+        stateBuilder.addCustomAction(
+            CustomAction.Builder(
+                SessionCommand.TOGGLE_SHUFFLE,
+                getString(R.string.action_toggle_shuffle),
+                shuffleIcon
+            ).build()
+        )
+    }
+
+    private fun bumpPlayCount(): Boolean {
+        if (songPlayCountHelper.shouldBumpPlayCount()) {
+            val lastSong = songPlayCountHelper.song
+            if (lastSong != Song.emptySong) {
+                val currentTime = System.currentTimeMillis()
+                serviceScope.launch(IO) {
+                    val playCountEntity = repository.findSongInPlayCount(lastSong.id)?.apply {
+                        timePlayed = currentTime
+                        playCount += 1
+                    } ?: lastSong.toPlayCount(timePlayed = currentTime, playCount = 1)
+
+                    repository.upsertSongInPlayCount(playCountEntity)
+                }
+                SongPlayCountStore.getInstance(this).bumpPlayCount(lastSong.id)
+            }
+            return true
+        }
+        return false
+    }
+
+    private fun applyReplayGain(song: Song) {
+        val mode = Preferences.replayGainSourceMode
+        if (mode != ReplayGainSourceMode.MODE_NONE) {
+            val rg = ReplayGainTagExtractor.getReplayGain(song.mediaStoreUri)
+            var adjustDB = 0.0f
+            var peak = 1.0f
+
+            val rgTrack: Float = rg.trackGain
+            val rgAlbum: Float = rg.albumGain
+            val rgpTrack: Float = rg.trackPeak
+            val rgpAlbum: Float = rg.albumPeak
+
+            if (mode == ReplayGainSourceMode.MODE_ALBUM) {
+                adjustDB = (if (rgTrack == 0.0f) adjustDB else rgTrack)
+                adjustDB = (if (rgAlbum == 0.0f) adjustDB else rgAlbum)
+                peak = (if (rgpTrack == 1.0f) peak else rgpTrack)
+                peak = (if (rgpAlbum == 1.0f) peak else rgpAlbum)
+            } else if (mode == ReplayGainSourceMode.MODE_TRACK) {
+                adjustDB = (if (rgAlbum == 0.0f) adjustDB else rgAlbum)
+                adjustDB = (if (rgTrack == 0.0f) adjustDB else rgTrack)
+                peak = (if (rgpAlbum == 1.0f) peak else rgpAlbum)
+                peak = (if (rgpTrack == 1.0f) peak else rgpTrack)
+            }
+
+            if (adjustDB == 0f) {
+                adjustDB = Preferences.getReplayGainValue(false)
+            } else {
+                adjustDB += Preferences.getReplayGainValue(true)
+
+                val peakDB = -20.0f * (log10(peak.toDouble()).toFloat())
+                adjustDB = min(adjustDB.toDouble(), peakDB.toDouble()).toFloat()
+            }
+
+            playbackManager.setReplayGain(adjustDB)
+        } else {
+            playbackManager.setReplayGain(Float.NaN)
+        }
+    }
+
+    private fun restorePlaybackState(wasPlaying: Boolean, progress: Int) {
+        playbackManager.setCallbacks(this)
+        openCurrentAndPrepareNext { success ->
+            if (success) {
+                seek(progress)
+                if (wasPlaying) {
+                    play()
+                } else {
+                    pause()
+                }
+            }
+        }
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        when (key) {
+            ENABLE_HISTORY ->
+                if (!Preferences.historyEnabled) {
+                    serviceScope.launch(IO) {
+                        repository.clearSongHistory()
+                    }
+                }
+
+            QUEUE_NEXT_MODE -> {
+                queueManager.setSequentialMode(Preferences.queueNextSequentially)
+            }
+
+            PLAYBACK_SPEED -> {
+                updateMediaSessionPlaybackState()
+            }
+
+            CROSSFADE_DURATION -> {
+                val progress = currentSongProgress
+                val wasPlaying = isPlaying
+
+                val crossFadeDuration = Preferences.crossFadeDuration
+                if (playbackManager.maybeSwitchToCrossFade(crossFadeDuration)) {
+                    restorePlaybackState(wasPlaying, progress)
+                } else {
+                    playbackManager.setCrossFadeDuration(crossFadeDuration)
+                }
+            }
+
+            GAPLESS_PLAYBACK -> {
+                playbackManager.gaplessPlayback = Preferences.gaplessPlayback
+                if (playbackManager.gaplessPlayback) {
+                    prepareNext()
+                } else {
+                    playbackManager.setNextDataSource(null)
+                }
+                playbackManager.updateBalance()
+            }
+
+            REPLAYGAIN_SOURCE_MODE,
+            REPLAYGAIN_PREAMP_WITH_TAG,
+            REPLAYGAIN_PREAMP_WITHOUT_TAG -> serviceScope.launch(IO) {
+                applyReplayGain(currentSong)
+            }
+        }
+    }
+
+    override fun onAudioFocusChange(focusChange: Int) {
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                if (!isPlaying && isPausedByTransientLossOfFocus) {
+                    play()
+                    isPausedByTransientLossOfFocus = false
+                }
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                // Lost focus for an unbounded amount of time: stop playback and release media playback
+                if (!Preferences.ignoreAudioFocus) {
+                    // Starting with Android 12, the system automatically fades out
+                    // the output when focus is lost; we simply pause without fading
+                    // out on our own.
+                    pause(true)
+                }
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                // Lost focus for a short time, but we have to stop
+                // playback. We don't release the media playback because playback
+                // is likely to resume
+                if (Preferences.pauseOnTransientFocusLoss) {
+                    val wasPlaying = isPlaying
+                    pause(true)
+                    isPausedByTransientLossOfFocus = wasPlaying
+                }
+            }
+        }
+    }
+
+    override fun onTrackWentToNext() {
+        bumpPlayCount()
+        if (checkShouldStop(false) || (queueManager.repeatMode == Playback.RepeatMode.Off && isLastTrack)) {
+            playbackManager.setNextDataSource(null)
+            pause(true)
+            seek(0, false)
+            if (checkShouldStop(true)) {
+                queueManager.setPositionToNext()
+                quit()
+            }
+        } else {
+            queueManager.setPositionToNext()
+            prepareNext()
+            playbackManager.updateBalance()
+            playbackManager.updateTempo()
+        }
+    }
+
+    private fun checkShouldStop(resetState: Boolean): Boolean {
+        if (playbackManager.pendingQuit || queueManager.isStopPosition) {
+            if (resetState) {
+                playbackManager.pendingQuit = false
+                queueManager.stopPosition = NO_POSITION
+            }
+            return true
+        }
+        return false
+    }
+
+    private var bluetoothConnectedRegistered = false
+    private val bluetoothConnectedIntentFilter = IntentFilter().apply {
+        addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+        addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+    }
+    private val bluetoothReceiver: BroadcastReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent?) {
+            when (intent?.action) {
+                BluetoothDevice.ACTION_ACL_CONNECTED ->
+                    if (context.isBluetoothA2dpConnected() && Preferences.isResumeOnConnect(true)) { play() }
+                BluetoothDevice.ACTION_ACL_DISCONNECTED ->
+                    if (context.isBluetoothA2dpDisconnected() && Preferences.isPauseOnDisconnect(true)) { pause() }
+            }
+        }
+    }
+
+    private var becomingNoisyReceiverRegistered = false
+    private val becomingNoisyReceiverIntentFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+    private val becomingNoisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                if (Preferences.isPauseOnDisconnect(false)) {
+                    pause()
+                }
+            }
+        }
+    }
+
+    private var receivedHeadsetConnected = false
+    private var headsetReceiverRegistered = false
+    private val headsetReceiverIntentFilter = IntentFilter(Intent.ACTION_HEADSET_PLUG)
+    private val headsetReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (Intent.ACTION_HEADSET_PLUG == intent.action && !isInitialStickyBroadcast) {
+                when (intent.getIntExtra("state", -1)) {
+                    0 -> if (Preferences.isPauseOnDisconnect(false)) {
+                        pause()
+                    }
+                    // Check whether the current song is empty which means the playing queue hasn't restored yet
+                    1 -> if (Preferences.isResumeOnConnect(false)) {
+                        if (currentSong != Song.emptySong) {
+                            play()
+                        } else {
+                            receivedHeadsetConnected = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private val widgetIntentReceiver: BroadcastReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val command = intent.getStringExtra(ServiceAction.Extras.EXTRA_APP_WIDGET_NAME) ?: return
+            val ids = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+            when (command) {
+                AppWidgetBig.NAME -> {
+                    appWidgetBig.performUpdate(this@MusicService, ids)
+                }
+                AppWidgetSimple.NAME -> {
+                    appWidgetSimple.performUpdate(this@MusicService, ids)
+                }
+                AppWidgetSmall.NAME -> {
+                    appWidgetSmall.performUpdate(this@MusicService, ids)
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val FAST_FORWARD_THRESHOLD = 5000
+        private const val REWIND_THRESHOLD = 5000
+        private const val REWIND_INSTEAD_PREVIOUS_MILLIS = REWIND_THRESHOLD
+
+        private const val MEDIA_SESSION_ACTIONS = (PlaybackStateCompat.ACTION_PLAY
+                or PlaybackStateCompat.ACTION_PAUSE
+                or PlaybackStateCompat.ACTION_PLAY_PAUSE
+                or PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH
+                or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+                or PlaybackStateCompat.ACTION_PLAY_FROM_URI
+                or PlaybackStateCompat.ACTION_SKIP_TO_NEXT
+                or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+                or PlaybackStateCompat.ACTION_STOP
+                or PlaybackStateCompat.ACTION_SEEK_TO)
+    }
+}

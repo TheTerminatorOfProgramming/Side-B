@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.preference.PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <ListPreference
+        app:iconSpaceReserved="true"
+        app:title="@string/play_on_startup_title"
+        app:useSimpleSummaryProvider="true"
+        app:entries="@array/pref_play_on_startup_entries"
+        app:entryValues="@array/pref_play_on_startup_values"
+        app:defaultValue="never"
+        app:layout="@layout/list_item_view"
+        app:key="play_on_startup_mode"/>
 
     <SwitchPreferenceCompat
         app:iconSpaceReserved="true"
@@ -10,13 +21,35 @@
         app:layout="@layout/list_item_view_switch"
         app:key="gapless_playback"/>
 
+    <SeekBarPreference
+        app:iconSpaceReserved="true"
+        app:title="@string/crossfade_title"
+        app:summary="@string/crossfade_summary"
+        android:max="10"
+        app:min="0"
+        app:defaultValue="0"
+        app:showSeekBarValue="true"
+        app:layout="@layout/list_item_view_seekbar"
+        app:key="crossfade_duration"/>
+
     <SwitchPreferenceCompat
         app:iconSpaceReserved="true"
-        app:title="@string/play_on_startup_title"
-        app:summary="@string/play_on_startup_summary"
-        app:defaultValue="false"
+        app:title="@string/no_crossfade_on_albums_title"
+        app:summary="@string/no_crossfade_on_albums_summary"
+        app:defaultValue="true"
         app:layout="@layout/list_item_view_switch"
-        app:key="play_on_startup"/>
+        app:key="no_crossfade_on_albums"/>
+
+    <SeekBarPreference
+        app:iconSpaceReserved="true"
+        app:title="@string/audio_fade_duration_title"
+        app:summary="@string/audio_fade_duration_summary"
+        android:max="5"
+        app:min="0"
+        app:defaultValue="0"
+        app:showSeekBarValue="true"
+        app:layout="@layout/list_item_view_seekbar"
+        app:key="audio_fade_duration"/>
 
     <PreferenceCategory
         app:title="@string/playing_queue_label"
@@ -77,8 +110,83 @@
 
     <PreferenceCategory
         app:title="@string/controls_header"
-        app:layout="@layout/preference_category_title"
-        app:isPreferenceVisible="false">
+        app:layout="@layout/preference_category_title">
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_play_24dp"
+            app:title="@string/auto_play_on_skip_title"
+            app:summary="@string/auto_play_on_skip_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="auto_play_on_skip"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/rewind_with_back_title"
+            app:summary="@string/rewind_with_back_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="rewind_with_back"/>
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_fast_forward_24dp"
+            app:title="@string/fast_forward_title"
+            app:summary="@string/fast_forward_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="fast_forward"/>
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_fast_rewind_24dp"
+            app:title="@string/fast_backward_title"
+            app:summary="@string/fast_backward_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="fast_backward"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/headphones_header"
+        app:layout="@layout/preference_category_title">
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_headphones_24dp"
+            app:title="@string/resume_on_connect_title"
+            app:summary="@string/resume_on_connect_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="resume_on_connect"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/pause_on_disconnect_title"
+            app:summary="@string/pause_on_disconnect_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="pause_on_disconnect"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/bluetooth_header"
+        app:layout="@layout/preference_category_title">
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_media_bluetooth_on_24dp"
+            app:title="@string/resume_on_bluetooth_connect_title"
+            app:summary="@string/resume_on_bluetooth_connect_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="resume_on_bluetooth_connect"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/pause_on_bluetooth_disconnect_title"
+            app:summary="@string/pause_on_bluetooth_disconnect_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="pause_on_bluetooth_disconnect"/>
 
     </PreferenceCategory>
 
@@ -118,7 +226,7 @@
             app:layout="@layout/list_item_view"
             app:key="replaygain_source_mode"/>
 
-        <com.ttop.apex2.preferences.dialog.PreAmpPreference
+        <com.ttop.audiodeck.preferences.dialog.PreAmpPreference
             app:iconSpaceReserved="true"
             app:title="@string/replaygain_preamp_title"
             app:summary="@string/replaygain_preamp_summary"

@@ -117,6 +117,36 @@
         <item>never</item>
     </string-array>
 
+    <string-array name="pref_recursive_folder_action_entries">
+        <item>@string/action_play</item>
+        <item>@string/action_shuffle_play</item>
+        <item>@string/action_queue_next</item>
+        <item>@string/action_add_to_playing_queue</item>
+        <item>@string/action_add_to_playlist</item>
+        <item>@string/action_delete_from_device</item>
+    </string-array>
+
+    <string-array name="pref_recursive_folder_action_values">
+        <item>play</item>
+        <item>shuffle_play</item>
+        <item>queue_next</item>
+        <item>queue</item>
+        <item>add_to_playlist</item>
+        <item>delete</item>
+    </string-array>
+
+    <string-array name="pref_play_on_startup_entries">
+        <item>@string/play_on_startup_mode_never</item>
+        <item>@string/play_on_startup_mode_minimized</item>
+        <item>@string/play_on_startup_mode_expanded</item>
+    </string-array>
+
+    <string-array name="pref_play_on_startup_values">
+        <item>never</item>
+        <item>with_minimized_player</item>
+        <item>with_expanded_player</item>
+    </string-array>
+
     <string-array name="pref_playlists_cutoff_entries">
         <item>@string/today</item>
         <item>@string/yesterday</item>
@@ -135,36 +165,60 @@
         <item>this_year</item>
     </string-array>
 
-    <string-array name="pref_update_mode_titles">
-        <item>@string/every_day</item>
-        <item>@string/weekly</item>
-        <item>@string/every_fifteen_days</item>
-        <item>@string/monthly</item>
-        <item>@string/never</item>
+    <string-array name="pref_language_names">
+        <item>@string/system_default</item>
+        <item>Arabic</item>
+        <item>Chinese Simplified</item>
+        <item>Czech</item>
+        <item>Danish</item>
+        <item>Dutch</item>
+        <item>English (US)</item>
+        <item>Finnish</item>
+        <item>German</item>
+        <item>Greek</item>
+        <item>Hebrew</item>
+        <item>Hindi</item>
+        <item>Italian</item>
+        <item>Korean</item>
+        <item>Japanese</item>
+        <item>Norwegian</item>
+        <item>Polish</item>
+        <item>Portuguese</item>
+        <item>Romanian</item>
+        <item>Russian</item>
+        <item>Spanish</item>
+        <item>Spanish (Latin America)</item>
+        <item>Swedish</item>
+        <item>Turkish</item>
+        <item>Ukrainian</item>
     </string-array>
 
-    <string-array name="pref_update_mode_values">
-        <item>every_day</item>
-        <item>weekly</item>
-        <item>every_fifteen_days</item>
-        <item>monthly</item>
-        <item>never</item>
-    </string-array>
-
-    <string-array name="pref_notification_action_list_titles">
-        <item>@string/label_nothing</item>
-        <item>@string/repeat</item>
-        <item>@string/shuffle_action</item>
-        <item>@string/close_action</item>
-        <item>@string/clear_queue</item>
-    </string-array>
-
-    <string-array name="pref_notification_action_list_values">
-        <item>none</item>
-        <item>repeat</item>
-        <item>shuffle</item>
-        <item>quit</item>
-        <item>clear_queue</item>
+    <string-array name="pref_language_codes">
+        <item>auto</item>
+        <item>ar</item>
+        <item>zh-CN</item>
+        <item>cs</item>
+        <item>da</item>
+        <item>nl</item>
+        <item>en</item>
+        <item>fi</item>
+        <item>de</item>
+        <item>el</item>
+        <item>iw</item>
+        <item>hi</item>
+        <item>it</item>
+        <item>ko</item>
+        <item>ja</item>
+        <item>no</item>
+        <item>pl</item>
+        <item>pt</item>
+        <item>ro</item>
+        <item>ru</item>
+        <item>es</item>
+        <item>es-419</item>
+        <item>sv</item>
+        <item>tr</item>
+        <item>uk</item>
     </string-array>
 
 </resources>

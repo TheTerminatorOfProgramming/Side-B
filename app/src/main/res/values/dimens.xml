@@ -5,7 +5,7 @@
     <dimen name="m3_card_corner_radius">16dp</dimen>
     <dimen name="m3_card_large_radius">40dp</dimen>
     <dimen name="m3_dialog_corner_size">28dp</dimen>
-
+    <dimen name="m3_popup_window_corner_size">8dp</dimen>
 
     <dimen name="button_padding_vertical">10dp</dimen>
     <dimen name="fab_margin_top_left_right">16dp</dimen>
@@ -16,10 +16,12 @@
     <dimen name="info_view_margin_horizontal">24dp</dimen>
     <dimen name="header_margin_horizontal">20dp</dimen>
 
-    <dimen name="notification_big_image_size">112dp</dimen>
     <dimen name="mini_player_height">56dp</dimen>
     <dimen name="bottom_nav_height">80dp</dimen>
-    <dimen name="bottom_nav_mini_player_height">136dp</dimen>
+
+    <dimen name="icon_notification_size">32dp</dimen>
+    <dimen name="notification_image_size">70dp</dimen>
+    <dimen name="notification_big_image_size">128dp</dimen>
 
     <!-- For use with 24dp drawables in the item_list layouts-->
     <dimen name="list_item_song_height">60dp</dimen>
@@ -45,14 +47,13 @@
     <dimen name="equalizer_edge_padding_small">8dp</dimen>
 
     <!--App Widgets-->
-    <dimen name="widget_background_radius">@android:dimen/system_app_widget_background_radius</dimen>
-    <dimen name="widget_image_radius">20dp</dimen>
-    <dimen name="widget_inner_radius">@android:dimen/system_app_widget_inner_radius</dimen>
+    <dimen name="widget_background_radius">16dp</dimen>
+    <dimen name="widget_inner_radius">8dp</dimen>
 
     <dimen name="app_widget_small_min_width">250dp</dimen>
     <dimen name="app_widget_small_min_height">56dp</dimen>
-    <dimen name="app_widget_small_height">100dp</dimen>
-    <dimen name="app_widget_small_image_size">80dp</dimen>
+    <dimen name="app_widget_small_height">90dp</dimen>
+    <dimen name="app_widget_small_image_size">70dp</dimen>
 
     <dimen name="app_widget_big_min_width">250dp</dimen>
     <dimen name="app_widget_big_min_height">110dp</dimen>

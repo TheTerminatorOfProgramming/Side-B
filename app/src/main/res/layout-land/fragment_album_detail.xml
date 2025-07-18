@@ -92,7 +92,7 @@
                     tools:ignore="MissingPrefix"
                     tools:text="@tools:sample/cities"/>
 
-                <com.ttop.apex2.views.BaselineGridTextView
+                <com.ttop.audiodeck.views.BaselineGridTextView
                     android:id="@+id/albumText"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

@@ -34,7 +34,7 @@
     <color name="md_theme_onErrorContainer">#FFDAD6</color>
     <color name="md_theme_background">#121318</color>
     <color name="md_theme_onBackground">#E3E1E9</color>
-    <color name="md_theme_surface">#121212</color>
+    <color name="md_theme_surface">#121318</color>
     <color name="md_theme_onSurface">#E3E1E9</color>
     <color name="md_theme_surfaceVariant">#45464F</color>
     <color name="md_theme_onSurfaceVariant">#C6C5D0</color>
@@ -64,15 +64,6 @@
     <color name="md_theme_surfaceContainerHigh">#292A2F</color>
     <color name="md_theme_surfaceContainerHighest">#34343A</color>
 
-    <color name="day_night">#FFFFFF</color>
-    <color name="day_night_reversed">#000000</color>
-
-    <color name="m3_accent_color">@android:color/system_accent1_100</color>
+    <color name="m3_accent_color">@android:color/system_accent1_200</color>
     <color name="m3_selection_color">@android:color/system_accent1_500</color>
-    <color name="m3_widget_background">@android:color/system_accent2_800</color>
-    <color name="m3_widget_foreground">@android:color/system_accent1_100</color>
-    <color name="m3_widget_other_text">@android:color/system_accent3_100</color>
-    <color name="menu_tint">#FFFFFF</color>
-
-    <color name="elevationOverlay">@color/elevationOverlayLight</color>
 </resources>

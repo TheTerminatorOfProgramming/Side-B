@@ -1,0 +1,96 @@
+package com.ttop.audiodeck.worker
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import android.util.Log
+import com.ttop.audiodeck.extensions.resources.toJPG
+import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.providers.MediaStoreWriter
+import com.ttop.audiodeck.util.FileUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.coroutines.resume
+
+/**
+ * @author Christians M. A. (mardous)
+ */
+class SaveCoverWorker(
+    private val context: Context,
+    private val mediaStoreWriter: MediaStoreWriter
+) {
+
+    private val artworkFileName: String
+        get() = "Artwork_${System.currentTimeMillis()}.jpg"
+
+    suspend fun saveArtwork(song: Song) = withContext(Dispatchers.IO) {
+        val bitmap = extractBitmap(song)
+        if (bitmap == null) {
+            null
+        } else {
+            saveBitmap(bitmap)
+        }
+    }
+
+    private fun extractBitmap(song: Song): Bitmap? {
+        if (song.id == Song.emptySong.id)
+            return null
+
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, song.mediaStoreUri)
+            val bytes = retriever.embeddedPicture
+            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "Invalid URI or inaccessible mediaStoreUri: ${song.mediaStoreUri}", e)
+            null
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Missing permission to access mediaStoreUri: ${song.mediaStoreUri}", e)
+            null
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to extract bitmap from ${song.mediaStoreUri}", e)
+            null
+        } finally {
+            retriever.release()
+        }
+    }
+
+    private fun saveBitmap(bitmap: Bitmap): Uri? {
+        val request = MediaStoreWriter.Request.forImage(
+            displayName = artworkFileName,
+            subFolder = FileUtil.AUDIODECK_ARTWORK_DIRECTORY_NAME,
+            imageMimeType = ARTWORK_MIME_TYPE
+        )
+        val result = mediaStoreWriter.toMediaStore(
+            contentUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            request = request
+        ) { outputStream ->
+            bitmap.toJPG(stream = outputStream)
+        }
+        if (result.resultCode == MediaStoreWriter.Result.Code.SUCCESS) {
+            return result.uri
+        }
+        return null
+    }
+
+    private fun saveBitmapAsFile(bitmap: Bitmap): File? {
+        return mediaStoreWriter.toFile(
+            directory = FileUtil.imagesDirectory(FileUtil.AUDIODECK_ARTWORK_DIRECTORY_NAME),
+            fileName = artworkFileName
+        ) { outputStream ->
+            bitmap.toJPG(stream = outputStream)
+        }
+    }
+
+    companion object {
+        private const val TAG = "SaveCoverWorker"
+        private const val ARTWORK_MIME_TYPE = "image/jpeg"
+    }
+}

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Apex2"
+rootProject.name = "AudioDeck"
 include(":app")

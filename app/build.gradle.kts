@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.agp)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     id("kotlin-parcelize")
     alias(libs.plugins.google.ksp)
@@ -68,13 +69,13 @@ sealed class Version(
 val currentVersion: Version = Version.Alpha(
     versionMajor = 1,
     versionMinor = 0,
-    versionPatch = 4
+    versionPatch = 0
 )
 val currentVersionCode = currentVersion.code
 
 android {
     compileSdk = 36
-    namespace = "com.ttop.apex2"
+    namespace = "com.ttop.audiodeck"
 
     defaultConfig {
         minSdk = 34
@@ -82,7 +83,7 @@ android {
 
         applicationId = namespace
         versionCode = currentVersionCode
-        versionName = "1.0.5"
+        versionName = "1.0.0"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -103,15 +104,25 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
             signingConfig = releaseSigning
         }
+        create("beta") {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = " BETA"
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
+            signingConfig = releaseSigning
+        }
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = " DEBUG"
             signingConfig = releaseSigning
         }
+
     }
     buildFeatures {
         buildConfig = true
         viewBinding = true
+        compose = true
     }
     androidResources {
         generateLocaleConfig = true
@@ -125,9 +136,6 @@ android {
         abortOnError = true
         warning += listOf("ImpliedQuantity", "Instantiatable", "MissingQuantity", "MissingTranslation")
     }
-    kotlinOptions {
-        freeCompilerArgs += "-opt-in=kotlin.RequiresOptIn"
-    }
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -135,12 +143,15 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Apex2-${defaultConfig.versionName}-${name}.apk"
+                "AudioDeck-${defaultConfig.versionName}-${name}.apk"
         }
     }
 }
 
 kotlin {
+    compilerOptions {
+        optIn.add("kotlin.RequiresOptIn")
+    }
     jvmToolchain(21)
 }
 
@@ -160,11 +171,29 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.datetime)
+
     // Google/JetPack
     //https://developer.android.com/jetpack/androidx/versions
     implementation(libs.core.ktx)
+    implementation(libs.core.splashscreen)
     implementation(libs.appcompat)
     implementation(libs.fragment.ktx)
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+
+    // Integration with activities, ViewModels and LiveData
+    implementation(libs.compose.runtime.livedata)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+
+    // Android Studio Preview support
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
+
+    // Coil
+    implementation(libs.coil.compose)
 
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
@@ -189,8 +218,8 @@ dependencies {
     implementation(libs.androidx.viewpager)
     implementation(libs.material.components)
 
+    implementation(libs.m3color)
     implementation(libs.balloon)
-
     implementation(libs.fastscroll)
     implementation(libs.fadingedgelayout)
     implementation(libs.advrecyclerview) {
@@ -198,7 +227,9 @@ dependencies {
     }
     implementation(libs.customactivityoncrash)
     implementation(libs.versioncompare)
+    implementation(libs.keyboardvisibilityevent)
 
+    implementation(libs.compose.markdown)
     implementation(libs.markdown.core)
     implementation(libs.markdown.html)
     implementation(libs.markdown.glide)
@@ -213,7 +244,7 @@ dependencies {
     implementation(libs.glide.okhttp3)
     ksp(libs.glide.ksp)
 
+    implementation(libs.taglib)
     implementation(libs.jaudiotagger)
-    implementation(libs.smartmaterialspinner)
     implementation(libs.insetter)
 }

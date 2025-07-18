@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="action_play">Play</string>
     <string name="action_play_all">Play all</string>
     <string name="action_shuffle_play">Shuffle play</string>
@@ -127,7 +127,7 @@
     <string name="permission_exact_alarms_description">Permission to schedule exact alarms is required for the sleep timer to work properly</string>
     <string name="permission_ringtone_title">Ringtone (optional)</string>
     <string name="permission_ringtone_description">The app needs permission to access your device settings in order to set music as Ringtone</string>
-    <string name="permission_request_write_settings"><![CDATA[You must allow Apex2 to modify the system settings in order to set <b>%s</b> as your ringtone]]></string>
+    <string name="permission_request_write_settings"><![CDATA[You must allow AudioDeck to modify the system settings in order to set <b>%s</b> as your ringtone]]></string>
     <string name="permissions_denied">Permissions denied</string>
     <string name="permissions_needed">Permissions needed</string>
     <string name="grant_access_action">Grant access</string>
@@ -139,9 +139,8 @@
     <string name="not_listed_in_media_store"><![CDATA[<b>%s</b> is not listed in the media store.]]></string>
     <string name="some_files_are_not_listed_in_the_media_store">Some files are not listed in the media store.</string>
     <string name="nothing_to_scan">Nothing to scan</string>
-    <string name="scanned_x_of_x_files">Scanned %1$d of %2$d files.</string>
-    <string name="could_not_scan_files">Couldn\'t scan %d files.</string>
     <string name="select_storage_title">Select storage</string>
+    <string name="app_widget_big_name">Big</string>
     <string name="app_widget_simple_name">Simple</string>
     <string name="app_widget_small_name">Small</string>
     <string name="now_playing">Now playing</string>
@@ -160,7 +159,7 @@
     <string name="toggle_favorite">Add/Remove from Favorites</string>
     <string name="action_add_to_playlist">Add to playlist</string>
     <string name="action_remove_from_playlist">Remove from playlist</string>
-    <string name="action_add_to_playing_queue">Add to playing queue</string>
+    <string name="action_add_to_playing_queue">Add to queue</string>
     <string name="action_remove_from_playing_queue">Remove from playing queue</string>
     <string name="x_removed_from_playing_queue">%s removed</string>
     <string name="put_after_current_track">Put after current track</string>
@@ -200,7 +199,6 @@
     <string name="album_artists_label">Album artists</string>
     <string name="genres_label">Genres</string>
     <string name="folders_label">Folders</string>
-    <string name="files_label">Files</string>
     <string name="playlists_label">Playlists</string>
     <string name="playlist_label">Playlist</string>
     <string name="composers_label">Composers</string>
@@ -218,6 +216,7 @@
     <string name="song_stat_label">played %1$d times, last was on %2$s</string>
     <string name="horizontal_albums">Horizontal albums</string>
     <string name="ignore_singles">Ignore singles</string>
+    <string name="compact_song_view">Compact song view</string>
     <string name="action_view_type">View type</string>
     <string name="view_type_normal">Normal</string>
     <string name="view_type_card">Card</string>
@@ -255,9 +254,13 @@
     <string name="action_details">Details</string>
     <string name="action_set_as_start_directory">Set as start directory</string>
     <string name="action_go_to_start_directory">Go to start directory</string>
+    <string name="action_hierarchy_view">Hierarchy view</string>
     <string name="new_start_directory">New start directory: %s</string>
     <string name="action_scan">Scan</string>
     <string name="scan_media">Scan media</string>
+    <string name="scan_media_message">In most cases, Android automatically detects and indexes media files on your device, so manually scanning is usually unnecessary.</string>
+    <string name="scan_media_positive">Scan anyway</string>
+    <string name="scan_finished">Scan finished.</string>
     <string name="album_or_artist_empty">The title or artist is empty.</string>
     <string name="update_image">Update image</string>
     <string name="restore_default">Restore default</string>
@@ -279,10 +282,9 @@
         \n\nOnly you have total responsibility over your usage of saved album covers.</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+    <string name="keyboard">Keyboard</string>
     <string name="label_file_path">File path</string>
     <string name="size">File size</string>
-    <string name="label_bits">Bits</string>
-    <string name="label_channels">Channels</string>
     <string name="label_file_format">Format</string>
     <string name="title_and_artist">Title and Artist</string>
     <string name="song">Song</string>
@@ -325,7 +327,7 @@
     <string name="no_results">No results</string>
     <string name="connection_unavailable">Connection unavailable.</string>
     <string name="you_have_to_select_at_least_one_category">You have to select at least one category</string>
-    <string name="you_cannot_select_more_than_five_categories">You can\'t select more than seven categories.</string>
+    <string name="you_cannot_select_more_than_seven_categories">You can\'t select more than seven categories.</string>
     <string name="auto_limited_listing_title">Limited listing while driving</string>
     <string name="auto_limited_listing_subtitle">Open the app to see the full list</string>
     <string name="backup_settings">Settings</string>
@@ -337,7 +339,6 @@
     <string name="select_content_to_restore">Select content to restore:</string>
     <string name="could_not_restore_data">Couldn\'t not restore data. Verify backup file and retry.</string>
     <string name="data_restored_successfully">Data restored successfully.</string>
-    <string name="repeat">Repeat</string>
 
     <!-- Audio output devices-->
     <string name="output_device_title">Output device</string>
@@ -384,6 +385,10 @@
         <item quantity="one">%d play</item>
         <item quantity="other">%d plays</item>
     </plurals>
+    <plurals name="x_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 
     <!-- Listen now -->
     <string name="for_you_label">For you</string>
@@ -403,6 +408,7 @@
     <string name="shuffle_mode_forgotten_songs">Forgotten songs</string>
     <string name="shuffle_mode_recently_added">Recently added</string>
     <string name="shuffle_mode_combined">Smart mix</string>
+
     <string name="shuffle_mode_pure_random_description">Completely random shuffle.</string>
     <string name="shuffle_mode_most_played_description">Favors your most played songs.</string>
     <string name="shuffle_mode_most_played_artists_description">Favors songs from your top artists.</string>
@@ -430,7 +436,7 @@
     <string name="reset_equalizer">Reset equalizer</string>
     <string name="select_configurations_to_export">Select configurations to export:</string>
     <string name="select_a_file_to_save_exported_configurations">Select a file to save exported configurations.</string>
-    <string name="select_a_file_containing_apex_eq_presets">Select a file containing Booming Music EQ presets.</string>
+    <string name="select_a_file_containing_audiodeck_eq_presets">Select a file containing AudioDeck EQ presets.</string>
     <string name="select_configurations_to_import">Select configurations to import:</string>
     <string name="are_you_sure_you_want_to_reset_the_equalizer">Are you sure you want to reset the equalizer?
         \n\nThis will clear all your presets.</string>
@@ -472,19 +478,19 @@
     <!-- Lyrics viewer -->
     <string name="action_show_lyrics">Show lyrics</string>
     <string name="action_hide_lyrics">Hide lyrics</string>
-    <string name="action_toggle_lyrics">Toggle lyrics</string>
     <string name="plain_lyrics">Plain</string>
     <string name="synced_lyrics">Synced</string>
     <string name="embedded_lyrics">Embedded</string>
     <string name="downloaded_lyrics">Downloaded</string>
     <string name="lrc_lyrics">LRC file</string>
+    <string name="ttml_lyrics">TTML file</string>
     <string name="action_import_synchronized_lyrics">Import synced lyrics</string>
     <string name="action_share_synchronized_lyrics">Share synced lyrics</string>
     <string name="do_you_want_to_import_lrc_lyrics_for_song_x"><![CDATA[Do you want to import synchronized LRC lyrics for <b>%s</b>?]]></string>
     <string name="import_lyrics_for_song_x">Imported lyrics for %s</string>
     <string name="could_not_import_lyrics_for_song_x">Couldn\'t import lyrics for %s</string>
     <string name="select_a_file_containing_synchronized_lyrics">Select a LRC file containing synced lyrics.</string>
-    <string name="cannot_download_lyrics">Apex2 couldn\'t find the lyrics for this song. Do you want to search manually?</string>
+    <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this song. Do you want to search manually?</string>
     <string name="search_lyrics">Search lyrics</string>
     <string name="choose_lyrics">Choose the type of lyrics</string>
     <string name="download_lyrics">Download lyrics</string>
@@ -494,8 +500,8 @@
     <string name="no_synced_lyrics_found">No synced lyrics found</string>
     <string name="lyrics_were_updated_successfully">Lyrics were updated successfully.</string>
     <string name="failed_to_update_lyrics">Failed to update lyrics.</string>
+    <string name="lyrics_source_ttml_file">Synced lyrics come from an TTML file. Editing content of TTML files is not supported yet.</string>
     <string name="lyrics_source_lrc_file">Synced lyrics come from an LRC file. Changes will be saved directly to that file.</string>
-    <string name="lyrics_source_embedded_synced">Embedded lyrics are synced. They will have higher priority than downloaded lyrics.</string>
 
     <!-- Sleep timer -->
     <string name="action_sleep_timer">Sleep timer</string>
@@ -522,19 +528,25 @@
     <string name="fork_on_github">Fork on GitHub</string>
     <string name="licenses">Licenses</string>
     <string name="author">Author</string>
-    <string name="mardous_summary" translatable="false">Lead Developer</string>
+    <string name="mardous_summary">Lead Developer</string>
+    <string name="contributors">Contributors</string>
+    <string name="acknowledgments_title">Acknowledgment</string>
+    <string name="translators_title">Translators</string>
+    <string name="translators_summary">Thanks to those who make AudioDeck available in many languages.</string>
     <string name="telegram_chat">Telegram chat</string>
     <string name="telegram_chat_summary">Join the chat in Telegram and get informed about new releases and news.</string>
     <string name="view_profile_on_github">View profile on GitHub</string>
     <string name="follow_on_telegram">DM on Telegram</string>
     <string name="write_an_email">Write an email</string>
     <string name="support_development">Support development</string>
+    <string name="help_with_translations">Help with translations</string>
+    <string name="help_with_translations_summary">You can contribute to the project by helping translate AudioDeck into other languages.</string>
     <string name="report_bugs">Report bugs</string>
     <string name="report_bugs_summary">Report bugs or request new features.</string>
     <string name="share_app">Share this app</string>
     <string name="share_app_summary">You can help this app grow if you share it with friends.</string>
     <string name="send_invitation_message">Send invitation message</string>
-    <string name="invitation_message_content">Hi. Check out Apex2! The best app to listen local music on Android. You can download it from here: %s</string>
+    <string name="invitation_message_content">Hi. Check out AudioDeck! The best app to listen local music on Android. You can download it from here: %s</string>
 
     <!-- Bug report -->
     <string name="report_an_issue">Report an issue</string>
@@ -544,7 +556,7 @@
 
     <!-- SAF -->
     <string name="saf_access_required_title">Storage Access Required</string>
-    <string name="saf_access_required_message">Apex2 requires permission to access these files. Please select the root folder where your music files are stored.</string>
+    <string name="saf_access_required_message">AudioDeck requires permission to access these files. Please select the root folder where your music files are stored.</string>
     <string name="saf_show_files_button">Show files</string>
     <string name="saf_error_uri">Can\'t get SAF URI</string>
     <string name="saf_write_failed">File write failed: %s</string>
@@ -556,19 +568,17 @@
     <string name="now_playing_title">Now playing</string>
     <string name="now_playing_summary">Customize the now playing screen.</string>
     <string name="playback_title">Playback</string>
-    <string name="playback_summary">Change the sound settings, Audio focus, etc.</string>
+    <string name="playback_summary">Change the sound settings, Bluetooth headsets, etc.</string>
     <string name="metadata_title">Metadata</string>
     <string name="metadata_summary">Settings related to album and artists images.</string>
     <string name="library_title">Library</string>
     <string name="library_summary">Settings for playlists and exclusion/inclusion filters.</string>
-    <string name="notification_title">Remote</string>
-    <string name="notification_summary">Customize notification &amp; widgets.</string>
+    <string name="notification_title">Notification</string>
+    <string name="notification_summary">Customize the notification style.</string>
     <string name="advanced_title">Advanced</string>
-    <string name="advanced_summary">Settings for advanced users.</string>
-    <string name="update_title">Update</string>
-    <string name="update_summary">Settings for app updates.</string>
+    <string name="advanced_summary">In-app language and other settings for advanced users.</string>
     <string name="about_title">About</string>
-    <string name="about_summary">Apex2 %s, touch for more info.</string>
+    <string name="about_summary">AudioDeck %s, touch for more info.</string>
 
     <!-- Preference headers -->
     <string name="general_header">General</string>
@@ -578,25 +588,25 @@
     <string name="exclusion_header">Exclusions</string>
     <string name="controls_header">Controls</string>
     <string name="replaygain_header">ReplayGain</string>
+    <string name="headphones_header">Headphones</string>
+    <string name="bluetooth_header">Bluetooth</string>
     <string name="audio_focus_header">Audio focus</string>
     <string name="shuffle_mode_header">Shuffle mode</string>
     <string name="display_header">Display</string>
     <string name="backup_restore_header">Backup/restore</string>
-    <string name="notification_header">Notification</string>
-    <string name="widgets_header">Widgets</string>
-    <string name="visuals_header">Visual</string>
 
     <!-- Interface preferences -->
     <string name="general_theme_title">General theme</string>
     <string name="pure_black_theme_title">Pure Black</string>
+    <string name="material_you_title">Material You</string>
     <string name="library_categories_title">Library categories</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="remember_last_page_title">Remember last page</string>
     <string name="remember_last_page_summary">Go to the last opened page on launch.</string>
     <string name="start_page_title">Start page</string>
     <string name="tab_mode_title">Tab titles mode</string>
-    <string name="voice_search_navigation_title">Use voice search</string>
-    <string name="voice_search_navigation_summary">Replace the search function with voice search.</string>
+    <string name="hold_tab_to_search_title">Hold tab to Search</string>
+    <string name="hold_tab_to_search_summary">Long-press any navigation bar tab to open the search screen.</string>
 
     <!-- Now playing preferences -->
     <string name="now_playing_screen_title">Style</string>
@@ -604,17 +614,26 @@
     <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a song.</string>
     <string name="extra_controls_title">Extra controls</string>
     <string name="extra_controls_summary">Add extra controls for mini player</string>
+    <string name="adaptive_controls_title">Adaptive controls</string>
+    <string name="adaptive_controls_summary">The controls on the mini player change to suit the current player style.</string>
     <string name="swipe_to_dismiss_title">Swipe to dismiss</string>
     <string name="swipe_to_dismiss_summary">Swipe down the mini player to stop playback and clear playing queues.</string>
+    <string name="circle_button_title">Circular play button</string>
+    <string name="swipe_album_cover_title">Swipe album cover</string>
+    <string name="swipe_album_cover_summary">Swipe left and right on album cover to skip between songs.</string>
+    <string name="single_tap_on_album_cover_title">Single tap on cover</string>
     <string name="double_tap_on_album_cover_title">Double tap on cover</string>
     <string name="long_press_on_album_cover_title">Long press on cover</string>
     <string name="now_playing_corner_radius_title">Image corner radius</string>
     <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
-    <string name="single_tap_on_album_cover_title">Single tap on cover</string>
     <string name="carousel_effect_title">Carousel effect</string>
     <string name="album_cover_effect_title">Album cover effect</string>
-    <string name="fallback_lyrics_title">Fallback lyrics</string>
-    <string name="fallback_lyrics_summary">Show song lyrics in a dialog, if the cover lyrics stop working.</string>
+    <string name="lyrics_on_album_cover_title">Lyrics on cover</string>
+    <string name="lyrics_on_album_cover_summary">Show song lyrics instead of cover when them are available.</string>
+    <string name="animate_controls_title">Animate controls</string>
+    <string name="animate_controls_summary">It\'s played when opening the player panel.</string>
+    <string name="swipe_controls_title">Swipe controls</string>
+    <string name="swipe_controls_summary">Swipe left on any blank space in the now playing screen to go to the previous song and swipe right to go to the next song.</string>
     <string name="display_album_name_title">Display album name</string>
     <string name="display_extra_info_title">Display extra info</string>
     <string name="display_extra_info_summary">Display extra info about the song, like bitrate, format, sampling rate, etc.</string>
@@ -627,9 +646,14 @@
 
     <!-- Playback preferences -->
     <string name="play_on_startup_title">Play on startup</string>
-    <string name="play_on_startup_summary">When you open the app, it starts playing from where you last left off.</string>
     <string name="gapless_playback_title">Gapless playback</string>
     <string name="gapless_playback_summary">Smooth transition between songs. Can cause playback issues on some devices.</string>
+    <string name="crossfade_title">Crossfade (experimental)</string>
+    <string name="crossfade_summary">Seconds it takes to crossfade between songs (set to 0 to disable).</string>
+    <string name="no_crossfade_on_albums_title">No crossfade on albums</string>
+    <string name="no_crossfade_on_albums_summary">Do not crossfade when playing albums in their original order.</string>
+    <string name="audio_fade_duration_title">Audio fade duration (experimental)</string>
+    <string name="audio_fade_duration_summary">Seconds it takes to fade the volume in or out when playback starts or pauses (set to 0 to disable).</string>
     <string name="replaygain_source_mode_title">Source mode</string>
     <string name="replaygain_preamp_title">PreAmp level</string>
     <string name="replaygain_preamp_summary">Set volume level when ReplayGain is enabled.</string>
@@ -640,6 +664,22 @@
     <string name="remember_shuffle_mode_summary">Shuffle mode will stay on when selecting a new list of songs.</string>
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
+    <string name="auto_play_on_skip_title">Auto-play on skip</string>
+    <string name="auto_play_on_skip_summary">If playback is paused, tapping Previous or Next buttons will start music.</string>
+    <string name="rewind_with_back_title">"Rewind with 'Previous'"</string>
+    <string name="rewind_with_back_summary">Rewind the playing track to the start or move to previous track if the current one is in the beginning.</string>
+    <string name="fast_forward_title">Fast forward</string>
+    <string name="fast_forward_summary">"Set forward keeping 'Skip' button pressed."</string>
+    <string name="fast_backward_title">Fast backward</string>
+    <string name="fast_backward_summary">"Set backward keeping 'Previous' button pressed."</string>
+    <string name="resume_on_connect_title">Resume on connect</string>
+    <string name="resume_on_connect_summary">Resumes playback when headphone is connected.</string>
+    <string name="pause_on_disconnect_title">Pause on disconnect</string>
+    <string name="pause_on_disconnect_summary">Pauses playback when headphone is disconnected. Recommended.</string>
+    <string name="resume_on_bluetooth_connect_title">Resume on bluetooth connect</string>
+    <string name="resume_on_bluetooth_connect_summary">Resumes playback when Bluetooth A2DP headset is connected.</string>
+    <string name="pause_on_bluetooth_disconnect_title">Pause on bluetooth disconnect</string>
+    <string name="pause_on_bluetooth_disconnect_summary">Pauses playback when Bluetooth A2DP headset is disconnected. Recommended.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="pause_on_transient_focus_loss_title">Transient focus loss</string>
@@ -655,12 +695,14 @@
     <string name="online_artist_images_summary">This depends on your metadata download policy.</string>
     <string name="preferred_artist_image_size_title">Preferred image size</string>
     <string name="delete_downloaded_lyrics_title">Delete downloaded lyrics</string>
-    <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by Apex2. Does not affect lyrics embedded in ID3v2 tags or LRC files.</string>
+    <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files.</string>
     <string name="lyrics_cleared">Lyrics cleared.</string>
 
     <!-- Library preferences -->
     <string name="trash_music_title">Send to trash</string>
     <string name="trash_music_summary">Send deleted files to trash.</string>
+    <string name="recursive_folder_actions_title">Actions affecting subfolders</string>
+    <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
     <string name="enable_history_title">Enable History</string>
     <string name="enable_history_summary">Allows the application to record the songs you\'ve been listening to. If you disable it the entire history will be cleared.</string>
     <string name="history_interval_title">History interval</string>
@@ -674,17 +716,9 @@
     <string name="album_min_songs_title">Album minimum song count</string>
     <string name="album_min_songs_summary">How many songs (at least) must have an album to be shown in your library.</string>
     <string name="min_song_duration_title">Minimum song duration</string>
-    <string name="min_song_duration_summary">Minimum duration a song must be to be shown in your library.</string>
-    <string name="max_song_duration_title">Maximum song duration</string>
-    <string name="max_song_duration_summary">Maximum duration a song must be to be shown in your library.</string>
+    <string name="min_song_duration_summary">How many seconds (at least) must last a song to be shown in your library.</string>
 
-    <!-- Remote preferences -->
-    <string name="transparent_widgets_title">Transparent widgets</string>
-    <string name="transparent_widgets_summary">Transparent widgets</string>
-    <string name="rounded_art_widgets_title">Rounded album art</string>
-    <string name="rounded_art_widgets_summary">Make the album art shown on the widgets as a rounded square instead of a flat sided square</string>
-
-
+    <!-- Backup/Restore Preferences -->
     <string name="app_language_title">App language</string>
     <string name="backup_data_title">Backup app data</string>
     <string name="backup_app_data_summary">Create a file containing essential app data and save it to external storage.</string>
@@ -695,17 +729,25 @@
     <string name="advanced_label">Advanced</string>
     <string name="light_theme_name">Light</string>
     <string name="dark_theme_name">Dark</string>
-    <string name="black_theme_name">Jet</string>
-    <string name="follow_system">Follow System (Dark)</string>
-    <string name="follow_system_black">Follow System (Jet)</string>
-    <string name="follow_system_md3">Follow System (MD3)</string>
+    <string name="black_theme_name">Black</string>
+    <string name="follow_system">Follow System</string>
     <string name="label_auto">Auto</string>
     <string name="labeled">Labeled</string>
     <string name="unlabeled">Unlabeled</string>
-    <string name="selected">Selected</string>
+    <string name="selected" tools:ignore="PrivateResource">Selected</string>
+    <string name="compact">Compact</string>
+    <string name="expanded">Expanded</string>
+    <string name="full_cover">Full Cover</string>
     <string name="gradient">Gradient</string>
     <string name="peek">Peek</string>
+    <string name="plain">Plain</string>
+    <string name="m3_style">M3</string>
     <string name="normal">Normal</string>
+    <string name="corner_size_none">None</string>
+    <string name="corner_size_small">Small</string>
+    <string name="corner_size_medium">Medium</string>
+    <string name="corner_size_large">Large</string>
+    <string name="corner_size_custom">Custom</string>
     <string name="cascading">Cascading</string>
     <string name="depth">Depth</string>
     <string name="hinge">Hinge</string>
@@ -729,11 +771,18 @@
     <string name="this_month">This month</string>
     <string name="past_three_months">Past three months</string>
     <string name="this_year">This year</string>
+    <string name="priority_maximum">Maximum</string>
+    <string name="priority_high">High</string>
+    <string name="priority_normal">Normal</string>
+    <string name="priority_low">Low</string>
     <string name="always">Always</string>
     <string name="only_on_wifi">Only Wi-Fi</string>
     <string name="image_size_large">Large (slower)</string>
     <string name="image_size_medium">Medium (default, recommended)</string>
     <string name="image_size_small">Small (faster, low quality)</string>
+    <string name="play_on_startup_mode_never">Never play on startup</string>
+    <string name="play_on_startup_mode_minimized">Yes, with minimized player panel</string>
+    <string name="play_on_startup_mode_expanded">Yes, with expanded player panel</string>
     <string name="system_default">System default</string>
     <string name="label_never">Never</string>
     <string name="label_nothing">Nothing</string>
@@ -747,28 +796,6 @@
     <string name="player_color_mode_vibrant_color_description">Tint background, text, and controls with the album color</string>
     <string name="player_color_mode_material_you_title">Material You</string>
     <string name="player_color_mode_material_you_description">Use Material You tones based on the album color</string>
-
-    <!-- Update -->
-    <string name="auto_update_title">Auto. update search</string>
-    <string name="every_day">Every day</string>
-    <string name="weekly">Weekly</string>
-    <string name="every_fifteen_days">Every fifteen days</string>
-    <string name="monthly">Monthly</string>
-    <string name="never">Never</string>
-    <string name="only_wifi_title">Only Wi-Fi</string>
-    <string name="only_wifi_summary">Search for updates only when Wi-Fi is connected.</string>
-    <string name="receive_experimental_updates_title">Receive experimental updates</string>
-    <string name="receive_experimental_updates_summary">Please note that these updates are often very unstable and are intended for experienced users.</string>
-    <string name="search_for_update_title">Search for update</string>
-    <string name="last_update_search_x">Last check: %s</string>
-    <string name="checking_please_wait">Checking, please wait…</string>
-    <string name="could_not_check_for_updates">Could not check for updates.</string>
-    <string name="the_app_is_up_to_date">The app is up-to-date</string>
-    <string name="update_available_title">Update available</string>
-    <string name="more_info_action">More info.</string>
-    <string name="download_action">Download</string>
-    <string name="downloading_update">Downloading Apex2 update.</string>
-    <string name="downloaded_update_name">Apex2 %s (Tap To Install)</string>
 
     <string name="uncaught_error_title">An unexpected error occurred</string>
     <string name="uncaught_error_message">Sorry for the inconvenience. You can review the error report and restart the app.</string>

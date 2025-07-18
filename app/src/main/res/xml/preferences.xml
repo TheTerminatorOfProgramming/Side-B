@@ -39,20 +39,6 @@
 
     <Preference
         app:layout="@layout/layout_preference_material"
-        app:title="@string/notification_title"
-        app:summary="@string/notification_summary"
-        app:icon="@drawable/ic_notifications_24dp"
-        app:key="notification"/>
-
-    <Preference
-        app:layout="@layout/layout_preference_material"
-        app:title="@string/update_title"
-        app:summary="@string/update_summary"
-        app:icon="@drawable/ic_update_24dp"
-        app:key="update"/>
-
-    <Preference
-        app:layout="@layout/layout_preference_material"
         app:title="@string/advanced_title"
         app:summary="@string/advanced_summary"
         app:icon="@drawable/ic_settings_applications_24dp"

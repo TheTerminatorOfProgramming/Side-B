@@ -1,0 +1,90 @@
+package com.ttop.audiodeck.viewmodels.lyrics
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.liveData
+import androidx.lifecycle.viewModelScope
+import com.ttop.audiodeck.http.Result
+import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.repository.LyricsRepository
+import com.ttop.audiodeck.service.queue.QueueManager
+import com.ttop.audiodeck.service.queue.QueueObserver
+import com.ttop.audiodeck.viewmodels.lyrics.model.EditableLyrics
+import com.ttop.audiodeck.viewmodels.lyrics.model.LyricsResult
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * @author Christians M. A. (mardous)
+ */
+class LyricsViewModel(
+    private val queueManager: QueueManager,
+    private val lyricsRepository: LyricsRepository
+) : ViewModel(), QueueObserver {
+
+    private val _lyricsResult = MutableStateFlow(LyricsResult.Companion.Empty)
+    val lyricsResult = _lyricsResult.asStateFlow()
+
+    private val silentHandler = CoroutineExceptionHandler { _, _ -> }
+
+    init {
+        queueManager.addObserver(this)
+    }
+
+    override fun onCleared() {
+        queueManager.removeObserver(this)
+        super.onCleared()
+    }
+
+    override fun songChanged(currentSong: Song, nextSong: Song) {
+        viewModelScope.launch {
+            _lyricsResult.value = LyricsResult(id = currentSong.id, loading = true)
+            val result = withContext(Dispatchers.IO) {
+                lyricsRepository.allLyrics(currentSong, allowDownload = true, fromEditor = false)
+            }
+            _lyricsResult.value = result
+        }
+    }
+
+    fun getOnlineLyrics(song: Song, title: String, artist: String) = liveData(Dispatchers.IO) {
+        emit(Result.Loading)
+        emit(lyricsRepository.onlineLyrics(song, title, artist))
+    }
+
+    fun getAllLyrics(
+        song: Song,
+        allowDownload: Boolean = false,
+        fromEditor: Boolean = false
+    ) = liveData(Dispatchers.IO + silentHandler) {
+        emit(LyricsResult(id = song.id, loading = true))
+        emit(lyricsRepository.allLyrics(song, allowDownload, fromEditor))
+    }
+
+    fun getLyrics(song: Song) = liveData(Dispatchers.IO) {
+        emit(lyricsRepository.embeddedLyrics(song, requirePlainText = true))
+    }
+
+    fun shareSyncedLyrics(song: Song) = liveData(Dispatchers.IO) {
+        emit(lyricsRepository.shareSyncedLyrics(song))
+    }
+
+    fun getWritableUris(song: Song) = liveData(Dispatchers.IO) {
+        emit(lyricsRepository.writableUris(song))
+    }
+
+    fun saveLyrics(song: Song, plainLyrics: EditableLyrics?, syncedLyrics: EditableLyrics?) =
+        liveData(Dispatchers.IO) {
+            emit(lyricsRepository.saveLyrics(song, plainLyrics, syncedLyrics))
+        }
+
+    fun importLyrics(song: Song, uri: Uri) = liveData(Dispatchers.IO) {
+        emit(lyricsRepository.importLyrics(song, uri))
+    }
+
+    fun deleteLyrics() = viewModelScope.launch(Dispatchers.IO) {
+        lyricsRepository.deleteAllLyrics()
+    }
+}

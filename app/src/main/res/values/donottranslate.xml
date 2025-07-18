@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="app_name" translatable="false">Apex2</string>
-	<string name="app_name_long" translatable="false">Apex2 Music</string>
+	<string name="app_name" translatable="false">AudioDeck</string>
 
-	<string name="ttop" translatable="false">Jesse Collins</string>
+	<string name="mardous" translatable="false">Christians Martínez Alvarado</string>
 
 	<string name="empty_text_emoji" translatable="false">&#128561;</string>
 
