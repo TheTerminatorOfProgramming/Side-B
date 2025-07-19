@@ -18,9 +18,12 @@
 package com.ttop.audiodeck.ui.fragments.settings
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.color.DynamicColors
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appInstance
@@ -43,30 +46,20 @@ class AppearancePreferencesFragment : PreferencesScreenFragment() {
             customCallback = object : ThemePreference.Callback {
                 override fun onThemeSelected(themeName: String) {
                     Preferences.generalTheme = themeName
-                    setDefaultNightMode(Preferences.getDayNightMode(themeName))
+                    setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
                     restartActivity()
                 }
             }
         }
 
-        findPreference<Preference>(BLACK_THEME)?.apply {
-            setOnPreferenceChangeListener { _, newValue ->
-                val themeName = Preferences.getGeneralTheme((newValue as Boolean))
-                setDefaultNightMode(Preferences.getDayNightMode(themeName))
-                requireActivity().recreate()
-                true
-            }
-        }
+//        findPreference<SwitchPreferenceCompat>(REMEMBER_LAST_PAGE)?.setOnPreferenceChangeListener { _, _ ->
+//            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+//            true
+//        }
 
-        findPreference<Preference>(MATERIAL_YOU)?.apply {
-            isVisible = true
-            setOnPreferenceChangeListener { _, newValue ->
-                if (newValue as Boolean) {
-                    DynamicColors.applyToActivitiesIfAvailable(appInstance())
-                }
-                requireActivity().recreate()
-                true
-            }
-        }
+//        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_IN_HEADER)?.setOnPreferenceChangeListener { _, _ ->
+//            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+//            true
+//        }
     }
 }

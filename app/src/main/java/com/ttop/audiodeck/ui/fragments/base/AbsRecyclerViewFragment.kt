@@ -36,6 +36,7 @@ import com.ttop.audiodeck.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.shake
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.topLevelTransition
 import com.ttop.audiodeck.interfaces.IScrollHelper
@@ -98,6 +99,8 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         }
 
         binding.appBarLayout.pinWhenScrolled()
+
+        binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
     open fun onShuffleClicked() {

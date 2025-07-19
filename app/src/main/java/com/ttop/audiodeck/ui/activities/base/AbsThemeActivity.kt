@@ -29,10 +29,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.createAppTheme
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.model.theme.AppTheme.Companion.createAppTheme
 
 /**
  * @author Christians M. A. (mardous)
@@ -58,11 +57,6 @@ abstract class AbsThemeActivity : AppCompatActivity() {
             DynamicColors.applyToActivityIfAvailable(this,
                 DynamicColorsOptions.Builder()
                     .setContentBasedSource(appTheme.seedColor)
-                    .setOnAppliedCallback {
-                        if (appTheme.isBlackTheme) {
-                            setTheme(R.style.BlackThemeOverlay)
-                        }
-                    }
                     .build()
             )
         }

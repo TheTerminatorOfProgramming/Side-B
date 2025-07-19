@@ -10,20 +10,6 @@
         app:widgetLayout="@layout/preference_widget_general_theme"
         app:key="general_theme"/>
 
-    <SwitchPreferenceCompat
-        app:iconSpaceReserved="true"
-        app:title="@string/material_you_title"
-        app:defaultValue="true"
-        app:layout="@layout/list_item_view_switch_no_title"
-        app:key="material_you"/>
-
-    <SwitchPreferenceCompat
-        app:iconSpaceReserved="true"
-        app:title="@string/pure_black_theme_title"
-        app:defaultValue="false"
-        app:layout="@layout/list_item_view_switch_no_title"
-        app:key="black_theme"/>
-
     <PreferenceCategory
         app:title="@string/library_header"
         app:layout="@layout/preference_category_title">

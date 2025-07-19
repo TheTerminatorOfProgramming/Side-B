@@ -55,7 +55,6 @@
         <activity
             android:name="com.ttop.audiodeck.ui.activities.MainActivity"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.AudioDeck.SplashScreen"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

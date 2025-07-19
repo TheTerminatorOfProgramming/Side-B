@@ -37,6 +37,7 @@
     <string name="currently_listening_to_x_by_x">I\'m listening to %1$s by %2$s</string>
     <string name="share_to_stories">Share to stories</string>
     <string name="could_not_create_the_story">Couldn\'t create the story.</string>
+    <string name="back_action">Back</string>
     <string name="rename_action">Rename</string>
     <string name="add_action">Add</string>
     <string name="delete_action">Delete</string>
@@ -240,6 +241,7 @@
     <string name="sort_order_year">Year</string>
     <string name="sort_order_duration">Duration</string>
     <string name="sort_order_date_added">Date added</string>
+    <string name="sort_order_date_modified">Date modified</string>
     <string name="sort_order_number_of_songs">Number of songs</string>
     <string name="sort_order_number_of_albums">Number of albums</string>
     <string name="sort_order_last_played_date">Last played date</string>
@@ -588,8 +590,7 @@
     <string name="exclusion_header">Exclusions</string>
     <string name="controls_header">Controls</string>
     <string name="replaygain_header">ReplayGain</string>
-    <string name="headphones_header">Headphones</string>
-    <string name="bluetooth_header">Bluetooth</string>
+    <string name="external_audio_header">External Audio</string>
     <string name="audio_focus_header">Audio focus</string>
     <string name="shuffle_mode_header">Shuffle mode</string>
     <string name="display_header">Display</string>
@@ -597,8 +598,6 @@
 
     <!-- Interface preferences -->
     <string name="general_theme_title">General theme</string>
-    <string name="pure_black_theme_title">Pure Black</string>
-    <string name="material_you_title">Material You</string>
     <string name="library_categories_title">Library categories</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="remember_last_page_title">Remember last page</string>
@@ -633,7 +632,7 @@
     <string name="animate_controls_title">Animate controls</string>
     <string name="animate_controls_summary">It\'s played when opening the player panel.</string>
     <string name="swipe_controls_title">Swipe controls</string>
-    <string name="swipe_controls_summary">Swipe left on any blank space in the now playing screen to go to the previous song and swipe right to go to the next song.</string>
+    <string name="swipe_controls_summary">Swipe left on any blank space in the now playing screen to go to the next song and swipe right to go to the previous song.</string>
     <string name="display_album_name_title">Display album name</string>
     <string name="display_extra_info_title">Display extra info</string>
     <string name="display_extra_info_summary">Display extra info about the song, like bitrate, format, sampling rate, etc.</string>
@@ -674,12 +673,8 @@
     <string name="fast_backward_summary">"Set backward keeping 'Previous' button pressed."</string>
     <string name="resume_on_connect_title">Resume on connect</string>
     <string name="resume_on_connect_summary">Resumes playback when headphone is connected.</string>
-    <string name="pause_on_disconnect_title">Pause on disconnect</string>
-    <string name="pause_on_disconnect_summary">Pauses playback when headphone is disconnected. Recommended.</string>
     <string name="resume_on_bluetooth_connect_title">Resume on bluetooth connect</string>
     <string name="resume_on_bluetooth_connect_summary">Resumes playback when Bluetooth A2DP headset is connected.</string>
-    <string name="pause_on_bluetooth_disconnect_title">Pause on bluetooth disconnect</string>
-    <string name="pause_on_bluetooth_disconnect_summary">Pauses playback when Bluetooth A2DP headset is disconnected. Recommended.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="pause_on_transient_focus_loss_title">Transient focus loss</string>
@@ -725,12 +720,13 @@
     <string name="restore_backup_title">Restore backup</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
 
-    <!-- Preference values -->
     <string name="advanced_label">Advanced</string>
     <string name="light_theme_name">Light</string>
     <string name="dark_theme_name">Dark</string>
-    <string name="black_theme_name">Black</string>
-    <string name="follow_system">Follow System</string>
+    <string name="black_theme_name">Jet</string>
+    <string name="follow_system">Follow System (Dark)</string>
+    <string name="follow_system_black">Follow System (Jet)</string>
+    <string name="follow_system_md3">Follow System (MD3)</string>
     <string name="label_auto">Auto</string>
     <string name="labeled">Labeled</string>
     <string name="unlabeled">Unlabeled</string>

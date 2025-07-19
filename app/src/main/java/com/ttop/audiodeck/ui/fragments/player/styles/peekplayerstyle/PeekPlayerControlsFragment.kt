@@ -25,9 +25,11 @@ import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPeekPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.ui.fragments.player.*
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.model.Song
@@ -66,10 +68,32 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
         binding.previousButton.setOnClickListener(this)
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.currentSongFlow.collect { song ->
+                _binding?.let { nonNullBinding ->
+                    nonNullBinding.title.text = song.title
+                    nonNullBinding.text.text = getSongArtist(song)
+                }
+            }
+        }
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.extraInfoFlow.collect {
+                _binding?.let { nonNullBinding ->
+                    if (isExtraInfoEnabled()) {
+                        nonNullBinding.songInfo.text = it
+                        nonNullBinding.songInfo.isVisible = true
+                    } else {
+                        nonNullBinding.songInfo.isVisible = false
+                    }
+                }
+            }
+        }
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
         val desiredState = intArrayOf(android.R.attr.state_pressed)
+        val oldPrimaryTextColor = binding.title.currentTextColor
         val oldControlColor = binding.nextButton.iconTint.defaultColor
         val oldSliderColor = binding.progressSlider.progressTintList!!.getColorForState(desiredState, Color.BLACK)
         val oldSecondaryTextColor = binding.songCurrentProgress.currentTextColor
@@ -93,7 +117,10 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
             binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
             binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
-            binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor)
+            binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
+            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
+            binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
         )
     }
 

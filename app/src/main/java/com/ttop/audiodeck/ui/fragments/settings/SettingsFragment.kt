@@ -32,6 +32,7 @@ import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 
 /**
@@ -65,6 +66,8 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), Na
         getOnBackPressedDispatcher().addCallback(viewLifecycleOwner, onBackPressedCallback)
 
         binding.appBarLayout.pinWhenScrolled()
+
+        binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
     override fun onDestinationChanged(controller: NavController, destination: NavDestination, arguments: Bundle?) {

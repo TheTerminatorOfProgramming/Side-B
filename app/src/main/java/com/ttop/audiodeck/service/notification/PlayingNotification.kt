@@ -22,12 +22,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.createNotificationChannel
-import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.service.MusicService
-import com.ttop.audiodeck.util.NotificationExtraText
-import com.ttop.audiodeck.util.NotificationPriority
-import com.ttop.audiodeck.util.Preferences
 
 abstract class PlayingNotification(protected val context: Context) :
     NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID) {

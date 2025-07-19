@@ -87,17 +87,16 @@ fun ContributionListItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable(enabled = !contribution.url.isNullOrEmpty()) { onClick() }
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val imageSize = dimensionResource(com.ttop.audiodeck.R.dimen.list_item_image_size)
         if (contribution.image != null) {
             AsyncImage(
-                model = contribution.image,
+                model = contribution.imageUrl,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(imageSize)
+                    .size(40.dp)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )

@@ -58,7 +58,7 @@ class SquigglyProgress : Drawable() {
     var waveLength = 80f
 
     // Height of each peak of the sine wave
-    var lineAmplitude = 6f
+    var lineAmplitude = 4f
 
     // Line speed in px per second
     var phaseSpeed = 16f

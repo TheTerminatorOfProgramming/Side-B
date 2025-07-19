@@ -21,7 +21,9 @@ import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
 import android.content.*
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.content.pm.ServiceInfo
@@ -1313,16 +1315,25 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     private var bluetoothConnectedRegistered = false
     private val bluetoothConnectedIntentFilter = IntentFilter().apply {
+        addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
         addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
         addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
     }
     private val bluetoothReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent?) {
             when (intent?.action) {
+                BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED -> {
+                    when (intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)) {
+                        BluetoothA2dp.STATE_CONNECTED -> if (Preferences.isResumeOnConnect(true)) {
+                            play()
+                        }
+                        BluetoothA2dp.STATE_DISCONNECTED -> pause()
+                    }
+                }
                 BluetoothDevice.ACTION_ACL_CONNECTED ->
                     if (context.isBluetoothA2dpConnected() && Preferences.isResumeOnConnect(true)) { play() }
                 BluetoothDevice.ACTION_ACL_DISCONNECTED ->
-                    if (context.isBluetoothA2dpDisconnected() && Preferences.isPauseOnDisconnect(true)) { pause() }
+                    if (context.isBluetoothA2dpDisconnected()) { pause() }
             }
         }
     }
@@ -1332,9 +1343,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     private val becomingNoisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                if (Preferences.isPauseOnDisconnect(false)) {
-                    pause()
-                }
+                pause()
             }
         }
     }
@@ -1346,9 +1355,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         override fun onReceive(context: Context, intent: Intent) {
             if (Intent.ACTION_HEADSET_PLUG == intent.action && !isInitialStickyBroadcast) {
                 when (intent.getIntExtra("state", -1)) {
-                    0 -> if (Preferences.isPauseOnDisconnect(false)) {
-                        pause()
-                    }
+                    0 -> pause()
                     // Check whether the current song is empty which means the playing queue hasn't restored yet
                     1 -> if (Preferences.isResumeOnConnect(false)) {
                         if (currentSong != Song.emptySong) {

@@ -40,6 +40,7 @@ import com.ttop.audiodeck.extensions.resources.addPaddingRelative
 import com.ttop.audiodeck.extensions.resources.destroyOnDetach
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.toHtml
 import com.ttop.audiodeck.extensions.topLevelTransition
@@ -111,6 +112,8 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         applyWindowInsetsFromView(view)
 
         binding.appBarLayout.pinWhenScrolled()
+
+        binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
     private val adapterDataObserver = object : RecyclerView.AdapterDataObserver() {

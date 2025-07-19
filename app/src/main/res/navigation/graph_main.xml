@@ -195,4 +195,9 @@
         android:name="com.ttop.audiodeck.ui.fragments.about.TranslatorsFragment"
         android:label="TranslatorsFragment"/>
 
+    <fragment
+        android:id="@+id/nav_licenses"
+        android:name="com.ttop.audiodeck.ui.fragments.about.LicensesFragment"
+        android:label="LicensesFragment"/>
+
 </navigation>

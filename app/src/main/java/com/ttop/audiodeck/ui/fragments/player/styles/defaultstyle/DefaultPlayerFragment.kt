@@ -92,6 +92,7 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
         menu.removeItem(R.id.action_playing_queue)
         menu.removeItem(R.id.action_sound_settings)
         menu.setShowAsAction(R.id.action_favorite)
+
         menu.setShowAsAction(R.id.action_show_lyrics)
     }
 

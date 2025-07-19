@@ -39,6 +39,7 @@ import com.ttop.audiodeck.service.equalizer.EqualizerManager
 import com.ttop.audiodeck.service.playback.PlaybackManager
 import com.ttop.audiodeck.service.queue.QueueManager
 import com.ttop.audiodeck.taglib.EditTarget
+import com.ttop.audiodeck.viewmodels.about.AboutViewModel
 import com.ttop.audiodeck.viewmodels.albumdetail.AlbumDetailViewModel
 import com.ttop.audiodeck.viewmodels.artistdetail.ArtistDetailViewModel
 import com.ttop.audiodeck.viewmodels.equalizer.EqualizerViewModel
@@ -292,6 +293,10 @@ private val viewModule = module {
 
     viewModel {
         SoundSettingsViewModel(audioOutputObserver = get(), soundSettings = get())
+    }
+
+    viewModel {
+        AboutViewModel(repository = get())
     }
 }
 

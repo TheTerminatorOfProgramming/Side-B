@@ -30,7 +30,6 @@ import com.ttop.audiodeck.ui.activities.ErrorActivity
 import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.ui.fragments.settings.SettingsScreen
 import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
-import com.ttop.audiodeck.util.Preferences.getDayNightMode
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -64,8 +63,6 @@ class App : Application() {
             .errorActivity(ErrorActivity::class.java)
             .restartActivity(MainActivity::class.java)
             .apply()
-
-        AppCompatDelegate.setDefaultNightMode(getDayNightMode())
     }
 
     override fun onTrimMemory(level: Int) {

@@ -34,37 +34,21 @@ class AppTheme private constructor(
     @param:ColorInt
     val seedColor: Int = EMPTY_PRIMARY_COLOR
 ) {
-
-    val isBlackTheme: Boolean
-        get() = id == GeneralTheme.BLACK
-
     val hasSeedColor: Boolean
-        get() = seedColor != EMPTY_PRIMARY_COLOR
-
-    enum class Mode(@param:StyleRes val themeRes: Int) {
-        Light(R.style.Theme_AudioDeck_Light),
-        Dark(R.style.Theme_AudioDeck),
-        Black(R.style.Theme_AudioDeck_Black),
-        FollowSystem(R.style.Theme_AudioDeck_FollowSystem)
-    }
+        get() = (seedColor != EMPTY_PRIMARY_COLOR)
 
     companion object {
         private const val EMPTY_PRIMARY_COLOR = Color.TRANSPARENT
 
-        fun createAppTheme(context: Context): AppTheme {
+        fun createAppTheme(): AppTheme {
             val generalTheme = Preferences.generalTheme
             val themeRes = when (generalTheme) {
-                GeneralTheme.BLACK -> R.style.Theme_AudioDeck_DynamicColors_Black
-                else -> R.style.Theme_AudioDeck_DynamicColors
+                GeneralTheme.AUTO -> R.style.Theme_AudioDeck_FollowSystem
+                GeneralTheme.BLACK -> R.style.Theme_AudioDeck_FollowSystem_Black
+                GeneralTheme.MD3 -> R.style.Theme_AudioDeck_MD3
+                else -> R.style.Theme_AudioDeck_MD3
             }
-            if (Preferences.materialYou) {
-                return AppTheme(generalTheme, themeRes)
-            }
-            return AppTheme(
-                generalTheme,
-                themeRes,
-                ContextCompat.getColor(context, R.color.md_theme_primary)
-            )
+            return AppTheme(generalTheme, themeRes)
         }
     }
 }

@@ -95,6 +95,8 @@ fun CoverLyricsScreen(
     lyricsViewModel: LyricsViewModel,
     playerViewModel: PlayerViewModel,
     onExpandClick: () -> Unit,
+    onTagClick: () -> Unit,
+    onCloseClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
@@ -135,8 +137,8 @@ fun CoverLyricsScreen(
             FilledIconButton(
                 modifier = Modifier
                     .wrapContentSize()
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
+                    .align(Alignment.BottomCenter)
+                    .padding(0.dp, 0.dp, 112.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.onSurface,
                     contentColor = MaterialTheme.colorScheme.onSurface.primaryTextColor()
@@ -146,6 +148,40 @@ fun CoverLyricsScreen(
                 Icon(
                     painter = painterResource(R.drawable.ic_open_in_full_24dp),
                     contentDescription = stringResource(R.string.open_lyrics_editor)
+                )
+            }
+
+            FilledIconButton(
+                modifier = Modifier
+                    .wrapContentSize()
+                    .align(Alignment.BottomCenter)
+                    .padding(112.dp, 0.dp, 0.dp, 0.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MaterialTheme.colorScheme.onSurface.primaryTextColor()
+                ),
+                onClick = onTagClick
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit_note_24dp),
+                    contentDescription = stringResource(R.string.action_tag_editor)
+                )
+            }
+
+            FilledIconButton(
+                modifier = Modifier
+                    .wrapContentSize()
+                    .align(Alignment.BottomCenter)
+                    .padding(0.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MaterialTheme.colorScheme.onSurface.primaryTextColor()
+                ),
+                onClick = onCloseClick
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_close_24dp),
+                    contentDescription = stringResource(R.string.action_hide_lyrics)
                 )
             }
         }

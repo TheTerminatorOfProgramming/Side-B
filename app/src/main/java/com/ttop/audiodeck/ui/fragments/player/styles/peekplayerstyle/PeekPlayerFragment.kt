@@ -56,6 +56,8 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
     override val playerToolbar: Toolbar
         get() = binding.playerToolbar
 
+    private var primaryControlColor: Int = 0
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentPeekPlayerBinding.bind(view)
@@ -67,26 +69,6 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
             val displayCutout = insets.getInsets(Type.displayCutout())
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
             insets
-        }
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.currentSongFlow.collect { song ->
-                _binding?.let { nonNullBinding ->
-                    nonNullBinding.title.text = song.title
-                    nonNullBinding.text.text = getSongArtist(song)
-                }
-            }
-        }
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.extraInfoFlow.collect {
-                _binding?.let { nonNullBinding ->
-                    if (isExtraInfoEnabled()) {
-                        nonNullBinding.songInfo.text = it
-                        nonNullBinding.songInfo.isVisible = true
-                    } else {
-                        nonNullBinding.songInfo.isVisible = false
-                    }
-                }
-            }
         }
     }
 
@@ -108,13 +90,11 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val oldPrimaryTextColor = binding.title.currentTextColor
-        val oldSecondaryTextColor = binding.text.currentTextColor
+        val oldPrimaryControlColor = primaryControlColor
+        primaryControlColor = scheme.primaryControlColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
-            binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
+            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.primaryControlColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }

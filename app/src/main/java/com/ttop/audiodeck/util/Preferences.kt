@@ -56,37 +56,9 @@ object Preferences : KoinComponent {
         preferences.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
-    fun getGeneralTheme(isBlackMode: Boolean): String {
-        return if (isBlackMode) {
-            GeneralTheme.BLACK
-        } else {
-            preferences.requireString(GENERAL_THEME, GeneralTheme.AUTO)
-        }
-    }
-
     var generalTheme: String
-        get() = getGeneralTheme(blackTheme)
+        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
-
-    fun getThemeMode(themeName: String) = when (themeName) {
-        GeneralTheme.LIGHT -> AppTheme.Mode.Light
-        GeneralTheme.DARK -> AppTheme.Mode.Dark
-        GeneralTheme.BLACK -> AppTheme.Mode.Black
-        else -> AppTheme.Mode.FollowSystem
-    }
-
-    fun getDayNightMode(themeName: String = Preferences.generalTheme) = when (themeName) {
-        GeneralTheme.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-        GeneralTheme.DARK,
-        GeneralTheme.BLACK -> AppCompatDelegate.MODE_NIGHT_YES
-        else ->    AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-    }
-
-    val blackTheme: Boolean
-        get() = preferences.getBoolean(BLACK_THEME, false)
-
-    val materialYou: Boolean
-        get() = preferences.getBoolean(MATERIAL_YOU, true)
 
     var libraryCategories: List<CategoryInfo>
         get() = preferences.nullString(LIBRARY_CATEGORIES).deserialize(
@@ -216,7 +188,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(DISPLAY_ALBUM_TITLE, true)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
+        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, true)
 
     var nowPlayingExtraInfoList: List<NowPlayingInfo>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -306,11 +278,6 @@ object Preferences : KoinComponent {
     fun isResumeOnConnect(bluetooth: Boolean) = when {
         bluetooth -> preferences.getBoolean(RESUME_ON_BLUETOOTH_CONNECT, false)
         else -> preferences.getBoolean(RESUME_ON_CONNECT, false)
-    }
-
-    fun isPauseOnDisconnect(bluetooth: Boolean) = when {
-        bluetooth -> preferences.getBoolean(PAUSE_ON_BLUETOOTH_DISCONNECT, false)
-        else -> preferences.getBoolean(PAUSE_ON_DISCONNECT, false)
     }
 
     val autoDownloadMetadataPolicy: String
@@ -450,10 +417,9 @@ object Preferences : KoinComponent {
 
 interface GeneralTheme {
     companion object {
-        const val LIGHT = "light"
-        const val DARK = "dark"
-        const val BLACK = "black"
         const val AUTO = "auto"
+        const val BLACK = "black"
+        const val MD3 = "md3"
     }
 }
 
@@ -534,26 +500,6 @@ interface ImageSize {
     }
 }
 
-interface NotificationExtraText {
-    companion object {
-        const val ALBUM_NAME = "album"
-        const val ALBUM_ARTIST_NAME = "album_artist"
-        const val ALBUM_AND_YEAR = "album_and_year"
-        const val NEXT_SONG = "next_song"
-    }
-}
-
-interface NotificationPriority {
-    companion object {
-        const val MAXIMUM = "maximum"
-        const val HIGH = "high"
-        const val NORMAL = "normal"
-        const val LOW = "low"
-    }
-}
-
-const val BLACK_THEME = "black_theme"
-const val MATERIAL_YOU = "material_you"
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
 const val REMEMBER_LAST_PAGE = "remember_last_page"
@@ -605,9 +551,7 @@ const val REMEMBER_SHUFFLE_MODE = "remember_shuffle_mode"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val RESUME_ON_CONNECT = "resume_on_connect"
-const val PAUSE_ON_DISCONNECT = "pause_on_disconnect"
 const val RESUME_ON_BLUETOOTH_CONNECT = "resume_on_bluetooth_connect"
-const val PAUSE_ON_BLUETOOTH_DISCONNECT = "pause_on_bluetooth_disconnect"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
 const val PAUSE_ON_TRANSIENT_FOCUS_LOSS = "pause_on_transient_focus_loss"
 const val AUTO_DOWNLOAD_METADATA_POLICY = "auto_download_metadata_policy"

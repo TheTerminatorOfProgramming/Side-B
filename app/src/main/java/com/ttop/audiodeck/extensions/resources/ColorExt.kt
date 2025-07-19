@@ -43,6 +43,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resolveColor
 import com.ttop.audiodeck.util.AudioDeckColorUtil
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlin.math.abs
 
@@ -128,7 +129,7 @@ fun Fragment.accentColor() = requireContext().accentColor()
 
 @ColorInt
 fun Context.accentColor() =
-    if (Preferences.materialYou) getColorCompat(R.color.m3_accent_color) else primaryColor()
+    if (Preferences.generalTheme == GeneralTheme.MD3) getColorCompat(R.color.m3_accent_color) else primaryColor()
 
 @ColorInt
 fun Fragment.primaryColor() = requireContext().primaryColor()
