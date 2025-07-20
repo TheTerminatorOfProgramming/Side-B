@@ -9,6 +9,8 @@ interface SessionCommand {
         const val TOGGLE_SHUFFLE = "$AUDIODECK_PACKAGE_NAME.command.toggle_shuffle"
         const val TOGGLE_FAVORITE = "$AUDIODECK_PACKAGE_NAME.command.toggle_favorite"
         const val PLAY_SONG_AT = "$AUDIODECK_PACKAGE_NAME.command.play_song_at"
+        const val NEXT_SONG = "$AUDIODECK_PACKAGE_NAME.command.next_song"
+        const val PREVIOUS_SONG = "$AUDIODECK_PACKAGE_NAME.command.previous_song"
     }
 
     interface Extras {

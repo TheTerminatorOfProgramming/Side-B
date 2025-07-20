@@ -16,6 +16,7 @@ import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.model.SongProvider
+import com.ttop.audiodeck.service.constants.ServiceAction
 import com.ttop.audiodeck.service.constants.SessionCommand
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.service.playback.PlaybackManager
@@ -175,7 +176,7 @@ class PlayerViewModel(
     }
 
     fun playNext() {
-        transportControls?.skipToNext()
+        transportControls?.sendCustomAction(SessionCommand.NEXT_SONG, null)
     }
 
     fun playPrevious() {

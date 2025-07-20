@@ -27,7 +27,6 @@ interface ServiceAction {
         companion object {
             const val EXTRA_PLAYLIST = "$AUDIODECK_PACKAGE_NAME.extra.playlist"
             const val EXTRA_SHUFFLE_MODE = "$AUDIODECK_PACKAGE_NAME.extra.shufflemode"
-            const val EXTRA_APP_WIDGET_NAME = "$AUDIODECK_PACKAGE_NAME.app_widget_name"
         }
     }
 

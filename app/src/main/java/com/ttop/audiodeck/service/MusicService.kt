@@ -91,6 +91,8 @@ import com.ttop.audiodeck.service.queue.QueueManager
 import com.ttop.audiodeck.service.queue.QueueObserver
 import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
 import com.ttop.audiodeck.util.*
+import com.ttop.audiodeck.volume.AudioVolumeObserver
+import com.ttop.audiodeck.volume.OnAudioVolumeChangedListener
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -101,7 +103,8 @@ import kotlin.math.min
 import kotlin.random.Random
 
 class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserver,
-    OnSharedPreferenceChangeListener, AudioManager.OnAudioFocusChangeListener {
+    OnSharedPreferenceChangeListener, AudioManager.OnAudioFocusChangeListener,
+    OnAudioVolumeChangedListener {
 
     private val serviceScope = CoroutineScope(Job() + Main)
 
@@ -209,6 +212,9 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         registerHeadsetEvents()
         registerBluetoothConnected()
         registerBecomingNoisyReceiver()
+
+        val audioVolumeObserver = AudioVolumeObserver(this)
+        audioVolumeObserver.register(AudioManager.STREAM_MUSIC, this)
 
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
     }
@@ -326,6 +332,9 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         sharedPreferences.unregisterOnSharedPreferenceChangeListener(this)
         LocalBroadcastManager.getInstance(this)
             .sendBroadcast(Intent("${ServiceAction.AUDIODECK_PACKAGE_NAME}.AUDIODECK_SERVICE_DESTROYED"))
+
+        val audioVolumeObserver = AudioVolumeObserver(this)
+        audioVolumeObserver.register(AudioManager.STREAM_MUSIC, this)
     }
 
     override fun queueChanged(queue: List<Song>) {
@@ -441,7 +450,12 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
                         playSongAt(position, extras.getBoolean(SessionCommand.Extras.IS_NEW_PLAYBACK))
                     }
                 }
-
+                SessionCommand.NEXT_SONG -> {
+                    playNextSong(true)
+                }
+                SessionCommand.PREVIOUS_SONG -> {
+                    playPreviousSong(true)
+                }
                 else -> Log.d("MediaSession", "Unsupported action: $action")
             }
         }
@@ -1072,6 +1086,17 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     internal fun mediaStoreChanged() = serviceScope.launch {
         mediaSession?.sendSessionEvent(SessionEvent.MEDIA_CONTENT_CHANGED, null)
+    }
+
+    private var pausedByZeroVolume = false
+    override fun onAudioVolumeChanged(currentVolume: Int, maxVolume: Int) {
+        if (isPlaying && currentVolume < 1) {
+            pause()
+            pausedByZeroVolume = true
+        } else if (pausedByZeroVolume && currentVolume >= 1) {
+            play()
+            pausedByZeroVolume = false
+        }
     }
 
     private fun setupMediaSession() {
