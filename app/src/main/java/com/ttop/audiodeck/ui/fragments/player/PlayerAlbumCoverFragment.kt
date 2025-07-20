@@ -41,8 +41,6 @@ import com.ttop.audiodeck.model.GestureOnCover
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.transform.CarouselPagerTransformer
-import com.ttop.audiodeck.transform.ParallaxPagerTransformer
-import com.ttop.audiodeck.util.LEFT_RIGHT_SWIPING
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
@@ -104,6 +102,7 @@ class PlayerAlbumCoverFragment : Fragment(), ViewPager.OnPageChangeListener,
             childFragmentManager.findFragmentById(R.id.coverLyricsFragment) as? CoverLyricsFragment
         setupPageTransformer()
         setupEventObserver()
+        viewPager.setAllowSwiping(true)
         Preferences.registerOnSharedPreferenceChangeListener(this)
     }
 
@@ -119,11 +118,6 @@ class PlayerAlbumCoverFragment : Fragment(), ViewPager.OnPageChangeListener,
             viewPager.setPadding(padding, 0, padding, 0)
             viewPager.pageMargin = 0
             viewPager.setPageTransformer(false, CarouselPagerTransformer(requireContext()))
-        } else if (nps == NowPlayingScreen.FullCover) {
-            val transformer = ParallaxPagerTransformer(R.id.player_image)
-            transformer.setSpeed(0.3f)
-            viewPager.offscreenPageLimit = 2
-            viewPager.setPageTransformer(false, transformer)
         } else {
             viewPager.offscreenPageLimit = 2
             viewPager.setPageTransformer(true, Preferences.coverSwipingEffect)
@@ -170,10 +164,6 @@ class PlayerAlbumCoverFragment : Fragment(), ViewPager.OnPageChangeListener,
                 } else if (!isShowLyrics && binding.coverLyricsFragment.isVisible) {
                     hideLyrics()
                 }
-            }
-
-            LEFT_RIGHT_SWIPING -> {
-                viewPager.setAllowSwiping(Preferences.allowCoverSwiping)
             }
         }
     }

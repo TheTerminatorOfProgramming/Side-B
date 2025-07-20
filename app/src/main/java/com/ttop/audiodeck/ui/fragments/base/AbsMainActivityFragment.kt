@@ -34,7 +34,6 @@ import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.util.PlayOnStartupMode.Companion.WITH_EXPANDED_PLAYER
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
@@ -64,16 +63,12 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                     when (it) {
                         MediaEvent.FavoriteContentChanged -> onFavoriteContentChanged()
                         MediaEvent.MediaContentChanged -> onMediaContentChanged()
-                        MediaEvent.PlaybackRestored -> {
-                            if (Preferences.playOnStartupMode == WITH_EXPANDED_PLAYER) {
-                                mainActivity.expandPanel()
-                            }
-                        }
                         MediaEvent.PlaybackStarted -> {
                             if (Preferences.openOnPlay) {
                                 mainActivity.expandPanel()
                             }
                         }
+                        MediaEvent.PlaybackRestored -> {}
                     }
                 }
             }

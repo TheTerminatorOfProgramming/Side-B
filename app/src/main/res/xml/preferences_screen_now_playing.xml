@@ -28,22 +28,6 @@
         app:title="@string/album_cover_header"
         app:layout="@layout/preference_category_title">
 
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/lyrics_on_album_cover_title"
-            app:summary="@string/lyrics_on_album_cover_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="lyrics_on_cover" />
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/swipe_album_cover_title"
-            app:summary="@string/swipe_album_cover_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="left_right_swiping" />
-
         <SeekBarPreference
             app:icon="@drawable/ic_rounded_corner_24dp"
             app:title="@string/now_playing_corner_radius_title"
@@ -69,7 +53,6 @@
             app:entryValues="@array/pref_cover_swiping_effect_values"
             app:useSimpleSummaryProvider="true"
             app:defaultValue="simple"
-            app:dependency="left_right_swiping"
             app:layout="@layout/list_item_view"
             app:key="cover_swiping_effect" />
 
@@ -104,36 +87,6 @@
             app:defaultValue="@bool/is_tablet"
             app:layout="@layout/list_item_view_switch"
             app:key="add_extra_controls" />
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/adaptive_controls_title"
-            app:summary="@string/adaptive_controls_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="adaptive_controls" />
-
-        <SwitchPreferenceCompat
-            app:title="@string/circle_button_title"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch_no_title"
-            app:key="circle_play_button" />
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/animate_controls_title"
-            app:summary="@string/animate_controls_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="animate_player_control" />
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/swipe_controls_title"
-            app:summary="@string/swipe_controls_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="swipe_controls" />
 
     </PreferenceCategory>
 

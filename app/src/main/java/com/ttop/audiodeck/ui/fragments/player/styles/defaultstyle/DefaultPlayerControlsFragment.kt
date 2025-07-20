@@ -83,10 +83,6 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
     }
 
-    override fun onCreatePlayerAnimator(): PlayerAnimator {
-        return DefaultPlayerAnimator(binding, Preferences.animateControls)
-    }
-
     override fun onSongInfoChanged(song: Song) {
         _binding?.let { nonNullBinding ->
             nonNullBinding.title.text = song.title
@@ -190,28 +186,5 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
         )
-    }
-
-    private class DefaultPlayerAnimator(
-        private val binding: FragmentDefaultPlayerPlaybackControlsBinding,
-        isEnabled: Boolean
-    ) : PlayerAnimator(isEnabled) {
-        override fun onAddAnimation(animators: LinkedList<Animator>, interpolator: TimeInterpolator) {
-            addScaleAnimation(animators, binding.shuffleButton, interpolator, 100)
-            addScaleAnimation(animators, binding.repeatButton, interpolator, 100)
-            addScaleAnimation(animators, binding.previousButton, interpolator, 200)
-            addScaleAnimation(animators, binding.nextButton, interpolator, 200)
-            addScaleAnimation(animators, binding.songCurrentProgress, interpolator, 200)
-            addScaleAnimation(animators, binding.songTotalTime, interpolator, 200)
-        }
-
-        override fun onPrepareForAnimation() {
-            prepareForScaleAnimation(binding.previousButton)
-            prepareForScaleAnimation(binding.nextButton)
-            prepareForScaleAnimation(binding.shuffleButton)
-            prepareForScaleAnimation(binding.repeatButton)
-            prepareForScaleAnimation(binding.songCurrentProgress)
-            prepareForScaleAnimation(binding.songTotalTime)
-        }
     }
 }

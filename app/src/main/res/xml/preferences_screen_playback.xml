@@ -3,16 +3,6 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <ListPreference
-        app:iconSpaceReserved="true"
-        app:title="@string/play_on_startup_title"
-        app:useSimpleSummaryProvider="true"
-        app:entries="@array/pref_play_on_startup_entries"
-        app:entryValues="@array/pref_play_on_startup_values"
-        app:defaultValue="never"
-        app:layout="@layout/list_item_view"
-        app:key="play_on_startup_mode"/>
-
     <SwitchPreferenceCompat
         app:iconSpaceReserved="true"
         app:title="@string/gapless_playback_title"
@@ -110,39 +100,8 @@
 
     <PreferenceCategory
         app:title="@string/controls_header"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_play_24dp"
-            app:title="@string/auto_play_on_skip_title"
-            app:summary="@string/auto_play_on_skip_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="auto_play_on_skip"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/rewind_with_back_title"
-            app:summary="@string/rewind_with_back_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="rewind_with_back"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_fast_forward_24dp"
-            app:title="@string/fast_forward_title"
-            app:summary="@string/fast_forward_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="fast_forward"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_fast_rewind_24dp"
-            app:title="@string/fast_backward_title"
-            app:summary="@string/fast_backward_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="fast_backward"/>
+        app:layout="@layout/preference_category_title"
+        app:isPreferenceVisible="false">
 
     </PreferenceCategory>
 

@@ -254,13 +254,7 @@
         <item name="cornerFamily">rounded</item>
     </style>
 
-    <style name="Theme.AppWidget" parent="@style/Theme.Material3.DynamicColors.DayNight"/>
-
     <style name="ThemeOverlay.AudioDeck.Adaptive" parent="ThemeOverlay.Material3.Light"/>
-
-    <style name="Theme.AppWidget.Transparent" parent="">
-        <item name="colorSurface">#00ffffff</item>
-    </style>
 
     <style name="Theme.Material3.DynamicColors.Widget" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="colorSurface">@color/m3_widget_background</item>

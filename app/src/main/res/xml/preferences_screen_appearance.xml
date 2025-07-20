@@ -21,15 +21,6 @@
             app:layout="@layout/list_item_view"
             app:persistent="false"
             app:key="library_categories"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/remember_last_page_title"
-            app:summary="@string/remember_last_page_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="remember_last_page"/>
-
         <ListPreference
             app:iconSpaceReserved="true"
             app:title="@string/tab_mode_title"

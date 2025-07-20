@@ -43,10 +43,6 @@ import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.*
 import com.ttop.audiodeck.ui.fragments.other.MiniPlayerFragment
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.styles.defaultstyle.DefaultPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.styles.fullcoverstyle.FullCoverPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.styles.gradientstyle.GradientPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.styles.m3style.M3PlayerFragment
 import com.ttop.audiodeck.ui.fragments.player.styles.peekplayerstyle.PeekPlayerFragment
 import com.ttop.audiodeck.ui.fragments.player.styles.plainstyle.PlainPlayerFragment
 import com.ttop.audiodeck.ui.fragments.queue.PlayingQueueFragment
@@ -57,6 +53,7 @@ import com.ttop.audiodeck.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.search.SearchQuery
 import com.ttop.audiodeck.service.MusicService
 import com.ttop.audiodeck.service.MusicServiceConnection
+import com.ttop.audiodeck.ui.fragments.player.styles.defaultstyle.DefaultPlayerFragment
 import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
@@ -405,19 +402,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             when (nowPlayingScreen) {
                 NowPlayingScreen.Default,
                 NowPlayingScreen.Plain,
-                NowPlayingScreen.Peek,
-                NowPlayingScreen.M3 -> {
+                NowPlayingScreen.Peek -> {
                     setLightStatusBar(isColorLight)
                     setLightNavigationBar(isColorLight)
-                }
-                NowPlayingScreen.FullCover -> {
-                    setLightNavigationBar(isColorLight)
-                    setLightStatusBar(false)
-                }
-                NowPlayingScreen.Gradient -> {
-                    val navigationbarColor = paletteColor.darkenColor
-                    setLightNavigationBar(navigationbarColor.isColorLight)
-                    setLightStatusBar(isColorLight)
                 }
             }
         }
@@ -451,19 +438,13 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         ViewGroup.LayoutParams.WRAP_CONTENT
                     }
                 }
-                miniPlayerFragment?.setupButtonStyle()
             }
-
-            ADAPTIVE_CONTROLS -> miniPlayerFragment?.setupButtonStyle()
             ADD_EXTRA_CONTROLS -> miniPlayerFragment?.setupExtraControls()
-
             CAROUSEL_EFFECT,
             COVER_SWIPING_EFFECT,
-            NOW_PLAYING_IMAGE_CORNER_RADIUS,
-            CIRCLE_PLAY_BUTTON -> {
+            NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
                 chooseFragmentForTheme()
             }
-
             SWIPE_TO_DISMISS -> bottomSheetBehavior.isHideable =
                 Preferences.swipeDownToDismiss
         }
@@ -473,11 +454,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         nowPlayingScreen = Preferences.nowPlayingScreen
 
         val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
-            NowPlayingScreen.FullCover -> FullCoverPlayerFragment()
-            NowPlayingScreen.Gradient -> GradientPlayerFragment()
             NowPlayingScreen.Peek -> PeekPlayerFragment()
             NowPlayingScreen.Plain -> PlainPlayerFragment()
-            NowPlayingScreen.M3 -> M3PlayerFragment()
             else -> DefaultPlayerFragment()
         }
 

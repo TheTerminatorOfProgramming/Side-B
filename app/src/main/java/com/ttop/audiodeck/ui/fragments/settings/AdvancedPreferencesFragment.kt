@@ -31,7 +31,6 @@ import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.helper.BackupContent
 import com.ttop.audiodeck.helper.BackupHelper
 import com.ttop.audiodeck.util.BACKUP_DATA
-import com.ttop.audiodeck.util.LANGUAGE_NAME
 import com.ttop.audiodeck.util.RESTORE_DATA
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
@@ -60,16 +59,6 @@ class AdvancedPreferencesFragment : PreferencesScreenFragment() {
             registerForActivityResult(ActivityResultContracts.OpenDocument()) { selection ->
                 restoreData(selection)
             }
-
-        findPreference<Preference>(LANGUAGE_NAME)?.setOnPreferenceChangeListener { _, newValue ->
-            val languageTag = (newValue as? String)
-            if (languageTag == null || languageTag == "auto") {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
-            } else {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
-            }
-            true
-        }
 
         findPreference<Preference>(BACKUP_DATA)?.setOnPreferenceClickListener {
             createBackupLauncher.launch(

@@ -124,10 +124,6 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
         )
     }
 
-    override fun onCreatePlayerAnimator(): PlayerAnimator {
-        return PeekPlayerAnimator(binding, Preferences.animateControls)
-    }
-
     override fun onSongInfoChanged(song: Song) {}
 
     override fun onExtraInfoChanged(extraInfo: String?) {}
@@ -156,30 +152,5 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
-    }
-
-    private class PeekPlayerAnimator(
-        private val binding: FragmentPeekPlayerPlaybackControlsBinding,
-        isEnabled: Boolean
-    ) : PlayerAnimator(isEnabled) {
-        override fun onAddAnimation(animators: LinkedList<Animator>, interpolator: TimeInterpolator) {
-            addScaleAnimation(animators, binding.playPauseButton, interpolator, 100)
-            addScaleAnimation(animators, binding.previousButton, interpolator, 200)
-            addScaleAnimation(animators, binding.nextButton, interpolator, 200)
-            addScaleAnimation(animators, binding.shuffleButton, interpolator, 300)
-            addScaleAnimation(animators, binding.repeatButton, interpolator, 300)
-            addScaleAnimation(animators, binding.songCurrentProgress, interpolator, 400)
-            addScaleAnimation(animators, binding.songTotalTime, interpolator, 400)
-        }
-
-        override fun onPrepareForAnimation() {
-            prepareForScaleAnimation(binding.playPauseButton)
-            prepareForScaleAnimation(binding.previousButton)
-            prepareForScaleAnimation(binding.nextButton)
-            prepareForScaleAnimation(binding.shuffleButton)
-            prepareForScaleAnimation(binding.repeatButton)
-            prepareForScaleAnimation(binding.songCurrentProgress)
-            prepareForScaleAnimation(binding.songTotalTime)
-        }
     }
 }

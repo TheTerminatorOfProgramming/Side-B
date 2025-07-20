@@ -578,7 +578,7 @@
     <string name="notification_title">Notification</string>
     <string name="notification_summary">Customize the notification style.</string>
     <string name="advanced_title">Advanced</string>
-    <string name="advanced_summary">In-app language and other settings for advanced users.</string>
+    <string name="advanced_summary">Settings for advanced users.</string>
     <string name="about_title">About</string>
     <string name="about_summary">AudioDeck %s, touch for more info.</string>
 
@@ -600,8 +600,6 @@
     <string name="general_theme_title">General theme</string>
     <string name="library_categories_title">Library categories</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
-    <string name="remember_last_page_title">Remember last page</string>
-    <string name="remember_last_page_summary">Go to the last opened page on launch.</string>
     <string name="start_page_title">Start page</string>
     <string name="tab_mode_title">Tab titles mode</string>
     <string name="hold_tab_to_search_title">Hold tab to Search</string>
@@ -613,13 +611,8 @@
     <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a song.</string>
     <string name="extra_controls_title">Extra controls</string>
     <string name="extra_controls_summary">Add extra controls for mini player</string>
-    <string name="adaptive_controls_title">Adaptive controls</string>
-    <string name="adaptive_controls_summary">The controls on the mini player change to suit the current player style.</string>
     <string name="swipe_to_dismiss_title">Swipe to dismiss</string>
     <string name="swipe_to_dismiss_summary">Swipe down the mini player to stop playback and clear playing queues.</string>
-    <string name="circle_button_title">Circular play button</string>
-    <string name="swipe_album_cover_title">Swipe album cover</string>
-    <string name="swipe_album_cover_summary">Swipe left and right on album cover to skip between songs.</string>
     <string name="single_tap_on_album_cover_title">Single tap on cover</string>
     <string name="double_tap_on_album_cover_title">Double tap on cover</string>
     <string name="long_press_on_album_cover_title">Long press on cover</string>
@@ -629,10 +622,6 @@
     <string name="album_cover_effect_title">Album cover effect</string>
     <string name="lyrics_on_album_cover_title">Lyrics on cover</string>
     <string name="lyrics_on_album_cover_summary">Show song lyrics instead of cover when them are available.</string>
-    <string name="animate_controls_title">Animate controls</string>
-    <string name="animate_controls_summary">It\'s played when opening the player panel.</string>
-    <string name="swipe_controls_title">Swipe controls</string>
-    <string name="swipe_controls_summary">Swipe left on any blank space in the now playing screen to go to the next song and swipe right to go to the previous song.</string>
     <string name="display_album_name_title">Display album name</string>
     <string name="display_extra_info_title">Display extra info</string>
     <string name="display_extra_info_summary">Display extra info about the song, like bitrate, format, sampling rate, etc.</string>
@@ -644,7 +633,6 @@
     <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Song-artist\'s name (if available).</string>
 
     <!-- Playback preferences -->
-    <string name="play_on_startup_title">Play on startup</string>
     <string name="gapless_playback_title">Gapless playback</string>
     <string name="gapless_playback_summary">Smooth transition between songs. Can cause playback issues on some devices.</string>
     <string name="crossfade_title">Crossfade (experimental)</string>
@@ -663,14 +651,6 @@
     <string name="remember_shuffle_mode_summary">Shuffle mode will stay on when selecting a new list of songs.</string>
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
-    <string name="auto_play_on_skip_title">Auto-play on skip</string>
-    <string name="auto_play_on_skip_summary">If playback is paused, tapping Previous or Next buttons will start music.</string>
-    <string name="rewind_with_back_title">"Rewind with 'Previous'"</string>
-    <string name="rewind_with_back_summary">Rewind the playing track to the start or move to previous track if the current one is in the beginning.</string>
-    <string name="fast_forward_title">Fast forward</string>
-    <string name="fast_forward_summary">"Set forward keeping 'Skip' button pressed."</string>
-    <string name="fast_backward_title">Fast backward</string>
-    <string name="fast_backward_summary">"Set backward keeping 'Previous' button pressed."</string>
     <string name="resume_on_connect_title">Resume on connect</string>
     <string name="resume_on_connect_summary">Resumes playback when headphone is connected.</string>
     <string name="resume_on_bluetooth_connect_title">Resume on bluetooth connect</string>
@@ -714,7 +694,6 @@
     <string name="min_song_duration_summary">How many seconds (at least) must last a song to be shown in your library.</string>
 
     <!-- Backup/Restore Preferences -->
-    <string name="app_language_title">App language</string>
     <string name="backup_data_title">Backup app data</string>
     <string name="backup_app_data_summary">Create a file containing essential app data and save it to external storage.</string>
     <string name="restore_backup_title">Restore backup</string>
@@ -776,9 +755,6 @@
     <string name="image_size_large">Large (slower)</string>
     <string name="image_size_medium">Medium (default, recommended)</string>
     <string name="image_size_small">Small (faster, low quality)</string>
-    <string name="play_on_startup_mode_never">Never play on startup</string>
-    <string name="play_on_startup_mode_minimized">Yes, with minimized player panel</string>
-    <string name="play_on_startup_mode_expanded">Yes, with expanded player panel</string>
     <string name="system_default">System default</string>
     <string name="label_never">Never</string>
     <string name="label_nothing">Nothing</string>

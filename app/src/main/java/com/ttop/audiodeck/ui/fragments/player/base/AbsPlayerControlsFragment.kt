@@ -36,7 +36,6 @@ import com.ttop.audiodeck.extensions.getShapeAppearanceModel
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.applyColor
-import com.ttop.audiodeck.ui.fragments.player.PlayerAnimator
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
 import com.ttop.audiodeck.model.NowPlayingAction
@@ -57,7 +56,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     val playerViewModel: PlayerViewModel by activityViewModel()
 
     protected var playerFragment: AbsPlayerFragment? = null
-    private var playerAnimator: PlayerAnimator? = null
 
     protected open val playPauseFab: FloatingActionButton? = null
     protected open val progressSlider: Slider? = null
@@ -139,13 +137,10 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onStart() {
         super.onStart()
-        playerAnimator = onCreatePlayerAnimator()
-        if (Preferences.circularPlayButton) {
-            playPauseFab?.shapeAppearanceModel = requireContext().getShapeAppearanceModel(
-                com.google.android.material.R.style.ShapeAppearance_Material3_Corner_Large,
-                R.style.CircularShapeAppearance
-            )
-        }
+        playPauseFab?.shapeAppearanceModel = requireContext().getShapeAppearanceModel(
+            com.google.android.material.R.style.ShapeAppearance_Material3_Corner_Large,
+            R.style.CircularShapeAppearance
+        )
         songTotalTime?.setOnClickListener(this)
         songInfoView?.setOnClickListener(this)
         songInfoView?.setOnLongClickListener(this)
@@ -247,8 +242,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         playerViewModel.seekTo(value.toLong())
     }
 
-    protected open fun onCreatePlayerAnimator(): PlayerAnimator? = null
-
     protected abstract fun onSongInfoChanged(song: Song)
 
     protected abstract fun onExtraInfoChanged(extraInfo: String?)
@@ -283,7 +276,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
      */
     internal open fun onShow() {
         isShown = true
-        playerAnimator?.start()
     }
 
     /**
@@ -291,14 +283,13 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
      */
     internal open fun onHide() {
         isShown = false
-        playerAnimator?.prepare()
     }
 
     override fun onResume() {
         super.onResume()
-        if (isShown && playerAnimator?.isPrepared == true) {
+        if (isShown) {
             onShow()
-        } else if (!isShown && playerAnimator?.isPrepared == false) {
+        } else {
             onHide()
         }
     }

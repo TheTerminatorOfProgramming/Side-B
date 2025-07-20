@@ -71,9 +71,6 @@ object Preferences : KoinComponent {
             CategoryInfo(category, index < CategoryInfo.MAX_VISIBLE_CATEGORIES - 1 || category == CategoryInfo.Category.Settings)
         }
 
-    val isRememberLastPage: Boolean
-        get() = preferences.getBoolean(REMEMBER_LAST_PAGE, false)
-
     var lastPage: Int
         get() = preferences.getInt(LAST_PAGE, 0)
         set(value) = preferences.edit { putInt(LAST_PAGE, value) }
@@ -116,18 +113,12 @@ object Preferences : KoinComponent {
     val extraControls: Boolean
         get() = preferences.getBoolean(ADD_EXTRA_CONTROLS, false)
 
-    val adaptiveControls: Boolean
-        get() = preferences.getBoolean(ADAPTIVE_CONTROLS, false)
-
     val swipeDownToDismiss: Boolean
         get() = preferences.getBoolean(SWIPE_TO_DISMISS, false)
 
     var showLyricsOnCover: Boolean
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
-
-    val allowCoverSwiping: Boolean
-        get() = preferences.getBoolean(LEFT_RIGHT_SWIPING, true)
 
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen) =
         "player_${nps.name.lowercase()}_color_scheme"
@@ -173,16 +164,10 @@ object Preferences : KoinComponent {
         get() = preferences.enumValue(COVER_SINGLE_TAP_ACTION, NowPlayingAction.TogglePlayState)
 
     val coverDoubleTapAction: NowPlayingAction
-        get() = preferences.enumValue(COVER_DOUBLE_TAP_ACTION, NowPlayingAction.WebSearch)
+        get() = preferences.enumValue(COVER_DOUBLE_TAP_ACTION, NowPlayingAction.ToggleFavoriteState)
 
     val coverLongPressAction: NowPlayingAction
-        get() = preferences.enumValue(COVER_LONG_PRESS_ACTION, NowPlayingAction.SaveAlbumCover)
-
-    val animateControls: Boolean
-        get() = preferences.getBoolean(ANIMATE_PLAYER_CONTROL, true)
-
-    val circularPlayButton: Boolean
-        get() = preferences.getBoolean(CIRCLE_PLAY_BUTTON, false)
+        get() = preferences.enumValue(COVER_LONG_PRESS_ACTION, NowPlayingAction.Lyrics)
 
     val displayAlbumTitle
         get() = preferences.getBoolean(DISPLAY_ALBUM_TITLE, true)
@@ -219,18 +204,6 @@ object Preferences : KoinComponent {
     val audioFadeDuration: Int
         get() = preferences.getInt(AUDIO_FADE_DURATION, 0)
 
-    val autoPlayOnSkip: Boolean
-        get() = preferences.getBoolean(AUTO_PLAY_ON_SKIP, true)
-
-    val rewindWithBack: Boolean
-        get() = preferences.getBoolean(REWIND_WITH_BACK, true)
-
-    val fastForward: Boolean
-        get() = preferences.getBoolean(FAST_FORWARD, true)
-
-    val fastBackward: Boolean
-        get() = preferences.getBoolean(FAST_BACKWARD, true)
-
     val replayGainSourceMode: Byte
         get() = when (preferences.getString(REPLAYGAIN_SOURCE_MODE, "")) {
             ReplayGainSourceMode.TRACK -> ReplayGainSourceMode.MODE_TRACK
@@ -251,9 +224,6 @@ object Preferences : KoinComponent {
 
     val queueNextSequentially: Boolean
         get() = preferences.requireString(QUEUE_NEXT_MODE, "1") == "1"
-
-    val playOnStartupMode: String
-        get() = preferences.requireString(PLAY_ON_STARTUP_MODE, PlayOnStartupMode.NEVER)
 
     val searchAutoQueue: Boolean
         get() = preferences.getBoolean(SEARCH_AUTO_QUEUE, false)
@@ -398,10 +368,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SLEEP_TIMER_FINISH_SONG, false)
         set(value) = preferences.edit { putBoolean(SLEEP_TIMER_FINISH_SONG, value) }
 
-    var isSwipeControls: Boolean
-        get() = preferences.getBoolean(SWIPE_CONTROLS, false)
-        set(value) = preferences.edit { putBoolean(SWIPE_CONTROLS, value) }
-
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -455,14 +421,6 @@ interface ReplayGainSourceMode {
     }
 }
 
-interface PlayOnStartupMode {
-    companion object {
-        const val NEVER = "never"
-        const val WITH_MINIMIZED_PLAYER = "with_minimized_player"
-        const val WITH_EXPANDED_PLAYER = "with_expanded_player"
-    }
-}
-
 interface SelectedShuffleMode {
     companion object {
         const val SHUFFLE_ARTISTS = "shuffle_artists"
@@ -502,7 +460,6 @@ interface ImageSize {
 
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
-const val REMEMBER_LAST_PAGE = "remember_last_page"
 const val TAB_TITLES_MODE = "tab_titles_mode"
 const val HOLD_TAB_TO_SEARCH = "hold_tab_to_search"
 const val LAST_PAGE = "last_page"
@@ -513,18 +470,14 @@ const val QUEUE_QUICK_ACTION = "play_queue_action"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val OPEN_ON_PLAY = "open_on_play"
 const val ADD_EXTRA_CONTROLS = "add_extra_controls"
-const val ADAPTIVE_CONTROLS = "adaptive_controls"
 const val SWIPE_TO_DISMISS = "swipe_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
-const val LEFT_RIGHT_SWIPING = "left_right_swiping"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val CAROUSEL_EFFECT = "carousel_effect"
 const val COVER_SWIPING_EFFECT = "cover_swiping_effect"
 const val COVER_SINGLE_TAP_ACTION = "cover_single_tap_action"
 const val COVER_DOUBLE_TAP_ACTION = "cover_double_tap_action"
 const val COVER_LONG_PRESS_ACTION = "cover_long_press_action"
-const val ANIMATE_PLAYER_CONTROL = "animate_player_control"
-const val CIRCLE_PLAY_BUTTON = "circle_play_button"
 const val DISPLAY_ALBUM_TITLE = "display_album_title"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
@@ -536,16 +489,11 @@ const val GAPLESS_PLAYBACK = "gapless_playback"
 const val CROSSFADE_DURATION = "crossfade_duration"
 const val NO_CROSSFADE_ON_ALBUMS = "no_crossfade_on_albums"
 const val AUDIO_FADE_DURATION = "audio_fade_duration"
-const val AUTO_PLAY_ON_SKIP = "auto_play_on_skip"
-const val REWIND_WITH_BACK = "rewind_with_back"
-const val FAST_FORWARD = "fast_forward"
-const val FAST_BACKWARD = "fast_backward"
 const val REPLAYGAIN_SOURCE_MODE = "replaygain_source_mode"
 const val REPLAYGAIN_PREAMP = "replaygain_preamp"
 const val REPLAYGAIN_PREAMP_WITH_TAG = "replaygain_preamp_with_tag"
 const val REPLAYGAIN_PREAMP_WITHOUT_TAG = "replaygain_preamp_without_tag"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
-const val PLAY_ON_STARTUP_MODE = "play_on_startup_mode"
 const val SEARCH_AUTO_QUEUE = "search_auto_queue"
 const val REMEMBER_SHUFFLE_MODE = "remember_shuffle_mode"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
@@ -571,7 +519,6 @@ const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ARTIST_MINIMUM_SONGS = "artist_minimum_songs"
 const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
 const val MINIMUM_SONG_DURATION = "minimum_song_duration"
-const val LANGUAGE_NAME = "language_name"
 const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
 const val LAST_UPDATE_SEARCH = "last_update_search"
@@ -583,4 +530,3 @@ const val LAST_SLEEP_TIMER_VALUE = "last_sleep_timer_value"
 const val NEXT_SLEEP_TIMER_ELAPSED_REALTIME = "next_sleep_timer_elapsed_real_time"
 const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
-const val SWIPE_CONTROLS = "swipe_controls"

@@ -20,7 +20,6 @@ import com.ttop.audiodeck.service.constants.SessionCommand
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.service.playback.PlaybackManager
 import com.ttop.audiodeck.service.queue.*
-import com.ttop.audiodeck.util.PlayOnStartupMode
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.model.MediaEvent
 import com.ttop.audiodeck.viewmodels.player.model.PlayerProgress
@@ -332,15 +331,15 @@ class PlayerViewModel(
         queueManager.removeSong(position)
     }
 
-    fun restorePlayback() = viewModelScope.launch(IO) {
-        if (!isPlaying && Preferences.playOnStartupMode != PlayOnStartupMode.NEVER) {
-            if (queueManager.isEmpty) {
-                transportControls?.sendCustomAction(SessionCommand.RESTORE_PLAYBACK, null)
-            } else {
-                transportControls?.play()
-            }
-        }
-    }
+//    fun restorePlayback() = viewModelScope.launch(IO) {
+//        if (!isPlaying && Preferences.playOnStartupMode != PlayOnStartupMode.NEVER) {
+//            if (queueManager.isEmpty) {
+//                transportControls?.sendCustomAction(SessionCommand.RESTORE_PLAYBACK, null)
+//            } else {
+//                transportControls?.play()
+//            }
+//        }
+//    }
 
     fun loadColorScheme(
         context: Context,

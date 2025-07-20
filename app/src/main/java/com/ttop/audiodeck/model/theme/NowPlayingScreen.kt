@@ -31,7 +31,6 @@ enum class NowPlayingScreen(
     val drawableResId: Int,
     @param:LayoutRes
     val albumCoverLayoutRes: Int,
-    val buttonStyle: NowPlayingButtonStyle,
     val supportsCoverLyrics: Boolean,
     val supportsCarouselEffect: Boolean,
     val supportsCustomCornerRadius: Boolean
@@ -40,43 +39,14 @@ enum class NowPlayingScreen(
         R.string.normal,
         R.drawable.np_normal,
         R.layout.fragment_album_cover_default,
-        buttonStyle = NowPlayingButtonStyle.Normal,
         supportsCoverLyrics = true,
         supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
-    ),
-    FullCover(
-        R.string.full_cover,
-        R.drawable.np_full,
-        R.layout.fragment_album_cover,
-        buttonStyle = NowPlayingButtonStyle.Normal,
-        supportsCoverLyrics = false,
-        supportsCarouselEffect = false,
-        supportsCustomCornerRadius = false
-    ),
-    Gradient(
-        R.string.gradient,
-        R.drawable.np_gradient,
-        R.layout.fragment_album_cover,
-        buttonStyle = NowPlayingButtonStyle.Normal,
-        supportsCoverLyrics = true,
-        supportsCarouselEffect = false,
-        supportsCustomCornerRadius = false
     ),
     Plain(
         R.string.plain,
         R.drawable.np_plain,
         R.layout.fragment_album_cover_default,
-        buttonStyle = NowPlayingButtonStyle.Normal,
-        supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
-        supportsCustomCornerRadius = true
-    ),
-    M3(
-        R.string.m3_style,
-        R.drawable.np_m3,
-        R.layout.fragment_album_cover_m3,
-        buttonStyle = NowPlayingButtonStyle.Material3,
         supportsCoverLyrics = true,
         supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
@@ -85,36 +55,23 @@ enum class NowPlayingScreen(
         R.string.peek,
         R.drawable.np_peek,
         R.layout.fragment_album_cover_peek,
-        buttonStyle = NowPlayingButtonStyle.Normal,
-        supportsCoverLyrics = false,
-        supportsCarouselEffect = false,
-        supportsCustomCornerRadius = false
+        supportsCoverLyrics = true,
+        supportsCarouselEffect = true,
+        supportsCustomCornerRadius = true
     );
 
     val defaultColorScheme: PlayerColorSchemeMode
-        get() = when (this) {
-            Default -> PlayerColorSchemeMode.AppTheme
-            M3 -> PlayerColorSchemeMode.MaterialYou
-            FullCover, Gradient -> PlayerColorSchemeMode.VibrantColor
-            Plain, Peek -> PlayerColorSchemeMode.SimpleColor
-        }
+        get() = PlayerColorSchemeMode.AppTheme
 
     val supportedColorSchemes: PlayerColorSchemeList
         get() = when (this) {
             Default,
+            Peek,
             Plain -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.SimpleColor,
-                PlayerColorSchemeMode.MaterialYou
-            )
-            FullCover,
-            Gradient -> listOf(
+                PlayerColorSchemeMode.MaterialYou,
                 PlayerColorSchemeMode.VibrantColor
-            )
-            Peek,
-            M3 -> listOf(
-                PlayerColorSchemeMode.AppTheme,
-                PlayerColorSchemeMode.MaterialYou
             )
         }
 }

@@ -33,6 +33,7 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
 import androidx.fragment.app.Fragment
@@ -281,10 +282,10 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         val lyricsItem = findItem(R.id.action_show_lyrics)
         if (lyricsItem != null) {
             if (lyricsVisible) {
-                lyricsItem.setIcon(R.drawable.ic_lyrics_24dp)
+                lyricsItem.setIcon(getTintedDrawable(R.drawable.ic_lyrics_24dp))
                     .setTitle(R.string.action_hide_lyrics)
             } else {
-                lyricsItem.setIcon(R.drawable.ic_lyrics_outline_24dp)
+                lyricsItem.setIcon(getTintedDrawable(R.drawable.ic_lyrics_outline_24dp))
                     .setTitle(R.string.action_show_lyrics)
             }
         }
@@ -400,6 +401,13 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         playerControlsFragment.onHide()
     }
 
+    protected fun getTintedDrawable(
+        drawableRes: Int,
+        color: Int = playerViewModel.colorScheme.primaryTextColor
+    ) = AppCompatResources.getDrawable(requireContext(), drawableRes).also {
+        it?.setTint(color)
+    }
+
     protected fun Menu.onIsFavoriteChanged(isFavorite: Boolean, withAnimation: Boolean) {
         val iconRes = if (withAnimation) {
             if (isFavorite) R.drawable.avd_favorite else R.drawable.avd_unfavorite
@@ -409,9 +417,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         val titleRes = if (isFavorite) R.string.action_remove_from_favorites else R.string.action_add_to_favorites
 
         findItem(R.id.action_favorite)?.apply {
-            setIcon(iconRes)
             setTitle(titleRes)
-            icon.also {
+            icon = getTintedDrawable(iconRes).also {
                 if (it is AnimatedVectorDrawable) {
                     it.start()
                 }
@@ -421,14 +428,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
     protected open fun onIsFavoriteChanged(isFavorite: Boolean, withAnimation: Boolean) {
         playerToolbar?.menu?.onIsFavoriteChanged(isFavorite, withAnimation)
-    }
-
-    protected open fun onToggleFavorite(song: Song, isFavorite: Boolean) {
-        val textId = when {
-            isFavorite -> R.string.added_to_favorites_label
-            else -> R.string.removed_from_favorites_label
-        }
-        showToast(textId)
     }
 
     private fun updateIsFavorite(song: Song = playerViewModel.currentSong, withAnim: Boolean = false) {
@@ -516,15 +515,13 @@ class FlingPlayBackController(context: Context, playerViewModel: PlayerViewModel
                 velocityX: Float,
                 velocityY: Float
             ): Boolean {
-                if (Preferences.isSwipeControls) {
-                    if (abs(velocityX) > abs(velocityY)) {
-                        if (velocityX < 0) {
-                            playerViewModel.playNext()
-                            return true
-                        } else if (velocityX > 0) {
-                            playerViewModel.playPrevious()
-                            return true
-                        }
+                if (abs(velocityX) > abs(velocityY)) {
+                    if (velocityX < 0) {
+                        playerViewModel.playNext()
+                        return true
+                    } else if (velocityX > 0) {
+                        playerViewModel.playPrevious()
+                        return true
                     }
                 }
                 return false

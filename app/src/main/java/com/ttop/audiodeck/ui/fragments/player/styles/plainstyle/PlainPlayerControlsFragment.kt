@@ -111,10 +111,6 @@ class PlainPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
         )
     }
 
-    override fun onCreatePlayerAnimator(): PlayerAnimator {
-        return PlainPlayerAnimator(binding, Preferences.animateControls)
-    }
-
     override fun onSongInfoChanged(song: Song) {}
 
     override fun onExtraInfoChanged(extraInfo: String?) {
@@ -169,28 +165,5 @@ class PlainPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
-    }
-
-    private class PlainPlayerAnimator(
-        private val binding: FragmentPlainPlayerPlaybackControlsBinding,
-        isEnabled: Boolean
-    ) : PlayerAnimator(isEnabled) {
-        override fun onAddAnimation(animators: LinkedList<Animator>, interpolator: TimeInterpolator) {
-            addScaleAnimation(animators, binding.shuffleButton, interpolator, 100)
-            addScaleAnimation(animators, binding.repeatButton, interpolator, 100)
-            addScaleAnimation(animators, binding.previousButton, interpolator, 100)
-            addScaleAnimation(animators, binding.nextButton, interpolator, 100)
-            addScaleAnimation(animators, binding.songCurrentProgress, interpolator, 200)
-            addScaleAnimation(animators, binding.songTotalTime, interpolator, 200)
-        }
-
-        override fun onPrepareForAnimation() {
-            prepareForScaleAnimation(binding.previousButton)
-            prepareForScaleAnimation(binding.nextButton)
-            prepareForScaleAnimation(binding.shuffleButton)
-            prepareForScaleAnimation(binding.repeatButton)
-            prepareForScaleAnimation(binding.songCurrentProgress)
-            prepareForScaleAnimation(binding.songTotalTime)
-        }
     }
 }

@@ -52,11 +52,6 @@ class AppearancePreferencesFragment : PreferencesScreenFragment() {
             }
         }
 
-//        findPreference<SwitchPreferenceCompat>(REMEMBER_LAST_PAGE)?.setOnPreferenceChangeListener { _, _ ->
-//            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-//            true
-//        }
-
 //        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_IN_HEADER)?.setOnPreferenceChangeListener { _, _ ->
 //            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 //            true

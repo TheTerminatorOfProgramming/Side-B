@@ -80,15 +80,7 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
                 navGraph.setStartDestination(categoryInfo.category.id)
             } else {
                 navGraph.setStartDestination(
-                    if (Preferences.isRememberLastPage) {
-                        lastPage.let {
-                            if (it == 0) {
-                                categoryInfo.category.id
-                            } else {
-                                it
-                            }
-                        }
-                    } else categoryInfo.category.id
+                    categoryInfo.category.id
                 )
             }
         }
@@ -120,10 +112,6 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
                 R.id.nav_playlists,
                 R.id.nav_genres,
                 R.id.nav_years -> {
-                    // Save the last tab
-                    if (Preferences.isRememberLastPage) {
-                        saveTab(destination.id)
-                    }
                     // Show Bottom Navigation Bar
                     setBottomNavVisibility(visible = true, animate = true)
                 }
@@ -139,12 +127,6 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
 
                 else -> setBottomNavVisibility(visible = false, animate = true) // Hide Bottom Navigation Bar
             }
-        }
-    }
-
-    private fun saveTab(id: Int) {
-        if (Preferences.libraryCategories.firstOrNull { it.category.id == id }?.visible == true) {
-            Preferences.lastPage = id
         }
     }
 
@@ -167,9 +149,10 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
                     playerViewModel.openQueue(result.songs, result.position)
                 }
                 setIntent(Intent())
-            } else if (canRestorePlayback) {
-                playerViewModel.restorePlayback()
             }
+//            } else if (canRestorePlayback) {
+//                playerViewModel.restorePlayback()
+//            }
             if (result.failed) {
                 showToast(R.string.unplayable_file)
             }

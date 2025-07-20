@@ -20,7 +20,6 @@ package com.ttop.audiodeck.service
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
 import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
@@ -59,9 +58,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.androidauto.AutoMediaIDHelper
 import com.ttop.audiodeck.androidauto.AutoMusicProvider
 import com.ttop.audiodeck.androidauto.PackageValidator
-import com.ttop.audiodeck.appwidgets.AppWidgetBig
-import com.ttop.audiodeck.appwidgets.AppWidgetSimple
-import com.ttop.audiodeck.appwidgets.AppWidgetSmall
 import com.ttop.audiodeck.database.fromHistoryToSongs
 import com.ttop.audiodeck.database.toPlayCount
 import com.ttop.audiodeck.database.toSongs
@@ -113,10 +109,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     private val uriSongResolver by inject<UriSongResolver>()
     private val queueManager by inject<QueueManager>()
     private val playbackManager by inject<PlaybackManager>()
-
-    private val appWidgetBig = AppWidgetBig.instance
-    private val appWidgetSimple = AppWidgetSimple.instance
-    private val appWidgetSmall = AppWidgetSmall.instance
 
     private var playbackRestored = false
     private var needsToRestorePlayback = false
@@ -192,8 +184,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
         // Create the UI-thread handler.
         uiThreadHandler = Handler(Looper.getMainLooper())
-        LocalBroadcastManager.getInstance(this)
-            .registerReceiver(widgetIntentReceiver, IntentFilter(ServiceAction.ACTION_APP_WIDGET_UPDATE))
         sessionToken = mediaSession?.sessionToken
         notificationManager = getSystemService()
         initNotification()
@@ -309,7 +299,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     override fun onDestroy() {
         super.onDestroy()
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(widgetIntentReceiver)
         if (headsetReceiverRegistered) {
             unregisterReceiver(headsetReceiver)
             headsetReceiverRegistered = false
@@ -364,8 +353,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     override fun songChanged(currentSong: Song, nextSong: Song) {
         updateMetadata(currentSong)
-        updateWidgets()
-
         playbackManager.setCrossFadeNextDataSource(nextSong)
     }
 
@@ -398,13 +385,13 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
             super.onFastForward()
             val currentPosition = currentSongProgress
             val songDuration = currentSongDuration
-            seek((currentPosition + FAST_FORWARD_THRESHOLD).coerceAtMost(songDuration))
+            seek((currentPosition + (5000)).coerceAtMost(songDuration))
         }
 
         override fun onRewind() {
             super.onRewind()
             val currentPosition = currentSongProgress
-            seek((currentPosition - REWIND_THRESHOLD).coerceAtLeast(0))
+            seek((currentPosition - (5000)).coerceAtLeast(0))
         }
 
         override fun onSkipToPrevious() {
@@ -995,7 +982,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
     }
 
-    private fun playPreviousSong(force: Boolean) {
+    fun playPreviousSong(force: Boolean) {
         if (isFirstTrack && queueManager.repeatMode == Playback.RepeatMode.Off) {
             showToast(R.string.list_start)
             return
@@ -1003,8 +990,8 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         playOrPrepareSongAt(getPreviousPosition(force))
     }
 
-    private fun back(force: Boolean) {
-        if (Preferences.rewindWithBack && currentSongProgress > REWIND_INSTEAD_PREVIOUS_MILLIS) {
+    fun back(force: Boolean) {
+        if (currentSongProgress > REWIND_INSTEAD_PREVIOUS_MILLIS) {
             seek(0)
         } else {
             playPreviousSong(force)
@@ -1023,7 +1010,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     }
 
     private fun playOrPrepareSongAt(position: Int, forcePlay: Boolean = false) {
-        if (isPlaying || Preferences.autoPlayOnSkip || forcePlay) {
+        if (isPlaying || forcePlay) {
             playSongAt(position)
         } else {
             prepareSongAt(position)
@@ -1081,12 +1068,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         } else {
             stopForegroundAndNotification()
         }
-    }
-
-    private fun updateWidgets() {
-        appWidgetBig.notifyChange(this)
-        appWidgetSimple.notifyChange(this)
-        appWidgetSmall.notifyChange(this)
     }
 
     internal fun mediaStoreChanged() = serviceScope.launch {
@@ -1369,28 +1350,8 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
     }
 
-    private val widgetIntentReceiver: BroadcastReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val command = intent.getStringExtra(ServiceAction.Extras.EXTRA_APP_WIDGET_NAME) ?: return
-            val ids = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
-            when (command) {
-                AppWidgetBig.NAME -> {
-                    appWidgetBig.performUpdate(this@MusicService, ids)
-                }
-                AppWidgetSimple.NAME -> {
-                    appWidgetSimple.performUpdate(this@MusicService, ids)
-                }
-                AppWidgetSmall.NAME -> {
-                    appWidgetSmall.performUpdate(this@MusicService, ids)
-                }
-            }
-        }
-    }
-
     companion object {
-        private const val FAST_FORWARD_THRESHOLD = 5000
-        private const val REWIND_THRESHOLD = 5000
-        private const val REWIND_INSTEAD_PREVIOUS_MILLIS = REWIND_THRESHOLD
+        private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000
 
         private const val MEDIA_SESSION_ACTIONS = (PlaybackStateCompat.ACTION_PLAY
                 or PlaybackStateCompat.ACTION_PAUSE
