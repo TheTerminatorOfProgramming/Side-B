@@ -42,7 +42,6 @@ import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
 import com.ttop.audiodeck.extensions.navigation.searchArgs
-import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
@@ -160,7 +159,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            createFastScroller(disablePopup = true)
         }
         libraryViewModel.lastAddedSongs().observe(viewLifecycleOwner) { songs ->
             songAdapter.dataSet = songs
@@ -173,7 +171,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            createFastScroller(disablePopup = true)
         }
         libraryViewModel.topTracks().observe(viewLifecycleOwner) { songs ->
             songAdapter.dataSet = songs
@@ -186,7 +183,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            createFastScroller(disablePopup = true)
         }
         libraryViewModel.observableHistorySongs().observe(viewLifecycleOwner) { songs ->
             songAdapter.dataSet = songs
@@ -199,7 +195,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            createFastScroller(disablePopup = true)
         }
         libraryViewModel.notRecentlyPlayedSongs().observe(viewLifecycleOwner) { songs ->
             songAdapter.dataSet = songs
@@ -212,7 +207,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            createFastScroller(disablePopup = true)
         }
         libraryViewModel.favorites().observe(viewLifecycleOwner) { songEntities ->
             val songs = songEntities.toSongs()

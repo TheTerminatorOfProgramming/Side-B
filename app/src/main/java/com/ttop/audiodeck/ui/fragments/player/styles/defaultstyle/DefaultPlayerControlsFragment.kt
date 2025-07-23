@@ -17,8 +17,6 @@
 
 package com.ttop.audiodeck.ui.fragments.player.styles.defaultstyle
 
-import android.animation.Animator
-import android.animation.TimeInterpolator
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -37,8 +35,6 @@ import com.ttop.audiodeck.ui.fragments.player.*
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.util.Preferences
-import java.util.LinkedList
 
 /**
  * @author Christians M. A. (mardous)
@@ -47,9 +43,6 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
     private var _binding: FragmentDefaultPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
-
-    override val playPauseFab: FloatingActionButton
-        get() = binding.playPauseButton
 
     override val repeatButton: MaterialButton?
         get() = binding.repeatButton
@@ -113,25 +106,6 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         }
     }
 
-    override fun onShow() {
-        super.onShow()
-        binding.playPauseButton.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .rotation(360f)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
-    }
-
-    override fun onHide() {
-        super.onHide()
-        binding.playPauseButton.apply {
-            scaleX = 0f
-            scaleY = 0f
-            rotation = 0f
-        }
-    }
-
     override fun onClick(view: View) {
         super.onClick(view)
         when (view) {
@@ -153,6 +127,8 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
         val desiredState = intArrayOf(android.R.attr.state_pressed)
+        val oldPlayPauseCardColor = binding.playPauseCard.backgroundTintList?.defaultColor
+            ?: Color.TRANSPARENT
         val oldPlayPauseColor = binding.playPauseButton.backgroundTintList?.defaultColor
             ?: Color.TRANSPARENT
 
@@ -174,7 +150,8 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             scheme.secondaryControlColor
         )
         return listOfNotNull(
-            binding.playPauseButton.tintTarget(oldPlayPauseColor, scheme.emphasisColor),
+            binding.playPauseCard.tintTarget(oldPlayPauseCardColor, scheme.emphasisColor),
+            binding.playPauseButton.tintTarget(oldPlayPauseColor, scheme.surfaceColor),
             binding.progressSlider.tintTarget(oldSliderColor, scheme.emphasisColor),
             binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
             binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
@@ -184,7 +161,8 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songInfo?.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
+            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
         )
     }
 }

@@ -27,6 +27,7 @@ import android.view.GestureDetector.SimpleOnGestureListener
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.core.animation.doOnEnd
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.*
 import androidx.fragment.app.commit
@@ -190,6 +191,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     private fun setupNavigationView() {
+        navigationView.setBackgroundColor(surfaceColor())
         navigationView.labelVisibilityMode = Preferences.bottomTitlesMode
         if (navigationView is TintedNavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
@@ -465,6 +467,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         supportFragmentManager.executePendingTransactions()
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
+        miniPlayerFragment?.view?.setBackgroundColor(surfaceColor())
         miniPlayerFragment?.view?.setOnClickListener { expandPanel() }
     }
 

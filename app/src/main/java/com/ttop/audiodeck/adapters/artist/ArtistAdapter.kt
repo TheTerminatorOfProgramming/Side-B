@@ -21,6 +21,7 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
@@ -41,9 +42,10 @@ import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IArtistCallback
+import com.ttop.audiodeck.libraries.alphabetindex.Helpers
 import com.ttop.audiodeck.model.Artist
 import com.ttop.audiodeck.util.Preferences
-import me.zhanghai.android.fastscroll.PopupTextProvider
+import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -53,7 +55,10 @@ open class ArtistAdapter(
     @param:LayoutRes protected val itemLayoutRes: Int,
     protected val callback: IArtistCallback? = null,
 ) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection),
-    PopupTextProvider {
+    SectionIndexer {
+
+    private var mSectionPositions: ArrayList<Int>? = null
+    private var sectionsTranslator = HashMap<Int, Int>()
 
     private var albumArtistsOnly = false
 
@@ -130,8 +135,36 @@ open class ArtistAdapter(
         callback?.artistsMenuItemClick(selection, menuItem)
     }
 
-    override fun getPopupText(view: View, position: Int): CharSequence {
-        return dataSet.getOrNull(position)?.displayName()?.sectionName() ?: ""
+    override fun getSections(): Array<Any>? {
+        val mSections = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        val sections: MutableList<String> = ArrayList(27)
+        val alphabetFull = ArrayList<String>()
+        mSectionPositions = ArrayList()
+        run {
+            var i = 0
+            val size = dataSet.size
+            while (i < size) {
+                val section = dataSet[i].name[0].toString().uppercase(Locale.getDefault())
+                if (!sections.contains(section)) {
+                    sections.add(section)
+                    mSectionPositions?.add(i)
+                }
+                i++
+            }
+        }
+        for (element in mSections) {
+            alphabetFull.add(element.toString())
+        }
+        sectionsTranslator = Helpers.sectionsHelper(sections, alphabetFull)
+        return alphabetFull.toTypedArray()
+    }
+
+    override fun getPositionForSection(sectionIndex: Int): Int {
+        return mSectionPositions!![sectionsTranslator[sectionIndex]!!]
+    }
+
+    override fun getSectionForPosition(position: Int): Int {
+        return 0
     }
 
     open inner class ViewHolder(itemView: View) : com.ttop.audiodeck.adapters.base.MediaEntryViewHolder(itemView) {

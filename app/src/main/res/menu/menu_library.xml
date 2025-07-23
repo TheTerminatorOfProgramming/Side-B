@@ -79,4 +79,10 @@
         android:id="@+id/action_scan"
         android:title="@string/scan_media"
         app:showAsAction="never" />
+    <item
+        android:orderInCategory="10"
+        android:id="@+id/action_toggle_index"
+        android:title="@string/action_toggle_index"
+        app:showAsAction="never" />
+
 </menu>

@@ -42,7 +42,6 @@ import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songCountStr
-import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.surfaceColor
@@ -145,7 +144,6 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
             onScrollDown = { binding.quickActionButton.hide() },
             onScrollUp = { binding.quickActionButton.show() }
         )
-        binding.recyclerView.createFastScroller()
 
         toolbar.isTitleCentered = false
         toolbar.setNavigationIcon(R.drawable.ic_back_24dp)

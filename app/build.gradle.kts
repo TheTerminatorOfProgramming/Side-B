@@ -223,7 +223,6 @@ dependencies {
 
     implementation(libs.m3color)
     implementation(libs.balloon)
-    implementation(libs.fastscroll)
     implementation(libs.fadingedgelayout)
     implementation(libs.advrecyclerview) {
         isTransitive = true

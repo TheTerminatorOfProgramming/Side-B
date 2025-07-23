@@ -1111,16 +1111,16 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     }
 
     private fun setCustomAction(stateBuilder: PlaybackStateCompat.Builder) {
-        var repeatIcon = R.drawable.ic_repeat_24dp // REPEAT_MODE_NONE
+        var repeatIcon = R.drawable.ic_repeat_nocircle_48dp // REPEAT_MODE_NONE
         if (repeatMode == Playback.RepeatMode.One) {
-            repeatIcon = R.drawable.ic_repeat_one_on_24dp
+            repeatIcon = R.drawable.ic_repeat_one_circle_48dp
         } else if (repeatMode == Playback.RepeatMode.All) {
-            repeatIcon = R.drawable.ic_repeat_on_24dp
+            repeatIcon = R.drawable.ic_repeat_circle_48dp
         }
         val shuffleIcon = if (shuffleMode == Playback.ShuffleMode.On) {
-            R.drawable.ic_shuffle_on_24dp
+            R.drawable.ic_shuffle_circle_48dp
         } else {
-            R.drawable.ic_shuffle_24dp
+            R.drawable.ic_shuffle_nocircle_48dp
         }
         stateBuilder.addCustomAction(
             CustomAction.Builder(

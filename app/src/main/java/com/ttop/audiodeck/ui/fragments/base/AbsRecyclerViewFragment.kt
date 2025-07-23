@@ -33,14 +33,16 @@ import com.ttop.audiodeck.adapters.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
 import com.ttop.audiodeck.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.dialogs.playlists.ImportPlaylistDialog
-import com.ttop.audiodeck.extensions.resources.createFastScroller
+import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.shake
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.topLevelTransition
 import com.ttop.audiodeck.interfaces.IScrollHelper
-import me.zhanghai.android.fastscroll.FastScroller
+import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
@@ -92,9 +94,16 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
             binding.recyclerView.updatePadding(bottom = it)
         }
+
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
             binding.shuffleButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = it
+            }
+        }
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.playingQueueFlow.collect {
+                checkForMargins()
             }
         }
 
@@ -119,12 +128,12 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         binding.recyclerView.apply {
             layoutManager = this@AbsRecyclerViewFragment.layoutManager
             adapter = this@AbsRecyclerViewFragment.adapter
-            createFastScroller(this)
+//            onVerticalScroll(
+//                viewLifecycleOwner,
+//                onScrollDown = { binding.shuffleButton.hide() },
+//                onScrollUp = { binding.shuffleButton.show() }
+//            )
         }
-    }
-
-    protected open fun createFastScroller(recyclerView: RecyclerView): FastScroller {
-        return recyclerView.createFastScroller()
     }
 
     private fun initAdapter() {
@@ -193,6 +202,22 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             R.id.action_scan -> mainActivity.scanAllPaths()
             R.id.action_import_playlist -> ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
             R.id.action_add_to_playlist -> CreatePlaylistDialog.create().show(childFragmentManager, "CREATE_PLAYLIST")
+            R.id.action_toggle_index -> {
+
+                Preferences.isIndexVisible = !Preferences.isIndexVisible
+                if (Preferences.isIndexVisible) {
+                    if (resources.isTablet) {
+                        recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+                    }else {
+                        recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                    }
+
+                    recyclerView.setIndexBarVisibility(true)
+                }else {
+                    recyclerView.updatePadding(right = 0)
+                    recyclerView.setIndexBarVisibility(false)
+                }
+            }
         }
         return false
     }

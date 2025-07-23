@@ -22,17 +22,25 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.content.edit
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.GenreAdapter
+import com.ttop.audiodeck.extensions.dpToMargin
+import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.interfaces.IGenreCallback
 import com.ttop.audiodeck.model.Genre
 import com.ttop.audiodeck.model.GridViewType
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
 import com.ttop.audiodeck.util.sort.selectedSortOrder
@@ -58,11 +66,43 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         libraryViewModel.getGenres().observe(viewLifecycleOwner) { genres ->
             adapter?.dataSet = genres
         }
+
+        checkForMargins(recyclerView)
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.playingQueueFlow.collect {
+                checkForMargins(recyclerView)
+            }
+        }
+
+        if (Preferences.isIndexVisible) {
+            if (resources.isTablet) {
+                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+            }else {
+                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+            }
+
+            recyclerView.setIndexBarVisibility(true)
+        }else {
+            recyclerView.updatePadding(right = 0)
+            recyclerView.setIndexBarVisibility(false)
+        }
     }
 
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Genres)
+        checkForMargins(recyclerView)
+    }
+
+    override fun checkForMargins(view: View) {
+        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            bottomMargin = if (playerViewModel.playingQueue.isNotEmpty()) {
+                dpToMargin(55)
+            } else {
+                dpToMargin(0)
+            }
+        }
     }
 
     override fun createLayoutManager(): GridLayoutManager {

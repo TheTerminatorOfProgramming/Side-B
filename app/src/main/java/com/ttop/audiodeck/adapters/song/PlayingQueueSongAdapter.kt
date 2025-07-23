@@ -85,10 +85,6 @@ class PlayingQueueSongAdapter(
         holder.menu?.alpha = alpha
     }
 
-    override fun getPopupText(view: View, position: Int): CharSequence {
-        return ""
-    }
-
     override fun getItemId(position: Int): Long {
         return dataSet[position].id
     }

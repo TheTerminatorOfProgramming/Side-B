@@ -30,6 +30,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPlainPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.ui.fragments.player.*
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.model.Song
@@ -73,6 +74,8 @@ class PlainPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
         binding.previousButton.setOnClickListener(this)
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
+
+        setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
@@ -107,7 +110,8 @@ class PlainPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
             binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
             binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
-            binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor)
+            binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
+            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
         )
     }
 
@@ -124,7 +128,9 @@ class PlainPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
         }
     }
 
-    override fun onQueueInfoChanged(newInfo: String?) {}
+    override fun onQueueInfoChanged(newInfo: String?) {
+        _binding?.queueInfo?.text = newInfo
+    }
 
     override fun onUpdatePlayPause(isPlaying: Boolean) {
         if (isPlaying) {

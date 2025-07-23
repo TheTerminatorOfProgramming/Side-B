@@ -20,6 +20,7 @@ package com.ttop.audiodeck.adapters
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -44,9 +45,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.zhanghai.android.fastscroll.PopupTextProvider
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -60,7 +61,11 @@ class GenreAdapter(
     private val itemLayoutRes: Int,
     private val uiScope: CoroutineScope,
     private val callback: IGenreCallback?,
-) : RecyclerView.Adapter<GenreAdapter.ViewHolder>(), PopupTextProvider, KoinComponent {
+) : RecyclerView.Adapter<GenreAdapter.ViewHolder>(), KoinComponent {
+
+    private var showSectionName = true
+    private var mSectionPositions: ArrayList<Int>? = null
+    private var sectionsTranslator = HashMap<Int, Int>()
 
     private val repository: Repository by inject()
 
@@ -117,11 +122,6 @@ class GenreAdapter(
 
     override fun getItemId(position: Int): Long {
         return dataSet[position].id
-    }
-
-    override fun getPopupText(view: View, position: Int): CharSequence {
-        val genre = dataSet.getOrNull(position) ?: return ""
-        return if (genre.id != -1L) genre.name.sectionName() else ""
     }
 
     inner class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {

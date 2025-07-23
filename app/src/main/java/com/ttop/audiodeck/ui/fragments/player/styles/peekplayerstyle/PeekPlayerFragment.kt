@@ -90,8 +90,7 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val oldPrimaryControlColor = primaryControlColor
-        primaryControlColor = scheme.primaryControlColor
+        val oldPrimaryControlColor = scheme.primaryControlColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
             binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.primaryControlColor)

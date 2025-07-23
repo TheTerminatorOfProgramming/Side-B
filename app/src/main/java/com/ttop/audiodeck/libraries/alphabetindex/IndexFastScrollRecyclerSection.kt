@@ -475,7 +475,7 @@ class IndexFastScrollRecyclerSection(
         indexbarBackgroudAlpha =
             convertTransparentValueToBackgroundAlpha(recyclerView.mIndexBarTransparentValue)
         mDensity = context.resources.displayMetrics.density
-        mScaledDensity = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1F, context.resources.displayMetrics)
+        mScaledDensity = context.resources.displayMetrics.scaledDensity
         mRecyclerView = recyclerView
         mRecyclerView.setLayoutManager(LinearLayoutManager(context))
         setAdapter(mRecyclerView.getAdapter())

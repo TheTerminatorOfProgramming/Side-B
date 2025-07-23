@@ -30,6 +30,7 @@ import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPeekPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.ui.fragments.player.*
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.model.Song
@@ -89,6 +90,7 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
                 }
             }
         }
+        setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
@@ -120,7 +122,8 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
             binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
             binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
+            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
         )
     }
 
@@ -128,7 +131,9 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
 
     override fun onExtraInfoChanged(extraInfo: String?) {}
 
-    override fun onQueueInfoChanged(newInfo: String?) {}
+    override fun onQueueInfoChanged(newInfo: String?) {
+        _binding?.queueInfo?.text = newInfo
+    }
 
     override fun onUpdatePlayPause(isPlaying: Boolean) {
         if (isPlaying) {

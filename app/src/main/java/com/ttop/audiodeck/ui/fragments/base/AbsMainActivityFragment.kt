@@ -33,7 +33,9 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.extensions.dpToMargin
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
@@ -85,10 +87,22 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         )
     }
 
-    protected fun checkForMargins(view: View) {
+    open fun checkForMargins(view: View) {
         if (mainActivity.isBottomNavVisible) {
             view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = dip(R.dimen.bottom_nav_height)
+                bottomMargin = if (resources.isTablet) {
+                    if (playerViewModel.playingQueue.isNotEmpty()) {
+                        dpToMargin(70)
+                    } else {
+                        dpToMargin(0)
+                    }
+                } else {
+                    if (playerViewModel.playingQueue.isNotEmpty()) {
+                        dpToMargin(150)
+                    } else {
+                        dpToMargin(80)
+                    }
+                }
             }
         }
     }

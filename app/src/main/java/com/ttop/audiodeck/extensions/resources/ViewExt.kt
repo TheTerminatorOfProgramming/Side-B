@@ -64,8 +64,6 @@ import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.glide.GlideImagesPlugin
-import me.zhanghai.android.fastscroll.FastScroller
-import me.zhanghai.android.fastscroll.FastScrollerBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.views.TintedNavigationRailView
 
@@ -386,15 +384,6 @@ fun RecyclerView.onVerticalScroll(
             }
         }
     })
-}
-
-fun ViewGroup.createFastScroller(disablePopup: Boolean = false): FastScroller {
-    val fastScrollerBuilder = FastScrollerBuilder(this)
-    fastScrollerBuilder.useMd2Style()
-    if (disablePopup) {
-        fastScrollerBuilder.setPopupTextProvider { _, _ -> "" }
-    }
-    return fastScrollerBuilder.build()
 }
 
 /**

@@ -15,12 +15,14 @@ import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import dev.chrisbanes.insetter.applyInsetter
 
 /*
@@ -36,7 +38,7 @@ class IndexFastScrollRecyclerView : RecyclerView {
     var mIndexBarWidth = 24f
     var mIndexBarMarginLeft = 0f
     var mIndexBarMarginRight = 0f
-    var mIndexBarMarginTop = if (appContext().resources.isTablet) {
+    var mIndexBarMarginTop = if (resources.isTablet) {
         if (appContext().resources.isLandscape) {
             10f
         }else {
@@ -45,7 +47,7 @@ class IndexFastScrollRecyclerView : RecyclerView {
     }else {
         5f
     }
-    var mIndexBarMarginBottom = if (appContext().resources.isTablet) {
+    var mIndexBarMarginBottom = if (resources.isTablet) {
         if (appContext().resources.isLandscape) {
             10f
         }else {
@@ -308,9 +310,9 @@ class IndexFastScrollRecyclerView : RecyclerView {
         else super.onInterceptTouchEvent(ev)
     }
 
-    override fun setAdapter(adapter: Adapter<ViewHolder?>?) {
+    override fun setAdapter(adapter: Adapter<*>?) {
         super.setAdapter(adapter)
-        if (mScroller != null) mScroller?.setAdapter(adapter)
+        if (mScroller != null) mScroller?.setAdapter(adapter as Adapter<ViewHolder?>?)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

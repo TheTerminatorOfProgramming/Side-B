@@ -33,6 +33,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import android.util.DisplayMetrics
+import android.util.TypedValue
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Toast
@@ -45,6 +47,7 @@ import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.ShapeAppearanceModel
+import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.extensions.resources.getTinted
@@ -225,3 +228,27 @@ fun Context.plurals(@PluralsRes resId: Int, quantity: Int): String {
 @ColorInt
 fun Context.resolveColor(@AttrRes colorAttr: Int, @ColorInt fallback: Int = Color.TRANSPARENT) =
     MaterialColors.getColor(this, colorAttr, fallback)
+
+fun dpToMargin(dp: Int): Int {
+    return TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP, dp.toFloat(), appContext().resources
+            .displayMetrics
+    ).toInt()
+}
+
+fun Fragment.dpToPixel(dp: Float): Float {
+    val resources = resources
+    val metrics = resources.displayMetrics
+    return dp * (metrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT)
+}
+
+fun dpToPixel(dp: Float, context: Context?): Float {
+    return if (context != null) {
+        val resources = context.resources
+        val metrics = resources.displayMetrics
+        dp * (metrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT)
+    } else {
+        val metrics = Resources.getSystem().displayMetrics
+        dp * (metrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT)
+    }
+}

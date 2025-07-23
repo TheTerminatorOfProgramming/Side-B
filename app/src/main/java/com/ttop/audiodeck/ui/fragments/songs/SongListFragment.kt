@@ -23,15 +23,19 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.song.SongAdapter
+import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.helper.menu.onSongMenu
 import com.ttop.audiodeck.helper.menu.onSongsMenu
 import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.model.GridViewType
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
 import com.ttop.audiodeck.util.sort.selectedSortOrder
@@ -46,8 +50,8 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
     override val isShuffleVisible: Boolean = true
     override val emptyMessageRes: Int
         get() = R.string.no_songs_label
-
     override val defaultGridSize: Int
+
         get() = if (isLandscape) resources.getInteger(R.integer.default_list_columns_land)
         else resources.getInteger(R.integer.default_list_columns)
 
@@ -55,6 +59,19 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getSongs().observe(viewLifecycleOwner) { songs ->
             adapter?.dataSet = songs
+        }
+
+        if (Preferences.isIndexVisible) {
+            if (resources.isTablet) {
+                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+            }else {
+                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+            }
+
+            recyclerView.setIndexBarVisibility(true)
+        }else {
+            recyclerView.updatePadding(right = 0)
+            recyclerView.setIndexBarVisibility(false)
         }
     }
 

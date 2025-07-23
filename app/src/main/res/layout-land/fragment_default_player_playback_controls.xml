@@ -93,7 +93,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         app:layout_constraintTop_toBottomOf="@+id/text"
-        app:layout_constraintBottom_toTopOf="@+id/playPauseButton"
+        app:layout_constraintBottom_toTopOf="@+id/playPauseCard"
         app:layout_constraintEnd_toStartOf="@id/durationGuideline"
         app:layout_constraintStart_toEndOf="@id/progressGuideline"
         tools:progress="50" />
@@ -116,22 +116,31 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:icon="@drawable/ic_previous_24dp"
-        app:layout_constraintBottom_toBottomOf="@+id/playPauseButton"
-        app:layout_constraintEnd_toStartOf="@+id/playPauseButton"
+        app:layout_constraintBottom_toBottomOf="@+id/playPauseCard"
+        app:layout_constraintEnd_toStartOf="@+id/playPauseCard"
         app:layout_constraintStart_toEndOf="@+id/repeatButton"
-        app:layout_constraintTop_toTopOf="@+id/playPauseButton"/>
+        app:layout_constraintTop_toTopOf="@+id/playPauseCard"/>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/playPauseButton"
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/playPauseCard"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:importantForAccessibility="no"
-        app:srcCompat="@drawable/ic_pause_24dp"
+        app:cardCornerRadius="40dp"
         app:layout_constraintHorizontal_bias="0.5"
         app:layout_constraintBottom_toTopOf="@+id/queueInfo"
         app:layout_constraintEnd_toStartOf="@+id/nextButton"
-        app:layout_constraintStart_toEndOf="@+id/previousButton" />
+        app:layout_constraintStart_toEndOf="@+id/previousButton"
+        app:srcCompat="@drawable/ic_pause_24dp"
+        tools:tint="@android:color/black">
+
+        <ImageButton
+            android:id="@+id/playPauseButton"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/transparent"
+            android:padding="28dp"
+            app:srcCompat="@drawable/ic_pause_24dp" />
+    </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/nextButton"
@@ -139,10 +148,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:icon="@drawable/ic_next_24dp"
-        app:layout_constraintBottom_toBottomOf="@+id/playPauseButton"
+        app:layout_constraintBottom_toBottomOf="@+id/playPauseCard"
         app:layout_constraintEnd_toStartOf="@+id/shuffleButton"
-        app:layout_constraintStart_toEndOf="@+id/playPauseButton"
-        app:layout_constraintTop_toTopOf="@+id/playPauseButton"/>
+        app:layout_constraintStart_toEndOf="@+id/playPauseCard"
+        app:layout_constraintTop_toTopOf="@+id/playPauseCard"/>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/shuffleButton"

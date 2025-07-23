@@ -24,6 +24,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
+import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
@@ -31,12 +32,15 @@ import com.ttop.audiodeck.adapters.PlaylistAdapter
 import com.ttop.audiodeck.database.PlaylistWithSongs
 import com.ttop.audiodeck.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.dialogs.playlists.ImportPlaylistDialog
+import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
 import com.ttop.audiodeck.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.helper.menu.onPlaylistMenu
 import com.ttop.audiodeck.helper.menu.onPlaylistsMenu
 import com.ttop.audiodeck.interfaces.IPlaylistCallback
 import com.ttop.audiodeck.model.GridViewType
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
 import com.ttop.audiodeck.util.sort.selectedSortOrder
@@ -65,6 +69,19 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getPlaylists().observe(viewLifecycleOwner) { playlists ->
             adapter?.dataSet = playlists
+        }
+
+        if (Preferences.isIndexVisible) {
+            if (resources.isTablet) {
+                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+            }else {
+                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+            }
+
+            recyclerView.setIndexBarVisibility(true)
+        }else {
+            recyclerView.updatePadding(right = 0)
+            recyclerView.setIndexBarVisibility(false)
         }
     }
 

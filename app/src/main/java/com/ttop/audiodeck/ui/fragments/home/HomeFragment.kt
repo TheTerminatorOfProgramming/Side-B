@@ -34,7 +34,11 @@ import com.ttop.audiodeck.adapters.artist.ArtistAdapter
 import com.ttop.audiodeck.adapters.extension.isNullOrEmpty
 import com.ttop.audiodeck.adapters.song.SongAdapter
 import com.ttop.audiodeck.databinding.FragmentHomeBinding
+import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.dp
+import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.resources.addPaddingRelative
 import com.ttop.audiodeck.extensions.resources.destroyOnDetach
@@ -48,6 +52,8 @@ import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.audiodeck.helper.menu.*
 import com.ttop.audiodeck.interfaces.*
 import com.ttop.audiodeck.model.*
+import com.ttop.audiodeck.ui.fragments.queue.PlayingQueueFragment
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.ReloadType
 import com.ttop.audiodeck.viewmodels.library.model.SuggestedResult
 
@@ -106,6 +112,12 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         }.also { liveData ->
             if (liveData.value == SuggestedResult.Idle) {
                 libraryViewModel.forceReload(ReloadType.Suggestions)
+            }
+        }
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.playingQueueFlow.collect {
+                checkForMargins()
             }
         }
 
@@ -294,6 +306,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         menu.removeItem(R.id.action_grid_size)
         menu.removeItem(R.id.action_view_type)
         menu.removeItem(R.id.action_sort_order)
+        menu.removeItem(R.id.action_toggle_index)
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

@@ -19,6 +19,7 @@ package com.ttop.audiodeck.adapters.song
 
 import android.annotation.SuppressLint
 import android.view.*
+import android.widget.SectionIndexer
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
@@ -44,12 +45,13 @@ import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.ISongCallback
+import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.util.sort.SortKeys
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
-import me.zhanghai.android.fastscroll.PopupTextProvider
 import org.koin.androidx.viewmodel.ext.android.getViewModel
+import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -61,7 +63,11 @@ open class SongAdapter(
     @param:LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
     protected val sortOrder: SortOrder? = null,
     protected val callback: ISongCallback? = null,
-) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), PopupTextProvider {
+) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), SectionIndexer {
+
+    private var showSectionName = true
+    private var mSectionPositions: ArrayList<Int>? = null
+    private var sectionsTranslator = HashMap<Int, Int>()
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Song>, _: List<Song> ->
         notifyDataSetChanged()
@@ -144,15 +150,36 @@ open class SongAdapter(
         callback?.songsMenuItemClick(selection, menuItem)
     }
 
-    override fun getPopupText(view: View, position: Int): CharSequence {
-        val song = dataSet.getOrNull(position) ?: return ""
-        return when (sortOrder?.value) {
-            SortKeys.ALBUM -> song.albumName.sectionName()
-            SortKeys.ARTIST -> song.displayArtistName().sectionName()
-            SortKeys.AZ -> song.title.sectionName()
-            SortKeys.YEAR -> ""
-            else -> song.title.sectionName()
+    override fun getSections(): Array<Any>? {
+        val mSections = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        val sections: MutableList<String> = ArrayList(27)
+        val alphabetFull = ArrayList<String>()
+        mSectionPositions = ArrayList()
+        run {
+            var i = 0
+            val size = dataSet.size
+            while (i < size) {
+                val section = dataSet[i].title[0].toString().uppercase(Locale.getDefault())
+                if (!sections.contains(section)) {
+                    sections.add(section)
+                    mSectionPositions?.add(i)
+                }
+                i++
+            }
         }
+        for (element in mSections) {
+            alphabetFull.add(element.toString())
+        }
+        sectionsTranslator = sectionsHelper(sections, alphabetFull)
+        return alphabetFull.toTypedArray()
+    }
+
+    override fun getPositionForSection(sectionIndex: Int): Int {
+        return mSectionPositions!![sectionsTranslator[sectionIndex]!!]
+    }
+
+    override fun getSectionForPosition(position: Int): Int {
+        return 0
     }
 
     open inner class ViewHolder(view: View) : MediaEntryViewHolder(view) {

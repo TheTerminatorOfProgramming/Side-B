@@ -142,8 +142,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             R.style.CircularShapeAppearance
         )
         songTotalTime?.setOnClickListener(this)
-        songInfoView?.setOnClickListener(this)
-        songInfoView?.setOnLongClickListener(this)
         setUpProgressSlider()
     }
 
@@ -155,21 +153,10 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             R.id.text -> {
                 goToArtist(requireActivity(), playerViewModel.currentSong)
             }
-            R.id.songInfo -> {
-                val playerView = this.view
-                val infoString = playerViewModel.extraInfoFlow.value
-                if (playerView != null && !infoString.isNullOrEmpty()) {
-                    Snackbar.make(playerView, infoString, Snackbar.LENGTH_LONG).show()
-                }
-            }
         }
     }
 
     override fun onLongClick(view: View): Boolean {
-        if (view.id == R.id.songInfo) {
-            NowPlayingExtraInfoPreferenceDialog().show(childFragmentManager, "NOW_PLAYING_EXTRA_INFO")
-            return true
-        }
         return false
     }
 

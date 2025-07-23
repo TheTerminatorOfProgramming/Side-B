@@ -50,7 +50,6 @@ import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.media.playlistInfo
 import com.ttop.audiodeck.extensions.navigation.searchArgs
-import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
@@ -68,7 +67,7 @@ import org.koin.core.parameter.parametersOf
 /**
  * @author Christians M. A. (mardous)
  */
-class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list),
+class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list_playlist),
     ISongCallback {
 
     private val arguments by navArgs<PlaylistDetailFragmentArgs>()
@@ -163,7 +162,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = wrappedAdapter
         binding.recyclerView.itemAnimator = RefactoredDefaultItemAnimator()
-        binding.recyclerView.createFastScroller()
         recyclerViewDragDropManager?.attachRecyclerView(binding.recyclerView)
         playlistSongAdapter!!.registerAdapterDataObserver(adapterDataObserver)
     }

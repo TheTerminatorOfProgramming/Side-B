@@ -73,7 +73,7 @@
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="12sp"
         app:layout_constraintTop_toBottomOf="@+id/playPauseButton"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/queueInfo"
         tools:text="@tools:sample/lorem"/>
 
     <com.google.android.material.button.MaterialButton
@@ -131,5 +131,24 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/nextButton"
         app:layout_constraintTop_toTopOf="@+id/nextButton" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/queueInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
+        android:paddingStart="48dp"
+        android:paddingEnd="48dp"
+        android:gravity="center"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:background="?selectableItemBackground"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:text="Next: Something"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
