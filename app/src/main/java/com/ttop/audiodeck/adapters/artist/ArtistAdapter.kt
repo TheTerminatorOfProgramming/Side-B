@@ -17,12 +17,14 @@
 
 package com.ttop.audiodeck.adapters.artist
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
@@ -35,22 +37,25 @@ import com.ttop.audiodeck.extensions.glide.artistOptions
 import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.media.sectionName
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IArtistCallback
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers
 import com.ttop.audiodeck.model.Artist
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
 open class ArtistAdapter(
-    activity: FragmentActivity,
+    protected val activity: FragmentActivity,
     dataSet: List<Artist>,
     @param:LayoutRes protected val itemLayoutRes: Int,
     protected val callback: IArtistCallback? = null,
@@ -83,6 +88,46 @@ open class ArtistAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getArtistTitle(artist)
         holder.text?.text = getArtistText(holder, artist)
+
+        holder.menu?.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
+            else -> ColorStateList.valueOf(activity.accentColor())
+        }
+
+        holder.title?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
+
+        holder.text?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
+
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = transitionName

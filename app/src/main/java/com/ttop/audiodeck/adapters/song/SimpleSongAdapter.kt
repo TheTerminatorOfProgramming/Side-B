@@ -19,17 +19,22 @@ package com.ttop.audiodeck.adapters.song
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.media.trackNumber
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortKeys
 import com.ttop.audiodeck.util.sort.SortOrder
 
@@ -51,6 +56,19 @@ class SimpleSongAdapter(
 
         holder.imageText?.text = if (fixedTrackNumber > 0) fixedTrackNumber.toString() else "-"
         holder.time?.text = dataSet[position].duration.durationStr()
+
+        holder.time?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
     }
 
     override fun loadAlbumCover(song: Song, holder: ViewHolder) {

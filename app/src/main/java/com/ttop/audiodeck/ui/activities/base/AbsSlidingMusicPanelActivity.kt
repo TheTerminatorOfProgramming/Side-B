@@ -73,10 +73,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     protected val libraryViewModel: LibraryViewModel by viewModel()
     protected val playerViewModel: PlayerViewModel by viewModel()
 
-    private val musicServiceConnection: MusicServiceConnection by lazy {
-        MusicServiceConnection(this, ComponentName(this, MusicService::class.java))
-    }
-
     private lateinit var bottomSheetBehavior: BottomSheetBehavior<FrameLayout>
     private lateinit var nowPlayingScreen: NowPlayingScreen
 
@@ -151,21 +147,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
         }
 
-        musicServiceConnection.isConnected.observe(this) { isConnected ->
-            onMediaBrowserConnectionStateChanged(isConnected)
-        }
-
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
-    }
-
-    override fun onStart() {
-        super.onStart()
-        musicServiceConnection.connect()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        musicServiceConnection.disconnect()
     }
 
     override fun onResume() {
@@ -186,9 +168,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
     }
 
-    protected open fun onMediaBrowserConnectionStateChanged(isConnected: Boolean) {
-        playerViewModel.setMediaController(musicServiceConnection.mediaController)
-    }
+    protected open fun onMediaBrowserConnectionStateChanged(isConnected: Boolean) {}
 
     private fun setupNavigationView() {
         navigationView.setBackgroundColor(surfaceColor())

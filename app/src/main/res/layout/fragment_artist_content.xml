@@ -54,13 +54,13 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:padding="16dp"
+        android:text="@string/songs_label"
         android:textAppearance="?textAppearanceTitleMedium"
         android:textColor="?android:textColorSecondary"
-        android:text="@string/songs_label"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@id/songSortOrder"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/albumRecyclerView"/>
+        app:layout_constraintTop_toBottomOf="@+id/albumRecyclerView" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/songSortOrder"

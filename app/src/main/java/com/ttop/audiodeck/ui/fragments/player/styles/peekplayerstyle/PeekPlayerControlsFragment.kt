@@ -112,7 +112,7 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
             scheme.secondaryControlColor
         )
         return listOf(
-            binding.progressSlider.tintTarget(oldSliderColor, scheme.emphasisColor),
+            binding.progressSlider.tintTarget(oldSliderColor, scheme.primaryControlColor),
             binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.playPauseButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
@@ -147,7 +147,7 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
         super.onClick(view)
         when (view) {
             binding.nextButton -> playerViewModel.playNext()
-            binding.previousButton -> playerViewModel.playPrevious()
+            binding.previousButton -> playerViewModel.back()
             binding.repeatButton -> playerViewModel.cycleRepeatMode()
             binding.shuffleButton -> playerViewModel.toggleShuffleMode()
             binding.playPauseButton -> playerViewModel.togglePlayPause()

@@ -319,6 +319,10 @@ object Preferences : KoinComponent {
     val whitelistEnabled: Boolean
         get() = preferences.getBoolean(WHITELIST_ENABLED, true)
 
+    var showAlbumDuration: Boolean
+        get() = preferences.getBoolean(SHOW_TOTAL_DURATION, false)
+        set(value) = preferences.edit { putBoolean(SHOW_TOTAL_DURATION, value) }
+
     var blacklistEnabled: Boolean
         get() = preferences.getBoolean(BLACKLIST_ENABLED, true)
         set(value) = preferences.edit { putBoolean(BLACKLIST_ENABLED, value) }
@@ -331,14 +335,6 @@ object Preferences : KoinComponent {
 
     val minimumSongDuration: Int
         get() = preferences.getInt(MINIMUM_SONG_DURATION, 30)
-
-    var lastUpdateSearch: Long
-        get() = preferences.getLong(LAST_UPDATE_SEARCH, -1)
-        set(value) = preferences.edit { putLong(LAST_UPDATE_SEARCH, value) }
-
-    var lastUpdateId: Long
-        get() = preferences.getLong(LAST_UPDATE_ID, -1)
-        set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
 
     var hierarchyFolderView: Boolean
         get() = preferences.getBoolean(HIERARCHY_FOLDER_VIEW, false)
@@ -519,6 +515,7 @@ const val ENABLE_HISTORY = "enable_history_playlist"
 const val HISTORY_CUTOFF = "history_interval"
 const val LAST_ADDED_CUTOFF = "last_added_interval"
 const val IGNORE_SINGLES = "ignore_singles"
+const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ARTIST_MINIMUM_SONGS = "artist_minimum_songs"
@@ -526,8 +523,6 @@ const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
 const val MINIMUM_SONG_DURATION = "minimum_song_duration"
 const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
-const val LAST_UPDATE_SEARCH = "last_update_search"
-const val LAST_UPDATE_ID = "last_update_id"
 const val START_DIRECTORY = "start_directory"
 const val SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN = "saved_artwork_copyright_notice_shown"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"

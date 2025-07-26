@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.fragments.other
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.text.style.ForegroundColorSpan
@@ -34,6 +35,7 @@ import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -42,6 +44,7 @@ import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -54,9 +57,6 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
 
     private var _binding: FragmentMiniPlayerBinding? = null
     private val binding get() = _binding!!
-
-    private lateinit var primaryColorSpan: ForegroundColorSpan
-    private lateinit var secondaryColorSpan: ForegroundColorSpan
 
     private var target: Target<Bitmap>? = null
 
@@ -81,8 +81,6 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
             }
         }
 
-        primaryColorSpan = textColorPrimary().toForegroundColorSpan()
-        secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
         view.setOnTouchListener { _, event -> flingPlayBackController.onTouchEvent(event) }
     }
@@ -92,6 +90,80 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         binding.actionNext.setOnClickListener(this)
         binding.actionPrevious.setOnClickListener(this)
         binding.actionPlayPause.setOnClickListener(this)
+
+        binding.songTitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        })
+        binding.songArtist.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        })
+        binding.actionNext.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+        binding.actionPrevious.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+        binding.actionPlayPause.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+        binding.progressBar.setIndicatorColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                  ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+        binding.progressBar.trackColor = ContextCompat.getColor(requireContext(), android.R.color.transparent)
     }
 
     fun setupExtraControls() {
@@ -108,7 +180,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         when (view) {
             binding.actionPlayPause -> playerViewModel.togglePlayPause()
             binding.actionNext -> playerViewModel.playNext()
-            binding.actionPrevious -> playerViewModel.playPrevious()
+            binding.actionPrevious -> playerViewModel.back()
         }
     }
 

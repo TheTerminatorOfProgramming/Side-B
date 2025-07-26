@@ -71,18 +71,18 @@ abstract class LocalPlayback(val context: Context) : Playback, MediaPlayer.OnErr
             }
         }
 
-        try {
-            applyReplayGainOnDynamicsProcessing(player)
-            // DynamicsProcessing is in charge of replay gain, revert volume to default values
-            leftVol = mBalance[0]
-            rightVol = mBalance[1]
-        } catch (error: RuntimeException) {
-            // This can happen with:
-            // - UnsupportedOperationException: an external equalizer is in use
-            // - RuntimeException: AudioEffect: set/get parameter error
-            // Fallback to volume modification in this case
-            recordException(error)
-        }
+//        try {
+//            applyReplayGainOnDynamicsProcessing(player)
+//            // DynamicsProcessing is in charge of replay gain, revert volume to default values
+//            leftVol = mBalance[0]
+//            rightVol = mBalance[1]
+//        } catch (error: RuntimeException) {
+//            // This can happen with:
+//            // - UnsupportedOperationException: an external equalizer is in use
+//            // - RuntimeException: AudioEffect: set/get parameter error
+//            // Fallback to volume modification in this case
+//            recordException(error)
+//        }
 
         setVolume(leftVol, rightVol)
     }

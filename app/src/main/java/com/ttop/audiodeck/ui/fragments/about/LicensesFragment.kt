@@ -23,7 +23,7 @@ class LicensesFragment : Fragment() {
     ): View? {
         return ComposeView(requireContext()).apply {
             setContent {
-                AudioDeckTheme(dynamicColor = Preferences.generalTheme == GeneralTheme.MD3) {
+                AudioDeckTheme {
                     OSSLicensesScreen {
                         getOnBackPressedDispatcher().onBackPressed()
                     }

@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.fragments.artists
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
@@ -24,6 +25,9 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.BlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.*
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -59,6 +63,7 @@ import com.ttop.audiodeck.model.Artist
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.search.searchFilter
 import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
@@ -113,6 +118,19 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         materialSharedAxis(view, prepareTransition = false)
 
         binding.appBarLayout.setupStatusBarForeground()
+        binding.appBarLayout.setBackgroundColor(surfaceColor())
+
+        binding.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+             ContextCompat.getColor(requireContext(), android.R.color.white)
+            }else {
+              ContextCompat.getColor(requireContext(), android.R.color.black)
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
         binding.image.transitionName = if (isAlbumArtist) arguments.artistName
         else arguments.artistId.toString()
 
@@ -147,7 +165,69 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             }
         }
 
+        binding.playAction.setTextColor(surfaceColor())
+
+        binding.playAction.backgroundTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
+        binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
+
+        binding.shuffleAction.backgroundTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
+        binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
+
+        binding.searchAction?.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
         detailViewModel.loadArtistDetail()
+    }
+
+    override fun onPrepareMenu(menu: Menu) {
+        super.onPrepareMenu(menu)
+        binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+                GeneralTheme.MD3 -> accentColor()
+                else -> accentColor()
+            },
+            SRC_IN
+        )
     }
 
     private fun getArtist() = detailViewModel.getArtist()
@@ -250,10 +330,88 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         binding.artistTitle.text = artist.displayName()
         binding.artistText.text = artist.artistInfo(requireContext())
 
+        binding.artistTitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                  ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                   ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+        binding.artistText.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+
         val songText = plurals(R.plurals.songs, artist.songCount)
         val albumText = plurals(R.plurals.albums, artist.albumCount)
         binding.songTitle.text = songText
         binding.albumTitle.text = albumText
+
+        binding.songTitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+
+        binding.albumTitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+
+        binding.songSortOrder.iconTint = (when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        })
+
+        binding.albumSortOrder.iconTint = (when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        })
+
         songAdapter.dataSet = artist.sortedSongs
 
         val albums = artist.sortedAlbums
@@ -288,7 +446,31 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 biographyView.setMarkdownText(bioContent)
                 val biographyTitleView = binding.biographyTitle
                 biographyTitleView.text = getString(R.string.about_x_title, getArtist().name)
+                biographyTitleView.setTextColor(when (Preferences.generalTheme) {
+                    GeneralTheme.BLACK,
+                    GeneralTheme.AUTO -> {
+                        if (requireContext().isNightMode) {
+                            ContextCompat.getColor(requireContext(), android.R.color.white)
+                        }else {
+                            ContextCompat.getColor(requireContext(), android.R.color.black)
+                        }
+                    }
+                    GeneralTheme.MD3 -> requireContext().accentColor()
+                    else -> requireContext().accentColor()
+                })
                 biographyTitleView.show()
+                binding.biography.setTextColor(when (Preferences.generalTheme) {
+                    GeneralTheme.BLACK,
+                    GeneralTheme.AUTO -> {
+                        if (requireContext().isNightMode) {
+                            ContextCompat.getColor(requireContext(), android.R.color.white)
+                        }else {
+                            ContextCompat.getColor(requireContext(), android.R.color.black)
+                        }
+                    }
+                    GeneralTheme.MD3 -> requireContext().accentColor()
+                    else -> requireContext().accentColor()
+                })
             }
         }
 
@@ -315,6 +497,18 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private fun similarArtists(artists: List<Artist>) {
         if (artists.isNotEmpty()) {
             binding.similarArtistTitle.isVisible = true
+            binding.similarArtistTitle.setTextColor(when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> {
+                    if (requireContext().isNightMode) {
+                        ContextCompat.getColor(requireContext(), android.R.color.white)
+                    }else {
+                        ContextCompat.getColor(requireContext(), android.R.color.black)
+                    }
+                }
+                GeneralTheme.MD3 -> requireContext().accentColor()
+                else -> requireContext().accentColor()
+            })
             binding.similarArtistRecyclerView.apply {
                 isVisible = true
                 layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)

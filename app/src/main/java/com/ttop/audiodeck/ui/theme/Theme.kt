@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.components.color.primaryTextColor
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -104,23 +106,33 @@ val unspecified_scheme = ColorFamily(
 @Composable
 fun AudioDeckTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    blackTheme: Boolean = Preferences.generalTheme == GeneralTheme.BLACK,
     // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = Preferences.generalTheme == GeneralTheme.MD3,
     content: @Composable() () -> Unit
 ) {
-  val colorScheme = when {
-      dynamicColor -> {
-          val context = LocalContext.current
-          if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-      }
-      darkTheme -> darkScheme
-      else -> lightScheme
-  }
+    var colorScheme = when {
+        dynamicColor-> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
 
-  MaterialTheme(
-    colorScheme = colorScheme,
-    content = content
-  )
+        darkTheme -> darkScheme
+        else -> lightScheme
+    }
+
+    if (darkTheme && blackTheme) {
+        colorScheme = colorScheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceContainer = Color(0xFF0B0B0B)
+        )
+    }
+
+    MaterialTheme(
+        colorScheme = colorScheme,
+        content = content
+    )
 }
 
 @Composable

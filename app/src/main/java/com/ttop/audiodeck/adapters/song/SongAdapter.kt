@@ -18,11 +18,13 @@
 package com.ttop.audiodeck.adapters.song
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.view.*
 import android.widget.SectionIndexer
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
@@ -37,9 +39,11 @@ import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.sectionName
 import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
@@ -47,6 +51,8 @@ import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortKeys
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
@@ -65,7 +71,6 @@ open class SongAdapter(
     protected val callback: ISongCallback? = null,
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), SectionIndexer {
 
-    private var showSectionName = true
     private var mSectionPositions: ArrayList<Int>? = null
     private var sectionsTranslator = HashMap<Int, Int>()
 
@@ -89,6 +94,46 @@ open class SongAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getSongTitle(song)
         holder.text?.text = getSongText(song)
+
+        holder.menu?.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
+            else -> ColorStateList.valueOf(activity.accentColor())
+        }
+
+        holder.title?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
+
+        holder.text?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
+
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {

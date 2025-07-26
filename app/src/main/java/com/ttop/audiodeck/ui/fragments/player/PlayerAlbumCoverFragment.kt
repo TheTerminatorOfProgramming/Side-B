@@ -173,9 +173,16 @@ class PlayerAlbumCoverFragment : Fragment(), ViewPager.OnPageChangeListener,
     override fun onPageSelected(position: Int) {
         currentPosition = position
         requestColor(position)
-        if (position != playerViewModel.currentPosition) {
-            playerViewModel.playSongAt(position)
+//        if (position != playerViewModel.currentPosition) {
+//            playerViewModel.playSongAt(position)
+//        }
+        if (position > playerViewModel.currentPosition) {
+            playerViewModel.playNext()
         }
+        if (position < playerViewModel.currentPosition) {
+            playerViewModel.playPrevious()
+        }
+
     }
 
     override fun onDestroyView() {
@@ -209,17 +216,17 @@ class PlayerAlbumCoverFragment : Fragment(), ViewPager.OnPageChangeListener,
         )
         animatorSet.duration = AUDIODECK_ANIM_TIME
         animatorSet.doOnEnd {
-            binding.viewPager.isInvisible = true
+            _binding?.viewPager?.isInvisible = true
             it.removeAllListeners()
         }
         animatorSet.doOnStart {
-            coverLyricsFragment?.let {
+            coverLyricsFragment?.let { fragment ->
                 childFragmentManager.beginTransaction()
-                    .setMaxLifecycle(it, Lifecycle.State.RESUMED)
+                    .setMaxLifecycle(fragment, Lifecycle.State.RESUMED)
                     .commitAllowingStateLoss()
             }
             isShowLyricsOnCover = true
-            binding.coverLyricsFragment.isVisible = true
+            _binding?.coverLyricsFragment?.isVisible = true
         }
         callbacks?.onLyricsVisibilityChange(animatorSet, true)
         animatorSet.start()
@@ -235,18 +242,18 @@ class PlayerAlbumCoverFragment : Fragment(), ViewPager.OnPageChangeListener,
         )
         animatorSet.duration = AUDIODECK_ANIM_TIME
         animatorSet.doOnStart {
-            binding.viewPager.isInvisible = false
+            _binding?.viewPager?.isInvisible = false
         }
         animatorSet.doOnEnd {
-            coverLyricsFragment?.let {
+            coverLyricsFragment?.let { fragment ->
                 childFragmentManager.beginTransaction()
-                    .setMaxLifecycle(it, Lifecycle.State.STARTED)
+                    .setMaxLifecycle(fragment, Lifecycle.State.STARTED)
                     .commitAllowingStateLoss()
             }
             if (isPermanent) {
                 isShowLyricsOnCover = false
             }
-            binding.coverLyricsFragment.isVisible = false
+            _binding?.coverLyricsFragment?.isVisible = false
             it.removeAllListeners()
         }
         callbacks?.onLyricsVisibilityChange(animatorSet, false)

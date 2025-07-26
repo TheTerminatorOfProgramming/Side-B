@@ -123,15 +123,21 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
         lyricsViewModel.getAllLyrics(song, fromEditor = true).observe(viewLifecycleOwner) {
             setupButtonBehavior(it)
             binding.progressIndicator.hide()
+
             binding.embeddedButton.isEnabled = true
-            binding.externalButton.isEnabled = true
+            binding.plainInput.isEnabled = it.plainLyrics.isEditable
             binding.plainInput.setText(it.plainLyrics.content)
-            binding.plainInput.doOnTextChanged { text, _, _, _ ->
-                plainLyrics = it.plainLyrics.edit(text?.toString())
-            }
+
+            binding.externalButton.isEnabled = true
+            binding.syncedInput.isEnabled = it.syncedLyrics.isEditable
             binding.syncedInput.setText(it.syncedLyrics.content?.rawText)
-            binding.syncedInput.doOnTextChanged { text, _, _, _ ->
-                syncedLyrics = it.syncedLyrics.edit(text?.toString())
+            if (!it.loading) {
+                binding.plainInput.doOnTextChanged { text, _, _, _ ->
+                    plainLyrics = it.plainLyrics.edit(text?.toString())
+                }
+                binding.syncedInput.doOnTextChanged { text, _, _, _ ->
+                    syncedLyrics = it.syncedLyrics.edit(text?.toString())
+                }
             }
         }
     }
@@ -230,10 +236,10 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
                             showLyricsSelector(downloadedLyrics)
                         } else if (!downloadedLyrics.syncedLyrics.isNullOrEmpty()) {
                             binding.syncedInput.setText(downloadedLyrics.syncedLyrics)
-                            binding.toggleGroup.check(R.id.embeddedButton)
+                            binding.toggleGroup.check(R.id.externalButton)
                         } else if (!downloadedLyrics.plainLyrics.isNullOrEmpty()) {
                             binding.plainInput.setText(downloadedLyrics.plainLyrics)
-                            binding.toggleGroup.check(R.id.externalButton)
+                            binding.toggleGroup.check(R.id.embeddedButton)
                         } else {
                             downloadError()
                         }

@@ -40,6 +40,7 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.service.MusicService
 import com.ttop.audiodeck.service.constants.ServiceAction
+import com.ttop.audiodeck.util.Preferences
 
 class PlayingNotificationImpl24(service: MusicService, mediaSessionToken: MediaSessionCompat.Token) :
     PlayingNotification(service) {
@@ -48,7 +49,8 @@ class PlayingNotificationImpl24(service: MusicService, mediaSessionToken: MediaS
 
     init {
         val action = Intent(context, MainActivity::class.java)
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        action.putExtra(MainActivity.EXPAND_PANEL, true)
+        action.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
 
         val clickIntent = PendingIntent.getActivity(
             context, 0, action, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

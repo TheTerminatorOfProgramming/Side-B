@@ -11,6 +11,7 @@ interface SessionCommand {
         const val PLAY_SONG_AT = "$AUDIODECK_PACKAGE_NAME.command.play_song_at"
         const val NEXT_SONG = "$AUDIODECK_PACKAGE_NAME.command.next_song"
         const val PREVIOUS_SONG = "$AUDIODECK_PACKAGE_NAME.command.previous_song"
+        const val BACK = "$AUDIODECK_PACKAGE_NAME.command.back"
     }
 
     interface Extras {

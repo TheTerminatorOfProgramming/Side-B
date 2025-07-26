@@ -110,7 +110,7 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         super.onClick(view)
         when (view) {
             binding.nextButton -> playerViewModel.playNext()
-            binding.previousButton -> playerViewModel.playPrevious()
+            binding.previousButton -> playerViewModel.back()
             binding.repeatButton -> playerViewModel.cycleRepeatMode()
             binding.shuffleButton -> playerViewModel.toggleShuffleMode()
             binding.playPauseButton -> {
@@ -150,9 +150,9 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             scheme.secondaryControlColor
         )
         return listOfNotNull(
-            binding.playPauseCard.tintTarget(oldPlayPauseCardColor, scheme.emphasisColor),
+            binding.playPauseCard.tintTarget(oldPlayPauseCardColor, scheme.primaryControlColor),
             binding.playPauseButton.tintTarget(oldPlayPauseColor, scheme.surfaceColor),
-            binding.progressSlider.tintTarget(oldSliderColor, scheme.emphasisColor),
+            binding.progressSlider.tintTarget(oldSliderColor, scheme.primaryControlColor),
             binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
             binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),

@@ -22,6 +22,9 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
@@ -37,9 +40,12 @@ import com.ttop.audiodeck.databinding.FragmentHomeBinding
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.*
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.addPaddingRelative
 import com.ttop.audiodeck.extensions.resources.destroyOnDetach
 import com.ttop.audiodeck.extensions.resources.primaryColor
@@ -48,11 +54,13 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.toHtml
 import com.ttop.audiodeck.extensions.topLevelTransition
+import com.ttop.audiodeck.extensions.utilities.elevatedAccentColor
 import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.audiodeck.helper.menu.*
 import com.ttop.audiodeck.interfaces.*
 import com.ttop.audiodeck.model.*
 import com.ttop.audiodeck.ui.fragments.queue.PlayingQueueFragment
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.ReloadType
 import com.ttop.audiodeck.viewmodels.library.model.SuggestedResult
@@ -85,6 +93,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         topLevelTransition(view)
 
         setupTitle()
+        colorButtons()
         setupListeners()
         checkForMargins()
 
@@ -138,8 +147,29 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         binding.appBarLayout.toolbar.setNavigationOnClickListener {
             findNavController().navigate(R.id.nav_search)
         }
-        val hexColor = String.format("#%06X", 0xFFFFFF and primaryColor())
-        val appName = "Audio<font color=$hexColor>Deck</font>".toHtml()
+        val partName = if (requireContext().isNightMode) {
+            String.format(
+                "#%06X",
+                0xFFFFFF and ContextCompat.getColor(requireContext(), android.R.color.white)
+            )
+        } else {
+            String.format(
+                "#%06X",
+                0xFFFFFF and ContextCompat.getColor(requireContext(), android.R.color.black)
+            )
+        }
+        val hexColor = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO-> {
+                String.format(
+                    "#%06X",
+                    0xFFFFFF and ContextCompat.getColor(requireContext(), R.color.grey)
+                )
+            }
+            GeneralTheme.MD3 -> String.format("#%06X", 0xFFFFFF and accentColor())
+            else -> String.format("#%06X", 0xFFFFFF and accentColor())
+        }
+        val appName = "<font color=$partName>Audio</font><font color=$hexColor>Deck</font>".toHtml()
         binding.appBarLayout.title = appName
     }
 
@@ -156,6 +186,66 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
     private fun checkForMargins() {
         checkForMargins(binding.recyclerView)
+    }
+
+
+    fun colorButtons() {
+        binding.history.elevatedAccentColor()
+        binding.lastAdded.elevatedAccentColor()
+        binding.myTopTracks.elevatedAccentColor()
+        binding.shuffleButton.elevatedAccentColor()
+
+        binding.history.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
+        binding.lastAdded.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
+        binding.myTopTracks.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
+        binding.shuffleButton.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
     }
 
     override fun onClick(view: View) {

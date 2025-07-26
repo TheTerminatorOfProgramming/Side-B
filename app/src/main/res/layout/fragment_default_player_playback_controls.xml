@@ -154,7 +154,8 @@
             android:layout_height="match_parent"
             android:background="@color/transparent"
             android:padding="28dp"
-            app:srcCompat="@drawable/ic_pause_24dp" />
+            app:srcCompat="@drawable/ic_pause_24dp"
+            tools:ignore="ContentDescription" />
     </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.button.MaterialButton

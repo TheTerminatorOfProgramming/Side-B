@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
 import com.ttop.audiodeck.lyrics.Lyrics
@@ -31,6 +33,7 @@ import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.lyrics.LyricsViewModel
 import com.ttop.audiodeck.viewmodels.lyrics.model.LyricsResult
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
+import com.ttop.audiodeck.viewmodels.player.model.PlayerProgress
 
 @Composable
 fun LyricsScreen(
@@ -42,7 +45,10 @@ fun LyricsScreen(
 ) {
     val miniPlayerHeight by libraryViewModel.getMiniPlayerMargin().observeAsState(0)
     val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
-    val songProgress by playerViewModel.progressFlow.collectAsState()
+    val songProgress by playerViewModel.progressFlow.collectAsStateWithLifecycle(
+        initialValue = PlayerProgress.Unspecified,
+        minActiveState = Lifecycle.State.RESUMED
+    )
 
     val lyricsViewState = remember(lyricsResult.syncedLyrics) {
         LyricsViewState(lyricsResult.syncedLyrics.content)

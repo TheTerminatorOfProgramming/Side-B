@@ -39,7 +39,6 @@
         android:scrollHorizontally="true"
         android:singleLine="true"
         android:textAppearance="?textAppearanceBody2"
-        android:textColor="?android:textColorSecondary"
         app:layout_constraintStart_toEndOf="@id/image"
         app:layout_constraintEnd_toStartOf="@id/actionPrevious"
         app:layout_constraintTop_toTopOf="@id/playPause"
@@ -61,7 +60,6 @@
         android:scrollHorizontally="true"
         android:singleLine="true"
         android:textAppearance="?textAppearanceBody2"
-        android:textColor="?android:textColorPrimary"
         app:layout_constraintStart_toEndOf="@id/image"
         app:layout_constraintEnd_toStartOf="@id/actionPrevious"
         app:layout_constraintBottom_toBottomOf="@id/playPause"
@@ -77,6 +75,8 @@
         app:layout_constraintBottom_toBottomOf="parent"
         android:contentDescription="@string/action_previous"
         android:visibility="gone"
+        android:scaleY="1.3"
+        android:scaleX="1.3"
         app:icon="@drawable/ic_previous_24dp"
         app:iconTint="?attr/colorControlNormal"
         tools:visibility="visible"/>
@@ -104,9 +104,11 @@
             android:layout_width="40dp"
             android:layout_gravity="center"
             android:contentDescription="@string/action_play_pause"
+            android:scaleY="1.3"
+            android:scaleX="1.3"
+            app:iconGravity="textStart"
             app:iconTint="?colorControlNormal"
             tools:icon="@drawable/ic_pause_24dp"/>
-
     </FrameLayout>
 
     <com.google.android.material.button.MaterialButton
@@ -117,6 +119,8 @@
         android:layout_gravity="center_vertical"
         android:contentDescription="@string/action_next"
         android:visibility="visible"
+        android:scaleY="1.3"
+        android:scaleX="1.3"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"

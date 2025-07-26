@@ -14,14 +14,15 @@ import com.ttop.audiodeck.http.Result
 import com.ttop.audiodeck.http.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.lyrics.LyricsFile
 import com.ttop.audiodeck.lyrics.LyricsSource
+import com.ttop.audiodeck.lyrics.parser.LrcLyricsParser
 import com.ttop.audiodeck.lyrics.parser.LyricsParser
-import com.ttop.audiodeck.lyrics.takeFormat
+import com.ttop.audiodeck.lyrics.parser.TtmlLyricsParser
 import com.ttop.audiodeck.model.DownloadedLyrics
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.recordException
 import com.ttop.audiodeck.taglib.EditTarget
 import com.ttop.audiodeck.taglib.MetadataReader
 import com.ttop.audiodeck.taglib.MetadataWriter
-import com.ttop.audiodeck.util.UriUtil
 import com.ttop.audiodeck.viewmodels.lyrics.model.DisplayableLyrics
 import com.ttop.audiodeck.viewmodels.lyrics.model.EditableLyrics
 import com.ttop.audiodeck.viewmodels.lyrics.model.LyricsResult
@@ -40,7 +41,6 @@ interface LyricsRepository {
     suspend fun embeddedLyrics(song: Song, requirePlainText: Boolean): String?
     suspend fun saveLyrics(song: Song, plainLyrics: EditableLyrics?, syncedLyrics: EditableLyrics?): Boolean
     suspend fun saveSyncedLyrics(song: Song, lyrics: String?): Boolean
-    suspend fun saveSyncedLyricsFile(song: Song, format: LyricsFile.Format, lyrics: String): Boolean
     suspend fun importLyrics(song: Song, uri: Uri): Boolean
     suspend fun findLyricsFiles(song: Song): List<LyricsFile>
     suspend fun writableUris(song: Song): List<Uri>
@@ -52,9 +52,13 @@ class RealLyricsRepository(
     private val context: Context,
     private val contentResolver: ContentResolver,
     private val lyricsDownloadService: LyricsDownloadService,
-    private val lyricsParser: LyricsParser,
     private val lyricsDao: LyricsDao
 ) : LyricsRepository {
+
+    private val lrcLyricsParser = LrcLyricsParser()
+    private val ttmlLyricsParser = TtmlLyricsParser()
+
+    private val lyricsParsers = listOf(lrcLyricsParser, ttmlLyricsParser)
 
     override suspend fun onlineLyrics(
         song: Song,
@@ -86,21 +90,24 @@ class RealLyricsRepository(
         }
 
         val embeddedLyrics = embeddedLyrics(song, requirePlainText = false).orEmpty()
-        val embeddedSynced = lyricsParser.parse(embeddedLyrics)
+        val embeddedLyricsParser = lyricsParsers.firstOrNull { it.handles(embeddedLyrics) }
+        val embeddedSynced = embeddedLyricsParser?.parse(embeddedLyrics)
 
-        val fileLyrics = findLyricsFiles(song).takeFormat(LyricsFile.Format.LRC)?.let {
-            lyricsParser.parse(it.file)
+        val fileLyrics = findLyricsFiles(song).firstNotNullOfOrNull { file ->
+            lyricsParsers.firstOrNull { it.handles(file) }
+                ?.parse(file)
         }
         if (fileLyrics?.hasContent == true) {
             return LyricsResult(
                 id = song.id,
                 plainLyrics = DisplayableLyrics(embeddedLyrics, LyricsSource.Embedded),
-                syncedLyrics = DisplayableLyrics(fileLyrics, LyricsSource.Lrc)
+                syncedLyrics = DisplayableLyrics(fileLyrics, LyricsSource.File)
             )
         }
 
-        val storedSynced = lyricsDao.getLyrics(song.id)?.let {
-            lyricsParser.parse(it.syncedLyrics)
+        val storedSynced = lyricsDao.getLyrics(song.id)?.let { stored ->
+            lyricsParsers.firstOrNull { it.handles(stored.syncedLyrics) }
+                ?.parse(stored.syncedLyrics)
         }
         if (embeddedSynced?.hasContent == true) {
             return if (fromEditor) {
@@ -129,7 +136,7 @@ class RealLyricsRepository(
         if (allowDownload && appContext().isAllowedToDownloadMetadata()) {
             val downloaded = runCatching { lyricsDownloadService.getLyrics(song) }.getOrNull()
             if (downloaded?.isSynced == true) {
-                val syncedData = lyricsParser.parse(downloaded.syncedLyrics!!)
+                val syncedData = lrcLyricsParser.parse(downloaded.syncedLyrics!!)
                 if (syncedData?.hasContent == true) {
                     lyricsDao.insertLyrics(
                         song.toLyricsEntity(
@@ -157,7 +164,8 @@ class RealLyricsRepository(
             val metadataReader = MetadataReader(song.mediaStoreUri)
             val lyrics = metadataReader.value(MetadataReader.LYRICS)
             if (requirePlainText && !lyrics.isNullOrBlank()) {
-                val syncedData = lyricsParser.parse(lyrics)
+                val parser = lyricsParsers.firstOrNull { it.handles(lyrics) }
+                val syncedData = parser?.parse(lyrics)
                 if (syncedData?.hasContent == true) {
                     return syncedData.plainText
                 }
@@ -172,30 +180,29 @@ class RealLyricsRepository(
         plainLyrics: EditableLyrics?,
         syncedLyrics: EditableLyrics?
     ): Boolean {
-        val savedPlain = if (plainLyrics != null) {
-            val target = EditTarget.song(song)
-            val metadataWriter = MetadataWriter()
-            metadataWriter.propertyMap(
-                propertyMap = hashMapOf(MetadataReader.LYRICS to plainLyrics.content)
-            )
-            metadataWriter.write(this.context, target).isNotEmpty()
-        } else {
-            true
-        }
-        val savedSynced = if (syncedLyrics != null) {
-            when (syncedLyrics.source) {
-                LyricsSource.Downloaded -> saveSyncedLyrics(song, syncedLyrics.content)
-                LyricsSource.Lrc -> saveSyncedLyricsFile(
-                    song,
-                    LyricsFile.Format.LRC,
-                    syncedLyrics.content.orEmpty()
+        try {
+            val savedPlain = if (plainLyrics != null) {
+                val target = EditTarget.song(song)
+                val metadataWriter = MetadataWriter()
+                metadataWriter.propertyMap(
+                    propertyMap = hashMapOf(MetadataReader.LYRICS to plainLyrics.content)
                 )
-                else -> false
+                metadataWriter.write(this.context, target).isNotEmpty()
+            } else {
+                true
             }
-        } else {
-            true
+            val savedSynced = if (syncedLyrics != null) {
+                if (syncedLyrics.source == LyricsSource.Downloaded) {
+                    saveSyncedLyrics(song, syncedLyrics.content)
+                } else false
+            } else {
+                true
+            }
+            return savedPlain && savedSynced
+        } catch (e: Exception) {
+            recordException(e)
         }
-        return savedPlain && savedSynced
+        return false
     }
 
     override suspend fun saveSyncedLyrics(song: Song, lyrics: String?): Boolean {
@@ -214,33 +221,12 @@ class RealLyricsRepository(
             }
             return true
         } else {
-            val parsedLyrics = lyricsParser.parse(lyrics)
+            val parser = lyricsParsers.firstOrNull { it.handles(lyrics) }
+            val parsedLyrics = parser?.parse(lyrics)
             if (parsedLyrics?.hasContent == true) {
                 lyricsDao.insertLyrics(song.toLyricsEntity(parsedLyrics.rawText))
                 return true
             }
-        }
-        return false
-    }
-
-    override suspend fun saveSyncedLyricsFile(song: Song, format: LyricsFile.Format, lyrics: String): Boolean {
-        val lyricsFile = findLyricsFiles(song).takeFormat(format)
-        if (lyricsFile != null) {
-            val destinationUri = UriUtil.getUriFromPath(contentResolver, lyricsFile.file.absolutePath)
-            if (destinationUri != Uri.EMPTY) {
-                val result = runCatching {
-                    contentResolver.openOutputStream(destinationUri)?.use { os ->
-                        os.bufferedWriter().use { writer ->
-                            writer.write(lyrics)
-                        }
-                    }
-                }
-                if (result.isFailure) {
-                    Log.e("LyricsRepository", "Failed to save lyrics to $destinationUri", result.exceptionOrNull())
-                }
-                return result.isSuccess
-            }
-            return false
         }
         return false
     }
@@ -251,7 +237,7 @@ class RealLyricsRepository(
                 val result = runCatching { stream?.reader()?.readText() }
                 if (result.isSuccess) {
                     val fileContent = result.getOrThrow()
-                    if (fileContent != null && lyricsParser.isValid(fileContent)) {
+                    if (fileContent != null && lyricsParsers.any { it.handles(fileContent) }) {
                         lyricsDao.insertLyrics(song.toLyricsEntity(fileContent))
                         true
                     } else {
@@ -286,13 +272,7 @@ class RealLyricsRepository(
     }
 
     override suspend fun writableUris(song: Song): List<Uri> {
-        return buildList {
-            val localLrcFile = findLyricsFiles(song).takeFormat(LyricsFile.Format.LRC)
-            if (localLrcFile != null) {
-                add(UriUtil.getUriFromPath(contentResolver, localLrcFile.file.absolutePath))
-            }
-            add(song.mediaStoreUri)
-        }.filterNot { it == Uri.EMPTY }
+        return listOf(song.mediaStoreUri).filterNot { it == Uri.EMPTY }
     }
 
     override suspend fun shareSyncedLyrics(song: Song): Uri? {

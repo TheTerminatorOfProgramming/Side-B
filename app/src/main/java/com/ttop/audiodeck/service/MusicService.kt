@@ -286,13 +286,10 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     }
 
     override fun onLoadChildren(parentId: String, result: Result<List<MediaBrowserCompat.MediaItem>>) {
-        var resultSent = false
+        result.detach()
         serviceScope.launch(IO) {
-            result.sendResult(musicProvider.getChildren(parentId, resources))
-            resultSent = true
-        }
-        if (!resultSent) {
-            result.detach()
+            val children = runCatching { musicProvider.getChildren(parentId, resources) }
+            result.sendResult(children.getOrElse { emptyList() })
         }
     }
 
@@ -455,6 +452,9 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
                 }
                 SessionCommand.PREVIOUS_SONG -> {
                     playPreviousSong(true)
+                }
+                SessionCommand.BACK -> {
+                    back(true)
                 }
                 else -> Log.d("MediaSession", "Unsupported action: $action")
             }
@@ -1160,7 +1160,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     private fun applyReplayGain(song: Song) {
         val mode = Preferences.replayGainSourceMode
-        if (mode != ReplayGainSourceMode.MODE_NONE) {
+        if (song != Song.emptySong && mode != ReplayGainSourceMode.MODE_NONE) {
             val rg = ReplayGainTagExtractor.getReplayGain(song.mediaStoreUri)
             var adjustDB = 0.0f
             var peak = 1.0f

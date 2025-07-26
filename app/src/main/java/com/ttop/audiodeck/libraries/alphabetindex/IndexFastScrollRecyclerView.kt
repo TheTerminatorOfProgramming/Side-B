@@ -310,9 +310,9 @@ class IndexFastScrollRecyclerView : RecyclerView {
         else super.onInterceptTouchEvent(ev)
     }
 
-    override fun setAdapter(adapter: Adapter<*>?) {
+    override fun setAdapter(adapter: Adapter<ViewHolder?>?) {
         super.setAdapter(adapter)
-        if (mScroller != null) mScroller?.setAdapter(adapter as Adapter<ViewHolder?>?)
+        if (mScroller != null) mScroller?.setAdapter(adapter)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

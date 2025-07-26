@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck
 
+import android.content.ComponentName
 import androidx.preference.PreferenceManager
 import androidx.room.Room
 import com.ttop.audiodeck.androidauto.AutoMusicProvider
@@ -35,6 +36,8 @@ import com.ttop.audiodeck.lyrics.parser.LyricsParser
 import com.ttop.audiodeck.model.Genre
 import com.ttop.audiodeck.providers.MediaStoreWriter
 import com.ttop.audiodeck.repository.*
+import com.ttop.audiodeck.service.MusicService
+import com.ttop.audiodeck.service.MusicServiceConnection
 import com.ttop.audiodeck.service.equalizer.EqualizerManager
 import com.ttop.audiodeck.service.playback.PlaybackManager
 import com.ttop.audiodeck.service.queue.QueueManager
@@ -95,6 +98,12 @@ private val mainModule = module {
         PreferenceManager.getDefaultSharedPreferences(androidContext())
     }
     single {
+        MusicServiceConnection(
+            context = androidContext(),
+            serviceComponent = ComponentName(androidContext(), MusicService::class.java)
+        )
+    }
+    single {
         EqualizerManager(context = androidContext())
     }
     single {
@@ -118,9 +127,6 @@ private val mainModule = module {
     single {
         AudioOutputObserver(context = androidContext(), playbackManager = get())
     }
-    single {
-        LrcLyricsParser()
-    } bind LyricsParser::class
 }
 
 private val roomModule = module {
@@ -223,7 +229,6 @@ private val dataModule = module {
             context = androidContext(),
             contentResolver = get(),
             lyricsDownloadService = get(),
-            lyricsParser = get(),
             lyricsDao = get()
         )
     } bind LyricsRepository::class
@@ -236,6 +241,7 @@ private val viewModule = module {
 
     viewModel {
         PlayerViewModel(
+            serviceConnection = get(),
             queueManager = get(),
             playbackManager = get(),
             saveCoverWorker = get()

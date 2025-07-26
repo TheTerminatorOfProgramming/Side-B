@@ -26,6 +26,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.activities.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.appshortcuts.DynamicShortcutManager
 import com.ttop.audiodeck.extensions.currentFragment
+import com.ttop.audiodeck.extensions.extra
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.isValidCategory
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
@@ -51,6 +53,14 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
 
         // Set up dynamic shortcuts
         DynamicShortcutManager(this).initDynamicShortcuts()
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.isConnected.collect { isConnected ->
+                if (isConnected) {
+                    intent?.let { handlePlaybackIntent(it, true) }
+                }
+            }
+        }
     }
 
     fun scanAllPaths() {
@@ -133,12 +143,13 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handlePlaybackIntent(intent, false)
-    }
 
-    override fun onMediaBrowserConnectionStateChanged(isConnected: Boolean) {
-        super.onMediaBrowserConnectionStateChanged(isConnected)
-        if (isConnected) {
-            intent?.let { handlePlaybackIntent(it, true) }
+        intent.getBooleanExtra(EXPAND_PANEL, true)
+
+        if (playerViewModel.playingQueue.isNotEmpty()) {
+            slidingPanel.bringToFront()
+            expandPanel()
+            intent.removeExtra(EXPAND_PANEL)
         }
     }
 
@@ -157,5 +168,9 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
                 showToast(R.string.unplayable_file)
             }
         }
+    }
+
+    companion object {
+        const val EXPAND_PANEL = "expand_panel"
     }
 }

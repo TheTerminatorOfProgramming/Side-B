@@ -87,4 +87,6 @@
     <color name="elevationOverlayLight">#9E9E9E</color>
     <color name="elevationOverlayDark">#9E9E9E</color>
     <color name="elevationOverlay">@color/elevationOverlayLight</color>
+
+    <color name="grey">#7f7f7f</color>
 </resources>

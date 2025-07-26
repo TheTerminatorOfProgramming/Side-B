@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.fragments.albums
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
@@ -24,6 +25,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
@@ -43,6 +45,7 @@ import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.glide.albumOptions
 import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
 import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.resources.*
@@ -60,6 +63,7 @@ import com.ttop.audiodeck.model.Album
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.search.searchFilter
 import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
@@ -212,16 +216,72 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             return
         }
 
-        binding.albumTitle.text = album.name
-        val songText = plurals(R.plurals.songs, album.songCount)
-        binding.songTitle.text = (if (album.songCount > 1)
-            buildInfoString(songText, album.songCount.toString()) else songText)
         val artistName = if (albumArtistExists) album.albumArtistName else album.artistName
-        if (album.year <= 0) {
-            binding.albumText.text = artistName!!.displayArtistName()
-        } else {
-            binding.albumText.text = buildInfoString(artistName!!.displayArtistName(), album.year.toString())
+        binding.albumText.text = buildInfoString(
+            artistName?.displayArtistName(),
+            album.year.takeIf { it > 0 }?.toString(),
+            album.duration.durationStr(readableFormat = true).takeIf { Preferences.showAlbumDuration }
+        )
+        binding.albumTitle.text = album.name
+
+        binding.albumTitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+
+        binding.similarAlbumSortOrder.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
         }
+
+        val songText = plurals(R.plurals.songs, album.songCount)
+        binding.songTitle.text = buildInfoString(
+            songText,
+            album.songCount.takeIf { it > 1 }?.toString()
+        )
+
+        binding.songTitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                   ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                   ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+
+        binding.songSortOrder.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
         loadAlbumCover(album)
         simpleSongAdapter.dataSet = album.songs
         loadSimilarContent(album)
@@ -334,6 +394,8 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         }
         menu.findItem(R.id.action_toggle_compact_song_view)
             ?.isChecked = Preferences.compactAlbumSongView
+        menu.findItem(R.id.action_show_album_duration)
+            ?.isChecked = Preferences.showAlbumDuration
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -358,6 +420,14 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
                 Preferences.compactAlbumSongView = isChecked
                 menuItem.isChecked = isChecked
                 createSongAdapter()
+                true
+            }
+
+            R.id.action_show_album_duration -> {
+                val isChecked = !menuItem.isChecked
+                Preferences.showAlbumDuration = isChecked
+                menuItem.isChecked = isChecked
+                detailViewModel.loadAlbumDetail()
                 true
             }
 

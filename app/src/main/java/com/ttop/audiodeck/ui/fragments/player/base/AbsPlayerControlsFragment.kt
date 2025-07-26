@@ -161,49 +161,65 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     }
 
     private fun setUpProgressSlider() {
-        progressSlider?.addOnChangeListener { _, value, fromUser ->
-            onProgressChange(value.toLong(), fromUser)
+        progressSlider?.addOnChangeListener { _, progress: Float, fromUser: Boolean ->
+            if (fromUser) {
+                onUpdateSlider(progress.toLong(), playerViewModel.totalDuration)
+            }
         }
         progressSlider?.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: Slider) {
-                onStartTrackingTouch()
-            }
+            override fun onStartTrackingTouch(slider: Slider) {}
 
             override fun onStopTrackingTouch(slider: Slider) {
-                onStopTrackingTouch(slider.value.toInt())
+                playerViewModel.seekTo(slider.value.toLong())
             }
         })
 
         seekBar?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                onProgressChange(progress.toLong(), fromUser)
+                if (fromUser) {
+                    onUpdateSlider(progress.toLong(), playerViewModel.totalDuration)
+                }
             }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {
-                onStartTrackingTouch()
-            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                onStopTrackingTouch(seekBar?.progress ?: 0)
+                playerViewModel.seekTo(seekBar?.progress!!.toLong())
             }
         })
     }
 
+//    private fun onUpdateSlider(progress: Long, total: Long) {
+//        if (seekBar == null) {
+//            progressSlider?.valueTo = total.toFloat().coerceAtLeast(1f)
+//            progressSlider?.value = progress.toFloat().coerceIn(progressSlider?.valueFrom, progressSlider?.valueTo)
+//        } else {
+//            seekBar?.max = total.toInt()
+//            if (isSeeking) {
+//                seekBar?.progress = progress.toInt()
+//            } else {
+//                progressAnimator = ObjectAnimator.ofInt(seekBar, "progress", progress.toInt()).apply {
+//                    duration = 0
+//                    interpolator = LinearInterpolator()
+//                    start()
+//                }
+//            }
+//        }
+//        songCurrentProgress?.text = progress.durationStr()
+//        songTotalTime?.text = if (Preferences.preferRemainingTime){
+//            (total - progress).coerceAtLeast(0L).durationStr()
+//        } else {
+//            total.durationStr()
+//        }
+//    }
+
     private fun onUpdateSlider(progress: Long, total: Long) {
         if (seekBar == null) {
-            progressSlider?.valueTo = total.toFloat().coerceAtLeast(1f)
-            progressSlider?.value = progress.toFloat().coerceIn(progressSlider?.valueFrom, progressSlider?.valueTo)
-        } else {
+            progressSlider?.valueTo = total.toFloat()
+            progressSlider?.value = progress.toFloat()
+        }else {
+            seekBar?.progress = progress.toInt()
             seekBar?.max = total.toInt()
-            if (isSeeking) {
-                seekBar?.progress = progress.toInt()
-            } else {
-                progressAnimator = ObjectAnimator.ofInt(seekBar, "progress", progress.toInt()).apply {
-                    duration = 0
-                    interpolator = LinearInterpolator()
-                    start()
-                }
-            }
         }
         songCurrentProgress?.text = progress.durationStr()
         songTotalTime?.text = if (Preferences.preferRemainingTime){
@@ -211,22 +227,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         } else {
             total.durationStr()
         }
-    }
-
-    private fun onProgressChange(value: Long, fromUser: Boolean) {
-        if (fromUser) {
-            onUpdateSlider(value, playerViewModel.songDuration)
-        }
-    }
-
-    private fun onStartTrackingTouch() {
-        isSeeking = true
-        progressAnimator?.cancel()
-    }
-
-    private fun onStopTrackingTouch(value: Int) {
-        isSeeking = false
-        playerViewModel.seekTo(value.toLong())
     }
 
     protected abstract fun onSongInfoChanged(song: Song)

@@ -57,7 +57,6 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
-    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     private lateinit var songs: MutableList<Song>
 
@@ -91,9 +90,6 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         val deleteResultLauncher =
             registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
                 if (result.resultCode == Activity.RESULT_OK) {
-                    if ((songs.size == 1) && playerViewModel.isPlayingSong(songs.single())) {
-                        playerViewModel.playNext()
-                    }
                     libraryViewModel.deleteSongs(songs)
                     dismiss()
                 } else {
@@ -106,19 +102,6 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         return MaterialAlertDialogBuilder(requireContext())
             .setView(R.layout.dialog_deleting_songs)
             .create()
-    }
-
-    private fun onStartDeletion(songsToDelete: List<Song>) {
-        this.songsToDelete = ArrayList(songsToDelete)
-        if (!songsToDelete.isSAFRequiredForSongs()) {
-            onDeleteSongs(songsToDelete)
-        } else {
-            if (requireContext().isSAFAccessGranted()) {
-                onDeleteSongs(songsToDelete)
-            } else {
-                SAFDialog.show(this)
-            }
-        }
     }
 
     private fun onDeleteSongs(songs: List<Song>?) {

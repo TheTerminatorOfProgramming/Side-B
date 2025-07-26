@@ -47,7 +47,7 @@ class AboutFragment : Fragment() {
     ): View? {
         return ComposeView(requireContext()).apply {
             setContent {
-                AudioDeckTheme(dynamicColor = Preferences.generalTheme == GeneralTheme.MD3) {
+                AudioDeckTheme {
                     AboutScreen(
                         viewModel = viewModel,
                         onBackClick = {

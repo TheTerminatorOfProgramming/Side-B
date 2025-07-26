@@ -40,6 +40,7 @@ import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.activities.base.AbsBaseActivity
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 
 /**
@@ -55,7 +56,7 @@ class PermissionsActivity : AbsBaseActivity() {
         val appName = getString(R.string.app_name).trim()
         val styledAppName = SpannableStringBuilder(getString(R.string.welcome_to_x, appName).trim()).apply {
             setSpan(StyleSpan(Typeface.BOLD), this.indexOf(appName), length, SPAN_INCLUSIVE_INCLUSIVE)
-            setSpan(ForegroundColorSpan(primaryColor()), this.lastIndexOf(" "), length, SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(accentColor()), this.lastIndexOf(" "), length, SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         _binding = ActivityPermissionBinding.inflate(layoutInflater)
         setContentView(binding.root)

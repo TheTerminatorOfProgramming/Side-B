@@ -17,7 +17,6 @@
         android:gravity="center_vertical"
         android:textAlignment="gravity"
         android:textAppearance="?textAppearanceTitleLarge"
-        android:textColor="?colorSecondary"
         android:textStyle="bold"
         android:background="?selectableItemBackground"
         app:layout_constraintTop_toTopOf="parent"

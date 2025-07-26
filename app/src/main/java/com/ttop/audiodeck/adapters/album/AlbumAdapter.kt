@@ -17,12 +17,14 @@
 
 package com.ttop.audiodeck.adapters.album
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
@@ -34,10 +36,12 @@ import com.ttop.audiodeck.extensions.glide.albumOptions
 import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.albumInfo
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.sectionName
 import com.ttop.audiodeck.extensions.media.songCountStr
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
@@ -45,6 +49,8 @@ import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IAlbumCallback
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers
 import com.ttop.audiodeck.model.Album
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortKeys
 import com.ttop.audiodeck.util.sort.SortOrder
 import java.util.Locale
@@ -52,7 +58,7 @@ import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
 open class AlbumAdapter(
-    activity: FragmentActivity,
+    protected val activity: FragmentActivity,
     dataSet: List<Album>,
     @param:LayoutRes
     protected val itemLayoutRes: Int,
@@ -84,6 +90,46 @@ open class AlbumAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getAlbumTitle(album)
         holder.text?.text = getAlbumText(holder, album)
+
+        holder.menu?.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
+            else -> ColorStateList.valueOf(activity.accentColor())
+        }
+
+        holder.title?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
+
+        holder.text?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
+
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
