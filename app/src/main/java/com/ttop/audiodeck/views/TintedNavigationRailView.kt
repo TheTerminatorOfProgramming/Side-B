@@ -6,10 +6,12 @@ import android.util.AttributeSet
 import androidx.core.content.ContextCompat
 import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.addAlpha
 import com.ttop.audiodeck.extensions.resources.lightenColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
@@ -23,20 +25,21 @@ class TintedNavigationRailView @JvmOverloads constructor(
         if (!isInEditMode) {
             labelVisibilityMode = Preferences.bottomTitlesMode
 
-            val accentColor = context.accentColor()
-//            val alternateColor = if (Preferences.generalTheme == GeneralTheme.MD3) {
-//                ContextCompat.getColor(context, R.color.m3_widget_other_text)
-//            } else {
-//                accentColor
-//            }
+            val iconColor = when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> if (context.isNightMode) {
+                    ContextCompat.getColor(context, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(context, android.R.color.black)
+                }
+                GeneralTheme.MD3 -> context.accentColor()
+                else -> context.accentColor()
+            }
 
-            val alternateColor = accentColor
-
-            val iconColor = lightenColor(accentColor, 0.1f)
-
-            setItemColors(iconColor, alternateColor)
-            itemRippleColor = ColorStateList.valueOf(alternateColor) //.addAlpha(0.08F)
-            itemActiveIndicatorColor = ColorStateList.valueOf(alternateColor.addAlpha(0F))
+            setItemColors(iconColor, context.surfaceColor())
+            itemRippleColor = ColorStateList.valueOf(iconColor)
+            itemActiveIndicatorColor = ColorStateList.valueOf(iconColor)
+            setBackgroundColor(context.surfaceColor())
         }
     }
 

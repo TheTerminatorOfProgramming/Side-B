@@ -17,12 +17,16 @@
 
 package com.ttop.audiodeck.ui.fragments.playlists
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.BlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -30,6 +34,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
 import com.h6ah4i.android.widget.advrecyclerview.animator.RefactoredDefaultItemAnimator
@@ -42,16 +47,20 @@ import com.ttop.audiodeck.database.PlaylistWithSongs
 import com.ttop.audiodeck.database.toSongEntity
 import com.ttop.audiodeck.database.toSongs
 import com.ttop.audiodeck.database.toSongsEntity
-import com.ttop.audiodeck.databinding.FragmentDetailListBinding
+import com.ttop.audiodeck.databinding.FragmentDetailListPlaylistBinding
 import com.ttop.audiodeck.dialogs.playlists.RemoveFromPlaylistDialog
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.glide.playlistOptions
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.media.playlistInfo
 import com.ttop.audiodeck.extensions.navigation.searchArgs
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
+import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.audiodeck.helper.menu.onPlaylistMenu
 import com.ttop.audiodeck.helper.menu.onSongMenu
@@ -60,6 +69,8 @@ import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.search.searchFilter
 import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.playlistdetail.PlaylistDetailViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
@@ -77,7 +88,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
 
     private var windowInsets: WindowInsetsCompat? = null
 
-    private var _binding: FragmentDetailListBinding? = null
+    private var _binding: FragmentDetailListPlaylistBinding? = null
     private val binding get() = _binding!!
 
     private var playlist: PlaylistWithSongs = PlaylistWithSongs.Empty
@@ -98,7 +109,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentDetailListBinding.bind(view)
+        _binding = FragmentDetailListPlaylistBinding.bind(view)
 
         setupButtons()
         setupRecyclerView()
@@ -109,7 +120,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
         }
 
         setSupportActionBar(binding.toolbar)
-        //binding.collapsingAppBarLayout.setupStatusBarScrim(requireContext())
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
             binding.recyclerView.updatePadding(bottom = it + windowInsets.getBottomInsets())
@@ -119,7 +129,10 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
             playlist = playlistWithSongs
             binding.title.text = playlist.playlistEntity.playlistName
             binding.subtitle.text = playlist.songs.toSongs().playlistInfo(requireContext())
-            binding.collapsingAppBarLayout.title = playlist.playlistEntity.playlistName
+            Glide.with(this)
+                .load(PlaylistPreview(playlistWithSongs))
+                .playlistOptions()
+                .into(binding.image!!)
         }
         detailViewModel.getSongs().observe(viewLifecycleOwner) {
             binding.progressIndicator.hide()
@@ -130,6 +143,73 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
                 findNavController().navigateUp()
             }
         }
+        binding.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                ContextCompat.getColor(requireContext(), android.R.color.white)
+            }else {
+                ContextCompat.getColor(requireContext(), android.R.color.black)
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
+        binding.title.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+        binding.subtitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+
+        binding.playAction.setTextColor(surfaceColor())
+
+        binding.playAction.backgroundTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
+        binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
+
+        binding.shuffleAction.backgroundTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
+        binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
     }
 
     private fun checkIsEmpty() {
@@ -183,6 +263,36 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
                 menu.removeItem(R.id.action_delete_playlist)
             }
         }
+
+        binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+                GeneralTheme.MD3 -> accentColor()
+                else -> accentColor()
+            },
+            SRC_IN
+        )
+
+        val yourdrawable = menu.findItem(R.id.action_search).icon // change 0 with 1,2 ...
+        yourdrawable!!.mutate()
+        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+                GeneralTheme.MD3 -> accentColor()
+                else -> accentColor()
+            },
+            SRC_IN
+        )
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

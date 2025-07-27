@@ -18,10 +18,14 @@
 package com.ttop.audiodeck.ui.fragments.base
 
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.*
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.BlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -34,14 +38,18 @@ import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
 import com.ttop.audiodeck.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.shake
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.topLevelTransition
 import com.ttop.audiodeck.interfaces.IScrollHelper
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 
@@ -76,6 +84,21 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         checkForMargins()
         setUpRecyclerView()
         setupToolbar()
+
+        binding.shuffleButton.backgroundTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
+        binding.shuffleButton.iconTint(requireContext().surfaceColor())
 
         // Add listeners when shuffle is visible
         if (isShuffleVisible) {
@@ -122,6 +145,28 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         }
         val appName = resources.getString(titleRes)
         binding.appBarLayout.title = appName
+
+        binding.appBarLayout.toolbar.setTitleTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                ContextCompat.getColor(requireContext(), android.R.color.white)
+            }else {
+                ContextCompat.getColor(requireContext(), android.R.color.black)
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
+        binding.appBarLayout.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                ContextCompat.getColor(requireContext(), android.R.color.white)
+            }else {
+                ContextCompat.getColor(requireContext(), android.R.color.black)
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
     }
 
     private fun setUpRecyclerView() {
@@ -191,6 +236,10 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     }
 
     override fun onPrepareMenu(menu: Menu) {
+        toolbar.overflowIcon?.colorFilter =
+            BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+                requireContext().accentColor(),
+                SRC_IN)
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {

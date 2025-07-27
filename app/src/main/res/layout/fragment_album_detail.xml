@@ -88,19 +88,18 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/playAction"
-                    style="?materialIconButtonFilledStyle"
-                    android:layout_width="0dp"
+                    style="@style/Widget.Material3.Button.Icon"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
+                    android:text="@string/action_play"
                     app:icon="@drawable/ic_play_24dp"
                     app:layout_constraintStart_toStartOf="@+id/albumTitle"
                     app:layout_constraintTop_toBottomOf="@+id/albumText"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/shuffleAction"
-                    style="?materialIconButtonFilledTonalStyle"
+                    style="?materialIconButtonFilledStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"

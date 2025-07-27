@@ -91,14 +91,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(HORIZONTAL_ARTIST_ALBUMS, true)
         set(value) = preferences.edit { putBoolean(HORIZONTAL_ARTIST_ALBUMS, value) }
 
-    var compactAlbumSongView: Boolean
-        get() = preferences.getBoolean(COMPACT_ALBUM_SONG_VIEW, false)
-        set(value) = preferences.edit { putBoolean(COMPACT_ALBUM_SONG_VIEW, value) }
-
-    var compactArtistSongView: Boolean
-        get() = preferences.getBoolean(COMPACT_ARTIST_SONG_VIEW, false)
-        set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
-
     var queueQuickAction: QueueQuickAction
         get() = preferences.enumValue(QUEUE_QUICK_ACTION, QueueQuickAction.Save)
         set(value) = preferences.edit { putString(QUEUE_QUICK_ACTION, value.name) }
@@ -319,10 +311,6 @@ object Preferences : KoinComponent {
     val whitelistEnabled: Boolean
         get() = preferences.getBoolean(WHITELIST_ENABLED, true)
 
-    var showAlbumDuration: Boolean
-        get() = preferences.getBoolean(SHOW_TOTAL_DURATION, false)
-        set(value) = preferences.edit { putBoolean(SHOW_TOTAL_DURATION, value) }
-
     var blacklistEnabled: Boolean
         get() = preferences.getBoolean(BLACKLIST_ENABLED, true)
         set(value) = preferences.edit { putBoolean(BLACKLIST_ENABLED, value) }
@@ -465,8 +453,6 @@ const val TAB_TITLES_MODE = "tab_titles_mode"
 const val HOLD_TAB_TO_SEARCH = "hold_tab_to_search"
 const val LAST_PAGE = "last_page"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
-const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
-const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val QUEUE_QUICK_ACTION = "play_queue_action"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val OPEN_ON_PLAY = "open_on_play"
@@ -515,7 +501,6 @@ const val ENABLE_HISTORY = "enable_history_playlist"
 const val HISTORY_CUTOFF = "history_interval"
 const val LAST_ADDED_CUTOFF = "last_added_interval"
 const val IGNORE_SINGLES = "ignore_singles"
-const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ARTIST_MINIMUM_SONGS = "artist_minimum_songs"

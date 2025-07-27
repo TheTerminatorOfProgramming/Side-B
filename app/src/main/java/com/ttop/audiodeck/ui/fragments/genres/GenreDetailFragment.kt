@@ -17,28 +17,38 @@
 
 package com.ttop.audiodeck.ui.fragments.genres
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.BlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.appbar.AppBarLayout.LayoutParams
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.extension.isNullOrEmpty
 import com.ttop.audiodeck.adapters.song.SongAdapter
 import com.ttop.audiodeck.databinding.FragmentDetailListBinding
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
+import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
@@ -49,6 +59,8 @@ import com.ttop.audiodeck.model.Genre
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.search.searchFilter
 import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
 import com.ttop.audiodeck.viewmodels.genredetail.GenreDetailViewModel
@@ -89,6 +101,78 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
             binding.recyclerView.updatePadding(bottom = it + insets.getBottomInsets())
         }
+
+        binding.collapsingAppBarLayout.updateLayoutParams<LayoutParams> {
+            scrollFlags = SCROLL_FLAG_NO_SCROLL
+        }
+
+        binding.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                ContextCompat.getColor(requireContext(), android.R.color.white)
+            }else {
+                ContextCompat.getColor(requireContext(), android.R.color.black)
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
+        binding.title.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+        binding.subtitle.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> requireContext().accentColor()
+            else -> requireContext().accentColor()
+        })
+
+        binding.playAction.setTextColor(surfaceColor())
+
+        binding.playAction.backgroundTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
+        binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
+
+        binding.shuffleAction.backgroundTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (requireContext().isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
+            else -> ColorStateList.valueOf(requireContext().accentColor())
+        }
+
+        binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
     }
 
     private fun setupButtons() {
@@ -152,6 +236,36 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
 
     override fun onPrepareMenu(menu: Menu) {
         menu.prepareSortOrder(SortOrder.genreSongSortOrder)
+
+        binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+                GeneralTheme.MD3 -> accentColor()
+                else -> accentColor()
+            },
+            SRC_IN
+        )
+
+        val yourdrawable = menu.findItem(R.id.action_search).icon // change 0 with 1,2 ...
+        yourdrawable!!.mutate()
+        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                    ContextCompat.getColor(requireContext(), android.R.color.white)
+                }else {
+                    ContextCompat.getColor(requireContext(), android.R.color.black)
+                }
+                GeneralTheme.MD3 -> accentColor()
+                else -> accentColor()
+            },
+            SRC_IN
+        )
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {

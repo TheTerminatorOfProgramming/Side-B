@@ -24,6 +24,7 @@ import android.widget.SectionIndexer
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -94,6 +95,19 @@ open class SongAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getSongTitle(song)
         holder.text?.text = getSongText(song)
+
+        holder.dragView?.imageTintList = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
+            else -> ColorStateList.valueOf(activity.accentColor())
+        }
 
         holder.menu?.iconTint = when (Preferences.generalTheme) {
             GeneralTheme.BLACK,

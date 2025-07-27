@@ -132,6 +132,17 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
         applyWindowInsetsFromView(view)
 
+        binding.appBarLayout.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
+                ContextCompat.getColor(requireContext(), android.R.color.white)
+            }else {
+                ContextCompat.getColor(requireContext(), android.R.color.black)
+            }
+            GeneralTheme.MD3 -> accentColor()
+            else -> accentColor()
+        })
+
         binding.appBarLayout.pinWhenScrolled()
 
         binding.appBarLayout.setBackgroundColor(surfaceColor())

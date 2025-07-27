@@ -33,6 +33,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.GenreAdapter
 import com.ttop.audiodeck.extensions.dpToMargin
 import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.getBottomInsets
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
@@ -74,19 +75,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
                 checkForMargins(recyclerView)
             }
         }
-
-        if (Preferences.isIndexVisible) {
-            if (resources.isTablet) {
-                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
-            }else {
-                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
-            }
-
-            recyclerView.setIndexBarVisibility(true)
-        }else {
-            recyclerView.updatePadding(right = 0)
-            recyclerView.setIndexBarVisibility(false)
-        }
     }
 
     override fun onResume() {
@@ -96,11 +84,21 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     }
 
     override fun checkForMargins(view: View) {
-        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = if (playerViewModel.playingQueue.isNotEmpty()) {
-                dpToMargin(55)
-            } else {
-                dpToMargin(0)
+        if (mainActivity.isBottomNavVisible) {
+            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = if (resources.isTablet) {
+                    if (playerViewModel.playingQueue.isNotEmpty()) {
+                        dpToMargin(70)
+                    } else {
+                        dpToMargin(0)
+                    }
+                } else {
+                    if (playerViewModel.playingQueue.isNotEmpty()) {
+                        dpToMargin(150)
+                    } else {
+                        dpToMargin(80)
+                    }
+                }
             }
         }
     }
@@ -122,6 +120,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
         menu.removeItem(R.id.action_view_type)
+        menu.removeItem(R.id.action_toggle_index)
         val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
         if (sortOrderSubmenu != null) {
             sortOrderSubmenu.clear()

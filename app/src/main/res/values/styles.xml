@@ -13,6 +13,8 @@
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.MD3.Light</item>
         <item name="roundSelector">@drawable/round_selector</item>
         <item name="rectSelector">@drawable/rect_selector</item>
+        <item name="colorPrimary">@android:color/white</item>
+        <item name="colorOnPrimary">?colorSurface</item>
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
@@ -31,6 +33,9 @@
         <item name="rectSelector">@drawable/rect_selector</item>
         <item name="popupMenuBackground">@drawable/popupmenu_background</item>
         <item name="colorSurface">@color/m3_widget_background</item>
+        <item name="colorPrimary">@color/m3_accent_color</item>
+        <item name="colorOnPrimary">?colorSurface</item>
+        <item name="colorPrimaryDark">?colorSurface</item>
         <item name="android:windowBackground">?colorSurface</item>
         <item name="windowActionModeOverlay">true</item>
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
@@ -56,6 +61,7 @@
         <item name="background">@color/m3_widget_background</item>
         <item name="titleTextStyle">@style/ActionModeTitleTextStyleMD3</item>
         <item name="navigationIconTint">@color/m3_accent_color</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
     <style name="ActionModeTitleTextStyleMD3" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">

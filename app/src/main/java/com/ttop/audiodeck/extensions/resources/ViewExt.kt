@@ -521,11 +521,11 @@ fun AppBarLayout.setupStatusBarForeground() {
 
 fun CompoundButton.animateToggle() = post { isChecked = !isChecked }
 
-fun NavigationBarView.setItemColors(@ColorInt normalColor: Int, @ColorInt selectedColor: Int) {
+fun NavigationBarView.setItemColors(@ColorInt normalColor: Int, @ColorInt selectedColor: Int ) {
     val csl = ColorStateList(
         arrayOf(intArrayOf(-android.R.attr.state_checked), intArrayOf(android.R.attr.state_checked)),
         intArrayOf(normalColor, selectedColor)
     )
     itemIconTintList = csl
-    itemTextColor = csl
+    itemTextColor = ColorStateList.valueOf(normalColor)
 }

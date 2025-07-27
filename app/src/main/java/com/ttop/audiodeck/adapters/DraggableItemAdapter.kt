@@ -24,6 +24,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
@@ -75,7 +76,7 @@ open class DraggableItemAdapter<T>(items: MutableList<T>) :
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val checkBox: CheckBox = view.findViewById(R.id.checkbox)
         val title: TextView = view.findViewById(R.id.title)
-        val dragView: View = view.findViewById(R.id.drag_view)
+        val dragView: AppCompatImageView = view.findViewById(R.id.drag_view)
     }
 }
 

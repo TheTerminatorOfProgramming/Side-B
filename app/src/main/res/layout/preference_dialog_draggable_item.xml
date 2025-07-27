@@ -13,7 +13,7 @@
 	tools:gravity="start|center_vertical"
 	tools:ignore="PrivateResource,UnusedAttribute">
 
-	<ImageView
+	<androidx.appcompat.widget.AppCompatImageView
 		android:id="@+id/drag_view"
 		android:layout_width="wrap_content"
 		android:layout_height="match_parent"

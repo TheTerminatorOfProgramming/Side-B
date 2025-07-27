@@ -233,11 +233,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private fun getArtist() = detailViewModel.getArtist()
 
     private fun createSongAdapter() {
-        val itemLayoutRes = if (Preferences.compactArtistSongView) {
-            R.layout.item_song
-        } else {
-            R.layout.item_song_detailed
-        }
+        val itemLayoutRes = R.layout.item_song_detailed
         songAdapter = SimpleSongAdapter(
             requireActivity(),
             getArtist().sortedSongs,
@@ -342,6 +338,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             GeneralTheme.MD3 -> requireContext().accentColor()
             else -> requireContext().accentColor()
         })
+
         binding.artistText.setTextColor(when (Preferences.generalTheme) {
             GeneralTheme.BLACK,
             GeneralTheme.AUTO -> {
@@ -580,7 +577,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         }
         menu.findItem(R.id.action_horizontal_albums)?.isChecked = Preferences.horizontalArtistAlbums
         menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
-        menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked = Preferences.compactArtistSongView
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -613,14 +609,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 Preferences.ignoreSingles = isChecked
                 menuItem.isChecked = isChecked
                 detailViewModel.loadArtistDetail()
-                true
-            }
-
-            R.id.action_toggle_compact_song_view -> {
-                val isChecked = !menuItem.isChecked
-                Preferences.compactArtistSongView = isChecked
-                menuItem.isChecked = isChecked
-                createSongAdapter()
                 true
             }
 

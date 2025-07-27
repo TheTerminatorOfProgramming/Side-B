@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.adapters
 
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.MenuItem
@@ -24,7 +25,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
+import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.base.AbsMultiSelectAdapter
@@ -33,12 +36,16 @@ import com.ttop.audiodeck.database.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.getTintedDrawable
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.playlistOptions
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.songsStr
+import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.controlColorNormal
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IPlaylistCallback
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -47,7 +54,7 @@ import kotlin.reflect.KProperty
  * @author Christians M. A. (mardous)
  */
 class PlaylistAdapter(
-    activity: AppCompatActivity,
+    protected val activity: FragmentActivity,
     dataSet: List<PlaylistWithSongs>,
     @param:LayoutRes
     private val itemLayoutRes: Int,
@@ -80,7 +87,47 @@ class PlaylistAdapter(
         holder.title?.text = playlist.playlistEntity.playlistName
         if (holder.text != null) {
             holder.text.text = playlist.songCount.songsStr(holder.itemView.context)
+
+            holder.text.setTextColor(when (Preferences.generalTheme) {
+                GeneralTheme.BLACK,
+                GeneralTheme.AUTO -> {
+                    if (activity.isNightMode) {
+                        ContextCompat.getColor(activity, android.R.color.white)
+                    }else {
+                        ContextCompat.getColor(activity, android.R.color.black)
+                    }
+                }
+                GeneralTheme.MD3 -> activity.accentColor()
+                else -> activity.accentColor()
+            })
         }
+
+        holder.menu?.iconTint = when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
+                }else {
+                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
+                }
+            }
+            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
+            else -> ColorStateList.valueOf(activity.accentColor())
+        }
+
+        holder.title?.setTextColor(when (Preferences.generalTheme) {
+            GeneralTheme.BLACK,
+            GeneralTheme.AUTO -> {
+                if (activity.isNightMode) {
+                    ContextCompat.getColor(activity, android.R.color.white)
+                }else {
+                    ContextCompat.getColor(activity, android.R.color.black)
+                }
+            }
+            GeneralTheme.MD3 -> activity.accentColor()
+            else -> activity.accentColor()
+        })
+
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = playlist.playlistEntity.playlistName
         } else {
@@ -96,6 +143,18 @@ class PlaylistAdapter(
                     .into(holder.image)
             } else {
                 holder.image.setImageDrawable(getIconRes(holder))
+                holder.image.imageTintList = when (Preferences.generalTheme) {
+                    GeneralTheme.BLACK,
+                    GeneralTheme.AUTO -> {
+                        if (activity.isNightMode) {
+                            ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
+                        }else {
+                            ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
+                        }
+                    }
+                    GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
+                    else -> ColorStateList.valueOf(activity.accentColor())
+                }
             }
         }
     }

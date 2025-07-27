@@ -34,6 +34,7 @@ import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.DrawableCompat.setTint
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
@@ -292,3 +293,5 @@ fun darkenColor(
     hsl[2] = hsl[2].coerceIn(0f, 1f)
     return ColorUtils.HSLToColor(hsl)
 }
+
+fun FloatingActionButton.iconTint(color: Int) = setTint(drawable, color)

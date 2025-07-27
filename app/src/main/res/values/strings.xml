@@ -217,8 +217,6 @@
     <string name="song_stat_label">played %1$d times, last was on %2$s</string>
     <string name="horizontal_albums">Horizontal albums</string>
     <string name="ignore_singles">Ignore singles</string>
-    <string name="compact_song_view">Compact song view</string>
-    <string name="show_total_duration">Show total duration</string>
     <string name="action_view_type">View type</string>
     <string name="view_type_normal">Normal</string>
     <string name="view_type_card">Card</string>
@@ -502,6 +500,7 @@
     <string name="no_synced_lyrics_found">No synced lyrics found</string>
     <string name="lyrics_were_updated_successfully">Lyrics were updated successfully.</string>
     <string name="failed_to_update_lyrics">Failed to update lyrics.</string>
+    <string name="there_are_no_changes_to_save">There are no changes to save.</string>
     <string name="lyrics_source_external_file">Lyrics come from an external file. You can\'t edit this file directly from AudioDeck.</string>
 
     <!-- Sleep timer -->
