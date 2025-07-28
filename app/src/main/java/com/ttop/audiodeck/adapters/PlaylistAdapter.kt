@@ -40,6 +40,7 @@ import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.songsStr
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.controlColorNormal
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.helper.menu.OnClickMenu
@@ -88,45 +89,12 @@ class PlaylistAdapter(
         if (holder.text != null) {
             holder.text.text = playlist.songCount.songsStr(holder.itemView.context)
 
-            holder.text.setTextColor(when (Preferences.generalTheme) {
-                GeneralTheme.BLACK,
-                GeneralTheme.AUTO -> {
-                    if (activity.isNightMode) {
-                        ContextCompat.getColor(activity, android.R.color.white)
-                    }else {
-                        ContextCompat.getColor(activity, android.R.color.black)
-                    }
-                }
-                GeneralTheme.MD3 -> activity.accentColor()
-                else -> activity.accentColor()
-            })
+            holder.text.setTextColor(activity.primaryColor())
         }
 
-        holder.menu?.iconTint = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
-            else -> ColorStateList.valueOf(activity.accentColor())
-        }
+        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
 
-        holder.title?.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ContextCompat.getColor(activity, android.R.color.white)
-                }else {
-                    ContextCompat.getColor(activity, android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> activity.accentColor()
-            else -> activity.accentColor()
-        })
+        holder.title?.setTextColor(activity.primaryColor())
 
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = playlist.playlistEntity.playlistName
@@ -143,18 +111,7 @@ class PlaylistAdapter(
                     .into(holder.image)
             } else {
                 holder.image.setImageDrawable(getIconRes(holder))
-                holder.image.imageTintList = when (Preferences.generalTheme) {
-                    GeneralTheme.BLACK,
-                    GeneralTheme.AUTO -> {
-                        if (activity.isNightMode) {
-                            ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
-                        }else {
-                            ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
-                        }
-                    }
-                    GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
-                    else -> ColorStateList.valueOf(activity.accentColor())
-                }
+                holder.image.imageTintList = ColorStateList.valueOf(activity.primaryColor())
             }
         }
     }

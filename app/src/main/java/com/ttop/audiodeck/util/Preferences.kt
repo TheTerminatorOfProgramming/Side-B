@@ -57,7 +57,7 @@ object Preferences : KoinComponent {
     }
 
     var generalTheme: String
-        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
+        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3_PARTIAL)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
 
     var libraryCategories: List<CategoryInfo>
@@ -374,7 +374,8 @@ interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
         const val BLACK = "black"
-        const val MD3 = "md3"
+        const val MD3_PARTIAL = "md3_partial"
+        const val MD3_FULL = "md3_full"
     }
 }
 

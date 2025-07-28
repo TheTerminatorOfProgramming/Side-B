@@ -44,6 +44,7 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.shake
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
@@ -85,18 +86,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         setUpRecyclerView()
         setupToolbar()
 
-        binding.shuffleButton.backgroundTintList = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        }
+        binding.shuffleButton.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
 
         binding.shuffleButton.iconTint(requireContext().surfaceColor())
 
@@ -146,27 +136,9 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         val appName = resources.getString(titleRes)
         binding.appBarLayout.title = appName
 
-        binding.appBarLayout.toolbar.setTitleTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
-                ContextCompat.getColor(requireContext(), android.R.color.white)
-            }else {
-                ContextCompat.getColor(requireContext(), android.R.color.black)
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.appBarLayout.toolbar.setTitleTextColor(requireContext().primaryColor())
 
-        binding.appBarLayout.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
-                ContextCompat.getColor(requireContext(), android.R.color.white)
-            }else {
-                ContextCompat.getColor(requireContext(), android.R.color.black)
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
     }
 
     private fun setUpRecyclerView() {

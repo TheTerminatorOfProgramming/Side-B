@@ -29,6 +29,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.interfaces.IHomeCallback
 import com.ttop.audiodeck.model.Suggestion
 import com.ttop.audiodeck.util.GeneralTheme
@@ -84,16 +85,7 @@ class HomeAdapter(
         init {
             headingTitle?.setOnClickListener(this)
 
-            headingTitle?.setTextColor(when (Preferences.generalTheme) {
-                GeneralTheme.BLACK,
-                GeneralTheme.AUTO-> {if (appContext().isNightMode) {
-                    ContextCompat.getColor(appContext(), android.R.color.white)
-                } else {
-                    ContextCompat.getColor(appContext(), android.R.color.black)
-                }}
-                GeneralTheme.MD3 -> appContext().accentColor()
-                else -> appContext().accentColor()
-            })
+            headingTitle?.setTextColor(appContext().primaryColor())
         }
 
         private val current: Suggestion?

@@ -703,7 +703,8 @@
     <string name="black_theme_name">Jet</string>
     <string name="follow_system">Follow System (Dark)</string>
     <string name="follow_system_black">Follow System (Jet)</string>
-    <string name="follow_system_md3">Follow System (MD3)</string>
+    <string name="follow_system_md3_full">Follow System (MD3 Full)</string>
+    <string name="follow_system_md3_partial">Follow System (MD3 Partial)</string>
     <string name="label_auto">Auto</string>
     <string name="labeled">Labeled</string>
     <string name="unlabeled">Unlabeled</string>

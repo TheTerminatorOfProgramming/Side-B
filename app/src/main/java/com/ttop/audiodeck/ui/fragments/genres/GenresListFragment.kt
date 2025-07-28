@@ -75,6 +75,8 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
                 checkForMargins(recyclerView)
             }
         }
+
+        recyclerView.updatePadding(right = 0)
     }
 
     override fun onResume() {

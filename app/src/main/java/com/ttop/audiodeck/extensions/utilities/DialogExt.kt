@@ -20,6 +20,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.isColorLight
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
@@ -75,35 +76,7 @@ fun Button.accentTextColor() {
 }
 
 fun MaterialButton.elevatedAccentColor() {
-    rippleColor = when (Preferences.generalTheme) {
-        GeneralTheme.BLACK,
-        GeneralTheme.AUTO-> {
-            if (context.isNightMode) {
-                ColorStateList.valueOf(ContextCompat.getColor(context, android.R.color.white))
-            }else {
-                ColorStateList.valueOf(ContextCompat.getColor(context, android.R.color.black))
-            }
-        }
-        GeneralTheme.MD3 -> {
-            ColorStateList.valueOf(context.accentColor())
-        }
-        else -> ColorStateList.valueOf(context.accentColor())
-    }
-
-    iconTint = when (Preferences.generalTheme) {
-        GeneralTheme.BLACK,
-        GeneralTheme.AUTO -> {
-            if (context.isNightMode) {
-                ColorStateList.valueOf(ContextCompat.getColor(context, android.R.color.white))
-            }else {
-                ColorStateList.valueOf(ContextCompat.getColor(context, android.R.color.black))
-            }
-        }
-        GeneralTheme.MD3 -> {
-            ColorStateList.valueOf(context.accentColor())
-        }
-        else -> ColorStateList.valueOf(context.accentColor())
-    }
-
+    rippleColor = ColorStateList.valueOf(context.primaryColor())
+    iconTint = ColorStateList.valueOf(context.primaryColor())
     strokeColor = iconTint
 }

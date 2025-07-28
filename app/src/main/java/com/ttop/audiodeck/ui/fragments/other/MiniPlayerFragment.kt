@@ -40,6 +40,7 @@ import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
@@ -91,78 +92,12 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         binding.actionPrevious.setOnClickListener(this)
         binding.actionPlayPause.setOnClickListener(this)
 
-        binding.songTitle.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        })
-        binding.songArtist.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        })
-        binding.actionNext.iconTint = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        }
-        binding.actionPrevious.iconTint = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        }
-        binding.actionPlayPause.iconTint = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        }
-        binding.progressBar.setIndicatorColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                  ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> requireContext().accentColor()
-            else -> requireContext().accentColor()
-        })
+        binding.songTitle.setTextColor(requireContext().primaryColor())
+        binding.songArtist.setTextColor(requireContext().primaryColor())
+        binding.actionNext.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.actionPrevious.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.actionPlayPause.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.progressBar.setIndicatorColor(requireContext().primaryColor())
         binding.progressBar.trackColor = ContextCompat.getColor(requireContext(), android.R.color.transparent)
     }
 

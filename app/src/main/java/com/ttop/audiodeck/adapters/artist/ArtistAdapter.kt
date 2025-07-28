@@ -42,6 +42,7 @@ import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.media.sectionName
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.helper.menu.OnClickMenu
@@ -89,44 +90,11 @@ open class ArtistAdapter(
         holder.title?.text = getArtistTitle(artist)
         holder.text?.text = getArtistText(holder, artist)
 
-        holder.menu?.iconTint = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
-            else -> ColorStateList.valueOf(activity.accentColor())
-        }
+        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
 
-        holder.title?.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ContextCompat.getColor(activity, android.R.color.white)
-                }else {
-                    ContextCompat.getColor(activity, android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> activity.accentColor()
-            else -> activity.accentColor()
-        })
+        holder.title?.setTextColor(activity.primaryColor())
 
-        holder.text?.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ContextCompat.getColor(activity, android.R.color.white)
-                }else {
-                    ContextCompat.getColor(activity, android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> activity.accentColor()
-            else -> activity.accentColor()
-        })
+        holder.text?.setTextColor(activity.primaryColor())
 
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {

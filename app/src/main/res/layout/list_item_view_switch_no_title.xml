@@ -22,7 +22,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:tint="?attr/colorControlNormal"
+        app:tint="?colorPrimary"
         tools:srcCompat="@drawable/ic_music_note_24dp"/>
 
     <com.google.android.material.textview.MaterialTextView
@@ -32,6 +32,7 @@
         android:paddingStart="0dp"
         android:paddingEnd="16dp"
         android:textAppearance="?textAppearanceSubtitle1"
+        android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/switchWidget"

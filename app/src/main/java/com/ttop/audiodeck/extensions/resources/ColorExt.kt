@@ -129,15 +129,10 @@ fun Context.surfaceColor() = resolveColor(com.google.android.material.R.attr.col
 fun Fragment.accentColor() = requireContext().accentColor()
 
 @ColorInt
-fun Context.accentColor() = if (Preferences.generalTheme == GeneralTheme.MD3) {
-    getColorCompat(R.color.m3_accent_color)
-} else {
-    if (isNightMode) {
-        getColorCompat(android.R.color.white)
-    }else {
-        getColorCompat(android.R.color.black)
-    }
-}
+fun Context.accentColor() = getColorCompat(R.color.m3_accent_color)
+
+@ColorInt
+fun Fragment.primaryColor() = requireContext().primaryColor()
 
 @ColorInt
 fun Context.primaryColor() = resolveColor(com.google.android.material.R.attr.colorPrimary)

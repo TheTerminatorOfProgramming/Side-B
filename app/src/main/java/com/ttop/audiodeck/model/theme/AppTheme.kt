@@ -17,12 +17,9 @@
 
 package com.ttop.audiodeck.model.theme
 
-import android.content.Context
 import android.graphics.Color
-import android.os.Build
 import androidx.annotation.ColorInt
 import androidx.annotation.StyleRes
-import androidx.core.content.ContextCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
@@ -45,8 +42,9 @@ class AppTheme private constructor(
             val themeRes = when (generalTheme) {
                 GeneralTheme.AUTO -> R.style.Theme_AudioDeck_FollowSystem
                 GeneralTheme.BLACK -> R.style.Theme_AudioDeck_FollowSystem_Black
-                GeneralTheme.MD3 -> R.style.Theme_AudioDeck_MD3
-                else -> R.style.Theme_AudioDeck_MD3
+                GeneralTheme.MD3_PARTIAL -> R.style.Theme_AudioDeck_MD3_Partial
+                GeneralTheme.MD3_FULL -> R.style.Theme_AudioDeck_MD3_Full
+                else -> R.style.Theme_AudioDeck_MD3_Partial
             }
             return AppTheme(generalTheme, themeRes)
         }

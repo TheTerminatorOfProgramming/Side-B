@@ -23,7 +23,7 @@
         app:layout_constraintBottom_toBottomOf="@android:id/title"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@android:id/title"
-        app:tint="?attr/colorControlNormal"
+        app:tint="?colorPrimary"
         tools:srcCompat="@drawable/ic_music_note_24dp"/>
 
     <com.google.android.material.textview.MaterialTextView
@@ -31,6 +31,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:textAppearance="?textAppearanceSubtitle1"
+        android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
@@ -44,7 +45,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:textAppearance="?textAppearanceBody2"
-        android:textColor="?android:attr/textColorSecondary"
+        android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"

@@ -108,7 +108,7 @@ fun AudioDeckTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     blackTheme: Boolean = Preferences.generalTheme == GeneralTheme.BLACK,
     // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = Preferences.generalTheme == GeneralTheme.MD3,
+    dynamicColor: Boolean = (Preferences.generalTheme == GeneralTheme.MD3_FULL || Preferences.generalTheme == GeneralTheme.MD3_PARTIAL),
     content: @Composable() () -> Unit
 ) {
     var colorScheme = when {

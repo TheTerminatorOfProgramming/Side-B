@@ -18,13 +18,19 @@
 package com.ttop.audiodeck.preferences
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.util.AttributeSet
 import android.view.View
 import android.widget.CheckedTextView
+import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
+import com.google.android.material.card.MaterialCardView
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.isNightMode
+import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
@@ -40,7 +46,8 @@ class ThemePreference @JvmOverloads constructor(
     var customCallback: Callback? = null
     private var widgetView: View? = null
     private val selectorIds = hashMapOf(
-        GeneralTheme.MD3 to R.id.system_default_md3,
+        GeneralTheme.MD3_FULL to R.id.system_default_md3_full,
+        GeneralTheme.MD3_PARTIAL to R.id.system_default_md3_partial,
         GeneralTheme.BLACK to R.id.system_default_black,
         GeneralTheme.AUTO to R.id.system_default
     )
@@ -56,6 +63,9 @@ class ThemePreference @JvmOverloads constructor(
             textView.setOnClickListener(this)
             textView.isChecked = (theme == selectedTheme)
         }
+
+        val card = holder.findViewById(R.id.card) as MaterialCardView
+        card.strokeColor = context.primaryColor()
     }
 
     override fun onPrepareForRemoval() {
@@ -68,7 +78,8 @@ class ThemePreference @JvmOverloads constructor(
         when (v.id) {
             R.id.system_default -> customCallback?.onThemeSelected(GeneralTheme.AUTO)
             R.id.system_default_black -> customCallback?.onThemeSelected(GeneralTheme.BLACK)
-            R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
+            R.id.system_default_md3_partial -> customCallback?.onThemeSelected(GeneralTheme.MD3_PARTIAL)
+            R.id.system_default_md3_full -> customCallback?.onThemeSelected(GeneralTheme.MD3_FULL)
         }
     }
 

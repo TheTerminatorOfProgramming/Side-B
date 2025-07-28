@@ -17,25 +17,36 @@
 
 package com.ttop.audiodeck.ui.fragments.folders
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.BlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.appbar.AppBarLayout.LayoutParams
+import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.song.SongAdapter
 import com.ttop.audiodeck.databinding.FragmentDetailListBinding
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
+import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
@@ -46,6 +57,8 @@ import com.ttop.audiodeck.model.Folder
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.search.searchFilter
 import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
 import com.ttop.audiodeck.util.sort.selectedSortOrder
@@ -90,6 +103,27 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
             binding.title.text = it.fileName
             songs(it.songs)
         }
+
+        binding.collapsingAppBarLayout.updateLayoutParams<LayoutParams> {
+            scrollFlags = SCROLL_FLAG_NO_SCROLL
+        }
+
+        binding.toolbar.setNavigationIconTint(requireContext().primaryColor())
+
+        binding.title.setTextColor(requireContext().primaryColor())
+        binding.subtitle.setTextColor(requireContext().primaryColor())
+
+        binding.playAction.setTextColor(surfaceColor())
+
+        binding.playAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
+
+        binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
+
+        binding.shuffleAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
+
+        binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
+
+        binding.recyclerView.updatePadding(right = 0)
     }
 
     private fun setupButtons() {
@@ -138,10 +172,23 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_folder_detail, menu)
+        menu.removeItem(R.id.action_toggle_index)
     }
 
     override fun onPrepareMenu(menu: Menu) {
         menu.prepareSortOrder(SortOrder.folderSongSortOrder)
+
+        binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            requireContext().primaryColor(),
+            SRC_IN
+        )
+
+        val yourdrawable = menu.findItem(R.id.action_search).icon // change 0 with 1,2 ...
+        yourdrawable!!.mutate()
+        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            requireContext().primaryColor(),
+            SRC_IN
+        )
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {

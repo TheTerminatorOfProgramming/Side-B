@@ -30,6 +30,7 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.media.trackNumber
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.model.Song
@@ -57,18 +58,7 @@ class SimpleSongAdapter(
         holder.imageText?.text = if (fixedTrackNumber > 0) fixedTrackNumber.toString() else "-"
         holder.time?.text = dataSet[position].duration.durationStr()
 
-        holder.time?.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ContextCompat.getColor(activity, android.R.color.white)
-                }else {
-                    ContextCompat.getColor(activity, android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> activity.accentColor()
-            else -> activity.accentColor()
-        })
+        holder.time?.setTextColor(activity.primaryColor())
     }
 
     override fun loadAlbumCover(song: Song, holder: ViewHolder) {

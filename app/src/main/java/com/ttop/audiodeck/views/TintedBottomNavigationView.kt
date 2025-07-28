@@ -10,6 +10,7 @@ import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.addAlpha
 import com.ttop.audiodeck.extensions.resources.lightenColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.GeneralTheme
@@ -33,16 +34,7 @@ class TintedBottomNavigationView @JvmOverloads constructor(
 
             labelVisibilityMode = Preferences.bottomTitlesMode
 
-            val iconColor = when (Preferences.generalTheme) {
-                GeneralTheme.BLACK,
-                GeneralTheme.AUTO -> if (context.isNightMode) {
-                    ContextCompat.getColor(context, android.R.color.white)
-                }else {
-                    ContextCompat.getColor(context, android.R.color.black)
-                }
-                GeneralTheme.MD3 -> context.accentColor()
-                else -> context.accentColor()
-            }
+            val iconColor = context.primaryColor()
 
             setItemColors(iconColor, context.surfaceColor())
             itemRippleColor = ColorStateList.valueOf(iconColor)

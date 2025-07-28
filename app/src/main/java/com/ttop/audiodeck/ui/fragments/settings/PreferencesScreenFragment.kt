@@ -32,9 +32,12 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.utilities.toEnum
 import com.ttop.audiodeck.preferences.dialog.*
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -77,6 +80,8 @@ open class PreferencesScreenFragment : PreferenceFragmentCompat() {
 
         findPreference<Preference>("about")?.summary =
             getString(R.string.about_summary, BuildConfig.VERSION_NAME)
+
+
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {

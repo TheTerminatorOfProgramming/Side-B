@@ -132,16 +132,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
         applyWindowInsetsFromView(view)
 
-        binding.appBarLayout.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
-                ContextCompat.getColor(requireContext(), android.R.color.white)
-            }else {
-                ContextCompat.getColor(requireContext(), android.R.color.black)
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
 
         binding.appBarLayout.pinWhenScrolled()
 
@@ -171,13 +162,16 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         }
         val hexColor = when (Preferences.generalTheme) {
             GeneralTheme.BLACK,
-            GeneralTheme.AUTO-> {
+            GeneralTheme.AUTO -> {
                 String.format(
                     "#%06X",
                     0xFFFFFF and ContextCompat.getColor(requireContext(), R.color.grey)
                 )
             }
-            GeneralTheme.MD3 -> String.format("#%06X", 0xFFFFFF and accentColor())
+
+            GeneralTheme.MD3_FULL,
+            GeneralTheme.MD3_PARTIAL -> String.format("#%06X", 0xFFFFFF and accentColor())
+
             else -> String.format("#%06X", 0xFFFFFF and accentColor())
         }
         val appName = "<font color=$partName>Audio</font><font color=$hexColor>Deck</font>".toHtml()
@@ -206,57 +200,13 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         binding.myTopTracks.elevatedAccentColor()
         binding.shuffleButton.elevatedAccentColor()
 
-        binding.history.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.history.setTextColor(requireContext().primaryColor())
 
-        binding.lastAdded.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.lastAdded.setTextColor(requireContext().primaryColor())
 
-        binding.myTopTracks.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.myTopTracks.setTextColor(requireContext().primaryColor())
 
-        binding.shuffleButton.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.shuffleButton.setTextColor(requireContext().primaryColor())
     }
 
     override fun onClick(view: View) {

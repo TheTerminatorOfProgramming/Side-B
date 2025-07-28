@@ -18,10 +18,12 @@
 package com.ttop.audiodeck.adapters
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
@@ -31,15 +33,20 @@ import com.ttop.audiodeck.adapters.base.MediaEntryViewHolder
 import com.ttop.audiodeck.adapters.extension.isActivated
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.isNightMode
+import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IFileCallback
 import com.ttop.audiodeck.model.Folder
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.model.filesystem.FileSystemItem
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 
 class FileAdapter(
-    activity: FragmentActivity,
+    protected val activity: FragmentActivity,
     files: List<FileSystemItem>,
     private val itemLayoutRes: Int,
     private val callback: IFileCallback?,
@@ -68,6 +75,12 @@ class FileAdapter(
         holder.menu?.isGone = isChecked || getItemViewType(position) == VIEW_TYPE_OTHER
         holder.title?.text = file.fileName
         holder.text?.text = file.getFileDescription(holder.itemView.context)
+        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
+
+        holder.text?.setTextColor(activity.primaryColor())
+
+        holder.title?.setTextColor(activity.primaryColor())
+
         if (getItemViewType(position) == VIEW_TYPE_SONG) {
             if (holder.image == null) return
             val song = file as? Song ?: return
@@ -78,6 +91,7 @@ class FileAdapter(
                 .into(holder.image)
         } else {
             holder.image?.setImageDrawable(file.getFileIcon(holder.itemView.context))
+            holder.image?.imageTintList = ColorStateList.valueOf(activity.primaryColor())
         }
     }
 

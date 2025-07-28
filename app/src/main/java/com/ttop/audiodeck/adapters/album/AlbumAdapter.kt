@@ -42,6 +42,7 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.sectionName
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
@@ -91,44 +92,11 @@ open class AlbumAdapter(
         holder.title?.text = getAlbumTitle(album)
         holder.text?.text = getAlbumText(holder, album)
 
-        holder.menu?.iconTint = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(activity, android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(activity.accentColor())
-            else -> ColorStateList.valueOf(activity.accentColor())
-        }
+        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
 
-        holder.title?.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ContextCompat.getColor(activity, android.R.color.white)
-                }else {
-                    ContextCompat.getColor(activity, android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> activity.accentColor()
-            else -> activity.accentColor()
-        })
+        holder.title?.setTextColor(activity.primaryColor())
 
-        holder.text?.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (activity.isNightMode) {
-                    ContextCompat.getColor(activity, android.R.color.white)
-                }else {
-                    ContextCompat.getColor(activity, android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> activity.accentColor()
-            else -> activity.accentColor()
-        })
+        holder.text?.setTextColor(activity.primaryColor())
 
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.

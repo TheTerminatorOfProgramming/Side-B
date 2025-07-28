@@ -58,6 +58,7 @@ import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.media.playlistInfo
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
@@ -143,71 +144,18 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
                 findNavController().navigateUp()
             }
         }
-        binding.toolbar.setNavigationIconTint(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> if (requireContext().isNightMode) {
-                ContextCompat.getColor(requireContext(), android.R.color.white)
-            }else {
-                ContextCompat.getColor(requireContext(), android.R.color.black)
-            }
-            GeneralTheme.MD3 -> accentColor()
-            else -> accentColor()
-        })
+        binding.toolbar.setNavigationIconTint(requireContext().primaryColor())
 
-        binding.title.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> requireContext().accentColor()
-            else -> requireContext().accentColor()
-        })
-        binding.subtitle.setTextColor(when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-            }
-            GeneralTheme.MD3 -> requireContext().accentColor()
-            else -> requireContext().accentColor()
-        })
+        binding.title.setTextColor(requireContext().primaryColor())
+        binding.subtitle.setTextColor(requireContext().primaryColor())
 
         binding.playAction.setTextColor(surfaceColor())
 
-        binding.playAction.backgroundTintList = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        }
+        binding.playAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
 
         binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
 
-        binding.shuffleAction.backgroundTintList = when (Preferences.generalTheme) {
-            GeneralTheme.BLACK,
-            GeneralTheme.AUTO -> {
-                if (requireContext().isNightMode) {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.white))
-                }else {
-                    ColorStateList.valueOf(ContextCompat.getColor(requireContext(), android.R.color.black))
-                }
-            }
-            GeneralTheme.MD3 -> ColorStateList.valueOf(requireContext().accentColor())
-            else -> ColorStateList.valueOf(requireContext().accentColor())
-        }
+        binding.shuffleAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
 
         binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
     }
@@ -265,32 +213,14 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
         }
 
         binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            when (Preferences.generalTheme) {
-                GeneralTheme.BLACK,
-                GeneralTheme.AUTO -> if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-                GeneralTheme.MD3 -> accentColor()
-                else -> accentColor()
-            },
+            requireContext().primaryColor(),
             SRC_IN
         )
 
         val yourdrawable = menu.findItem(R.id.action_search).icon // change 0 with 1,2 ...
         yourdrawable!!.mutate()
         yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            when (Preferences.generalTheme) {
-                GeneralTheme.BLACK,
-                GeneralTheme.AUTO -> if (requireContext().isNightMode) {
-                    ContextCompat.getColor(requireContext(), android.R.color.white)
-                }else {
-                    ContextCompat.getColor(requireContext(), android.R.color.black)
-                }
-                GeneralTheme.MD3 -> accentColor()
-                else -> accentColor()
-            },
+            requireContext().primaryColor(),
             SRC_IN
         )
     }

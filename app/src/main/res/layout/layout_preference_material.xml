@@ -19,7 +19,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:scaleType="center"
-        app:tint="?colorControlNormal"
+        app:tint="?colorPrimary"
         tools:src="@drawable/ic_notifications_24dp"
         tools:ignore="ContentDescription"/>
 
@@ -37,6 +37,7 @@
             android:ellipsize="marquee"
             android:fadingEdge="horizontal"
             android:textAppearance="?textAppearanceBody1"
+            android:textColor="?colorPrimary"
             android:text="@string/report_bugs"
             tools:text="@string/notification_title"/>
 
@@ -47,7 +48,7 @@
             android:ellipsize="end"
             android:fadingEdge="horizontal"
             android:textAppearance="?textAppearanceBody2"
-            android:textColor="?android:textColorSecondary"
+            android:textColor="?colorPrimary"
             tools:text="@string/notification_summary"/>
 
     </LinearLayout>
