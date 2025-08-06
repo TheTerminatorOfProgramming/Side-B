@@ -593,6 +593,7 @@
     <string name="general_header">General</string>
     <string name="library_header">Library</string>
     <string name="album_cover_header">Cover</string>
+    <string name="images_header">Images</string>
     <string name="artist_image_header">Artist image</string>
     <string name="exclusion_header">Exclusions</string>
     <string name="controls_header">Controls</string>
@@ -604,7 +605,7 @@
     <string name="backup_restore_header">Backup/restore</string>
 
     <!-- Interface preferences -->
-    <string name="general_theme_title">General theme</string>
+    <string name="general_theme_title">Theme</string>
     <string name="library_categories_title">Library categories</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="start_page_title">Start page</string>

@@ -2,22 +2,27 @@
 <PreferenceScreen
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <ListPreference
-		app:iconSpaceReserved="true"
-        app:title="@string/auto_download_metadata_title"
-        app:entries="@array/pref_auto_download_metadata_entries"
-        app:entryValues="@array/pref_auto_download_metadata_values"
-        app:useSimpleSummaryProvider="true"
-        app:defaultValue="only_wifi"
-        app:layout="@layout/list_item_view"
-        app:key="auto_download_metadata_policy"/>
+	<PreferenceCategory
+		app:title="@string/general_header"
+		app:layout="@layout/preference_category_title">
+
+		<ListPreference
+			app:iconSpaceReserved="true"
+			app:title="@string/auto_download_metadata_title"
+			app:entries="@array/pref_auto_download_metadata_entries"
+			app:entryValues="@array/pref_auto_download_metadata_values"
+			app:useSimpleSummaryProvider="true"
+			app:defaultValue="only_wifi"
+			app:layout="@layout/list_item_view"
+			app:key="auto_download_metadata_policy"/>
+
+	</PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/album_cover_header"
+        app:title="@string/images_header"
         app:layout="@layout/preference_category_title">
 
 		<SwitchPreferenceCompat
-			app:icon="@drawable/ic_image_24dp"
 			app:title="@string/ignore_media_store_album_covers_title"
 			app:summary="@string/ignore_media_store_album_covers_summary"
 			app:defaultValue="false"
@@ -43,7 +48,6 @@
         	app:title="@string/online_artist_images_title"
         	app:summary="@string/online_artist_images_summary"
         	app:defaultValue="true"
-			app:icon="@drawable/ic_artist_24dp"
 			app:layout="@layout/list_item_view_switch"
         	app:key="allow_online_artist_images"/>
 
@@ -65,7 +69,6 @@
 		app:layout="@layout/preference_category_title">
 
 		<Preference
-			app:icon="@drawable/ic_lyrics_outline_24dp"
 			app:title="@string/delete_downloaded_lyrics_title"
 			app:summary="@string/delete_downloaded_lyrics_summary"
 			app:layout="@layout/list_item_view"

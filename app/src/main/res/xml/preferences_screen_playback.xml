@@ -3,50 +3,55 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <SwitchPreferenceCompat
-        app:iconSpaceReserved="true"
-        app:title="@string/gapless_playback_title"
-        app:summary="@string/gapless_playback_summary"
-        app:defaultValue="false"
-        app:layout="@layout/list_item_view_switch"
-        app:key="gapless_playback"/>
+    <PreferenceCategory
+        app:title="@string/general_header"
+        app:layout="@layout/preference_category_title">
 
-    <SeekBarPreference
-        app:iconSpaceReserved="true"
-        app:title="@string/crossfade_title"
-        app:summary="@string/crossfade_summary"
-        android:max="10"
-        app:min="0"
-        app:defaultValue="0"
-        app:showSeekBarValue="true"
-        app:layout="@layout/list_item_view_seekbar"
-        app:key="crossfade_duration"/>
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/gapless_playback_title"
+            app:summary="@string/gapless_playback_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="gapless_playback"/>
 
-    <SwitchPreferenceCompat
-        app:iconSpaceReserved="true"
-        app:title="@string/no_crossfade_on_albums_title"
-        app:summary="@string/no_crossfade_on_albums_summary"
-        app:defaultValue="true"
-        app:layout="@layout/list_item_view_switch"
-        app:key="no_crossfade_on_albums"/>
+        <SeekBarPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/crossfade_title"
+            app:summary="@string/crossfade_summary"
+            android:max="10"
+            app:min="0"
+            app:defaultValue="0"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="crossfade_duration"/>
 
-    <SeekBarPreference
-        app:iconSpaceReserved="true"
-        app:title="@string/audio_fade_duration_title"
-        app:summary="@string/audio_fade_duration_summary"
-        android:max="5"
-        app:min="0"
-        app:defaultValue="0"
-        app:showSeekBarValue="true"
-        app:layout="@layout/list_item_view_seekbar"
-        app:key="audio_fade_duration"/>
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/no_crossfade_on_albums_title"
+            app:summary="@string/no_crossfade_on_albums_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="no_crossfade_on_albums"/>
+
+        <SeekBarPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/audio_fade_duration_title"
+            app:summary="@string/audio_fade_duration_summary"
+            android:max="5"
+            app:min="0"
+            app:defaultValue="0"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="audio_fade_duration"/>
+
+    </PreferenceCategory>
 
     <PreferenceCategory
         app:title="@string/playing_queue_label"
         app:layout="@layout/preference_category_title">
 
         <ListPreference
-            app:icon="@drawable/ic_queue_next_24dp"
             app:title="@string/queue_next_mode_title"
             app:entries="@array/queue_next_mode_entries"
             app:entryValues="@array/queue_next_mode_values"
@@ -69,7 +74,6 @@
         app:layout="@layout/preference_category_title">
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_shuffle_24dp"
             app:title="@string/remember_shuffle_mode_title"
             app:summary="@string/remember_shuffle_mode_summary"
             app:defaultValue="true"
@@ -77,7 +81,6 @@
             app:key="remember_shuffle_mode"/>
 
         <ListPreference
-            app:icon="@drawable/ic_album_24dp"
             app:title="@string/album_shuffle_mode_title"
             app:entries="@array/pref_album_shuffle_mode_entries"
             app:entryValues="@array/pref_album_shuffle_mode_values"
@@ -87,7 +90,6 @@
             app:key="album_shuffle_mode"/>
 
         <ListPreference
-            app:icon="@drawable/ic_artist_24dp"
             app:title="@string/artist_shuffle_mode_title"
             app:entries="@array/pref_artist_shuffle_mode_entries"
             app:entryValues="@array/pref_artist_shuffle_mode_values"
@@ -110,7 +112,6 @@
         app:layout="@layout/preference_category_title">
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_headphones_24dp"
             app:title="@string/resume_on_connect_title"
             app:summary="@string/resume_on_connect_summary"
             app:defaultValue="false"
@@ -118,7 +119,6 @@
             app:key="resume_on_connect"/>
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_media_bluetooth_on_24dp"
             app:title="@string/resume_on_bluetooth_connect_title"
             app:summary="@string/resume_on_bluetooth_connect_summary"
             app:defaultValue="false"
@@ -131,7 +131,6 @@
         app:layout="@layout/preference_category_title">
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_pause_24dp"
             app:title="@string/ignore_audio_focus_title"
             app:summary="@string/ignore_audio_focus_summary"
             app:defaultValue="false"

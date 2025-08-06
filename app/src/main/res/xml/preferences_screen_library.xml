@@ -3,20 +3,24 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <SwitchPreferenceCompat
-        app:icon="@drawable/ic_delete_24dp"
-        app:title="@string/trash_music_title"
-        app:summary="@string/trash_music_summary"
-        app:defaultValue="false"
-        app:layout="@layout/list_item_view_switch"
-        app:key="trash_music_files"/>
+    <PreferenceCategory
+        app:title="@string/general_header"
+        app:layout="@layout/preference_category_title">
+
+        <SwitchPreferenceCompat
+            app:title="@string/trash_music_title"
+            app:summary="@string/trash_music_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="trash_music_files"/>
+
+    </PreferenceCategory>
 
     <PreferenceCategory
         app:title="@string/playlists_label"
         app:layout="@layout/preference_category_title">
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_history_24dp"
             app:title="@string/enable_history_title"
             app:summary="@string/enable_history_summary"
             app:defaultValue="true"
@@ -51,7 +55,6 @@
         app:layout="@layout/preference_category_title">
 
         <MultiSelectListPreference
-            app:icon="@drawable/ic_folder_24dp"
             app:title="@string/recursive_folder_actions_title"
             app:summary="@string/recursive_folder_actions_summary"
             app:entries="@array/pref_recursive_folder_action_entries"

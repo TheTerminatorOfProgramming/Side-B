@@ -15,27 +15,17 @@
     app:layout_constraintStart_toStartOf="parent"
     tools:ignore="PrivateResource">
 
-    <androidx.appcompat.widget.AppCompatImageView
-        android:id="@android:id/icon"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        app:layout_constraintBottom_toBottomOf="@android:id/title"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@android:id/title"
-        app:tint="?colorPrimary"
-        tools:srcCompat="@drawable/ic_music_note_24dp"/>
-
     <com.google.android.material.textview.MaterialTextView
         android:id="@android:id/title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:paddingStart="0dp"
         android:paddingEnd="16dp"
         android:textAppearance="?textAppearanceSubtitle1"
         android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@android:id/widget_frame"
-        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         tools:maxLines="1"
         tools:text="@tools:sample/lorem/random"/>
@@ -45,22 +35,16 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
+        android:paddingStart="0dp"
         android:paddingEnd="16dp"
         android:textAppearance="?textAppearanceBody2"
         android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@android:id/widget_frame"
-        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@android:id/title"
         tools:maxLines="2"
         tools:text="@tools:sample/lorem/random"/>
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guideline_front_margin"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_begin="@dimen/list_pref_guideline_begin"/>
 
     <FrameLayout
         android:id="@android:id/widget_frame"

@@ -15,26 +15,18 @@
     app:layout_constraintStart_toStartOf="parent"
     tools:ignore="PrivateResource">
 
-    <androidx.appcompat.widget.AppCompatImageView
-        android:id="@android:id/icon"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:tint="?colorPrimary"
-        tools:srcCompat="@drawable/ic_music_note_24dp"/>
-
     <com.google.android.material.textview.MaterialTextView
         android:id="@android:id/title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:paddingStart="0dp"
         android:paddingEnd="16dp"
-        android:textAppearance="?textAppearanceSubtitle1"
+        android:textAppearance="?textAppearanceTitleMedium"
+        android:textStyle="bold"
         android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@+id/switchWidget"
-        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         tools:maxLines="1"
         tools:text="@tools:sample/lorem"/>
@@ -50,17 +42,11 @@
         android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@+id/switchWidget"
-        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@android:id/title"
         tools:maxLines="2"
         tools:text="@tools:sample/lorem/random"/>
 
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guideline_front_margin"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        app:layout_constraintGuide_begin="@dimen/list_pref_guideline_begin"/>
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/switchWidget"
