@@ -36,6 +36,7 @@ import com.ttop.audiodeck.adapters.pager.AlbumCoverPagerAdapter
 import com.ttop.audiodeck.databinding.FragmentPlayerAlbumCoverBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.AUDIODECK_ANIM_TIME
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.model.GestureOnCover
 import com.ttop.audiodeck.model.theme.NowPlayingScreen
@@ -229,7 +230,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     }
 
     fun hideLyrics(isPermanent: Boolean = false) {
-        if (!isShowLyricsOnCover || isAnimatingLyrics) return
+//        if (!isShowLyricsOnCover || isAnimatingLyrics) return
+        if (isAnimatingLyrics) return
 
         isAnimatingLyrics = true
 

@@ -185,9 +185,9 @@
         android:name="com.ttop.audiodeck.ui.fragments.sound.SoundSettingsFragment"
         android:label="SoundSettingsFragment"/>
 
-    <fragment
+    <dialog
         android:id="@+id/nav_about"
-        android:name="com.ttop.audiodeck.ui.fragments.about.AboutFragment"
+        android:name="com.ttop.audiodeck.ui.fragments.about.AboutBottomSheetDialogFragment"
         android:label="AboutFragment"/>
 
     <fragment

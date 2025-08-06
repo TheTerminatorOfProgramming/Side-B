@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.components
 
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,51 +30,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CollapsingTopAppBar(
-    title: String,
-    isScrollable: Boolean,
-    onBackClick: () -> Unit,
-) {
-    val scrollBehavior = if (isScrollable) {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    } else {
-        null
-    }
-    val upButton = IconButton(onClick = onBackClick) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description)
-        )
-    }
-    if (scrollBehavior != null) {
-        LargeTopAppBar(
-            title = { Text(title) },
-            navigationIcon = { upButton },
-            scrollBehavior = scrollBehavior
-        )
-    } else {
-        TopAppBar(
-            title = { Text(title) },
-            navigationIcon = { upButton }
-        )
-    }
-}
+import com.ttop.audiodeck.appContext
+import com.ttop.audiodeck.extensions.resources.primaryColor
 
 @Composable
 fun ActionButton(
     icon: Int,
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    context: Context
 ) {
+    val composeColor1 = Color(context.primaryColor())
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -85,7 +59,7 @@ fun ActionButton(
         Icon(
             painter = painterResource(id = icon),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = composeColor1,
             modifier = Modifier.size(24.dp)
         )
         Text(

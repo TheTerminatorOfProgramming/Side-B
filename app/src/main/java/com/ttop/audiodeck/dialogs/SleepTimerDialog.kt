@@ -29,6 +29,9 @@ import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.TypedValue
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
@@ -40,6 +43,7 @@ import com.ttop.audiodeck.databinding.DialogSleepTimerBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.requireAlertDialog
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.service.MusicService
 import com.ttop.audiodeck.service.constants.ServiceAction
@@ -104,10 +108,16 @@ class SleepTimerDialog : DialogFragment() {
             }
         }
 
+        val dialogTitle2 = TextView(requireContext())
+        dialogTitle2.text = ContextCompat.getString(requireContext(), R.string.action_sleep_timer)
+        dialogTitle2.setTextColor(requireActivity().primaryColor())
+        dialogTitle2.setPadding(40, 30,0,0)
+        dialogTitle2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
+
         updateTimeDisplayTime()
         timerUpdater = TimerUpdater()
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.action_sleep_timer)
+            .setCustomTitle(dialogTitle2)
             .setView(binding.root)
             .setPositiveButton(R.string.sleep_timer_set_action) { _: DialogInterface, _: Int ->
                 Preferences.isSleepTimerFinishMusic = binding.shouldFinishLastSong.isChecked
@@ -130,6 +140,8 @@ class SleepTimerDialog : DialogFragment() {
                     previous.cancel()
 
                     showToast(R.string.sleep_timer_canceled)
+                }else {
+                    dismiss()
                 }
 
                 if (playerViewModel.pendingQuit) {
@@ -139,11 +151,12 @@ class SleepTimerDialog : DialogFragment() {
             }
             .create { dialog ->
                 if (makeTimerPendingIntent(PendingIntent.FLAG_NO_CREATE) != null) {
-                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).isVisible = true
+                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setText(R.string.sleep_timer_cancel_current_timer)
                     timerUpdater.start()
                 } else {
-                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).isVisible = false
+                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setText(R.string.close_action)
                 }
+                dialog.setCanceledOnTouchOutside(false)
             }
     }
 

@@ -129,7 +129,6 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
                 R.id.nav_queue,
                 R.id.nav_lyrics_editor,
                 R.id.nav_play_info,
-                R.id.nav_about,
                 R.id.nav_licenses -> {
                     setBottomNavVisibility(visible = false, hideBottomSheet = true)
                 }

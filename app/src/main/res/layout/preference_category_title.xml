@@ -10,8 +10,10 @@
         android:layout_height="wrap_content"
         android:paddingStart="0dp"
         android:paddingEnd="16dp"
+        android:paddingTop="10dp"
         android:textAppearance="?textAppearanceTitleLarge"
         android:textStyle="bold"
         android:textColor="?colorPrimary"
+        android:textAlignment="center"
         tools:text="@tools:sample/full_names" />
 </LinearLayout>

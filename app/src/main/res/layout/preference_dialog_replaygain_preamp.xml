@@ -28,6 +28,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:thumb="@drawable/seekbar_thumb_stroke"
+            android:progressTint="?colorPrimary"
+            android:progressBackgroundTint="@android:color/transparent"
             android:max="150"/>
 
         <TextView
@@ -57,6 +60,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:thumb="@drawable/seekbar_thumb_stroke"
+            android:progressTint="?colorPrimary"
+            android:progressBackgroundTint="@android:color/transparent"
             android:max="150"/>
 
         <TextView
