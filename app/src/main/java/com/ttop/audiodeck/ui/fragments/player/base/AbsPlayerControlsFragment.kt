@@ -18,10 +18,15 @@
 package com.ttop.audiodeck.ui.fragments.player.base
 
 import android.animation.ObjectAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
+import android.view.View.OnTouchListener
 import android.view.animation.LinearInterpolator
 import android.widget.SeekBar
 import android.widget.TextView
@@ -44,14 +49,22 @@ import com.ttop.audiodeck.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
+import com.ttop.audiodeck.viewmodels.player.model.PlayerProgress
 import com.ttop.audiodeck.views.SquigglyProgress
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import java.lang.ref.WeakReference
 
 /**
  * @author Christians M. A. (mardous)
  */
 abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes),
-    View.OnClickListener, View.OnLongClickListener, SharedPreferences.OnSharedPreferenceChangeListener {
+    View.OnClickListener,
+    View.OnLongClickListener,
+    SharedPreferences.OnSharedPreferenceChangeListener,
+    SkipButtonTouchHandler.Callback {
 
     val playerViewModel: PlayerViewModel by activityViewModel()
 
@@ -126,11 +139,14 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.progressFlow.collect { progress ->
-                if (!isSeeking) {
+            combine(
+                playerViewModel.currentProgressFlow,
+                playerViewModel.totalDurationFlow
+            ) { progress, duration -> PlayerProgress(progress.toLong(), duration.toLong()) }
+                .filter { progress -> progress.mayUpdateUI }
+                .collectLatest { progress ->
                     onUpdateSlider(progress.progress, progress.total)
                 }
-            }
         }
         Preferences.registerOnSharedPreferenceChangeListener(this)
     }
@@ -145,25 +161,32 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         setUpProgressSlider()
     }
 
-    override fun onClick(view: View) {
-        when (view.id) {
-            R.id.title -> {
-                goToAlbum(requireActivity(), playerViewModel.currentSong)
-            }
-            R.id.text -> {
-                goToArtist(requireActivity(), playerViewModel.currentSong)
-            }
+    override fun onLongClick(view: View): Boolean {
+        return false
+    }
+
+    override fun onSkipButtonHold(direction: Int) {
+        when (direction) {
+            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.fastForward()
+            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.rewind()
         }
     }
 
-    override fun onLongClick(view: View): Boolean {
-        return false
+    override fun onSkipButtonTap(direction: Int) {
+        when (direction) {
+            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.playNext()
+            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.back()
+        }
+    }
+
+    protected fun getSkipButtonTouchHandler(direction: Int): SkipButtonTouchHandler {
+        return SkipButtonTouchHandler(direction, this)
     }
 
     private fun setUpProgressSlider() {
         progressSlider?.addOnChangeListener { _, progress: Float, fromUser: Boolean ->
             if (fromUser) {
-                onUpdateSlider(progress.toLong(), playerViewModel.totalDuration)
+                onUpdateSlider(progress.toLong(), playerViewModel.totalDuration.toLong())
             }
         }
         progressSlider?.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
@@ -177,7 +200,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         seekBar?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
-                    onUpdateSlider(progress.toLong(), playerViewModel.totalDuration)
+                    onUpdateSlider(progress.toLong(), playerViewModel.totalDuration.toLong())
                 }
             }
 
@@ -189,30 +212,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         })
     }
 
-//    private fun onUpdateSlider(progress: Long, total: Long) {
-//        if (seekBar == null) {
-//            progressSlider?.valueTo = total.toFloat().coerceAtLeast(1f)
-//            progressSlider?.value = progress.toFloat().coerceIn(progressSlider?.valueFrom, progressSlider?.valueTo)
-//        } else {
-//            seekBar?.max = total.toInt()
-//            if (isSeeking) {
-//                seekBar?.progress = progress.toInt()
-//            } else {
-//                progressAnimator = ObjectAnimator.ofInt(seekBar, "progress", progress.toInt()).apply {
-//                    duration = 0
-//                    interpolator = LinearInterpolator()
-//                    start()
-//                }
-//            }
-//        }
-//        songCurrentProgress?.text = progress.durationStr()
-//        songTotalTime?.text = if (Preferences.preferRemainingTime){
-//            (total - progress).coerceAtLeast(0L).durationStr()
-//        } else {
-//            total.durationStr()
-//        }
-//    }
-
     private fun onUpdateSlider(progress: Long, total: Long) {
         if (seekBar == null) {
             progressSlider?.valueTo = total.toFloat()
@@ -222,7 +221,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             seekBar?.max = total.toInt()
         }
         songCurrentProgress?.text = progress.durationStr()
-        songTotalTime?.text = if (Preferences.preferRemainingTime){
+        songTotalTime?.text = if (Preferences.preferRemainingTime) {
             (total - progress).coerceAtLeast(0L).durationStr()
         } else {
             total.durationStr()
@@ -310,5 +309,76 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     override fun onDestroyView() {
         super.onDestroyView()
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
+    }
+}
+
+class SkipButtonTouchHandler(
+    private val direction: Int,
+    private val callback: Callback
+) : OnTouchListener {
+
+    interface Callback {
+        fun onSkipButtonHold(direction: Int)
+        fun onSkipButtonTap(direction: Int)
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var isHolding = false
+    private var touchedViewRef: WeakReference<View>? = null
+
+    private val repeatRunnable = object : Runnable {
+        override fun run() {
+            val view = touchedViewRef?.get()
+            if (view != null && view.isEnabled) {
+                isHolding = true
+                callback.onSkipButtonHold(direction)
+                handler.postDelayed(this, SKIP_TRIGGER_NORMAL_INTERVAL_MILLIS)
+            } else {
+                cancel()
+            }
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouch(view: View, event: MotionEvent): Boolean {
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> {
+                touchedViewRef = WeakReference(view)
+                isHolding = false
+                view.isPressed = true
+                handler.postDelayed(repeatRunnable, SKIP_TRIGGER_INITIAL_INTERVAL_MILLIS)
+                return true
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(repeatRunnable)
+                view.isPressed = false
+
+                if (!isHolding) {
+                    callback.onSkipButtonTap(direction)
+                }
+
+                touchedViewRef?.clear()
+                touchedViewRef = null
+                isHolding = false
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun cancel() {
+        handler.removeCallbacks(repeatRunnable)
+        touchedViewRef?.get()?.isPressed = false
+        touchedViewRef = null
+        isHolding = false
+    }
+
+    companion object {
+        private const val SKIP_TRIGGER_INITIAL_INTERVAL_MILLIS = 1000L
+        private const val SKIP_TRIGGER_NORMAL_INTERVAL_MILLIS = 250L
+
+        const val DIRECTION_NEXT = 1
+        const val DIRECTION_PREVIOUS = 2
     }
 }

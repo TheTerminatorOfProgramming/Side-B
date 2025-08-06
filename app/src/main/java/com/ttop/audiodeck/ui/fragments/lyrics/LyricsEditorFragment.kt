@@ -22,8 +22,11 @@ import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.DialogInterface
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Process
 import android.provider.MediaStore
 import android.view.Menu
 import android.view.MenuInflater
@@ -127,10 +130,21 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
 
     override fun onStart() {
         super.onStart()
-        view?.postDelayed(500) {
-            lyricsViewModel.getWritableUris(song).observe(viewLifecycleOwner) {
-                val contentResolver = get<ContentResolver>()
-                val pendingIntent = MediaStore.createWriteRequest(contentResolver, it)
+        lyricsViewModel.getWritableUris(song).observe(viewLifecycleOwner) { uris ->
+            requestWritePermissions(uris)
+        }
+    }
+
+    private fun requestWritePermissions(uris: Collection<Uri>) = requestContext {
+        if (uris.isNotEmpty()) {
+            val contentResolver = it.contentResolver
+            val missingPerms = uris.filterNot { uri ->
+                it.checkUriPermission(
+                    uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                ) == PackageManager.PERMISSION_GRANTED
+            }
+            if (missingPerms.isNotEmpty()) {
+                val pendingIntent = MediaStore.createWriteRequest(contentResolver, missingPerms)
                 permissionLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
             }
         }
@@ -174,8 +188,8 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
         val button = binding.toggleGroup.findViewById<Button>(checkedId)
         if (!isChecked) return
 
-        if (source.canShowHelp(requireContext())) {
-            val balloon = createAudioDeckBalloon {
+        if (source.tooltipKey.isNotEmpty()) {
+            val balloon = createAudioDeckBalloon(source.tooltipKey) {
                 setDismissWhenClicked(true)
                 setText(getString(source.descriptionRes))
             }
@@ -184,7 +198,6 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
             } else {
                 balloon?.showAlignBottom(button)
             }
-            source.setHelpShown(requireContext())
         }
     }
 

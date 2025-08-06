@@ -26,7 +26,9 @@ import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.model.EQPreset
 import com.ttop.audiodeck.model.EQPreset.Companion.getEmptyPreset
 import com.ttop.audiodeck.viewmodels.equalizer.model.*
+import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.util.Locale
 import java.util.UUID
@@ -106,13 +108,13 @@ class EqualizerManager internal constructor(context: Context) {
         _presetReverbFlow = MutableStateFlow(initializePresetReverb())
     }
 
-    suspend fun initializeEqualizer() {
+    suspend fun initializeEqualizer() = withContext(IO) {
         if (!isInitialized) {
             val result = runCatching { EffectSet(0) }
             if (result.isSuccess) {
                 val temp = result.getOrThrow()
                 if (temp.equalizer == null)
-                    return
+                    return@withContext
 
                 setDefaultPresets(temp, temp.equalizer)
                 numberOfBands = temp.getNumEqualizerBands().toInt()

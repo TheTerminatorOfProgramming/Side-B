@@ -129,6 +129,14 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
         detailViewModel.getPlaylist().observe(viewLifecycleOwner) { playlistWithSongs ->
             playlist = playlistWithSongs
             binding.title.text = playlist.playlistEntity.playlistName
+            val description = playlist.playlistEntity.description
+            if (!description.isNullOrEmpty()) {
+                binding.description.text = description
+                binding.description.isVisible = true
+            } else {
+                binding.description.text = null
+                binding.description.isVisible = false
+            }
             binding.subtitle.text = playlist.songs.toSongs().playlistInfo(requireContext())
             Glide.with(this)
                 .load(PlaylistPreview(playlistWithSongs))
@@ -207,7 +215,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
     override fun onPrepareMenu(menu: Menu) {
         playlist.let {
             if (it.playlistEntity.isFavorites(requireContext())) {
-                menu.removeItem(R.id.action_rename_playlist)
+                menu.removeItem(R.id.action_edit_playlist)
                 menu.removeItem(R.id.action_delete_playlist)
             }
         }

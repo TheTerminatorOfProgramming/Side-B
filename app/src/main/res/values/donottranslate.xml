@@ -2,7 +2,7 @@
 <resources>
 	<string name="app_name" translatable="false">AudioDeck</string>
 
-	<string name="mardous" translatable="false">Christians Martínez Alvarado</string>
+	<string name="ttop" translatable="false">TheTerminatorOfProgramming</string>
 
 	<string name="empty_text_emoji" translatable="false">&#128561;</string>
 

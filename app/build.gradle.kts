@@ -105,14 +105,6 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
             signingConfig = releaseSigning
         }
-        create("beta") {
-            applicationIdSuffix = ".beta"
-            versionNameSuffix = " BETA"
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
-            signingConfig = releaseSigning
-        }
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = " DEBUG"
@@ -152,6 +144,7 @@ android {
 kotlin {
     compilerOptions {
         optIn.add("kotlin.RequiresOptIn")
+        freeCompilerArgs.add("-Xannotation-default-target=param-property")
     }
     jvmToolchain(21)
 }
@@ -176,7 +169,6 @@ dependencies {
     // Google/JetPack
     //https://developer.android.com/jetpack/androidx/versions
     implementation(libs.core.ktx)
-    implementation(libs.core.splashscreen)
     implementation(libs.appcompat)
     implementation(libs.fragment.ktx)
 
@@ -241,6 +233,7 @@ dependencies {
 
     implementation(libs.koin.core)
     implementation(libs.koin.android)
+    implementation(libs.koin.compose)
 
     implementation(libs.glide)
     implementation(libs.glide.okhttp3)

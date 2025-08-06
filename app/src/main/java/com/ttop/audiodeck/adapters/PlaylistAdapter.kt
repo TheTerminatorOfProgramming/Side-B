@@ -20,6 +20,7 @@ package com.ttop.audiodeck.adapters
 import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -37,6 +38,7 @@ import com.ttop.audiodeck.extensions.getTintedDrawable
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.playlistOptions
 import com.ttop.audiodeck.extensions.isNightMode
+import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.media.songsStr
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.controlColorNormal
@@ -152,6 +154,13 @@ class PlaylistAdapter(
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = R.menu.menu_item_playlist
+
+                override fun onPreparePopup(menu: Menu) {
+                    super.onPreparePopup(menu)
+                    if (playlist.playlistEntity.isFavorites(itemView.context)) {
+                        menu.removeItem(R.id.action_edit_playlist)
+                    }
+                }
 
                 override fun onMenuItemClick(item: MenuItem): Boolean =
                     callback?.playlistMenuItemClick(playlist, item) ?: false

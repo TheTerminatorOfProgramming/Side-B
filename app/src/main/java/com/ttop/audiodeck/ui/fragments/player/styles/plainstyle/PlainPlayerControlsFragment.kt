@@ -34,6 +34,8 @@ import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.ui.fragments.player.*
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
+import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
 import com.ttop.audiodeck.util.Preferences
 import java.util.LinkedList
 
@@ -70,10 +72,10 @@ class PlainPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentPlainPlayerPlaybackControlsBinding.bind(view)
         binding.playPauseButton.setOnClickListener(this)
-        binding.nextButton.setOnClickListener(this)
-        binding.previousButton.setOnClickListener(this)
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
+        binding.nextButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_NEXT))
+        binding.previousButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_PREVIOUS))
 
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
     }
@@ -158,10 +160,7 @@ class PlainPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
     }
 
     override fun onClick(view: View) {
-        super.onClick(view)
         when (view) {
-            binding.nextButton -> playerViewModel.playNext()
-            binding.previousButton -> playerViewModel.back()
             binding.repeatButton -> playerViewModel.cycleRepeatMode()
             binding.shuffleButton -> playerViewModel.toggleShuffleMode()
             binding.playPauseButton -> playerViewModel.togglePlayPause()

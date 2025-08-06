@@ -25,7 +25,7 @@ import com.ttop.audiodeck.BuildConfig
 interface ServiceAction {
     interface Extras {
         companion object {
-            const val EXTRA_PLAYLIST = "$AUDIODECK_PACKAGE_NAME.extra.playlist"
+            const val EXTRA_CONTENT_TYPE = "$AUDIODECK_PACKAGE_NAME.extra.contenttype"
             const val EXTRA_SHUFFLE_MODE = "$AUDIODECK_PACKAGE_NAME.extra.shufflemode"
         }
     }

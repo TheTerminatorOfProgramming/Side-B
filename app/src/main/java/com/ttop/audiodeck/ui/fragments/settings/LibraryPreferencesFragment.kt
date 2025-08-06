@@ -18,14 +18,26 @@
 package com.ttop.audiodeck.ui.fragments.settings
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.database.InclExclDao
 import com.ttop.audiodeck.dialogs.library.BlacklistWhitelistDialog
 import com.ttop.audiodeck.preferences.SwitchWithButtonPreference
+import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
+import com.ttop.audiodeck.util.DISPLAY_ALBUM_TITLE
+import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
+import com.ttop.audiodeck.util.ENABLE_HISTORY
+import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.LAST_ADDED_CUTOFF
+import com.ttop.audiodeck.util.OPEN_ON_PLAY
+import com.ttop.audiodeck.util.PREFER_ALBUM_ARTIST_NAME
+import com.ttop.audiodeck.util.PREFER_REMAINING_TIME
+import com.ttop.audiodeck.util.SHOW_SPEAKER_TYPE
+import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
 import com.ttop.audiodeck.util.WHITELIST_ENABLED
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
@@ -66,6 +78,26 @@ class LibraryPreferencesFragment : PreferencesScreenFragment() {
                     showLibraryFolderSelector(InclExclDao.BLACKLIST)
                 }
             })
+        }
+
+        findPreference<SwitchPreferenceCompat>(TRASH_MUSIC_FILES)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ENABLE_HISTORY)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(WHITELIST_ENABLED)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(BLACKLIST_ENABLED)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
         }
     }
 

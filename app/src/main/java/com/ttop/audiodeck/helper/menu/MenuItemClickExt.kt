@@ -31,7 +31,6 @@ import com.ttop.audiodeck.database.PlaylistWithSongs
 import com.ttop.audiodeck.database.toSongs
 import com.ttop.audiodeck.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.dialogs.playlists.DeletePlaylistDialog
-import com.ttop.audiodeck.dialogs.playlists.RenamePlaylistDialog
 import com.ttop.audiodeck.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.dialogs.songs.SetRingtoneDialog
 import com.ttop.audiodeck.extensions.getShareSongIntent
@@ -264,9 +263,11 @@ fun PlaylistWithSongs.onPlaylistMenu(fragment: Fragment, menuItem: MenuItem): Bo
         return false
 
     when (menuItem.itemId) {
-        R.id.action_rename_playlist -> {
-            RenamePlaylistDialog.create(playlistEntity)
-                .show(fragment.childFragmentManager, "RENAME_PLAYLIST")
+        // R.id.action_rename_playlist removed as obsolete
+
+        R.id.action_edit_playlist -> {
+            EditPlaylistDialog.create(playlistEntity)
+                .show(fragment.childFragmentManager, "EDIT_PLAYLIST")
             return true
         }
 

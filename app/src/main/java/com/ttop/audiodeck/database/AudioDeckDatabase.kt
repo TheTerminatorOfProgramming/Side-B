@@ -19,6 +19,8 @@ package com.ttop.audiodeck.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -29,7 +31,7 @@ import androidx.room.RoomDatabase
         InclExclEntity::class,
         LyricsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AudioDeckDatabase : RoomDatabase() {
@@ -38,4 +40,13 @@ abstract class AudioDeckDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao
     abstract fun inclExclDao(): InclExclDao
     abstract fun lyricsDao(): LyricsDao
+
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE PlaylistEntity ADD COLUMN custom_cover_uri TEXT")
+                db.execSQL("ALTER TABLE PlaylistEntity ADD COLUMN description TEXT")
+            }
+        }
+    }
 }

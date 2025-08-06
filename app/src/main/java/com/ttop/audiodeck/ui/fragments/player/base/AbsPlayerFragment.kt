@@ -64,7 +64,6 @@ import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.fragments.lyrics.LyricsEditorFragmentArgs
-import com.ttop.audiodeck.ui.fragments.player.PlayerAlbumCoverFragment
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
@@ -76,6 +75,7 @@ import com.ttop.audiodeck.model.GestureOnCover
 import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.taglib.EditTarget
+import com.ttop.audiodeck.ui.fragments.player.cover.CoverPagerFragment
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
@@ -88,12 +88,12 @@ import kotlin.math.abs
  * @author Christians M. A. (mardous)
  */
 abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
-    Fragment(layoutRes), Toolbar.OnMenuItemClickListener, PlayerAlbumCoverFragment.Callbacks {
+    Fragment(layoutRes), Toolbar.OnMenuItemClickListener, CoverPagerFragment.Callbacks {
 
     val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
 
-    private var coverFragment: PlayerAlbumCoverFragment? = null
+    private var coverFragment: CoverPagerFragment? = null
 
     protected abstract val colorSchemeMode: PlayerColorSchemeMode
     protected abstract val playerControlsFragment: AbsPlayerControlsFragment

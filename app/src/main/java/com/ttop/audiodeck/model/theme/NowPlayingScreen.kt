@@ -32,7 +32,6 @@ enum class NowPlayingScreen(
     @param:LayoutRes
     val albumCoverLayoutRes: Int,
     val supportsCoverLyrics: Boolean,
-    val supportsCarouselEffect: Boolean,
     val supportsCustomCornerRadius: Boolean
 ) {
     Default(
@@ -40,7 +39,6 @@ enum class NowPlayingScreen(
         R.drawable.np_normal,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
     ),
     Plain(
@@ -48,7 +46,6 @@ enum class NowPlayingScreen(
         R.drawable.np_plain,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
     ),
     Peek(
@@ -56,7 +53,6 @@ enum class NowPlayingScreen(
         R.drawable.np_peek,
         R.layout.fragment_album_cover_peek,
         supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
     );
 

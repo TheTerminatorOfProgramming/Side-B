@@ -165,25 +165,6 @@ fun Context.showToast(text: String?, duration: Int = Toast.LENGTH_SHORT) {
     }
 }
 
-fun Context.createNotificationChannel(
-    channelId: String,
-    channelName: String,
-    channelDescription: String?,
-    notificationManager: NotificationManager = (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-): NotificationChannel {
-    var notificationChannel = notificationManager.getNotificationChannel(channelId)
-    if (notificationChannel == null) {
-        notificationChannel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_LOW).apply {
-            description = channelDescription
-            enableLights(false)
-            enableVibration(false)
-        }.also {
-            notificationManager.createNotificationChannel(it)
-        }
-    }
-    return notificationChannel
-}
-
 fun Context.readStringFromAsset(assetName: String): String? =
     runCatching { assets.open(assetName).use { it.readString() } }.getOrNull()
 

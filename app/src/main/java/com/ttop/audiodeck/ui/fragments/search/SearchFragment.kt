@@ -50,6 +50,7 @@ import com.ttop.audiodeck.helper.menu.onAlbumMenu
 import com.ttop.audiodeck.helper.menu.onArtistMenu
 import com.ttop.audiodeck.helper.menu.onPlaylistMenu
 import com.ttop.audiodeck.helper.menu.onSongMenu
+import com.ttop.audiodeck.helper.menu.onSongsMenu
 import com.ttop.audiodeck.interfaces.ISearchCallback
 import com.ttop.audiodeck.model.Album
 import com.ttop.audiodeck.model.Artist
@@ -199,7 +200,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupRecyclerView() {
-        searchAdapter = SearchAdapter(emptyList(), this).apply {
+        searchAdapter = SearchAdapter(requireActivity(), emptyList(), this).apply {
             registerAdapterDataObserver(adapterDataObserver)
         }
         binding.recyclerView.apply {
@@ -292,6 +293,10 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         return playlist.onPlaylistMenu(this, menuItem)
     }
 
+    override fun onMultipleItemAction(menuItem: MenuItem, selection: List<Song>) {
+        selection.onSongsMenu(this, menuItem)
+    }
+
     override fun genreClick(genre: Genre) {
         findNavController().navigate(R.id.nav_genre_detail, genreDetailArgs(genre))
     }
@@ -336,6 +341,11 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         searchAdapter.unregisterAdapterDataObserver(adapterDataObserver)
         binding.searchView.setOnKeyListener(null)
         _binding = null
+    }
+
+    override fun onPause() {
+        super.onPause()
+        searchAdapter.actionMode?.finish()
     }
 
     companion object {

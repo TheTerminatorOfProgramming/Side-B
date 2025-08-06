@@ -32,19 +32,12 @@
             app:icon="@drawable/ic_rounded_corner_24dp"
             app:title="@string/now_playing_corner_radius_title"
             app:summary="@string/now_playing_corner_radius_summary"
-            android:max="32"
+            android:max="48"
             app:min="0"
             app:defaultValue="@integer/now_playing_corner_radius"
             app:showSeekBarValue="true"
             app:layout="@layout/list_item_view_seekbar"
             app:key="now_playing_corner_radius"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_view_carousel_24dp"
-            app:title="@string/carousel_effect_title"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch_no_title"
-            app:key="carousel_effect" />
 
         <ListPreference
             app:iconSpaceReserved="true"
@@ -133,6 +126,14 @@
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
             app:key="prefer_album_artist_name_on_np" />
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/show_speaker_type_sound_settings_title"
+            app:summary="@string/show_speaker_type_sound_settings_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="show_speaker_type" />
 
     </PreferenceCategory>
 

@@ -23,12 +23,17 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.PreferenceDialogReplaygainPreampBinding
 import com.ttop.audiodeck.extensions.create
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.REPLAYGAIN_PREAMP_WITHOUT_TAG
 import com.ttop.audiodeck.util.REPLAYGAIN_PREAMP_WITH_TAG
 import org.koin.android.ext.android.inject
@@ -57,8 +62,23 @@ class PreAmpPreferenceDialog : DialogFragment(), OnSeekBarChangeListener {
         binding.seekbarWithoutRg.setOnSeekBarChangeListener(this)
         binding.seekbarWithoutRg.progress = ((withoutRgValue + 15) / 0.2f).toInt()
 
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.replaygain_preamp_title)
+        val textView = TextView(context)
+        textView.text = ContextCompat.getString(requireContext(), R.string.replaygain_preamp_title)
+        textView.setPadding(30, 30, 20, 30)
+        textView.textSize = 25f
+        textView.setTextColor(requireActivity().primaryColor())
+
+        val theme = when (Preferences.generalTheme) {
+            GeneralTheme.AUTO -> R.style.DialogTheme
+            GeneralTheme.MD3_FULL -> R.style.M3Dialog
+            GeneralTheme.MD3_PARTIAL,
+            GeneralTheme.BLACK -> R.style.BlackDialogTheme
+            else -> R.style.DialogTheme
+        }
+
+
+        return MaterialAlertDialogBuilder(requireContext(), theme)
+            .setCustomTitle(textView)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 sharedPreferences.edit {
@@ -73,6 +93,7 @@ class PreAmpPreferenceDialog : DialogFragment(), OnSeekBarChangeListener {
                     binding.seekbarWithoutRg.progress = binding.seekbarWithoutRg.max / 2
                 }
             }
+
     }
 
     override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {

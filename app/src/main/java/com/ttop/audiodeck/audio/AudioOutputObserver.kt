@@ -85,13 +85,15 @@ class AudioOutputObserver(
     }
 
     private fun getCurrentAudioDevice(): AudioDevice {
-        var audioDevice = playbackManager.getRoutedDevice()?.let { deviceInfo ->
-            AudioDevice(
-                code = deviceInfo.type,
-                type = deviceInfo.getDeviceType(),
-                productName = deviceInfo.productName
-            )
-        }
+        var audioDevice =
+            playbackManager.getRoutedDevice()?.let { deviceInfo ->
+                AudioDevice(
+                    code = deviceInfo.type,
+                    type = deviceInfo.getDeviceType(),
+                    productName = deviceInfo.productName
+                )
+            }
+
         if (audioDevice == null) {
             val route = mediaRouter?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
             if (route != null && route.isEnabled) {

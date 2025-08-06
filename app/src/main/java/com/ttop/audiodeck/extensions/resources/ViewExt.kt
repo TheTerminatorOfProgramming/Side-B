@@ -74,26 +74,6 @@ val View.backgroundColor: Int
         ?: (background as? MaterialShapeDrawable)?.fillColor?.defaultColor
         ?: Color.TRANSPARENT
 
-fun View.shake() {
-    ObjectAnimator.ofFloat(this, View.TRANSLATION_X, 0f, 30f, -30f, 20f, -20f, 10f, -10f, 5f, -5f, 0f).apply {
-        duration = AUDIODECK_ANIM_TIME / 2
-        interpolator = AccelerateInterpolator()
-        addListener(
-            onStart = {
-                setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            },
-            onEnd = {
-                setLayerType(View.LAYER_TYPE_NONE, null)
-            },
-            onCancel = {
-                setLayerType(View.LAYER_TYPE_NONE, null)
-            }
-        )
-    }.also { shakeAnimator ->
-        shakeAnimator.start()
-    }
-}
-
 fun View.showBounceAnimation() {
     clearAnimation()
     scaleX = 0.9f
@@ -486,14 +466,13 @@ fun Slider.setTrackingTouchListener(
 }
 
 inline fun Context.createAudioDeckBalloon(
+    tooltipId: String,
     lifecycleOwner: LifecycleOwner,
     crossinline block: Balloon.Builder.() -> Unit
 ): Balloon {
-    val bgColor = resolveColor(com.google.android.material.R.attr.colorTertiaryContainer)
-    val textColor = resolveColor(com.google.android.material.R.attr.colorOnTertiaryContainer)
     return createBalloon(this) {
-        setBackgroundColor(bgColor)
-        setTextColor(textColor)
+        setBackgroundColor(primaryColor())
+        setTextColor(surfaceColor())
         setWidthRatio(0.8f)
         setPadding(10)
         setHeight(BalloonSizeSpec.WRAP)
@@ -504,6 +483,7 @@ inline fun Context.createAudioDeckBalloon(
         setDismissWhenTouchOutside(true)
         setAutoDismissDuration(5000)
         setLifecycleOwner(lifecycleOwner)
+        setPreferenceName(tooltipId)
         block(this)
     }
 }

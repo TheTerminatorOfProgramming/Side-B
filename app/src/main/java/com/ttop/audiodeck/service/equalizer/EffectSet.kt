@@ -18,7 +18,6 @@ package com.ttop.audiodeck.service.equalizer
 
 import android.media.audiofx.*
 import android.util.Log
-import com.ttop.audiodeck.recordException
 
 /**
  * Helper class representing the full complement of effects attached to one
@@ -51,7 +50,6 @@ class EffectSet(sessionId: Int) {
             block()
         } catch (t: Throwable) {
             Log.e("EffectSet", "$tag init failed", t)
-            recordException(t)
             null
         }
     }

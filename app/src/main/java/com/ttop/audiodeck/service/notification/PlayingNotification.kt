@@ -17,15 +17,14 @@
 
 package com.ttop.audiodeck.service.notification
 
-import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.createNotificationChannel
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.service.notification.PlayingNotificationManager.Companion.NOTIFICATION_CHANNEL_ID
 
-abstract class PlayingNotification(protected val context: Context) :
-    NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID) {
+abstract class PlayingNotification(protected val context: Context, channelId: String) :
+    NotificationCompat.Builder(context, channelId) {
 
     abstract fun updateMetadata(song: Song, onUpdate: () -> Unit)
 
@@ -35,19 +34,5 @@ abstract class PlayingNotification(protected val context: Context) :
 
     init {
         setSmallIcon(R.drawable.ic_stat_music_playback)
-    }
-
-    companion object {
-        const val NOTIFICATION_ID = 1
-        const val NOTIFICATION_CHANNEL_ID = "playing_notification"
-
-        fun createNotificationChannel(context: Context, notificationManager: NotificationManager) {
-            context.createNotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                context.getString(R.string.playing_notification_name),
-                context.getString(R.string.playing_notification_description),
-                notificationManager
-            )
-        }
     }
 }

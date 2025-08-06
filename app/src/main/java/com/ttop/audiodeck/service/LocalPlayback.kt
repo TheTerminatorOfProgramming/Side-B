@@ -8,7 +8,6 @@ import android.os.Build
 import androidx.annotation.FloatRange
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
-import com.ttop.audiodeck.recordException
 import com.ttop.audiodeck.service.playback.Playback
 import kotlin.math.max
 import kotlin.math.min
@@ -53,53 +52,19 @@ abstract class LocalPlayback(val context: Context) : Playback, MediaPlayer.OnErr
         mReplayGain = replayGain
     }
 
-    override fun release() {
-        mDynamicsProcessing?.release()
-        mDynamicsProcessing = null
-    }
-
-    protected fun updateVolume(player: MediaPlayer) {
+    protected fun updateVolume() {
         var leftVol = mBalance[0]
         var rightVol = mBalance[1]
 
         if (!mReplayGain.isNaN()) {
-            // setVolume uses a linear scale
-            val rgResult = (10.0f.pow((mReplayGain / 20.0f)))
-            max(0.0f, min(1.0f, rgResult)).let { volume ->
-                leftVol *= volume
-                rightVol *= volume
-            }
+            // Convert dB to linear gain
+            val gain = 10.0f.pow(mReplayGain / 20.0f)
+            val volume = max(0.0f, min(1.0f, gain))
+            leftVol *= volume
+            rightVol *= volume
         }
-
-//        try {
-//            applyReplayGainOnDynamicsProcessing(player)
-//            // DynamicsProcessing is in charge of replay gain, revert volume to default values
-//            leftVol = mBalance[0]
-//            rightVol = mBalance[1]
-//        } catch (error: RuntimeException) {
-//            // This can happen with:
-//            // - UnsupportedOperationException: an external equalizer is in use
-//            // - RuntimeException: AudioEffect: set/get parameter error
-//            // Fallback to volume modification in this case
-//            recordException(error)
-//        }
 
         setVolume(leftVol, rightVol)
-    }
-
-    protected fun applyReplayGainOnDynamicsProcessing(player: MediaPlayer) {
-        if (mReplayGain.isNaN()) {
-            mDynamicsProcessing?.release()
-            mDynamicsProcessing = null
-        } else {
-            if (mDynamicsProcessing == null) {
-                mDynamicsProcessing = DynamicsProcessing(player.audioSessionId).also {
-                    it.setEnabled(true)
-                }
-            }
-            // setInputGainAllChannelsTo uses a dB scale
-            mDynamicsProcessing?.setInputGainAllChannelsTo(mReplayGain)
-        }
     }
 
     /**

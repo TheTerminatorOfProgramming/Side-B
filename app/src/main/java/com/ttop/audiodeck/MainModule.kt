@@ -132,6 +132,7 @@ private val mainModule = module {
 private val roomModule = module {
     single {
         Room.databaseBuilder(androidContext(), AudioDeckDatabase::class.java, "music_database.db")
+            .addMigrations(AudioDeckDatabase.MIGRATION_1_2)
             .build()
     }
 
@@ -286,7 +287,7 @@ private val viewModule = module {
     }
 
     viewModel { (target: EditTarget) ->
-        TagEditorViewModel(repository = get(), target = target)
+        TagEditorViewModel(repository = get(), queueManager = get(), target = target)
     }
 
     viewModel {
@@ -302,7 +303,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        AboutViewModel(repository = get())
+        AboutViewModel()
     }
 }
 

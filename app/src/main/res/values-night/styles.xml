@@ -95,4 +95,18 @@
         <item name="android:textColor">@color/m3_accent_color</item>
     </style>
 
+    <style name="M3Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/m3_widget_background</item>
+        <!-- You can also customize other elements like text colors, button styles here -->
+    </style>
+
+    <style name="BlackDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@android:color/black</item>
+        <!-- You can also customize other elements like text colors, button styles here -->
+    </style>
+
+    <style name="DialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/md_theme_surface</item>
+        <!-- You can also customize other elements like text colors, button styles here -->
+    </style>
 </resources>

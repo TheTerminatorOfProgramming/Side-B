@@ -22,6 +22,7 @@ import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import dev.chrisbanes.insetter.applyInsetter
 
@@ -270,8 +271,8 @@ class IndexFastScrollRecyclerView : RecyclerView {
             mScroller = IndexFastScrollRecyclerSection(context, this)
             mScroller?.setIndexBarVisibility(mEnabled)
             mScroller?.setIndexTextSize(20)
-            mScroller?.setIndexBarTextColor(context.accentColor())
-            mScroller?.setPreviewTextColor(context.accentColor())
+            mScroller?.setIndexBarTextColor(context.primaryColor())
+            mScroller?.setPreviewTextColor(context.primaryColor())
         }
         mScroller?.setIndexBarWidth(100f)
         mScroller?.setIndexBarVibration(true)

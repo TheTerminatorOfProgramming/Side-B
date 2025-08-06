@@ -262,4 +262,38 @@
     <style name="SquigglySlider" parent="Base.SquigglySlider">
         <item name="android:progressDrawable">@drawable/media_squiggly_progress</item>
     </style>
+
+    <style name="CornerCardView">
+        <item name="cornerFamilyTopLeft">rounded</item>
+        <item name="cornerFamilyTopRight">rounded</item>
+        <item name="cornerFamilyBottomLeft">rounded</item>
+        <item name="cornerFamilyBottomRight">rounded</item>
+        <item name="cornerSizeTopLeft">20dp</item>
+        <item name="cornerSizeTopRight">20dp</item>
+        <item name="cornerSizeBottomLeft">20dp</item>
+        <item name="cornerSizeBottomRight">20dp</item>
+    </style>
+
+    <style name="BoldText">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="NormalText">
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="M3Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/m3_widget_background</item>
+        <!-- You can also customize other elements like text colors, button styles here -->
+    </style>
+
+    <style name="BlackDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@android:color/white</item>
+        <!-- You can also customize other elements like text colors, button styles here -->
+    </style>
+
+    <style name="DialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@android:color/white</item>
+        <!-- You can also customize other elements like text colors, button styles here -->
+    </style>
 </resources>

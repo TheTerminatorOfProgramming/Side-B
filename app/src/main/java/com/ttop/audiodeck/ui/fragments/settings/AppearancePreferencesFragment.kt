@@ -52,9 +52,9 @@ class AppearancePreferencesFragment : PreferencesScreenFragment() {
             }
         }
 
-//        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_IN_HEADER)?.setOnPreferenceChangeListener { _, _ ->
-//            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-//            true
-//        }
+        findPreference<SwitchPreferenceCompat>(HOLD_TAB_TO_SEARCH)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            true
+        }
     }
 }

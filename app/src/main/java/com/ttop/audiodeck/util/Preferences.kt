@@ -137,9 +137,6 @@ object Preferences : KoinComponent {
     fun getNowPlayingImageCornerRadius(context: Context): Int =
         preferences.getInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, context.intRes(R.integer.now_playing_corner_radius))
 
-    val isCarouselEffect: Boolean
-        get() = preferences.getBoolean(CAROUSEL_EFFECT, true)
-
     val coverSwipingEffect: ViewPager.PageTransformer?
         get() = when (preferences.nullString(COVER_SWIPING_EFFECT)) {
             CoverSwipingEffect.CASCADING -> CascadingPageTransformer()
@@ -356,6 +353,13 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SCROLLER_TYPE, true)
         set(value) = preferences.edit { putBoolean(SCROLLER_TYPE, value) }
 
+    var isSpeakerTypeShown: Boolean
+        get() = preferences.getBoolean(SHOW_SPEAKER_TYPE, false)
+        set(value) = preferences.edit { putBoolean(SHOW_SPEAKER_TYPE, value) }
+
+    var swipePlayStatus: Boolean
+        get() = preferences.getBoolean("swipe_play_status", false)
+        set(value) = preferences.edit { putBoolean("swipe_play_status", value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -461,7 +465,6 @@ const val ADD_EXTRA_CONTROLS = "add_extra_controls"
 const val SWIPE_TO_DISMISS = "swipe_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
-const val CAROUSEL_EFFECT = "carousel_effect"
 const val COVER_SWIPING_EFFECT = "cover_swiping_effect"
 const val COVER_SINGLE_TAP_ACTION = "cover_single_tap_action"
 const val COVER_DOUBLE_TAP_ACTION = "cover_double_tap_action"
@@ -517,3 +520,4 @@ const val NEXT_SLEEP_TIMER_ELAPSED_REALTIME = "next_sleep_timer_elapsed_real_tim
 const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val SCROLLER_TYPE = "scroller_type"
+const val SHOW_SPEAKER_TYPE = "show_speaker_type"

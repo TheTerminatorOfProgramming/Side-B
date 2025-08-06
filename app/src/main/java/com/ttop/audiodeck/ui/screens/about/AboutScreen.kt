@@ -57,64 +57,31 @@ import com.ttop.audiodeck.ui.components.*
 import com.ttop.audiodeck.ui.components.lists.ContributionListItem
 import com.ttop.audiodeck.viewmodels.about.AboutViewModel
 import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
 
-private const val AUTHOR_GITHUB_URL = "https://www.github.com/mardous"
-private const val GITHUB_URL = "$AUTHOR_GITHUB_URL/BoomingMusic"
+private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
+private const val GITHUB_URL = "$AUTHOR_GITHUB_URL/AudioDeck"
 private const val RELEASES_LINK = "$GITHUB_URL/releases"
-private const val ISSUE_TRACKER_LINK = "$GITHUB_URL/issues"
-private const val AUTHOR_TELEGRAM_LINK = "https://t.me/mardeez"
-private const val APP_TELEGRAM_LINK = "https://t.me/mardousdev"
-private const val CROWDIN_PROJECT_LINK = "https://crowdin.com/project/booming-music"
+const val ISSUE_TRACKER_LINK = "$GITHUB_URL/issues"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
-    viewModel: AboutViewModel,
+    viewModel: AboutViewModel = koinViewModel(),
     onBackClick: () -> Unit,
     onNavigateToId: (Int) -> Unit
 ) {
-    val clipboard = LocalClipboard.current
     val context = LocalContext.current
 
-    var showReportDialog by remember { mutableStateOf(false) }
 
-    val coroutineScope = rememberCoroutineScope()
-
-    if (showReportDialog) {
-        val deviceInfo = DeviceInfo()
-        val clipLabel = stringResource(R.string.device_info)
-
-        ReportBugsDialog(
-            onDismiss = { showReportDialog = false },
-            onContinue = {
-                showReportDialog = false
-                coroutineScope.launch {
-                    clipboard.setClipEntry(
-                        ClipData.newPlainText(clipLabel, deviceInfo.toMarkdown()).toClipEntry()
-                    )
-                    context.showToast(R.string.copied_device_info_to_clipboard, Toast.LENGTH_LONG)
-                    context.openUrl(ISSUE_TRACKER_LINK)
-                }
-            }
-        )
-    }
-
-    val contributors by viewModel.contributors.collectAsState()
-    LaunchedEffect(Unit) {
-        viewModel.loadContributors()
-    }
-
-    val sendInvitationTitle = stringResource(R.string.send_invitation_message)
-    val invitationMessage = stringResource(R.string.invitation_message_content, RELEASES_LINK)
-
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            MediumTopAppBar(
+            TopAppBar(
                 title = { Text(text = stringResource(R.string.about_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -124,6 +91,7 @@ fun AboutScreen(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(),
                 scrollBehavior = scrollBehavior
             )
         },
@@ -154,55 +122,9 @@ fun AboutScreen(
             )
 
             AboutAuthorSection(
-                onTelegramClick = {
-                    context.openUrl(AUTHOR_TELEGRAM_LINK)
-                },
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },
-                onEmailClick = {
-                    context.tryStartActivity(
-                        Intent(Intent.ACTION_SENDTO)
-                            .setData("mailto:".toUri())
-                            .putExtra(Intent.EXTRA_EMAIL, arrayOf("mardous.contact@gmail.com"))
-                            .putExtra(Intent.EXTRA_SUBJECT, "Booming Music - Support & questions")
-                    )
-                }
-            )
-
-            AboutContributorSection(
-                contributors = contributors,
-                onClick = {
-                    if (it.url != null) {
-                        context.openUrl(it.url)
-                    }
-                }
-            )
-
-            AboutAcknowledgmentSection(
-                onTranslatorsClick = {
-                    onNavigateToId(R.id.nav_translators)
-                }
-            )
-
-            AboutSupportSection(
-                onTranslateClick = {
-                    context.openUrl(CROWDIN_PROJECT_LINK)
-                },
-                onReportBugsClick = {
-                    showReportDialog = true
-                },
-                onShareAppClick = {
-                    context.tryStartActivity(
-                        Intent(Intent.ACTION_SEND)
-                            .putExtra(Intent.EXTRA_TEXT, invitationMessage)
-                            .setType(MIME_TYPE_PLAIN_TEXT)
-                            .toChooser(sendInvitationTitle)
-                    )
-                },
-                onJoinChatClick = {
-                    context.openUrl(APP_TELEGRAM_LINK)
-                }
             )
         }
     }
@@ -274,130 +196,20 @@ fun AboutHeader(
 
 @Composable
 fun AboutAuthorSection(
-    onTelegramClick: () -> Unit,
     onGitHubClick: () -> Unit,
-    onEmailClick: () -> Unit
 ) {
     AboutSection(title = stringResource(R.string.author)) {
         AboutCard {
             AboutListItem(
                 iconRes = R.drawable.ic_person_24dp,
-                title = stringResource(R.string.mardous),
+                title = stringResource(R.string.ttop),
                 summary = stringResource(R.string.mardous_summary)
-            )
-            AboutListItem(
-                iconRes = R.drawable.ic_telegram_24dp,
-                title = stringResource(R.string.follow_on_telegram),
-                onClick = onTelegramClick
             )
             AboutListItem(
                 iconRes = R.drawable.ic_github_circle_24dp,
                 title = stringResource(R.string.view_profile_on_github),
                 onClick = onGitHubClick
             )
-            AboutListItem(
-                iconRes = R.drawable.ic_email_24dp,
-                title = stringResource(R.string.write_an_email),
-                onClick = onEmailClick
-            )
         }
     }
-}
-
-@Composable
-fun AboutContributorSection(
-    contributors: List<Contribution>,
-    onClick: (Contribution) -> Unit
-) {
-    AboutSection(title = stringResource(R.string.contributors)) {
-        AboutCard {
-            contributors.forEach {
-                ContributionListItem(contribution = it) {
-                    onClick(it)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AboutSupportSection(
-    onReportBugsClick: () -> Unit,
-    onTranslateClick: () -> Unit,
-    onJoinChatClick: () -> Unit,
-    onShareAppClick: () -> Unit
-) {
-    AboutSection(title = stringResource(R.string.support_development)) {
-        AboutCard {
-            AboutListItem(
-                iconRes = R.drawable.ic_bug_report_24dp,
-                title = stringResource(R.string.report_bugs),
-                summary = stringResource(R.string.report_bugs_summary),
-                onClick = onReportBugsClick
-            )
-            AboutListItem(
-                iconRes = R.drawable.ic_language_24dp,
-                title = stringResource(R.string.help_with_translations),
-                summary = stringResource(R.string.help_with_translations_summary),
-                onClick = onTranslateClick
-            )
-            AboutListItem(
-                iconRes = R.drawable.ic_telegram_24dp,
-                title = stringResource(R.string.telegram_chat),
-                summary = stringResource(R.string.telegram_chat_summary),
-                onClick = onJoinChatClick
-            )
-            AboutListItem(
-                iconRes = R.drawable.ic_share_24dp,
-                title = stringResource(R.string.share_app),
-                summary = stringResource(R.string.share_app_summary),
-                onClick = onShareAppClick
-            )
-        }
-    }
-}
-
-@Composable
-fun AboutAcknowledgmentSection(
-    onTranslatorsClick: () -> Unit
-) {
-    AboutSection(title = stringResource(R.string.acknowledgments_title)) {
-        AboutCard {
-            AboutListItem(
-                iconRes = R.drawable.ic_translate_24dp,
-                title = stringResource(R.string.translators_title),
-                summary = stringResource(R.string.translators_summary),
-                onClick = onTranslatorsClick
-            )
-        }
-    }
-}
-
-@Composable
-fun ReportBugsDialog(
-    onDismiss: () -> Unit = {},
-    onContinue: () -> Unit = {}
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            DialogTitle(
-                text = stringResource(R.string.report_bugs),
-                iconRes = R.drawable.ic_bug_report_24dp
-            )
-        },
-        text = {
-            Text(text = stringResource(R.string.you_will_be_forwarded_to_the_issue_tracker_website))
-        },
-        confirmButton = {
-            Button(onClick = onContinue) {
-                Text(text = stringResource(R.string.continue_action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(android.R.string.cancel))
-            }
-        }
-    )
 }

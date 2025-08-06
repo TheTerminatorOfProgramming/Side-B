@@ -26,5 +26,5 @@
         android:state_enabled="false"
         android:alpha="0.65" />
     <item
-        android:color="?android:textColorSecondary" />
+        android:color="?colorPrimary" />
 </selector>

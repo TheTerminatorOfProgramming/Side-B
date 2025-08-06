@@ -28,7 +28,11 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.AddToPlaylistAdapter
 import com.ttop.audiodeck.database.PlaylistWithSongs
 import com.ttop.audiodeck.databinding.DialogProgressRecyclerViewBinding
-import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.EXTRA_SONGS
+import com.ttop.audiodeck.extensions.create
+import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel

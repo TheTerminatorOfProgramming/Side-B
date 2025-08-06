@@ -26,9 +26,12 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -37,6 +40,8 @@ import com.ttop.audiodeck.adapters.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
 import com.ttop.audiodeck.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.dialogs.playlists.ImportPlaylistDialog
+import com.ttop.audiodeck.extensions.createAudioDeckBalloon
+import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.isTablet
@@ -45,13 +50,17 @@ import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.shake
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.topLevelTransition
+import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.interfaces.IScrollHelper
+import com.ttop.audiodeck.ui.fragments.other.ShuffleModeFragment
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.viewmodels.player.model.MediaEvent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
@@ -97,8 +106,13 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 onScrollDown = { binding.shuffleButton.hide() },
                 onScrollUp = { binding.shuffleButton.show() }
             )
-            binding.shuffleButton.setOnClickListener {
-                onShuffleClicked()
+            binding.shuffleButton.apply {
+                setOnClickListener {
+                    onShuffleClicked()
+                }
+                setOnLongClickListener {
+                    onShuffleLongClick()
+                }
             }
         } else {
             binding.shuffleButton.isVisible = false
@@ -114,6 +128,15 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         }
 
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.mediaEvent.collect {
+                if (it == MediaEvent.PlaybackStarted) {
+                    whichFragment<DialogFragment>("SHUFFLE_MODE")
+                        ?.dismissAllowingStateLoss()
+                }
+            }
+        }
+
         launchAndRepeatWithViewLifecycle {
             playerViewModel.playingQueueFlow.collect {
                 checkForMargins()
@@ -125,8 +148,34 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
-    open fun onShuffleClicked() {
-        shuffleButton.shake()
+    override fun onStart() {
+        super.onStart()
+        _binding?.shuffleButton?.doOnLayout {
+            viewLifecycleOwner.lifecycleScope.launch {
+                delay(1000)
+                val balloon = createAudioDeckBalloon("shuffle_button_tip") {
+                    setDismissWhenClicked(true)
+                    setText(getString(R.string.shuffle_button_tip))
+                }
+                _binding?.shuffleButton?.let {
+                    if (it.isVisible && balloon?.isShowing == false) {
+                        balloon.showAlignTop(it, yOff = (-8).dp(resources))
+                    }
+                }
+            }
+        }
+    }
+
+    open fun onShuffleClicked() {}
+
+    open fun onShuffleLongClick(): Boolean {
+        var shuffleModeFragment = whichFragment<ShuffleModeFragment>("SHUFFLE_MODE")
+        if (shuffleModeFragment == null) {
+            shuffleModeFragment = ShuffleModeFragment()
+            shuffleModeFragment.show(childFragmentManager, "SHUFFLE_MODE")
+            return true
+        }
+        return false
     }
 
     private fun setupToolbar() {
@@ -210,7 +259,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     override fun onPrepareMenu(menu: Menu) {
         toolbar.overflowIcon?.colorFilter =
             BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                requireContext().accentColor(),
+                requireContext().primaryColor(),
                 SRC_IN)
     }
 
@@ -222,7 +271,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         when (item.itemId) {
             R.id.action_scan -> mainActivity.scanAllPaths()
             R.id.action_import_playlist -> ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
-            R.id.action_add_to_playlist -> CreatePlaylistDialog.create().show(childFragmentManager, "CREATE_PLAYLIST")
             R.id.action_toggle_index -> {
 
                 Preferences.isIndexVisible = !Preferences.isIndexVisible

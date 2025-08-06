@@ -28,6 +28,7 @@ class MusicServiceConnection(context: Context, serviceComponent: ComponentName) 
 
     private val _playbackState = MutableStateFlow(EMPTY_PLAYBACK_STATE)
     val playbackState = _playbackState.asStateFlow()
+    val currentPlaybackState get() = playbackState.value.state
 
     private val _isConnected = MutableStateFlow(false)
     val isConnected = _isConnected.asStateFlow()
@@ -71,6 +72,12 @@ class MusicServiceConnection(context: Context, serviceComponent: ComponentName) 
     private inner class MediaControllerCallback : MediaControllerCompat.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackStateCompat?) {
             _playbackState.value = (state ?: EMPTY_PLAYBACK_STATE)
+        }
+
+        override fun onSessionReady() {
+            if (playbackState.value == EMPTY_PLAYBACK_STATE) {
+                _playbackState.value = _mediaController?.playbackState ?: EMPTY_PLAYBACK_STATE
+            }
         }
 
         override fun onSessionEvent(event: String?, extras: Bundle?) {

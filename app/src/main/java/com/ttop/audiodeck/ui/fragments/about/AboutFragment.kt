@@ -28,28 +28,21 @@ import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.screens.about.AboutScreen
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.viewmodels.about.AboutViewModel
-import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * @author Christians M. A. (mardous)
  */
 class AboutFragment : Fragment() {
 
-    private val viewModel: AboutViewModel by viewModel()
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         return ComposeView(requireContext()).apply {
             setContent {
                 AudioDeckTheme {
                     AboutScreen(
-                        viewModel = viewModel,
                         onBackClick = {
                             getOnBackPressedDispatcher().onBackPressed()
                         },

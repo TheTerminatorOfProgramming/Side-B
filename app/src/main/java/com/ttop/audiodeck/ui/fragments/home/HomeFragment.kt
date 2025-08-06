@@ -97,7 +97,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         setupListeners()
         checkForMargins()
 
-        homeAdapter = HomeAdapter(arrayListOf(), this).also {
+        homeAdapter = HomeAdapter(mainActivity, arrayListOf(), this).also {
             it.registerAdapterDataObserver(adapterDataObserver)
         }
         binding.recyclerView.apply {

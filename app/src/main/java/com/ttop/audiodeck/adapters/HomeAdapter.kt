@@ -23,6 +23,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
@@ -42,6 +43,7 @@ import kotlin.reflect.KProperty
  */
 @SuppressLint("NotifyDataSetChanged")
 class HomeAdapter(
+    protected val activity: FragmentActivity,
     dataSet: List<Suggestion>,
     private val callback: IHomeCallback
 ) : RecyclerView.Adapter<HomeAdapter.ViewHolder>() {
@@ -85,7 +87,7 @@ class HomeAdapter(
         init {
             headingTitle?.setOnClickListener(this)
 
-            headingTitle?.setTextColor(appContext().primaryColor())
+            headingTitle?.setTextColor(activity.primaryColor())
         }
 
         private val current: Suggestion?

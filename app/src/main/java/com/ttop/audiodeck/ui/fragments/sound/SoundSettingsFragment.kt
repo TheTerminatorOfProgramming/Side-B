@@ -18,9 +18,16 @@
 package com.ttop.audiodeck.ui.fragments.sound
 
 import android.app.Dialog
+import android.content.DialogInterface
 import android.graphics.PorterDuff
+import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.View
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -29,8 +36,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentSoundSettingsBinding
+import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.requireAlertDialog
 import com.ttop.audiodeck.extensions.resources.controlColorNormal
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.equalizer.SoundSettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -58,7 +69,15 @@ class SoundSettingsFragment : DialogFragment(), View.OnClickListener,
             .setIcon(R.drawable.ic_volume_up_24dp)
             .setView(binding.root)
             .setPositiveButton(R.string.close_action, null)
-            .create()
+            .setNeutralButton(R.string.reset_action, null)
+            .create {
+                it.getButton(DialogInterface.BUTTON_NEUTRAL)?.setOnClickListener {
+                    viewModel.setTempo(
+                        speed = viewModel.defaultSpeed,
+                        pitch = viewModel.defaultPitch
+                    )
+                }
+            }
     }
 
     private fun launchAndRepeatWithViewLifecycle(block: suspend CoroutineScope.() -> Unit) {
@@ -82,8 +101,29 @@ class SoundSettingsFragment : DialogFragment(), View.OnClickListener,
         }
         launchAndRepeatWithViewLifecycle {
             viewModel.audioDeviceFlow.collect { currentDevice ->
-                requireAlertDialog().setIcon(currentDevice.type.iconRes)
-                requireAlertDialog().setTitle(currentDevice.getDeviceName(requireContext()))
+                val iconDrawable =   if (Preferences.isSpeakerTypeShown) {
+                    ContextCompat.getDrawable(requireContext(), currentDevice.type.iconRes)
+                }else {
+                    ContextCompat.getDrawable(requireContext(), R.drawable.ic_volume_up_24dp)
+                }
+
+                iconDrawable?.setTintList(primaryColor().toColorStateList())
+                requireAlertDialog().setIcon(iconDrawable)
+
+                val title = SpannableString(
+                    if (Preferences.isSpeakerTypeShown) {
+                        currentDevice.getDeviceName(requireContext())
+                    }else {
+                        getString(R.string.sound_settings)
+                    })
+
+                title.setSpan(
+                    ForegroundColorSpan(requireContext().primaryColor()),
+                    0,
+                    title.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                requireAlertDialog().setTitle(title)
             }
         }
         launchAndRepeatWithViewLifecycle {

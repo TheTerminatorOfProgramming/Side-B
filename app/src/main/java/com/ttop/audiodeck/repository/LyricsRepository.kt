@@ -19,7 +19,6 @@ import com.ttop.audiodeck.lyrics.parser.LyricsParser
 import com.ttop.audiodeck.lyrics.parser.TtmlLyricsParser
 import com.ttop.audiodeck.model.DownloadedLyrics
 import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.recordException
 import com.ttop.audiodeck.taglib.EditTarget
 import com.ttop.audiodeck.taglib.MetadataReader
 import com.ttop.audiodeck.taglib.MetadataWriter
@@ -189,7 +188,7 @@ class RealLyricsRepository(
                 metadataWriter.propertyMap(
                     propertyMap = hashMapOf(MetadataReader.LYRICS to plainLyrics.content)
                 )
-                metadataWriter.write(this.context, target).isNotEmpty()
+                metadataWriter.write(this.context, target).isSuccess
             }
             saveResult = saveResult.copy(
                 plainLyricsState = if (result.getOrDefault(false)) {

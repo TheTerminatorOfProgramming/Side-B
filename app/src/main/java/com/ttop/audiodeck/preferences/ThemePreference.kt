@@ -62,6 +62,15 @@ class ThemePreference @JvmOverloads constructor(
             val textView = holder.findViewById(id) as CheckedTextView
             textView.setOnClickListener(this)
             textView.isChecked = (theme == selectedTheme)
+
+            if (textView.isChecked) {
+                textView.setTextAppearance(R.style.BoldText)
+                textView.checkMarkDrawable = ContextCompat.getDrawable(context, R.drawable.ic_check_24dp)
+
+            }else {
+                textView.setTextAppearance(R.style.NormalText)
+                textView.checkMarkDrawable = null
+            }
         }
 
         val card = holder.findViewById(R.id.card) as MaterialCardView

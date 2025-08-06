@@ -6,6 +6,8 @@
     <string name="action_shuffle_play">Shuffle play</string>
     <string name="action_queue_next">Queue next</string>
     <string name="shuffle_all_label">Shuffle all</string>
+    <string name="advanced_shuffle_label">Advanced shuffle</string>
+    <string name="shuffle_button_tip">Tap for normal shuffle. Long press for advanced options.</string>
     <string name="action_play_pause">Play/Pause</string>
     <string name="action_pause">Pause</string>
     <string name="action_next">Next</string>
@@ -32,6 +34,7 @@
     <string name="shuffle_mode_artist">Artist shuffle</string>
     <string name="action_share">Share</string>
     <string name="action_save">Save</string>
+    <string name="action_rename">Rename</string>
     <string name="what_do_you_want_to_share">What do you want to share?</string>
     <string name="the_audio_file">The audio file</string>
     <string name="i_am_listening">I\'m listening…</string>
@@ -48,6 +51,9 @@
     <string name="continue_action">Continue</string>
     <string name="select_all_title">Select all</string>
     <string name="x_selected">%d selected</string>
+    <string name="preparing_playback_title">Preparing</string>
+    <string name="restoring_playback_state">Restoring playback state and queue…</string>
+    <string name="playback_stopped_title">Playback stopped</string>
     <string name="playing_notification_description">The playing notification provides actions for play/pause etc.</string>
     <string name="playing_notification_name">Playing notification</string>
     <string name="action_scan_directory">Scan directory</string>
@@ -64,7 +70,7 @@
     <string name="new_playlist_title">New playlist</string>
     <string name="add_playlist_title">Add to playlist</string>
     <string name="rename_playlist_title">Rename playlist</string>
-    <string name="action_rename">Rename playlist</string>
+    <string name="action_edit_playlist">Edit playlist</string>
     <string name="action_delete">Delete playlist</string>
     <string name="action_export_playlist">Export to file</string>
     <string name="action_clear_history">Clear history</string>
@@ -73,7 +79,9 @@
     <string name="create_a_playlist_with_one_song">A playlist will be created and one song will be added to it.</string>
     <string name="create_a_playlist_with_x_songs">A playlist will be created and %d songs will be added automatically.</string>
     <string name="playlist_name_empty">Playlist name</string>
+    <string name="playlist_description_hint">Playlist description (optional)</string>
     <string name="saved_playlist_x">Saved playlist %s.</string>
+    <string name="playlist_updated">Playlist updated.</string>
     <string name="failed_to_save_playlist">Failed to save playlist.</string>
     <string name="saved_x_playlists">Saved %1$d playlists.</string>
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d.</string>
@@ -86,6 +94,7 @@
     <string name="inserted_one_song_into_playlist_x">Inserted one song into playlist %s.</string>
     <string name="inserted_x_songs_into_playlist_x">Inserted %1$d songs into playlist %2$s.</string>
     <string name="playlist_exists">Playlist %s already exists.</string>
+    <string name="playlist_created">Playlist %s created successfully.</string>
     <string name="remove_song_from_playlist_title">Remove song from playlist</string>
     <string name="remove_songs_from_playlist_title">Remove songs from playlist</string>
     <string name="remove_song_x_from_playlist"><![CDATA[Remove the song <b>%1$s</b> from the playlist?]]></string>
@@ -616,7 +625,6 @@
     <string name="long_press_on_album_cover_title">Long press on cover</string>
     <string name="now_playing_corner_radius_title">Image corner radius</string>
     <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
-    <string name="carousel_effect_title">Carousel effect</string>
     <string name="album_cover_effect_title">Album cover effect</string>
     <string name="lyrics_on_album_cover_title">Lyrics on cover</string>
     <string name="lyrics_on_album_cover_summary">Show song lyrics instead of cover when them are available.</string>
@@ -629,6 +637,8 @@
     <string name="prefer_remaining_time_summary">Display remaining time instead of the song\'s duration.</string>
     <string name="prefer_album_artist_name_title">"Prefer Album-artist's name"</string>
     <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Song-artist\'s name (if available).</string>
+    <string name="show_speaker_type_sound_settings_title">"Show Speaker Type"</string>
+    <string name="show_speaker_type_sound_settings_summary">Show the type of speaker (inbuilt, bluetooth etc) and name of device (bluetooth only) that is currently being output as the title of the sound settings dialog.</string>
 
     <!-- Playback preferences -->
     <string name="gapless_playback_title">Gapless playback</string>
@@ -768,9 +778,12 @@
     <string name="player_color_mode_material_you_title">Material You</string>
     <string name="player_color_mode_material_you_description">Use Material You tones based on the album color</string>
 
-    <string name="uncaught_error_title">An unexpected error occurred</string>
-    <string name="uncaught_error_message">Sorry for the inconvenience. You can review the error report and restart the app.</string>
+    <string name="uncaught_error_title">Oops! That wasn\'t supposed to happen!</string>
+    <string name="uncaught_error_message">It seems something went wrong and caused the app to crash.
+        It would be helpful if you could send us the error report to our Telegram group or via email.</string>
+    <string name="uncaught_error_report">Error report</string>
+    <string name="uncaught_error_report_copied">Copied error report to clipboard.</string>
     <string name="uncaught_error_restart_app">Restart app</string>
-    <string name="uncaught_error_view_report">View report</string>
-    <string name="uncaught_error_send">Send</string>
+    <string name="uncaught_error_github">Open issue on GitHub</string>
+    <string name="uncaught_error_send">Send report</string>
 </resources>

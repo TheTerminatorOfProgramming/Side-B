@@ -45,8 +45,8 @@ fun LyricsScreen(
 ) {
     val miniPlayerHeight by libraryViewModel.getMiniPlayerMargin().observeAsState(0)
     val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
-    val songProgress by playerViewModel.progressFlow.collectAsStateWithLifecycle(
-        initialValue = PlayerProgress.Unspecified,
+    val songProgress by playerViewModel.currentProgressFlow.collectAsStateWithLifecycle(
+        initialValue = 0,
         minActiveState = Lifecycle.State.RESUMED
     )
 
@@ -55,7 +55,7 @@ fun LyricsScreen(
     }
 
     LaunchedEffect(songProgress) {
-        lyricsViewState.updatePosition(songProgress.progress)
+        lyricsViewState.updatePosition(songProgress.toLong())
     }
 
     val plainScrollState = rememberScrollState()
@@ -106,13 +106,13 @@ fun CoverLyricsScreen(
     modifier: Modifier = Modifier
 ) {
     val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
-    val songProgress by playerViewModel.progressFlow.collectAsState()
+    val songProgress by playerViewModel.currentProgressFlow.collectAsState()
     val lyricsViewState = remember(lyricsResult.syncedLyrics) {
         LyricsViewState(lyricsResult.syncedLyrics.content)
     }
 
     LaunchedEffect(songProgress) {
-        lyricsViewState.updatePosition(songProgress.progress)
+        lyricsViewState.updatePosition(songProgress.toLong())
     }
 
     val plainScrollState = rememberScrollState()

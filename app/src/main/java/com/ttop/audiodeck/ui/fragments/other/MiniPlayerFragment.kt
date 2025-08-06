@@ -48,6 +48,10 @@ import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
+import com.ttop.audiodeck.viewmodels.player.model.PlayerProgress
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.math.abs
 
@@ -71,10 +75,15 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.progressFlow.collect {
-                binding.progressBar.max = it.total.toInt()
-                binding.progressBar.setProgressCompat(it.progress.toInt(), true)
-            }
+            combine(
+                playerViewModel.currentProgressFlow,
+                playerViewModel.totalDurationFlow
+            ) { progress, duration -> PlayerProgress(progress.toLong(), duration.toLong()) }
+                .filter { progress -> progress.mayUpdateUI }
+                .collectLatest {
+                    binding.progressBar.max = it.total.toInt()
+                    binding.progressBar.setProgressCompat(it.progress.toInt(), true)
+                }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.isPlayingFlow.collect { isPlaying ->

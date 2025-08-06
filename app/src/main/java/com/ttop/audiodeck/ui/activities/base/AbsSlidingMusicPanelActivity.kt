@@ -435,7 +435,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
             }
             ADD_EXTRA_CONTROLS -> miniPlayerFragment?.setupExtraControls()
-            CAROUSEL_EFFECT,
             COVER_SWIPING_EFFECT,
             NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
                 chooseFragmentForTheme()

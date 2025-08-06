@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.lyrics.parser
 
+import android.util.Log
 import com.ttop.audiodeck.lyrics.Lyrics
 import com.ttop.audiodeck.lyrics.LyricsFile
 import java.io.File
@@ -128,11 +129,16 @@ class LrcLyricsParser : LyricsParser {
     }
 
     private fun parseTime(result: MatchResult): Long? {
-        val m = result.groupValues.getOrNull(1)?.toInt()
-        val s = result.groupValues.getOrNull(2)?.toFloat()
-        return if (m != null && s != null) {
-            (s * LRC_SECONDS_TO_MS_MULTIPLIER).toLong() + m * LRC_MINUTES_TO_MS_MULTIPLIER
-        } else null
+        try {
+            val m = result.groupValues.getOrNull(1)?.toInt()
+            val s = result.groupValues.getOrNull(2)?.toFloat()
+            return if (m != null && s != null) {
+                (s * LRC_SECONDS_TO_MS_MULTIPLIER).toLong() + m * LRC_MINUTES_TO_MS_MULTIPLIER
+            } else null
+        } catch (e: Exception) {
+            Log.d("LrcLyricsParser", "LRC timestamp format is incorrect: ${result.value}", e)
+        }
+        return null
     }
 
     companion object {
