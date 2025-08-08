@@ -21,7 +21,6 @@ import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.os.Bundle
-import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
@@ -35,17 +34,11 @@ import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.show
-import com.ttop.audiodeck.extensions.resources.textColorPrimary
-import com.ttop.audiodeck.extensions.resources.textColorSecondary
-import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
-import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import com.ttop.audiodeck.viewmodels.player.model.PlayerProgress

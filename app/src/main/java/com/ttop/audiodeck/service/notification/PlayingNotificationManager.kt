@@ -1,7 +1,11 @@
 package com.ttop.audiodeck.service.notification
 
 import android.annotation.SuppressLint
-import android.app.*
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
@@ -14,7 +18,6 @@ import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.service.playback.PlaybackManager
 import com.ttop.audiodeck.service.queue.QueueManager
 import com.ttop.audiodeck.ui.activities.MainActivity
-import com.ttop.audiodeck.util.Preferences
 
 class PlayingNotificationManager(
     private val context: Context,
@@ -84,7 +87,7 @@ class PlayingNotificationManager(
         return NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(context.getString(R.string.preparing_playback_title))
             .setContentText(context.getString(R.string.restoring_playback_state))
-            .setSmallIcon(R.drawable.ic_stat_music_playback)
+            .setSmallIcon(R.drawable.notification_web)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(createContentPendingIntent())
@@ -100,7 +103,7 @@ class PlayingNotificationManager(
         return NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(context.getString(R.string.playback_stopped_title))
             .setContentText(context.getString(R.string.empty_play_queue))
-            .setSmallIcon(R.drawable.ic_stat_music_playback)
+            .setSmallIcon(R.drawable.notification_web)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(createContentPendingIntent())

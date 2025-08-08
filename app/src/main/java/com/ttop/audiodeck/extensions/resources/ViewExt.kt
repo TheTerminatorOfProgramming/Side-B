@@ -34,7 +34,6 @@ import android.widget.*
 import androidx.annotation.ColorInt
 import androidx.annotation.MenuRes
 import androidx.appcompat.widget.Toolbar
-import androidx.core.animation.addListener
 import androidx.core.animation.doOnEnd
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toDrawable
@@ -56,16 +55,15 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.slider.Slider
-import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.resolveColor
 import com.skydoves.balloon.*
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.views.TintedNavigationRailView
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.glide.GlideImagesPlugin
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.views.TintedNavigationRailView
 
 const val AUDIODECK_ANIM_TIME = 350L
 
@@ -493,6 +491,10 @@ fun BottomSheetBehavior<*>.peekHeightAnimate(value: Int): Animator {
         duration = AUDIODECK_ANIM_TIME
         start()
     }
+}
+
+fun View.performHapticFeedback() {
+    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 }
 
 fun AppBarLayout.setupStatusBarForeground() {

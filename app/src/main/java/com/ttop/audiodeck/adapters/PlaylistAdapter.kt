@@ -25,8 +25,6 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
@@ -37,18 +35,14 @@ import com.ttop.audiodeck.database.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.getTintedDrawable
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.playlistOptions
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.media.songsStr
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.controlColorNormal
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IPlaylistCallback
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 

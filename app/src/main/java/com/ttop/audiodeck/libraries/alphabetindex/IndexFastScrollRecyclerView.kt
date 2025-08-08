@@ -15,15 +15,12 @@ import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import dev.chrisbanes.insetter.applyInsetter
 
 /*

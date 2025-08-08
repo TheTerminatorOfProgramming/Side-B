@@ -18,9 +18,7 @@
 package com.ttop.audiodeck.service.playback
 
 import android.media.AudioDeviceInfo
-import android.os.Build
 import android.support.v4.media.session.PlaybackStateCompat
-import androidx.annotation.RequiresApi
 import com.ttop.audiodeck.model.Song
 
 interface Playback {
@@ -58,8 +56,8 @@ interface Playback {
         fun onPlayStateChanged()
     }
 
-    fun setDataSource(song: Song, force: Boolean, completion: (success: Boolean) -> Unit)
-    fun setNextDataSource(song: Song?)
+    suspend fun setDataSource(song: Song, force: Boolean, completion: (success: Boolean) -> Unit)
+    suspend fun setNextDataSource(song: Song?)
     fun getCallbacks(): PlaybackCallbacks?
     fun setCallbacks(callbacks: PlaybackCallbacks)
     fun isInitialized(): Boolean
@@ -76,7 +74,6 @@ interface Playback {
     fun setReplayGain(replayGain: Float)
     fun setVolume(leftVol: Float, rightVol: Float)
     fun setCrossFadeDuration(duration: Int)
-    fun setProgressState(progress: Int, duration: Int)
     fun setAudioSessionId(sessionId: Int): Boolean
     fun getAudioSessionId(): Int
     fun getSpeed(): Float

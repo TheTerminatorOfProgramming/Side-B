@@ -29,13 +29,11 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.extensions.applyWindowInsets
-import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.dpToMargin
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel

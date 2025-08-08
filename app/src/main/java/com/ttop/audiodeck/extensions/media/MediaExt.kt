@@ -21,15 +21,11 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
-import android.provider.MediaStore.Audio.AlbumColumns
-import android.provider.MediaStore.MediaColumns
-import androidx.core.content.contentValuesOf
 import androidx.core.net.toUri
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.plurals
 import com.ttop.audiodeck.util.FileUtil
 import java.io.File
-import java.util.Locale
 
 fun createAlbumArtThumbFile(): File =
     File(

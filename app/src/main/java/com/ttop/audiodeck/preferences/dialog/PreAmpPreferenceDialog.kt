@@ -76,7 +76,6 @@ class PreAmpPreferenceDialog : DialogFragment(), OnSeekBarChangeListener {
             else -> R.style.DialogTheme
         }
 
-
         return MaterialAlertDialogBuilder(requireContext(), theme)
             .setCustomTitle(textView)
             .setView(binding.root)

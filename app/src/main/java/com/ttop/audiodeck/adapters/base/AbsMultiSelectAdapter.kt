@@ -25,7 +25,6 @@ import androidx.annotation.MenuRes
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 
 abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
     private val activity: FragmentActivity, @param:MenuRes protected var menuRes: Int

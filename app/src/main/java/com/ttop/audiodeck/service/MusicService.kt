@@ -18,14 +18,12 @@
 package com.ttop.audiodeck.service
 
 import android.annotation.SuppressLint
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
 import android.content.*
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
-import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
@@ -41,16 +39,11 @@ import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.support.v4.media.session.PlaybackStateCompat.CustomAction
 import android.util.Log
-import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.core.os.postDelayed
 import androidx.core.util.Predicate
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import androidx.media.AudioAttributesCompat
-import androidx.media.AudioFocusRequestCompat
-import androidx.media.AudioManagerCompat
 import androidx.media.MediaBrowserServiceCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
@@ -70,10 +63,8 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.indexOfSong
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.glide.transformation.BlurTransformation
 import com.ttop.audiodeck.helper.UriSongResolver
 import com.ttop.audiodeck.model.ContentType
-import com.ttop.audiodeck.model.Playlist
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.providers.databases.HistoryStore
 import com.ttop.audiodeck.providers.databases.SongPlayCountStore
@@ -367,9 +358,11 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
             HistoryStore.getInstance(this@MusicService).addSongId(currentSong.id)
             repository.upsertSongInHistory(currentSong)
             songPlayCountHelper.notifySongChanged(currentSong, isPlaying)
+
             applyReplayGain(currentSong)
+
+            playbackManager.setCrossFadeNextDataSource(nextSong)
         }
-        playbackManager.setCrossFadeNextDataSource(nextSong)
     }
 
     override fun audioFocusGain(isPausedByTransientLossOfFocus: Boolean) {
@@ -399,7 +392,9 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     override fun onTrackWentToNext() {
         bumpPlayCount()
         if (checkShouldStop(false) || (queueManager.repeatMode == Playback.RepeatMode.Off && isLastTrack)) {
-            playbackManager.setNextDataSource(null)
+            serviceScope.launch {
+                playbackManager.setNextDataSource(null)
+            }
             pause(true)
             seek(0, false)
             if (checkShouldStop(true)) {
@@ -654,6 +649,9 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
     }
 
+    private var openCurrentJob: Job? = null
+    private var prepareNextJob: Job? = null
+
     private fun openCurrent(completion: (success: Boolean) -> Unit) {
         val force = if (!trackEndedByCrossfade) {
             true
@@ -661,21 +659,29 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
             trackEndedByCrossfade = false
             false
         }
-        playbackManager.setDataSource(currentSong, force) { success ->
-            completion(success)
+        openCurrentJob?.cancel()
+        openCurrentJob = serviceScope.launch {
+            playbackManager.setDataSource(currentSong, force) { success ->
+                if (isActive) {
+                    completion(success)
+                }
+            }
         }
     }
 
     private fun prepareNext() {
-        try {
-            val nextPosition = getNextPosition(false)
-            if (nextPosition == queueManager.stopPosition) {
-                playbackManager.setNextDataSource(null)
-            } else {
-                playbackManager.setNextDataSource(getSongAt(nextPosition))
+        prepareNextJob?.cancel()
+        prepareNextJob = serviceScope.launch {
+            try {
+                val nextPosition = getNextPosition(false)
+                if (nextPosition == queueManager.stopPosition) {
+                    playbackManager.setNextDataSource(null)
+                } else {
+                    playbackManager.setNextDataSource(getSongAt(nextPosition))
+                }
+                queueManager.nextPosition = nextPosition
+            } catch (_: Exception) {
             }
-            queueManager.nextPosition = nextPosition
-        } catch (_: Exception) {
         }
     }
 
@@ -909,7 +915,9 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     private fun prepareSongAt(position: Int, completion: (Boolean) -> Unit = {}) {
         queueManager.setPosition(position)
         openCurrentAndPrepareNext { success ->
-            seek(0, false)
+            if (!playbackManager.isCrossfading) {
+                seek(0, false)
+            }
             completion(success)
         }
     }
@@ -1075,7 +1083,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
                 if (playbackManager.gaplessPlayback) {
                     prepareNext()
                 } else {
-                    playbackManager.setNextDataSource(null)
+                    serviceScope.launch { playbackManager.setNextDataSource(null) }
                 }
                 playbackManager.updateBalance()
             }

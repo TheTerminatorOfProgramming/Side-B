@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.service.notification
 
 import android.annotation.SuppressLint
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
@@ -33,7 +32,6 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
@@ -41,7 +39,7 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.service.MusicService
 import com.ttop.audiodeck.service.constants.ServiceAction
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.ui.activities.MainActivity
 
 class PlayingNotificationImpl24(
     context: Context,
@@ -84,7 +82,7 @@ class PlayingNotificationImpl24(
             retrievePlaybackAction(ServiceAction.ACTION_QUIT)
         )
 
-        setSmallIcon(R.drawable.ic_stat_music_playback)
+        setSmallIcon(R.drawable.notification_web)
         setContentIntent(clickIntent)
         setDeleteIntent(deleteIntent)
         setShowWhen(false)

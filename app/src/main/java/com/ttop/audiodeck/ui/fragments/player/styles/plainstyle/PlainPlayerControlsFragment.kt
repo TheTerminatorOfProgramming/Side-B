@@ -17,8 +17,6 @@
 
 package com.ttop.audiodeck.ui.fragments.player.styles.plainstyle
 
-import android.animation.Animator
-import android.animation.TimeInterpolator
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -31,13 +29,15 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPlainPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.model.NowPlayingAction
-import com.ttop.audiodeck.ui.fragments.player.*
-import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
+import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
-import com.ttop.audiodeck.util.Preferences
-import java.util.LinkedList
+import com.ttop.audiodeck.ui.fragments.player.iconButtonTintTarget
+import com.ttop.audiodeck.ui.fragments.player.tintTarget
 
 /**
  * @author Christians M. A. (mardous)

@@ -1,10 +1,7 @@
 package com.ttop.audiodeck.lyrics
 
-import android.content.Context
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
-import androidx.core.content.edit
-import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.R
 
 enum class LyricsSource(

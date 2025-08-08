@@ -11,8 +11,6 @@ import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.screens.about.OSSLicensesScreen
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
 
 class LicensesFragment : Fragment() {
     @OptIn(ExperimentalMaterial3Api::class)

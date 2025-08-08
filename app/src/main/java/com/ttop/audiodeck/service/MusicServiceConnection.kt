@@ -2,14 +2,10 @@ package com.ttop.audiodeck.service
 
 import android.content.ComponentName
 import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
 import android.os.Bundle
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.session.MediaControllerCompat
 import android.support.v4.media.session.PlaybackStateCompat
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.MutableLiveData
 import com.ttop.audiodeck.viewmodels.player.model.MediaEvent
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow

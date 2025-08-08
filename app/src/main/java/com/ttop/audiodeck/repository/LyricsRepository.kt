@@ -3,7 +3,6 @@ package com.ttop.audiodeck.repository
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.database.LyricsDao
 import com.ttop.audiodeck.database.toLyricsEntity
@@ -15,7 +14,6 @@ import com.ttop.audiodeck.http.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.lyrics.LyricsFile
 import com.ttop.audiodeck.lyrics.LyricsSource
 import com.ttop.audiodeck.lyrics.parser.LrcLyricsParser
-import com.ttop.audiodeck.lyrics.parser.LyricsParser
 import com.ttop.audiodeck.lyrics.parser.TtmlLyricsParser
 import com.ttop.audiodeck.model.DownloadedLyrics
 import com.ttop.audiodeck.model.Song
@@ -27,7 +25,6 @@ import com.ttop.audiodeck.viewmodels.lyrics.model.EditableLyrics
 import com.ttop.audiodeck.viewmodels.lyrics.model.LyricsResult
 import com.ttop.audiodeck.viewmodels.lyrics.model.SaveLyricsResult
 import java.io.File
-import java.io.FileWriter
 import java.util.regex.Pattern
 
 interface LyricsRepository {

@@ -24,7 +24,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
-import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
@@ -37,11 +36,8 @@ import com.ttop.audiodeck.extensions.glide.artistOptions
 import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.displayName
-import com.ttop.audiodeck.extensions.media.sectionName
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
@@ -49,7 +45,6 @@ import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IArtistCallback
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers
 import com.ttop.audiodeck.model.Artist
-import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import java.util.Locale
 import kotlin.properties.Delegates

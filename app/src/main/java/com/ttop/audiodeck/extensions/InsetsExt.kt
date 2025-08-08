@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.extensions
 
-import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LAYOUT_DIRECTION_RTL
@@ -25,8 +24,15 @@ import android.view.ViewGroup.MarginLayoutParams
 import android.widget.Button
 import android.widget.ImageView
 import androidx.core.graphics.Insets
-import androidx.core.view.*
+import androidx.core.view.NestedScrollingChild3
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
+import androidx.core.view.marginBottom
+import androidx.core.view.marginEnd
+import androidx.core.view.marginStart
+import androidx.core.view.marginTop
+import androidx.core.view.updateLayoutParams
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext

@@ -44,8 +44,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resolveColor
 import com.ttop.audiodeck.util.AudioDeckColorUtil
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
 import kotlin.math.abs
 
 val Int.isColorLight: Boolean

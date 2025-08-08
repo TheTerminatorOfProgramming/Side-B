@@ -20,23 +20,24 @@ package com.ttop.audiodeck.ui.fragments.player.styles.defaultstyle
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentDefaultPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.resources.centerPivot
-import com.ttop.audiodeck.extensions.resources.showBounceAnimation
-import com.ttop.audiodeck.ui.fragments.player.*
-import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
+import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
+import com.ttop.audiodeck.ui.fragments.player.iconButtonTintTarget
+import com.ttop.audiodeck.ui.fragments.player.tintTarget
 
 /**
  * @author Christians M. A. (mardous)
@@ -110,11 +111,16 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
     override fun onClick(view: View) {
         when (view) {
-            binding.repeatButton -> playerViewModel.cycleRepeatMode()
-            binding.shuffleButton -> playerViewModel.toggleShuffleMode()
+            binding.repeatButton -> {
+                playerViewModel.cycleRepeatMode()
+            }
+            binding.shuffleButton -> {
+                playerViewModel.toggleShuffleMode()
+            }
             binding.playPauseButton -> {
+                view.performHapticFeedback()
                 playerViewModel.togglePlayPause()
-                view.showBounceAnimation()
+                //view.showBounceAnimation()
             }
         }
     }

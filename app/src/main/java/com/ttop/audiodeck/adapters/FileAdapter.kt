@@ -23,7 +23,6 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
@@ -33,8 +32,6 @@ import com.ttop.audiodeck.adapters.base.MediaEntryViewHolder
 import com.ttop.audiodeck.adapters.extension.isActivated
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
-import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.helper.menu.OnClickMenu
@@ -42,8 +39,6 @@ import com.ttop.audiodeck.interfaces.IFileCallback
 import com.ttop.audiodeck.model.Folder
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.model.filesystem.FileSystemItem
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
 
 class FileAdapter(
     protected val activity: FragmentActivity,

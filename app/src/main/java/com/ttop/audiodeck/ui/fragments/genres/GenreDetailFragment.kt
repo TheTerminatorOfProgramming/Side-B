@@ -23,7 +23,6 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.WindowInsetsCompat
@@ -42,17 +41,14 @@ import com.ttop.audiodeck.adapters.song.SongAdapter
 import com.ttop.audiodeck.databinding.FragmentDetailListBinding
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.audiodeck.helper.menu.onSongMenu
 import com.ttop.audiodeck.helper.menu.onSongsMenu
 import com.ttop.audiodeck.interfaces.ISongCallback
@@ -60,8 +56,7 @@ import com.ttop.audiodeck.model.Genre
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.search.searchFilter
 import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
 import com.ttop.audiodeck.viewmodels.genredetail.GenreDetailViewModel

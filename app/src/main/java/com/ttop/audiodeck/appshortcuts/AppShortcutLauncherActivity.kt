@@ -25,7 +25,6 @@ import com.ttop.audiodeck.appshortcuts.shortcuttype.ShuffleAllShortcutType
 import com.ttop.audiodeck.appshortcuts.shortcuttype.TopTracksShortcutType
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.model.ContentType
-import com.ttop.audiodeck.model.Playlist
 import com.ttop.audiodeck.service.MusicService
 import com.ttop.audiodeck.service.constants.ServiceAction
 import com.ttop.audiodeck.service.playback.Playback

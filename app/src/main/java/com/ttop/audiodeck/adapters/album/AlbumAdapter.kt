@@ -24,7 +24,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
-import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
@@ -36,12 +35,9 @@ import com.ttop.audiodeck.extensions.glide.albumOptions
 import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.media.albumInfo
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.extensions.media.sectionName
 import com.ttop.audiodeck.extensions.media.songCountStr
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
@@ -50,8 +46,6 @@ import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.IAlbumCallback
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers
 import com.ttop.audiodeck.model.Album
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortKeys
 import com.ttop.audiodeck.util.sort.SortOrder
 import java.util.Locale

@@ -19,7 +19,6 @@ package com.ttop.audiodeck.ui.fragments.settings
 
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
@@ -27,8 +26,15 @@ import androidx.preference.SwitchPreferenceCompat
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.glide.clearCache
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.util.*
+import com.ttop.audiodeck.util.ALLOW_ONLINE_ARTIST_IMAGES
+import com.ttop.audiodeck.util.AUTO_DOWNLOAD_METADATA_POLICY
+import com.ttop.audiodeck.util.AutoDownloadMetadataPolicy
+import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
+import com.ttop.audiodeck.util.PREFERRED_ARTIST_IMAGE_SIZE
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.USE_FOLDER_ART
 import com.ttop.audiodeck.viewmodels.lyrics.LyricsViewModel
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -73,12 +79,12 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
             }
 
         findPreference<SwitchPreferenceCompat>(USE_FOLDER_ART)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(ALLOW_ONLINE_ARTIST_IMAGES)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 

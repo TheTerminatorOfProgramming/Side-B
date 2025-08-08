@@ -22,8 +22,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.preference.Preference
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.dialogs.MultiCheckDialog

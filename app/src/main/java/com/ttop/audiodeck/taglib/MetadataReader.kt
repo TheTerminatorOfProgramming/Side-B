@@ -12,7 +12,6 @@ import com.kyant.taglib.TagLib
 import org.jaudiotagger.tag.reference.GenreTypes
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
-import java.io.IOException
 
 fun Picture.toBitmap(): Bitmap? = BitmapFactory.decodeByteArray(data, 0, data.size)
 

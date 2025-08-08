@@ -22,7 +22,9 @@ import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.*
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.View
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.core.view.doOnPreDraw
@@ -36,7 +38,6 @@ import com.ttop.audiodeck.adapters.pager.AlbumCoverPagerAdapter
 import com.ttop.audiodeck.databinding.FragmentPlayerAlbumCoverBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.AUDIODECK_ANIM_TIME
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.model.GestureOnCover
 import com.ttop.audiodeck.model.theme.NowPlayingScreen

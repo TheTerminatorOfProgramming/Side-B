@@ -19,16 +19,12 @@ package com.ttop.audiodeck.ui.activities
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.DialogInterface
-import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.ShareCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.base.AbsThemeActivity
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.databinding.ActivityErrorBinding
 import com.ttop.audiodeck.extensions.applyWindowInsets
@@ -36,6 +32,7 @@ import com.ttop.audiodeck.extensions.fileProviderAuthority
 import com.ttop.audiodeck.extensions.files.asFormattedFileTime
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.activities.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.screens.about.ISSUE_TRACKER_LINK
 import java.io.File
 

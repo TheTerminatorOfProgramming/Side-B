@@ -4,9 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
-import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
 import com.ttop.audiodeck.extensions.resources.toJPG
@@ -14,10 +12,8 @@ import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.providers.MediaStoreWriter
 import com.ttop.audiodeck.util.FileUtil
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.coroutines.resume
 
 /**
  * @author Christians M. A. (mardous)

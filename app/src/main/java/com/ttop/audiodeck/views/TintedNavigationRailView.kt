@@ -3,17 +3,10 @@ package com.ttop.audiodeck.views
 import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
-import androidx.core.content.ContextCompat
 import com.google.android.material.navigationrail.NavigationRailView
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.resources.accentColor
-import com.ttop.audiodeck.extensions.resources.addAlpha
-import com.ttop.audiodeck.extensions.resources.lightenColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
 class TintedNavigationRailView @JvmOverloads constructor(

@@ -28,14 +28,12 @@ import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.DialogCreatePlaylistBinding
-import com.ttop.audiodeck.dialogs.InputDialog
 import com.ttop.audiodeck.extensions.EXTRA_SONGS
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
-import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class CreatePlaylistDialog : DialogFragment() {

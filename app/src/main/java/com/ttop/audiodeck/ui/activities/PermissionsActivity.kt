@@ -23,7 +23,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.SpannableStringBuilder
@@ -32,16 +31,14 @@ import android.text.SpannableStringBuilder.SPAN_INCLUSIVE_INCLUSIVE
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.activity.OnBackPressedCallback
-import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.base.AbsBaseActivity
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
 import com.ttop.audiodeck.extensions.resources.accentColor
-import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.ui.activities.base.AbsBaseActivity
 
 /**
  * @author Christians M. A. (mardous)

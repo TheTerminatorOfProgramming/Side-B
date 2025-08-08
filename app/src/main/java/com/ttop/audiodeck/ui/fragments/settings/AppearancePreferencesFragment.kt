@@ -18,17 +18,16 @@
 package com.ttop.audiodeck.ui.fragments.settings
 
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
-import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
-import com.google.android.material.color.DynamicColors
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.appInstance
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.preferences.ThemePreference
-import com.ttop.audiodeck.util.*
+import com.ttop.audiodeck.util.GENERAL_THEME
+import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
+import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -53,7 +52,7 @@ class AppearancePreferencesFragment : PreferencesScreenFragment() {
         }
 
         findPreference<SwitchPreferenceCompat>(HOLD_TAB_TO_SEARCH)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+           view.performHapticFeedback()
             true
         }
     }

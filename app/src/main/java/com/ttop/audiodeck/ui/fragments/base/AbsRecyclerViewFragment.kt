@@ -20,10 +20,13 @@ package com.ttop.audiodeck.ui.fragments.base
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.*
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.doOnLayout
@@ -38,15 +41,12 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
-import com.ttop.audiodeck.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.extensions.createAudioDeckBalloon
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.dpToPixel
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.primaryColor
@@ -56,7 +56,6 @@ import com.ttop.audiodeck.extensions.topLevelTransition
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.interfaces.IScrollHelper
 import com.ttop.audiodeck.ui.fragments.other.ShuffleModeFragment
-import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.model.MediaEvent
 import kotlinx.coroutines.delay
@@ -91,7 +90,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         initLayoutManager()
         initAdapter()
-        checkForMargins()
+//        checkForMargins()
         setUpRecyclerView()
         setupToolbar()
 
@@ -116,10 +115,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         } else {
             binding.shuffleButton.isVisible = false
-        }
-
-        libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it)
         }
 
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {

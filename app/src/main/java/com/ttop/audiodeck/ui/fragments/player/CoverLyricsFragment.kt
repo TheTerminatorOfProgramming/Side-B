@@ -7,14 +7,11 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
-import androidx.navigation.findNavController
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.helper.menu.onSongMenu
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.taglib.EditTarget
 import com.ttop.audiodeck.ui.activities.tageditor.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.activities.tageditor.SongTagEditorActivity
-import com.ttop.audiodeck.ui.fragments.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.fragments.player.base.goToDestination
 import com.ttop.audiodeck.ui.screens.lyrics.CoverLyricsScreen
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -49,6 +46,7 @@ class CoverLyricsFragment : Fragment() {
                             startActivity(tagEditorIntent)
                         },
                         onCloseClick = {
+                            view?.performHapticFeedback()
                             Preferences.showLyricsOnCover = !Preferences.showLyricsOnCover
                         })
                 }

@@ -3,7 +3,6 @@ package com.ttop.audiodeck.lyrics.parser
 import android.util.Log
 import com.ttop.audiodeck.lyrics.Lyrics
 import com.ttop.audiodeck.lyrics.LyricsFile
-import java.io.File
 import java.io.IOException
 import java.io.Reader
 import java.util.Locale

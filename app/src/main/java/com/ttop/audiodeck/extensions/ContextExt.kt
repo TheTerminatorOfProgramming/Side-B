@@ -20,7 +20,9 @@
 package com.ttop.audiodeck.extensions
 
 import android.annotation.SuppressLint
-import android.app.*
+import android.app.Activity
+import android.app.SearchManager
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -51,7 +53,6 @@ import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.extensions.resources.getTinted
-import com.ttop.audiodeck.model.theme.AppTheme
 import com.ttop.audiodeck.util.AutoDownloadMetadataPolicy
 import com.ttop.audiodeck.util.Preferences
 import io.ktor.http.encodeURLParameter

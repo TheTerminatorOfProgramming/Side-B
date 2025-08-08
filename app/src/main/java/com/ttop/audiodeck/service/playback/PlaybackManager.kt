@@ -78,6 +78,8 @@ class PlaybackManager(
     var pendingQuit = false
     var gaplessPlayback = Preferences.gaplessPlayback
 
+    val isCrossfading: Boolean
+        get() = (playback as? CrossFadePlayer)?.isCrossFading == true
     private val progressObserver = ProgressObserver(intervalMs = 100)
 
     private var playback: Playback? = null
@@ -152,7 +154,7 @@ class PlaybackManager(
         }
     }
 
-    fun setCrossFadeNextDataSource(song: Song) {
+    suspend fun setCrossFadeNextDataSource(song: Song) {
         if (playback is CrossFadePlayer) {
             playback?.setNextDataSource(song)
         }
@@ -172,7 +174,7 @@ class PlaybackManager(
 
         val started = playback!!.start()
         if (started) {
-            playback?.getCallbacks()?.onPlayStateChanged()
+            getCallbacks()?.onPlayStateChanged()
         }
         progressObserver.start { updateProgress() }
         updateBalance()
@@ -216,23 +218,19 @@ class PlaybackManager(
 
     override fun seek(whereto: Int, force: Boolean) {
         playback?.seek(whereto, force)
-        updateProgress(progress = whereto, fromUser = true)
+        updateProgress(progress = whereto)
     }
 
-    override fun setDataSource(song: Song, force: Boolean, completion: (success: Boolean) -> Unit) {
+    override suspend fun setDataSource(song: Song, force: Boolean, completion: (success: Boolean) -> Unit) {
         playback?.setDataSource(song, force, completion)
     }
 
-    override fun setNextDataSource(song: Song?) {
+    override suspend fun setNextDataSource(song: Song?) {
         playback?.setNextDataSource(song)
     }
 
     override fun setCrossFadeDuration(duration: Int) {
         playback?.setCrossFadeDuration(duration)
-    }
-
-    override fun setProgressState(progress: Int, duration: Int) {
-        playback?.setProgressState(progress, duration)
     }
 
     override fun setReplayGain(replayGain: Float) {
@@ -322,16 +320,9 @@ class PlaybackManager(
         playback?.setTempo(speed, pitch)
     }
 
-    private fun updateProgress(
-        progress: Int = position(),
-        duration: Int = duration(),
-        fromUser: Boolean = false
-    ) {
-        _progressFlow.value = position()
-        _durationFlow.value = duration()
-        if (!fromUser) {
-            setProgressState(progress, duration)
-        }
+    private fun updateProgress(progress: Int = position(), duration: Int = duration()) {
+        _progressFlow.value = progress
+        _durationFlow.value = duration
     }
 
     private fun createLocalPlayback(): Playback {

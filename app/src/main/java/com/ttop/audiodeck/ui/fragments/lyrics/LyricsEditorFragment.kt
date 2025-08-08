@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.fragments.lyrics
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
-import android.content.ContentResolver
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -42,7 +41,6 @@ import androidx.core.app.ShareCompat
 import androidx.core.content.getSystemService
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.postDelayed
 import androidx.core.widget.doOnTextChanged
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -52,24 +50,33 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.DialogLyricsSelectorBinding
 import com.ttop.audiodeck.databinding.DialogSongSearchBinding
 import com.ttop.audiodeck.databinding.FragmentLyricsEditorBinding
-import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
+import com.ttop.audiodeck.extensions.applyWindowInsets
+import com.ttop.audiodeck.extensions.createAudioDeckBalloon
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.hideSoftKeyboard
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isOnline
+import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.extensions.requestContext
 import com.ttop.audiodeck.extensions.resources.animateToggle
 import com.ttop.audiodeck.extensions.resources.requestInputMethod
-import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
+import com.ttop.audiodeck.extensions.setSupportActionBar
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.toHtml
+import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.http.Result
 import com.ttop.audiodeck.lyrics.LyricsSource
 import com.ttop.audiodeck.model.DownloadedLyrics
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.audiodeck.viewmodels.lyrics.LyricsViewModel
-import com.ttop.audiodeck.viewmodels.lyrics.model.EditableLyrics
 import com.ttop.audiodeck.viewmodels.lyrics.model.LyricsResult
-import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 /**

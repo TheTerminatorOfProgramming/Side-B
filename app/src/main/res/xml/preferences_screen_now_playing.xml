@@ -93,7 +93,7 @@
             app:iconSpaceReserved="true"
             app:title="@string/display_album_name_title"
             app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch_no_title"
+            app:layout="@layout/list_item_view_switch"
             app:key="display_album_title" />
 
         <SwitchPreferenceCompat

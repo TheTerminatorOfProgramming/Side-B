@@ -18,14 +18,10 @@
 package com.ttop.audiodeck.model
 
 import android.annotation.SuppressLint
-import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.IntRange
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.pm.PackageInfoCompat
 import com.ttop.audiodeck.BuildConfig
-import com.ttop.audiodeck.extensions.packageInfo
 import com.ttop.audiodeck.util.Preferences
 import java.util.Locale
 

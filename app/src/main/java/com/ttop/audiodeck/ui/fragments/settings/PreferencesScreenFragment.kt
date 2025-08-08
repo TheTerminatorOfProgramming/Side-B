@@ -32,12 +32,18 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.utilities.toEnum
-import com.ttop.audiodeck.preferences.dialog.*
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.preferences.dialog.ActionOnCoverPreference
+import com.ttop.audiodeck.preferences.dialog.ActionOnCoverPreferenceDialog
+import com.ttop.audiodeck.preferences.dialog.CategoriesPreference
+import com.ttop.audiodeck.preferences.dialog.CategoriesPreferenceDialog
+import com.ttop.audiodeck.preferences.dialog.NowPlayingExtraInfoPreference
+import com.ttop.audiodeck.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
+import com.ttop.audiodeck.preferences.dialog.NowPlayingScreenPreference
+import com.ttop.audiodeck.preferences.dialog.NowPlayingScreenPreferenceDialog
+import com.ttop.audiodeck.preferences.dialog.PreAmpPreference
+import com.ttop.audiodeck.preferences.dialog.PreAmpPreferenceDialog
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 

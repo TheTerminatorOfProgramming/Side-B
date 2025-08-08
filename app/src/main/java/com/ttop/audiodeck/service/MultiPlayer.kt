@@ -21,16 +21,16 @@ import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.MediaPlayer
 import android.media.audiofx.AudioEffect
-import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import androidx.annotation.FloatRange
-import androidx.annotation.RequiresApi
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.execSafe
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.withContext
 
 open class MultiPlayer(context: Context) : LocalPlayback(context) {
 
@@ -39,14 +39,20 @@ open class MultiPlayer(context: Context) : LocalPlayback(context) {
 
     private var mIsInitialized = false
 
-    override fun setDataSource(song: Song, force: Boolean, completion: (success: Boolean) -> Unit) {
+    override suspend fun setDataSource(
+        song: Song,
+        force: Boolean,
+        completion: (success: Boolean) -> Unit
+    ) {
         mIsInitialized = false
         setDataSourceImpl(mCurrentMediaPlayer, song.mediaStoreUri.toString()) { success ->
             mIsInitialized = success
             if (mIsInitialized) {
                 setNextDataSource(null)
             }
-            completion(mIsInitialized)
+            withContext(Main) {
+                completion(mIsInitialized)
+            }
         }
     }
 
@@ -56,7 +62,7 @@ open class MultiPlayer(context: Context) : LocalPlayback(context) {
      * @param song The path of the file, or the http/rtsp url of the stream
      * you want to play
      */
-    override fun setNextDataSource(song: Song?) {
+    override suspend fun setNextDataSource(song: Song?) {
         try {
             mCurrentMediaPlayer.setNextMediaPlayer(null)
         } catch (e: IllegalArgumentException) {
@@ -244,8 +250,6 @@ open class MultiPlayer(context: Context) : LocalPlayback(context) {
     }
 
     override fun setCrossFadeDuration(duration: Int) {}
-
-    override fun setProgressState(progress: Int, duration: Int) {}
 
     /**
      * {@inheritDoc}

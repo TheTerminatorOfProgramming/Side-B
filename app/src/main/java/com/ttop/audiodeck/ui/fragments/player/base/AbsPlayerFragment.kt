@@ -62,6 +62,7 @@ import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.fragments.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
@@ -272,9 +273,18 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
     override fun onGestureDetected(gestureOnCover: GestureOnCover): Boolean {
         return when (gestureOnCover) {
-            GestureOnCover.Tap -> onQuickActionEvent(Preferences.coverSingleTapAction)
-            GestureOnCover.DoubleTap -> onQuickActionEvent(Preferences.coverDoubleTapAction)
-            GestureOnCover.LongPress -> onQuickActionEvent(Preferences.coverLongPressAction)
+            GestureOnCover.Tap -> {
+                view?.performHapticFeedback()
+                onQuickActionEvent(Preferences.coverSingleTapAction)
+            }
+            GestureOnCover.DoubleTap -> {
+                view?.performHapticFeedback()
+                onQuickActionEvent(Preferences.coverDoubleTapAction)
+            }
+            GestureOnCover.LongPress -> {
+                view?.performHapticFeedback()
+                onQuickActionEvent(Preferences.coverLongPressAction)
+            }
         }
     }
 

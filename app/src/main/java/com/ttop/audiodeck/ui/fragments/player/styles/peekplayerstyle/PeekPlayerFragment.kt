@@ -24,17 +24,19 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPeekPlayerBinding
 import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.ui.fragments.player.*
+import com.ttop.audiodeck.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
-import com.ttop.audiodeck.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.ui.fragments.player.surfaceTintTarget
+import com.ttop.audiodeck.ui.fragments.player.tintTarget
 import com.ttop.audiodeck.util.Preferences
 
 /**

@@ -20,7 +20,6 @@ package com.ttop.audiodeck.adapters
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -31,7 +30,6 @@ import com.ttop.audiodeck.adapters.extension.setColors
 import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
-import com.ttop.audiodeck.extensions.media.sectionName
 import com.ttop.audiodeck.extensions.media.songsStr
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.toColorStateList
@@ -47,7 +45,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 

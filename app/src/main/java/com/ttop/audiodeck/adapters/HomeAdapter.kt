@@ -22,19 +22,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.appContext
-import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.interfaces.IHomeCallback
 import com.ttop.audiodeck.model.Suggestion
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 

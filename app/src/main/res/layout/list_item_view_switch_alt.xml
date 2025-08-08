@@ -22,6 +22,7 @@
         android:paddingEnd="16dp"
         android:textAppearance="?textAppearanceSubtitle1"
         android:textColor="?colorPrimary"
+        android:textStyle="bold"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@+id/switchWidget"
         app:layout_constraintStart_toStartOf="parent"

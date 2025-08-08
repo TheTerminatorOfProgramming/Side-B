@@ -22,14 +22,13 @@ import android.content.Context
 import android.os.StrictMode
 import android.os.StrictMode.ThreadPolicy
 import android.os.StrictMode.VmPolicy
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
 import cat.ereza.customactivityoncrash.config.CaocConfig
 import com.bumptech.glide.Glide
+import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
 import com.ttop.audiodeck.ui.activities.ErrorActivity
 import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.ui.fragments.settings.SettingsScreen
-import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 

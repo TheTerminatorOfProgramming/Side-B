@@ -19,13 +19,12 @@ package com.ttop.audiodeck.ui.fragments.settings
 
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.util.GAPLESS_PLAYBACK
-import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.IGNORE_AUDIO_FOCUS
 import com.ttop.audiodeck.util.NO_CROSSFADE_ON_ALBUMS
 import com.ttop.audiodeck.util.PAUSE_ON_TRANSIENT_FOCUS_LOSS
@@ -53,42 +52,42 @@ class PlaybackPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
         updatePreAmpState()
 
         findPreference<SwitchPreferenceCompat>(GAPLESS_PLAYBACK)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(NO_CROSSFADE_ON_ALBUMS)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(SEARCH_AUTO_QUEUE)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(REMEMBER_SHUFFLE_MODE)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(RESUME_ON_CONNECT)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(RESUME_ON_BLUETOOTH_CONNECT)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(IGNORE_AUDIO_FOCUS)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(PAUSE_ON_TRANSIENT_FOCUS_LOSS)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.performHapticFeedback()
             true
         }
     }

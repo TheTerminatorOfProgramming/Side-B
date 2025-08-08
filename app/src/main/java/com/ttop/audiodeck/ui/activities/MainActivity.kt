@@ -23,16 +23,15 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.appshortcuts.DynamicShortcutManager
 import com.ttop.audiodeck.extensions.currentFragment
-import com.ttop.audiodeck.extensions.extra
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.isValidCategory
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.interfaces.IScrollHelper
 import com.ttop.audiodeck.model.CategoryInfo
+import com.ttop.audiodeck.ui.activities.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.lyrics.LyricsViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel

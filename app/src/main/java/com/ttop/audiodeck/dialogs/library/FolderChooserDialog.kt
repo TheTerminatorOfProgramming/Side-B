@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.dialogs.library
 
-import android.Manifest.permission.READ_EXTERNAL_STORAGE
 import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.app.Dialog
 import android.content.DialogInterface

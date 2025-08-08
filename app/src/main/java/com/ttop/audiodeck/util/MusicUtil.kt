@@ -21,7 +21,6 @@ import android.content.Context
 import android.provider.BaseColumns
 import android.provider.MediaStore
 import androidx.core.net.toUri
-import com.ttop.audiodeck.extensions.files.deleteUsingSAF
 import com.ttop.audiodeck.extensions.onUI
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.repository.Repository

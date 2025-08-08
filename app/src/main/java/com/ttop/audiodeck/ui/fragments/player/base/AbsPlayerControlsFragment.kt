@@ -27,7 +27,6 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
-import android.view.animation.LinearInterpolator
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.LayoutRes
@@ -35,19 +34,22 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
-import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.getShapeAppearanceModel
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.applyColor
-import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.util.*
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
+import com.ttop.audiodeck.util.DISPLAY_ALBUM_TITLE
+import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
+import com.ttop.audiodeck.util.EXTRA_INFO
+import com.ttop.audiodeck.util.PREFER_ALBUM_ARTIST_NAME
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import com.ttop.audiodeck.viewmodels.player.model.PlayerProgress
 import com.ttop.audiodeck.views.SquigglyProgress
@@ -167,8 +169,12 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onSkipButtonHold(direction: Int) {
         when (direction) {
-            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.fastForward()
-            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.rewind()
+            SkipButtonTouchHandler.DIRECTION_NEXT -> {
+                playerViewModel.fastForward()
+            }
+            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> {
+                playerViewModel.rewind()
+            }
         }
     }
 
@@ -331,6 +337,7 @@ class SkipButtonTouchHandler(
             val view = touchedViewRef?.get()
             if (view != null && view.isEnabled) {
                 isHolding = true
+                view.performHapticFeedback()
                 callback.onSkipButtonHold(direction)
                 handler.postDelayed(this, SKIP_TRIGGER_NORMAL_INTERVAL_MILLIS)
             } else {

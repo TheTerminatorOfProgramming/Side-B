@@ -18,44 +18,74 @@
 package com.ttop.audiodeck.ui.activities.base
 
 import android.annotation.SuppressLint
-import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.*
+import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.core.animation.doOnEnd
-import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
-import androidx.core.view.*
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.forEach
+import androidx.core.view.get
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
+import androidx.core.view.size
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.commit
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetBehavior.*
+import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
+import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.navigation.NavigationBarView
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.PermissionsActivity
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
-import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.resources.*
-import com.ttop.audiodeck.ui.fragments.other.MiniPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.styles.peekplayerstyle.PeekPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.styles.plainstyle.PlainPlayerFragment
-import com.ttop.audiodeck.ui.fragments.queue.PlayingQueueFragment
-import com.ttop.audiodeck.ui.fragments.search.SearchFragment
+import com.ttop.audiodeck.extensions.applyWindowInsets
+import com.ttop.audiodeck.extensions.currentFragment
+import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.resources.hide
+import com.ttop.audiodeck.extensions.resources.isColorLight
+import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
+import com.ttop.audiodeck.extensions.resources.show
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.interfaces.IBackConsumer
 import com.ttop.audiodeck.model.CategoryInfo
 import com.ttop.audiodeck.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.search.SearchQuery
-import com.ttop.audiodeck.service.MusicService
-import com.ttop.audiodeck.service.MusicServiceConnection
+import com.ttop.audiodeck.ui.activities.PermissionsActivity
+import com.ttop.audiodeck.ui.fragments.other.MiniPlayerFragment
+import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.fragments.player.styles.defaultstyle.DefaultPlayerFragment
-import com.ttop.audiodeck.util.*
+import com.ttop.audiodeck.ui.fragments.player.styles.peekplayerstyle.PeekPlayerFragment
+import com.ttop.audiodeck.ui.fragments.player.styles.plainstyle.PlainPlayerFragment
+import com.ttop.audiodeck.ui.fragments.queue.PlayingQueueFragment
+import com.ttop.audiodeck.ui.fragments.search.SearchFragment
+import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
+import com.ttop.audiodeck.util.COVER_SWIPING_EFFECT
+import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
+import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
+import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
+import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
+import com.ttop.audiodeck.util.TAB_TITLES_MODE
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import com.ttop.audiodeck.views.TintedBottomNavigationView
@@ -188,6 +218,13 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         navigationView.labelVisibilityMode = Preferences.bottomTitlesMode
         if (navigationView is TintedNavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
+        }
+
+        navigationView.menu.forEach {
+            val view = navigationView.findViewById<View>(it.itemId)
+            view.setOnLongClickListener {
+                true
+            }
         }
     }
 

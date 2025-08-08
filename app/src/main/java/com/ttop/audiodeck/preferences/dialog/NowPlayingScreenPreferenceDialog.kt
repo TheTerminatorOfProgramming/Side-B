@@ -21,12 +21,14 @@ import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
@@ -36,8 +38,11 @@ import com.ttop.audiodeck.databinding.PreferenceDialogNowPlayingScreenBinding
 import com.ttop.audiodeck.databinding.PreferenceNowPlayingScreenItemBinding
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.resources.hide
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
 class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChangeListener,
@@ -63,10 +68,27 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         colorSchemeAdapter = ColorSchemeAdapter(requireContext(), mutableListOf())
         binding.colorScheme.setAdapter(colorSchemeAdapter)
         binding.colorScheme.onItemSelectedListener = this
+        binding.colorScheme
         updateColorScheme()
 
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.now_playing_screen_title)
+        binding.pageIndicator.setTextColor(requireContext().primaryColor())
+
+        val dialogTitle = TextView(requireContext())
+        dialogTitle.text = ContextCompat.getString(requireContext(), R.string.now_playing_screen_title)
+        dialogTitle.setTextColor(requireActivity().primaryColor())
+        dialogTitle.setPadding(40, 30,0,0)
+        dialogTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
+
+        val theme = when (Preferences.generalTheme) {
+            GeneralTheme.AUTO -> R.style.DialogTheme
+            GeneralTheme.MD3_FULL -> R.style.M3Dialog
+            GeneralTheme.MD3_PARTIAL,
+            GeneralTheme.BLACK -> R.style.BlackDialogTheme
+            else -> R.style.DialogTheme
+        }
+
+        return MaterialAlertDialogBuilder(requireContext(), theme)
+            .setCustomTitle(dialogTitle)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 Preferences.nowPlayingScreen = NowPlayingScreen.entries[viewPagerPosition]
@@ -136,7 +158,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             return view === `object`
         }
 
-        override fun getPageTitle(position: Int): CharSequence? {
+        override fun getPageTitle(position: Int): CharSequence {
             return context.getString(NowPlayingScreen.entries[position].titleRes)
         }
     }
@@ -156,9 +178,10 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
 
             getItem(position)?.let {
                 titleView?.setText(it.titleRes)
+                titleView?.setTextColor(context.primaryColor())
                 descriptionView?.setText(it.descriptionRes)
+                descriptionView?.setTextColor(context.primaryColor())
             }
-
             return view
         }
 
@@ -166,6 +189,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             val view = super.getView(position, convertView, parent) as TextView
             val item = getItem(position)
             view.text = item?.titleRes?.let { view.context.getString(it) } ?: ""
+            view.setTextColor(context.primaryColor().toColorStateList())
             return view
         }
 
