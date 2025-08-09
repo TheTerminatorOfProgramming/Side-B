@@ -19,7 +19,6 @@ package com.ttop.audiodeck.ui.fragments.player.styles.plainstyle
 
 import android.os.Bundle
 import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
@@ -28,13 +27,17 @@ import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.updatePadding
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPlainPlayerBinding
-import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.ui.fragments.player.*
+import com.ttop.audiodeck.model.NowPlayingAction
+import com.ttop.audiodeck.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
-import com.ttop.audiodeck.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.ui.fragments.player.surfaceTintTarget
+import com.ttop.audiodeck.ui.fragments.player.tintTarget
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -79,11 +82,8 @@ class PlainPlayerFragment : AbsPlayerFragment(R.layout.fragment_plain_player) {
     }
 
     private fun setupToolbar() {
-        if (playerToolbar.navigationIcon == null)
-            return
-
         playerToolbar.setNavigationOnClickListener {
-            getOnBackPressedDispatcher().onBackPressed()
+            onQuickActionEvent(NowPlayingAction.SoundSettings)
         }
     }
 
@@ -102,10 +102,12 @@ class PlainPlayerFragment : AbsPlayerFragment(R.layout.fragment_plain_player) {
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.setShowAsAction(R.id.action_playing_queue, mode = MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.setShowAsAction(R.id.action_favorite, mode = MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.setShowAsAction(R.id.action_sleep_timer, mode = MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.setShowAsAction(R.id.action_show_lyrics, mode = MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.removeItem(R.id.action_playing_queue)
+        menu.removeItem(R.id.action_sound_settings)
+
+        menu.setShowAsAction(R.id.action_favorite)
+        menu.setShowAsAction(R.id.action_show_lyrics)
+        menu.setShowAsAction(R.id.action_sleep_timer)
     }
 
     override fun onCreateChildFragments() {

@@ -22,8 +22,6 @@ import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.edit
 import androidx.viewpager.widget.ViewPager
-import com.google.android.material.navigation.NavigationBarView
-import com.google.android.material.navigation.NavigationBarView.LabelVisibility
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
@@ -86,15 +84,6 @@ object Preferences : KoinComponent {
     var lastPage: Int
         get() = preferences.getInt(LAST_PAGE, 0)
         set(value) = preferences.edit { putInt(LAST_PAGE, value) }
-
-    @LabelVisibility
-    val bottomTitlesMode: Int
-        get() = when (preferences.nullString(TAB_TITLES_MODE)) {
-            BottomTitlesMode.SELECTED -> NavigationBarView.LABEL_VISIBILITY_SELECTED
-            BottomTitlesMode.LABELED -> NavigationBarView.LABEL_VISIBILITY_LABELED
-            BottomTitlesMode.UNLABELED -> NavigationBarView.LABEL_VISIBILITY_UNLABELED
-            else -> NavigationBarView.LABEL_VISIBILITY_AUTO
-        }
 
     val holdTabToSearch: Boolean
         get() = preferences.getBoolean(HOLD_TAB_TO_SEARCH, true)
@@ -380,10 +369,6 @@ object Preferences : KoinComponent {
 
     private inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
-
-    private fun appBool(resid: Int): Boolean = appContext().resources.getBoolean(resid)
-
-    private fun appStr(resid: Int): String = appContext().getString(resid)
 }
 
 interface GeneralTheme {
@@ -392,15 +377,6 @@ interface GeneralTheme {
         const val BLACK = "black"
         const val MD3_PARTIAL = "md3_partial"
         const val MD3_FULL = "md3_full"
-    }
-}
-
-interface BottomTitlesMode {
-    companion object {
-        const val AUTO = "auto"
-        const val SELECTED = "selected"
-        const val LABELED = "labeled"
-        const val UNLABELED = "unlabeled"
     }
 }
 
@@ -466,7 +442,6 @@ interface ImageSize {
 
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
-const val TAB_TITLES_MODE = "tab_titles_mode"
 const val HOLD_TAB_TO_SEARCH = "hold_tab_to_search"
 const val LAST_PAGE = "last_page"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"

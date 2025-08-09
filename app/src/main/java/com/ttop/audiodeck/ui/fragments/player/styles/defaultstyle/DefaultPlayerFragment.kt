@@ -28,11 +28,15 @@ import androidx.core.view.updatePadding
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentDefaultPlayerBinding
 import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.ui.fragments.player.*
-import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
-import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
 import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
+import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerControlsFragment
+import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
+import com.ttop.audiodeck.ui.fragments.player.surfaceTintTarget
+import com.ttop.audiodeck.ui.fragments.player.tintTarget
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -53,8 +57,6 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
 
     override val playerToolbar: Toolbar
         get() = binding.toolbar
-
-    private var primaryControlColor: Int = 0
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -90,9 +92,10 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
         super.onMenuInflated(menu)
         menu.removeItem(R.id.action_playing_queue)
         menu.removeItem(R.id.action_sound_settings)
-        menu.setShowAsAction(R.id.action_favorite)
 
+        menu.setShowAsAction(R.id.action_favorite)
         menu.setShowAsAction(R.id.action_show_lyrics)
+        menu.setShowAsAction(R.id.action_sleep_timer)
     }
 
     override fun onCreateChildFragments() {

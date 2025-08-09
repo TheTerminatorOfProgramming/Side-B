@@ -85,7 +85,6 @@ import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
-import com.ttop.audiodeck.util.TAB_TITLES_MODE
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import com.ttop.audiodeck.views.TintedBottomNavigationView
@@ -215,7 +214,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     private fun setupNavigationView() {
         navigationView.setBackgroundColor(surfaceColor())
-        navigationView.labelVisibilityMode = Preferences.bottomTitlesMode
+        navigationView.labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_SELECTED
         if (navigationView is TintedNavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
         }
@@ -452,7 +451,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            TAB_TITLES_MODE -> navigationView.labelVisibilityMode = Preferences.bottomTitlesMode
             HOLD_TAB_TO_SEARCH -> {
                 if (preferences.getBoolean(key, true)) {
                     setupNavigationViewGestures()

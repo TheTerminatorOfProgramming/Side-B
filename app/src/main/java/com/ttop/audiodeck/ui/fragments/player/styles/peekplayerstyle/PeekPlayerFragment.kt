@@ -27,8 +27,8 @@ import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.updatePadding
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPeekPlayerBinding
-import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.whichFragment
+import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
@@ -58,8 +58,6 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
     override val playerToolbar: Toolbar
         get() = binding.playerToolbar
 
-    private var primaryControlColor: Int = 0
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentPeekPlayerBinding.bind(view)
@@ -76,14 +74,18 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
 
     private fun setupToolbar() {
         playerToolbar.setNavigationOnClickListener {
-            getOnBackPressedDispatcher().onBackPressed()
+            onQuickActionEvent(NowPlayingAction.SoundSettings)
         }
     }
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.setShowAsAction(R.id.action_playing_queue)
+        menu.removeItem(R.id.action_playing_queue)
+        menu.removeItem(R.id.action_sound_settings)
+
         menu.setShowAsAction(R.id.action_favorite)
+        menu.setShowAsAction(R.id.action_show_lyrics)
+        menu.setShowAsAction(R.id.action_sleep_timer)
     }
 
     override fun onCreateChildFragments() {

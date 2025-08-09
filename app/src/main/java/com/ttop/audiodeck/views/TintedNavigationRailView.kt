@@ -3,6 +3,7 @@ package com.ttop.audiodeck.views
 import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
+import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
@@ -17,7 +18,7 @@ class TintedNavigationRailView @JvmOverloads constructor(
 
     init {
         if (!isInEditMode) {
-            labelVisibilityMode = Preferences.bottomTitlesMode
+            labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_SELECTED
 
             val iconColor = context.primaryColor()
 

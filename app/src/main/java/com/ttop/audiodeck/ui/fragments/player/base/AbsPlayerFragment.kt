@@ -44,30 +44,26 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.MainActivity
-import com.ttop.audiodeck.ui.activities.tageditor.AbsTagEditorActivity
-import com.ttop.audiodeck.ui.activities.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.dialogs.LyricsDialog
 import com.ttop.audiodeck.dialogs.SleepTimerDialog
 import com.ttop.audiodeck.dialogs.WebSearchDialog
 import com.ttop.audiodeck.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.dialogs.songs.ShareSongDialog
-import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.currentFragment
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
+import com.ttop.audiodeck.extensions.requestView
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.ui.fragments.lyrics.LyricsEditorFragmentArgs
-import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
-import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
+import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
 import com.ttop.audiodeck.helper.menu.newPopupMenu
 import com.ttop.audiodeck.helper.menu.onSongMenu
@@ -76,6 +72,13 @@ import com.ttop.audiodeck.model.GestureOnCover
 import com.ttop.audiodeck.model.NowPlayingAction
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.taglib.EditTarget
+import com.ttop.audiodeck.ui.activities.MainActivity
+import com.ttop.audiodeck.ui.activities.tageditor.AbsTagEditorActivity
+import com.ttop.audiodeck.ui.activities.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.ui.fragments.lyrics.LyricsEditorFragmentArgs
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.fragments.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.fragments.player.cover.CoverPagerFragment
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.library.LibraryViewModel
@@ -171,7 +174,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     @CallSuper
     protected open fun onMenuInflated(menu: Menu) {}
 
-    protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM) {
+    protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_ALWAYS) {
         findItem(itemId)?.setShowAsAction(mode)
     }
 

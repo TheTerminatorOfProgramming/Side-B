@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.navigation.NavigationBarView
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.util.Preferences
 import dev.chrisbanes.insetter.applyInsetter
 
 class TintedBottomNavigationView @JvmOverloads constructor(
@@ -25,7 +25,7 @@ class TintedBottomNavigationView @JvmOverloads constructor(
                 }
             }
 
-            labelVisibilityMode = Preferences.bottomTitlesMode
+            labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_SELECTED
 
             val iconColor = context.primaryColor()
 

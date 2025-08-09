@@ -24,15 +24,6 @@
             app:layout="@layout/list_item_view"
             app:persistent="false"
             app:key="library_categories"/>
-        <ListPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/tab_mode_title"
-            app:entries="@array/pref_tab_titles_mode_entries"
-            app:entryValues="@array/pref_tab_titles_mode_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="auto"
-            app:layout="@layout/list_item_view"
-            app:key="tab_titles_mode"/>
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"

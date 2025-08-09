@@ -608,8 +608,6 @@
     <string name="general_theme_title">Theme</string>
     <string name="library_categories_title">Library categories</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
-    <string name="start_page_title">Start page</string>
-    <string name="tab_mode_title">Tab titles mode</string>
     <string name="hold_tab_to_search_title">Hold tab to Search</string>
     <string name="hold_tab_to_search_summary">Long-press any navigation bar tab to open the search screen.</string>
 
@@ -716,10 +714,6 @@
     <string name="follow_system_black">Follow System (Jet)</string>
     <string name="follow_system_md3_full">Follow System (MD3 Full)</string>
     <string name="follow_system_md3_partial">Follow System (MD3 Partial)</string>
-    <string name="label_auto">Auto</string>
-    <string name="labeled">Labeled</string>
-    <string name="unlabeled">Unlabeled</string>
-    <string name="selected" tools:ignore="PrivateResource">Selected</string>
     <string name="compact">Compact</string>
     <string name="expanded">Expanded</string>
     <string name="full_cover">Full Cover</string>
