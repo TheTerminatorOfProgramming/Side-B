@@ -140,8 +140,6 @@ class SleepTimerDialog : DialogFragment() {
                     previous.cancel()
 
                     showToast(R.string.sleep_timer_canceled)
-                }else {
-                    dismiss()
                 }
 
                 if (playerViewModel.pendingQuit) {
@@ -151,12 +149,11 @@ class SleepTimerDialog : DialogFragment() {
             }
             .create { dialog ->
                 if (makeTimerPendingIntent(PendingIntent.FLAG_NO_CREATE) != null) {
-                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setText(R.string.sleep_timer_cancel_current_timer)
+                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).isVisible = true
                     timerUpdater.start()
                 } else {
-                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setText(R.string.close_action)
+                    dialog.getButton(DialogInterface.BUTTON_NEUTRAL).isVisible = false
                 }
-                dialog.setCanceledOnTouchOutside(false)
             }
     }
 
@@ -213,9 +210,5 @@ class SleepTimerDialog : DialogFragment() {
         override fun onFinish() {
             updateCancelButton()
         }
-    }
-
-    companion object {
-        private const val SCHEDULE_EXACT_ALARM_REQUEST = 200
     }
 }

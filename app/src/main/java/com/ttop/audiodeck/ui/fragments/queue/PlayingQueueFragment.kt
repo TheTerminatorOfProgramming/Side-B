@@ -21,6 +21,7 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
@@ -34,7 +35,6 @@ import com.h6ah4i.android.widget.advrecyclerview.animator.RefactoredDefaultItemA
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.WrapperAdapterUtils
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.adapters.song.PlayingQueueSongAdapter
 import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.dialogs.playlists.CreatePlaylistDialog
@@ -50,6 +50,7 @@ import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.helper.menu.onSongMenu
 import com.ttop.audiodeck.model.QueueQuickAction
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.ui.activities.MainActivity
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -172,6 +173,12 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
         binding.appBarLayout.pinWhenScrolled()
 
         binding.appBarLayout.setBackgroundColor(surfaceColor())
+
+        if (Preferences.isQueueLocked) {
+            toolbar.menu.findItem(R.id.action_lock).icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_24dp)
+        }else {
+            toolbar.menu.findItem(R.id.action_lock).icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_open_24dp)
+        }
     }
 
     private fun applyWindowInsets(view: View) {
@@ -208,6 +215,18 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
 
             R.id.action_move_to_current_track -> {
                 resetToCurrentPosition()
+                true
+            }
+            R.id.action_lock -> {
+                Preferences.isQueueLocked = !Preferences.isQueueLocked
+                if (Preferences.isQueueLocked) {
+                    item.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_24dp)
+                    showToast(ContextCompat.getString(requireContext(), R.string.queue_unlocked))
+                }else {
+                    item.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_open_24dp)
+                    showToast(ContextCompat.getString(requireContext(), R.string.queue_locked))
+                }
+                playingQueueAdapter?.notifyDataSetChanged()
                 true
             }
 

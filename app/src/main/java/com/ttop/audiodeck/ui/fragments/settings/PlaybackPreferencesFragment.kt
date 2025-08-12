@@ -28,6 +28,7 @@ import com.ttop.audiodeck.util.GAPLESS_PLAYBACK
 import com.ttop.audiodeck.util.IGNORE_AUDIO_FOCUS
 import com.ttop.audiodeck.util.NO_CROSSFADE_ON_ALBUMS
 import com.ttop.audiodeck.util.PAUSE_ON_TRANSIENT_FOCUS_LOSS
+import com.ttop.audiodeck.util.PREVENT_ACCIDENTAL_REPLAY
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.REMEMBER_SHUFFLE_MODE
 import com.ttop.audiodeck.util.REPLAYGAIN_PREAMP
@@ -90,6 +91,12 @@ class PlaybackPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
             view.performHapticFeedback()
             true
         }
+
+        findPreference<SwitchPreferenceCompat>(PREVENT_ACCIDENTAL_REPLAY)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
+
     }
 
     private fun updatePreAmpState() {

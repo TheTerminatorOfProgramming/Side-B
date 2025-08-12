@@ -3,7 +3,7 @@ androidPluginVersion = "8.11.1"
 kspPluginVersion = "2.2.0-2.0.2"
 kotlinVersion = "2.2.0"
 kotlinCoroutinesVersion = "1.10.2"
-aboutlibraries = "13.0.0-a01"
+aboutlibraries = "13.0.0-a02"
 kotlinDatetime = "0.7.1"
 constraintlayout = "2.2.1"
 composeBom = "2025.07.00"
@@ -18,7 +18,8 @@ fragmentKtx = "1.8.8"
 lifecycleVersion = "2.9.2"
 material = "1.12.0"
 media = "1.7.0"
-navigationVersion = "2.9.2"
+mediarouter = "1.8.1"
+navigationVersion = "2.9.3"
 paletteKtx = "1.0.0"
 preferenceKtx = "1.2.1"
 recyclerview = "1.4.0"
@@ -33,7 +34,7 @@ customactivityoncrash = "2.4.0"
 versioncompare = "1.5.0"
 keyboardvisibilityevent = "3.0.0-RC3"
 markdown = "4.6.2"
-ktor = "3.2.2"
+ktor = "3.2.3"
 m3color = "2025.4"
 taglib = "1.0.0-alpha25"
 insetter = "0.6.1"
@@ -51,6 +52,8 @@ core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreVersion" }
 fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtx" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 material-components = { module = "com.google.android.material:material", version.ref = "material" }
+
+mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
 
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinDatetime" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinCoroutinesVersion" }

@@ -25,6 +25,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -34,8 +35,10 @@ import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentSoundSettingsBinding
 import com.ttop.audiodeck.extensions.create
+import com.ttop.audiodeck.extensions.requireAlertDialog
 import com.ttop.audiodeck.extensions.resources.controlColorNormal
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.viewmodels.equalizer.SoundSettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -58,17 +61,8 @@ class SoundSettingsFragment : DialogFragment(), View.OnClickListener,
         setupVolumeViews()
         setupTempoViews()
         launchFlow()
-
-        val title = SpannableString(getString(R.string.sound_settings))
-
-        title.setSpan(
-                    ForegroundColorSpan(requireContext().primaryColor()),
-                    0,
-                    title.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(title)
+            .setTitle(R.string.sound_settings)
             .setIcon(R.drawable.ic_volume_up_24dp)
             .setView(binding.root)
             .setPositiveButton(R.string.close_action, null)
@@ -102,33 +96,25 @@ class SoundSettingsFragment : DialogFragment(), View.OnClickListener,
                 }
             }
         }
-//        launchAndRepeatWithViewLifecycle {
-//            viewModel.audioDeviceFlow.collect { currentDevice ->
-//                val iconDrawable =   if (Preferences.isSpeakerTypeShown) {
-//                    ContextCompat.getDrawable(requireContext(), currentDevice.type.iconRes)
-//                }else {
-//                    ContextCompat.getDrawable(requireContext(), R.drawable.ic_volume_up_24dp)
-//                }
-//
-//                iconDrawable?.setTintList(primaryColor().toColorStateList())
-//                requireAlertDialog().setIcon(iconDrawable)
-//
-//                val title = SpannableString(
-//                    if (Preferences.isSpeakerTypeShown) {
-//                        currentDevice.getDeviceName(requireContext())
-//                    }else {
-//                        getString(R.string.sound_settings)
-//                    })
-//
-//                title.setSpan(
-//                    ForegroundColorSpan(requireContext().primaryColor()),
-//                    0,
-//                    title.length,
-//                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-//                )
-//                requireAlertDialog().setTitle(title)
-//            }
-//        }
+        launchAndRepeatWithViewLifecycle {
+            viewModel.audioDeviceFlow.collect { currentDevice ->
+                val iconDrawable =
+                    ContextCompat.getDrawable(requireContext(), currentDevice.type.iconRes)
+
+                iconDrawable?.setTintList(primaryColor().toColorStateList())
+                requireAlertDialog().setIcon(iconDrawable)
+
+                val title = SpannableString(currentDevice.getDeviceName(requireContext()))
+
+                title.setSpan(
+                    ForegroundColorSpan(requireContext().primaryColor()),
+                    0,
+                    title.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                requireAlertDialog().setTitle(title)
+            }
+        }
         launchAndRepeatWithViewLifecycle {
             viewModel.balanceFlow.collect {
                 binding.leftBalanceSlider.value = it.value.left
@@ -145,7 +131,10 @@ class SoundSettingsFragment : DialogFragment(), View.OnClickListener,
                 binding.pitchSlider.setValueAnimated(it.value.actualPitch)
                 if (it.value.isFixedPitch) {
                     binding.fixedPitchIcon.setImageResource(R.drawable.ic_lock_24dp)
-                    binding.fixedPitchIcon.setColorFilter(controlColorNormal(), PorterDuff.Mode.SRC_IN)
+                    binding.fixedPitchIcon.setColorFilter(
+                        controlColorNormal(),
+                        PorterDuff.Mode.SRC_IN
+                    )
                 } else {
                     binding.fixedPitchIcon.setImageResource(R.drawable.ic_lock_open_24dp)
                     binding.fixedPitchIcon.clearColorFilter()

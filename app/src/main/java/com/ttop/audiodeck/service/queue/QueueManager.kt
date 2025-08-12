@@ -21,6 +21,7 @@ import android.support.v4.media.MediaDescriptionCompat
 import android.support.v4.media.session.MediaSessionCompat
 import com.ttop.audiodeck.extensions.media.albumCoverUri
 import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.indexOfSong
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.model.SongProvider
 import com.ttop.audiodeck.providers.databases.PlaybackQueueStore
@@ -564,8 +565,9 @@ class QueueManager {
         shuffleMode: Playback.ShuffleMode,
         onCreated: suspend MutableList<QueueSong>.() -> List<QueueSong>
     ): Int {
-        if (source.isNotEmpty() && startPosition >= 0 && startPosition < source.size) {
-            val queueSongs = source.toQueueSongs().toMutableList()
+        val filteredSource = source.filterNot { it == Song.emptySong }
+        if (filteredSource.isNotEmpty() && startPosition >= 0 && startPosition < filteredSource.size) {
+            val queueSongs = filteredSource.toQueueSongs().toMutableList()
             if (queueSongs == _originalPlayingQueue && shuffleMode == this.shuffleMode && !shuffleMode.isOn) {
                 return HANDLED_SOURCE
             }
@@ -590,13 +592,13 @@ class QueueManager {
         }
     }
 
-    private fun MutableList<QueueSong>.removeSong(song: Song): Int {
-        val deletePosition = indexOf(song)
-        if (deletePosition != -1) {
+    private fun MutableList<QueueSong>.removeSong(song: Song) {
+        var deletePosition = indexOfSong(song.id)
+        while (deletePosition != -1) {
             removeAt(deletePosition)
             rePosition(deletePosition, this)
+            deletePosition = indexOfSong(song.id)
         }
-        return deletePosition
     }
 
     private fun <T : Song> makeShuffleList(listToShuffle: MutableList<T>, current: Int) {

@@ -56,7 +56,8 @@
             app:iconSpaceReserved="true"
             app:title="@string/single_tap_on_album_cover_title"
             app:layout="@layout/list_item_view"
-            app:key="cover_single_tap_action" />
+            app:key="cover_single_tap_action"
+            app:isPreferenceVisible="false"/>
 
         <com.ttop.audiodeck.preferences.dialog.ActionOnCoverPreference
             app:iconSpaceReserved="true"
@@ -66,6 +67,7 @@
 
         <com.ttop.audiodeck.preferences.dialog.ActionOnCoverPreference
             app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
             app:title="@string/long_press_on_album_cover_title"
             app:layout="@layout/list_item_view"
             app:key="cover_long_press_action" />
@@ -128,14 +130,6 @@
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
             app:key="prefer_album_artist_name_on_np" />
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/show_speaker_type_sound_settings_title"
-            app:summary="@string/show_speaker_type_sound_settings_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="show_speaker_type" />
 
     </PreferenceCategory>
 

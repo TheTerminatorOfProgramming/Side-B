@@ -39,6 +39,9 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.show
+import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler
+import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
+import com.ttop.audiodeck.ui.fragments.player.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import com.ttop.audiodeck.viewmodels.player.model.PlayerProgress
@@ -49,7 +52,7 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.math.abs
 
 class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
-    View.OnClickListener {
+    View.OnClickListener, SkipButtonTouchHandler.Callback {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
@@ -90,8 +93,8 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
 
     private fun setUpButtons() {
         setupExtraControls()
-        binding.actionNext.setOnClickListener(this)
-        binding.actionPrevious.setOnClickListener(this)
+        binding.actionNext.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_NEXT, this))
+        binding.actionNext.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_PREVIOUS, this))
         binding.actionPlayPause.setOnClickListener(this)
 
         binding.songTitle.setTextColor(requireContext().primaryColor())
@@ -116,8 +119,6 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     override fun onClick(view: View) {
         when (view) {
             binding.actionPlayPause -> playerViewModel.togglePlayPause()
-            binding.actionNext -> playerViewModel.playNext()
-            binding.actionPrevious -> playerViewModel.back()
         }
     }
 
@@ -166,4 +167,18 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
                 return false
             }
         })
+
+    override fun onSkipButtonHold(direction: Int) {
+        when (direction) {
+            DIRECTION_NEXT -> playerViewModel.fastForward()
+            DIRECTION_PREVIOUS -> playerViewModel.rewind()
+        }
+    }
+
+    override fun onSkipButtonTap(direction: Int) {
+        when (direction) {
+            DIRECTION_NEXT -> playerViewModel.playNext()
+            DIRECTION_PREVIOUS -> playerViewModel.back()
+        }
+    }
 }

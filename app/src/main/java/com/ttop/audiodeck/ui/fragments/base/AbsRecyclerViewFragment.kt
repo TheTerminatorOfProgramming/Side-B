@@ -27,6 +27,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.doOnLayout
@@ -49,6 +50,7 @@ import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
@@ -256,6 +258,20 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
                 requireContext().primaryColor(),
                 SRC_IN)
+
+        val yourdrawable = menu.findItem(R.id.action_scan).icon
+        yourdrawable!!.mutate()
+        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            requireContext().primaryColor(),
+            SRC_IN
+        )
+
+        val yourdrawable1 = menu.findItem(R.id.action_toggle_index).icon
+        yourdrawable1!!.mutate()
+        yourdrawable1.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            requireContext().primaryColor(),
+            SRC_IN
+        )
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -267,7 +283,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             R.id.action_scan -> mainActivity.scanAllPaths()
             R.id.action_import_playlist -> ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
             R.id.action_toggle_index -> {
-
                 Preferences.isIndexVisible = !Preferences.isIndexVisible
                 if (Preferences.isIndexVisible) {
                     if (resources.isTablet) {
@@ -277,10 +292,27 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                     }
 
                     recyclerView.setIndexBarVisibility(true)
+                    item.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_toggle_off_24dp)
+
+                    val yourdrawable1 = item.icon
+                    yourdrawable1!!.mutate()
+                    yourdrawable1.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+                        requireContext().primaryColor(),
+                        SRC_IN
+                    )
                 }else {
                     recyclerView.updatePadding(right = 0)
                     recyclerView.setIndexBarVisibility(false)
+                    item.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_toggle_on_24dp)
+
+                    val yourdrawable1 = item.icon
+                    yourdrawable1!!.mutate()
+                    yourdrawable1.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+                        requireContext().primaryColor(),
+                        SRC_IN
+                    )
                 }
+                view?.performHapticFeedback()
             }
         }
         return false

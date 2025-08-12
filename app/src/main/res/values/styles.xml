@@ -3,10 +3,14 @@
 
     <style name="Theme.AudioDeck.FollowSystem" parent="Theme.AudioDeck.Base.Adaptive">
         <item name="android:windowBackground">?colorSurface</item>
+        <item name="android:textColorPrimary">?colorPrimary</item>
+        <item name="android:textColorSecondary">?colorPrimary</item>
     </style>
 
     <style name="Theme.AudioDeck.FollowSystem_Black" parent="Theme.AudioDeck.Base.Adaptive">
         <item name="android:windowBackground">?colorSurface</item>
+        <item name="android:textColorPrimary">?colorPrimary</item>
+        <item name="android:textColorSecondary">?colorPrimary</item>
     </style>
 
     <style name="Theme.AudioDeck.Base.Adaptive" parent="Theme.Material3.DayNight.NoActionBar">
@@ -44,6 +48,8 @@
         <item name="elevationOverlayColor">@color/elevationOverlayDark</item>
         <item name="actionModeStyle">@style/ActionModeStyleMD3</item>
         <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
+        <item name="android:textColorPrimary">?colorPrimary</item>
+        <item name="android:textColorSecondary">?colorPrimary</item>
     </style>
 
     <style name="Theme.AudioDeck.MD3.Partial" parent="@style/Theme.Material3.DynamicColors.DayNight">
@@ -64,6 +70,8 @@
         <item name="elevationOverlayColor">@color/elevationOverlayDark</item>
         <item name="actionModeStyle">@style/ActionModeStyleMD3</item>
         <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
+        <item name="android:textColorPrimary">?colorPrimary</item>
+        <item name="android:textColorSecondary">?colorPrimary</item>
     </style>
 
     <style name="ThemeOverlay.Material3.MD3" parent="@style/ThemeOverlay.Material3.Dark">

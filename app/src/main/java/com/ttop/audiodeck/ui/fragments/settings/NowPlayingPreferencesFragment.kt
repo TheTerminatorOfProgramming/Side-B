@@ -37,7 +37,6 @@ import com.ttop.audiodeck.util.OPEN_ON_PLAY
 import com.ttop.audiodeck.util.PREFER_ALBUM_ARTIST_NAME
 import com.ttop.audiodeck.util.PREFER_REMAINING_TIME
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.SHOW_SPEAKER_TYPE
 import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
 
 /**
@@ -92,11 +91,6 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
         }
 
         findPreference<SwitchPreferenceCompat>(PREFER_ALBUM_ARTIST_NAME)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(SHOW_SPEAKER_TYPE)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback()
             true
         }

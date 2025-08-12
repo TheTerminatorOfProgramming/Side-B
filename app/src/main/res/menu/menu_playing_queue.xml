@@ -16,4 +16,10 @@
         android:id="@+id/action_clear_playing_queue"
         android:title="@string/clear_queue"
 		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_lock"
+		android:title="@string/action_lock"
+		android:icon="@drawable/ic_lock_open_24dp"
+		android:iconTint="?colorPrimary"
+		app:showAsAction="always"/>
 </menu>

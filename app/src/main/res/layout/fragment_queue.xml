@@ -44,6 +44,9 @@
         android:layout_margin="@dimen/fab_margin_top_left_right"
         android:ellipsize="marquee"
         android:textAppearance="?textAppearanceBody1"
+        android:backgroundTint="?colorPrimary"
+        android:textColor="?colorSurface"
+        app:iconTint="?colorSurface"
         tools:icon="@drawable/ic_save_24dp"
         tools:text="@string/save_queue"/>
 

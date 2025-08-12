@@ -354,13 +354,13 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SCROLLER_TYPE, true)
         set(value) = preferences.edit { putBoolean(SCROLLER_TYPE, value) }
 
-    var isSpeakerTypeShown: Boolean
-        get() = preferences.getBoolean(SHOW_SPEAKER_TYPE, false)
-        set(value) = preferences.edit { putBoolean(SHOW_SPEAKER_TYPE, value) }
+    var isQueueLocked: Boolean
+        get() = preferences.getBoolean("locked_queue", false)
+        set(value) = preferences.edit { putBoolean("locked_queue", value) }
 
-    var swipePlayStatus: Boolean
-        get() = preferences.getBoolean("swipe_play_status", false)
-        set(value) = preferences.edit { putBoolean("swipe_play_status", value) }
+    var preventReplay: Boolean
+        get() = preferences.getBoolean(PREVENT_ACCIDENTAL_REPLAY, true)
+        set(value) = preferences.edit { putBoolean(PREVENT_ACCIDENTAL_REPLAY, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -507,4 +507,4 @@ const val NEXT_SLEEP_TIMER_ELAPSED_REALTIME = "next_sleep_timer_elapsed_real_tim
 const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val SCROLLER_TYPE = "scroller_type"
-const val SHOW_SPEAKER_TYPE = "show_speaker_type"
+const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"

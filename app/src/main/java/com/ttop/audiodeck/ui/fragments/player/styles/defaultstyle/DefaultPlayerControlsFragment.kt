@@ -47,10 +47,10 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     private var _binding: FragmentDefaultPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
 
-    override val repeatButton: MaterialButton?
+    override val repeatButton: MaterialButton
         get() = binding.repeatButton
 
-    override val shuffleButton: MaterialButton?
+    override val shuffleButton: MaterialButton
         get() = binding.shuffleButton
 
     override val seekBar: SeekBar
@@ -120,7 +120,6 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             binding.playPauseButton -> {
                 view.performHapticFeedback()
                 playerViewModel.togglePlayPause()
-                //view.showBounceAnimation()
             }
         }
     }
@@ -154,6 +153,7 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             scheme.primaryControlColor,
             scheme.secondaryControlColor
         )
+
         return listOfNotNull(
             binding.playPauseCard.tintTarget(oldPlayPauseCardColor, scheme.primaryControlColor),
             binding.playPauseButton.tintTarget(oldPlayPauseColor, scheme.surfaceColor),

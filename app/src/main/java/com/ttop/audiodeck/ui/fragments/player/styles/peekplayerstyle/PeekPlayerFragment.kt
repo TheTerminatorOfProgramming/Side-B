@@ -86,6 +86,51 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
         menu.setShowAsAction(R.id.action_favorite)
         menu.setShowAsAction(R.id.action_show_lyrics)
         menu.setShowAsAction(R.id.action_sleep_timer)
+
+        if (Preferences.coverDoubleTapAction == NowPlayingAction.SleepTimer) {
+            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = false
+
+            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
+        }
+
+        if (Preferences.coverDoubleTapAction == NowPlayingAction.ToggleFavoriteState) {
+            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = false
+
+            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
+        }
+
+        if (Preferences.coverDoubleTapAction == NowPlayingAction.AddToPlaylist) {
+            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = false
+
+            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
+        }
+
+        if (Preferences.coverDoubleTapAction == NowPlayingAction.TagEditor) {
+            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = false
+
+            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
+        }
+
+        if (Preferences.coverDoubleTapAction == NowPlayingAction.WebSearch) {
+            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = false
+
+            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
+            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
+        }
     }
 
     override fun onCreateChildFragments() {

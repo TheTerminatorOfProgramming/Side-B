@@ -32,7 +32,6 @@ import com.ttop.audiodeck.database.*
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.media.indexOfSong
-import com.ttop.audiodeck.helper.UriSongResolver
 import com.ttop.audiodeck.model.*
 import com.ttop.audiodeck.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.model.filesystem.FileSystemQuery
@@ -49,8 +48,7 @@ import kotlin.coroutines.resume
 
 class LibraryViewModel(
     private val repository: Repository,
-    private val inclExclDao: InclExclDao,
-    private val uriSongResolver: UriSongResolver
+    private val inclExclDao: InclExclDao
 ) : ViewModel() {
 
     init {
@@ -519,7 +517,7 @@ class LibraryViewModel(
             emit(result.copy(handled = false))
         } else {
             if (uri.toString().isNotEmpty()) {
-                val songs = uriSongResolver.resolve(uri)
+                val songs = repository.songsByUri(uri)
                 emit(result.copy(songs = songs, failed = songs.isEmpty()))
             } else {
                 when (intent.type) {

@@ -30,6 +30,7 @@ import com.ttop.audiodeck.extensions.resources.hitTest
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
@@ -55,6 +56,12 @@ class PlayingQueueSongAdapter(
         super.onBindViewHolder(holder, position)
         if (holder.itemViewType == HISTORY || holder.itemViewType == CURRENT) {
             setAlpha(holder, 0.5f)
+        }
+
+        if (Preferences.isQueueLocked) {
+            holder.dragView?.visibility = View.VISIBLE
+        }else {
+            holder.dragView?.visibility = View.GONE
         }
     }
 

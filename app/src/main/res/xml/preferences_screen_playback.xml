@@ -45,6 +45,14 @@
             app:layout="@layout/list_item_view_seekbar"
             app:key="audio_fade_duration"/>
 
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/prevent_accidental_replay_title"
+            app:summary="@string/prevent_accidental_replay_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="prevent_accidental_replay"/>
+
     </PreferenceCategory>
 
     <PreferenceCategory

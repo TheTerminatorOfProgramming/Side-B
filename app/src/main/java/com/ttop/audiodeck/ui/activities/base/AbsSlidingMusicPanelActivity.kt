@@ -59,6 +59,7 @@ import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.getBottomInsets
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.resources.darkenColor
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
@@ -73,11 +74,12 @@ import com.ttop.audiodeck.ui.activities.PermissionsActivity
 import com.ttop.audiodeck.ui.fragments.other.MiniPlayerFragment
 import com.ttop.audiodeck.ui.fragments.player.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.fragments.player.styles.defaultstyle.DefaultPlayerFragment
+import com.ttop.audiodeck.ui.fragments.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.fragments.player.styles.peekplayerstyle.PeekPlayerFragment
-import com.ttop.audiodeck.ui.fragments.player.styles.plainstyle.PlainPlayerFragment
 import com.ttop.audiodeck.ui.fragments.queue.PlayingQueueFragment
 import com.ttop.audiodeck.ui.fragments.search.SearchFragment
 import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
+import com.ttop.audiodeck.util.COVER_DOUBLE_TAP_ACTION
 import com.ttop.audiodeck.util.COVER_SWIPING_EFFECT
 import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
@@ -155,7 +157,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         binding = SlidingMusicPanelLayoutBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.sheetView) { _, insets ->
             insets.also { windowInsets = it }
         }
 
@@ -432,10 +434,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             val isColorLight = paletteColor.isColorLight
             when (nowPlayingScreen) {
                 NowPlayingScreen.Default,
-                NowPlayingScreen.Plain,
                 NowPlayingScreen.Peek -> {
                     setLightStatusBar(isColorLight)
                     setLightNavigationBar(isColorLight)
+                }
+                NowPlayingScreen.Full -> {
+                    val navigationbarColor = paletteColor.darkenColor
+                    setLightNavigationBar(navigationbarColor.isColorLight)
+                    setLightStatusBar(isColorLight)
                 }
             }
         }
@@ -458,6 +464,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     clearNavigationViewGestures()
                 }
             }
+
             LIBRARY_CATEGORIES -> updateTabs()
             NOW_PLAYING_SCREEN -> {
                 chooseFragmentForTheme()
@@ -469,11 +476,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     }
                 }
             }
+
             ADD_EXTRA_CONTROLS -> miniPlayerFragment?.setupExtraControls()
             COVER_SWIPING_EFFECT,
-            NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
+            NOW_PLAYING_IMAGE_CORNER_RADIUS,
+            COVER_DOUBLE_TAP_ACTION -> {
                 chooseFragmentForTheme()
             }
+
             SWIPE_TO_DISMISS -> bottomSheetBehavior.isHideable =
                 Preferences.swipeDownToDismiss
         }
@@ -483,8 +493,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         nowPlayingScreen = Preferences.nowPlayingScreen
 
         val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
+            NowPlayingScreen.Full -> FullPlayerFragment()
             NowPlayingScreen.Peek -> PeekPlayerFragment()
-            NowPlayingScreen.Plain -> PlainPlayerFragment()
             else -> DefaultPlayerFragment()
         }
 

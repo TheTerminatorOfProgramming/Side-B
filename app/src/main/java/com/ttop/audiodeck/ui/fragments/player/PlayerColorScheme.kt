@@ -22,15 +22,15 @@ import android.graphics.Color
 import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
-import com.kyant.m3color.hct.Hct
-import com.kyant.m3color.scheme.SchemeContent
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.resources.*
-import com.ttop.audiodeck.extensions.systemContrast
+import com.ttop.audiodeck.extensions.resources.controlColorNormal
+import com.ttop.audiodeck.extensions.resources.isColorLight
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.resources.textColorPrimary
+import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
 
@@ -76,25 +76,16 @@ data class PlayerColorScheme(
             R.string.player_color_mode_app_theme_title,
             R.string.player_color_mode_app_theme_description
         ),
-        SimpleColor(
-            R.string.player_color_mode_simple_color_title,
-            R.string.player_color_mode_simple_color_description
-        ),
         VibrantColor(
             R.string.player_color_mode_vibrant_color_title,
             R.string.player_color_mode_vibrant_color_description
-        ),
-        MaterialYou(
-            R.string.player_color_mode_material_you_title,
-            R.string.player_color_mode_material_you_description,
-            preferredAnimDuration = 1000
         )
     }
 
     companion object {
 
         val Unspecified = PlayerColorScheme(
-            mode = Mode.SimpleColor,
+            mode = Mode.VibrantColor,
             isDark = false,
             surfaceColor = Color.TRANSPARENT,
             emphasisColor = Color.TRANSPARENT,
@@ -133,22 +124,6 @@ data class PlayerColorScheme(
          * @param color A [MediaNotificationProcessor] with extracted media colors.
          * @return A raw [PlayerColorScheme] using unmodified colors.
          */
-        fun simpleColorScheme(context: Context, color: MediaNotificationProcessor): PlayerColorScheme {
-            val themeColorScheme = themeColorScheme(context)
-            val backgroundColor = themeColorScheme.surfaceColor
-            val emphasisColor = color.primaryTextColor
-                .ensureContrastAgainst(backgroundColor, 4.8)
-                .adjustSaturationIfTooHigh(backgroundColor, context.isNightMode)
-                .desaturateIfTooDarkComparedTo(backgroundColor)
-            return themeColorScheme.copy(mode = Mode.SimpleColor, emphasisColor = emphasisColor)
-        }
-
-        /**
-         * Creates a color scheme using the raw colors extracted from media (album art, etc).
-         *
-         * @param color A [MediaNotificationProcessor] with extracted media colors.
-         * @return A raw [PlayerColorScheme] using unmodified colors.
-         */
         fun vibrantColorScheme(color: MediaNotificationProcessor): PlayerColorScheme {
             return PlayerColorScheme(
                 mode = Mode.VibrantColor,
@@ -160,38 +135,6 @@ data class PlayerColorScheme(
             )
         }
 
-        /**
-         * Generates a [PlayerColorScheme] using the m3color library (Monet). This allows us
-         * to generate Material You-based colors for all devices, without directly relying
-         * on Android 12 APIs.
-         *
-         * This method applies dynamic theming based on a `seedColor`.
-         *
-         * @param baseContext The context for theme resolution.
-         * @param seedColor The base color used to derive a dynamic palette.
-         * @return A [PlayerColorScheme] based on the system's dynamic color generation.
-         */
-        suspend fun dynamicColorScheme(
-            baseContext: Context,
-            seedColor: Int
-        ) = withContext(Dispatchers.IO) {
-            val sourceHct = Hct.fromInt(seedColor)
-            val colorScheme = SchemeContent(
-                sourceHct,
-                baseContext.isNightMode,
-                baseContext.systemContrast.toDouble()
-            )
-            PlayerColorScheme(
-                mode = Mode.MaterialYou,
-                isDark = colorScheme.isDark,
-                surfaceColor = colorScheme.surface,
-                emphasisColor = colorScheme.primary,
-                primaryTextColor = colorScheme.onSurface,
-                secondaryTextColor = colorScheme.onSurfaceVariant,
-                secondaryControlColor = colorScheme.onSurfaceVariant.withAlpha(0.45f)
-            )
-        }
-
         suspend fun autoColorScheme(
             context: Context,
             mediaColor: MediaNotificationProcessor,
@@ -199,9 +142,7 @@ data class PlayerColorScheme(
         ): PlayerColorScheme {
             val colorScheme = when (schemeMode) {
                 Mode.AppTheme -> themeColorScheme(context)
-                Mode.SimpleColor -> simpleColorScheme(context, mediaColor)
                 Mode.VibrantColor -> vibrantColorScheme(mediaColor)
-                Mode.MaterialYou -> dynamicColorScheme(context, mediaColor.backgroundColor)
             }
             check(schemeMode == colorScheme.mode)
             return colorScheme

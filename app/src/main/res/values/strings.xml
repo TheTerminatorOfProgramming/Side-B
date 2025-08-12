@@ -349,22 +349,21 @@
     <string name="select_content_to_restore">Select content to restore:</string>
     <string name="could_not_restore_data">Couldn\'t not restore data. Verify backup file and retry.</string>
     <string name="data_restored_successfully">Data restored successfully.</string>
+    <string name="action_lock">Lock queue</string>
+    <string name="queue_locked">Queue locked</string>
+    <string name="queue_unlocked">Queue unlocked</string>
+    <string name="prevent_accidental_replay_setting_enabled">Prevent Accidental Replay Setting is Enabled</string>
 
     <!-- Audio output devices-->
     <string name="output_device_title">Output device</string>
     <string name="audio_device_battery_level">Battery level: %d%% approx.</string>
     <string name="audio_device_aux_line">Aux Line</string>
-    <string name="audio_device_bluetooth">Bluetooth device</string>
     <string name="audio_device_bluetooth_a2dp">Bluetooth A2DP</string>
-    <string name="audio_device_bluetooth_sco">Bluetooth SCO</string>
-    <string name="audio_device_speaker">Speaker</string>
     <string name="audio_device_builtin_speaker">Builtin Speaker</string>
     <string name="audio_device_hdmi">HDMI</string>
     <string name="audio_device_headset">Wired headset</string>
     <string name="audio_device_usb_device">USB Device</string>
     <string name="audio_device_usb_headset">USB Headset</string>
-    <string name="audio_device_default">System\'s default</string>
-    <string name="audio_device_unknown">Unknown</string>
 
     <!-- Plurals -->
     <plurals name="songs">
@@ -613,6 +612,7 @@
 
     <!-- Now playing preferences -->
     <string name="now_playing_screen_title">Style</string>
+    <string name="now_playing_screen_color_scheme">Use vibrant theme</string>
     <string name="open_on_play_title">Open on play</string>
     <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a song.</string>
     <string name="extra_controls_title">Extra controls</string>
@@ -636,8 +636,6 @@
     <string name="prefer_remaining_time_summary">Display remaining time instead of the song\'s duration.</string>
     <string name="prefer_album_artist_name_title">"Prefer Album-artist's name"</string>
     <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Song-artist\'s name (if available).</string>
-    <string name="show_speaker_type_sound_settings_title">"Show Speaker Type"</string>
-    <string name="show_speaker_type_sound_settings_summary">Show the type of speaker (inbuilt, bluetooth etc) and name of device (bluetooth only) that is currently being output as the title of the sound settings dialog.</string>
 
     <!-- Playback preferences -->
     <string name="gapless_playback_title">Gapless playback</string>
@@ -648,6 +646,8 @@
     <string name="no_crossfade_on_albums_summary">Do not crossfade when playing albums in their original order.</string>
     <string name="audio_fade_duration_title">Audio fade duration (experimental)</string>
     <string name="audio_fade_duration_summary">Seconds it takes to fade the volume in or out when playback starts or pauses (set to 0 to disable).</string>
+    <string name="prevent_accidental_replay_title">Prevent accidental replays</string>
+    <string name="prevent_accidental_replay_summary">When attempting to play a song, it will not play if it is currently playing.</string>
     <string name="replaygain_source_mode_title">Source mode</string>
     <string name="replaygain_preamp_title">PreAmp level</string>
     <string name="replaygain_preamp_summary">Set volume level when ReplayGain is enabled.</string>
@@ -717,7 +717,7 @@
     <string name="compact">Compact</string>
     <string name="expanded">Expanded</string>
     <string name="full_cover">Full Cover</string>
-    <string name="gradient">Gradient</string>
+    <string name="full">Full</string>
     <string name="peek">Peek</string>
     <string name="plain">Plain</string>
     <string name="m3_style">M3</string>

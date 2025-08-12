@@ -24,7 +24,6 @@ import com.ttop.audiodeck.androidauto.AutoMusicProvider
 import com.ttop.audiodeck.audio.AudioOutputObserver
 import com.ttop.audiodeck.audio.SoundSettings
 import com.ttop.audiodeck.database.AudioDeckDatabase
-import com.ttop.audiodeck.helper.UriSongResolver
 import com.ttop.audiodeck.http.deezer.DeezerService
 import com.ttop.audiodeck.http.jsonHttpClient
 import com.ttop.audiodeck.http.lastfm.LastFmService
@@ -139,9 +138,6 @@ private val mainModule = module {
         SaveCoverWorker(context = androidContext(), mediaStoreWriter = get())
     }
     single {
-        UriSongResolver(context = androidContext(), contentResolver = get(), songRepository = get())
-    }
-    single {
         AudioOutputObserver(context = androidContext(), playbackManager = get())
     }
 }
@@ -254,7 +250,7 @@ private val dataModule = module {
 
 private val viewModule = module {
     viewModel {
-        LibraryViewModel(repository = get(), inclExclDao = get(), uriSongResolver = get())
+        LibraryViewModel(repository = get(), inclExclDao = get())
     }
 
     viewModel {

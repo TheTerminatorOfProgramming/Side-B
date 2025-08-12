@@ -37,6 +37,8 @@
         <item name="elevationOverlayColor">@color/elevationOverlayDark</item>
         <item name="actionModeStyle">@style/ActionModeStyleMD3</item>
         <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
+        <item name="android:textColorPrimary">?colorPrimary</item>
+        <item name="android:textColorSecondary">?colorPrimary</item>
     </style>
 
     <style name="ThemeOverlay.Material3.MD3.Dark" parent="@style/ThemeOverlay.Material3.Dark">
@@ -46,6 +48,8 @@
     <style name="Theme.AudioDeck.FollowSystem_Black" parent="Theme.AudioDeck.Base.Adaptive">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="colorSurface">@android:color/black</item>
+        <item name="android:textColorPrimary">?colorPrimary</item>
+        <item name="android:textColorSecondary">?colorPrimary</item>
     </style>
 
     <style name="ThemeOverlay.AudioDeck.Adaptive" parent="ThemeOverlay.Material3.Dark"/>

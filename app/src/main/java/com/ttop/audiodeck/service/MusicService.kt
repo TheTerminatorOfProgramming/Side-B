@@ -63,7 +63,6 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.indexOfSong
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.helper.UriSongResolver
 import com.ttop.audiodeck.model.ContentType
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.providers.databases.HistoryStore
@@ -103,7 +102,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     private val serviceScope = CoroutineScope(Job() + Main)
 
     private val repository by inject<Repository>()
-    private val uriSongResolver by inject<UriSongResolver>()
     private val queueManager by inject<QueueManager>()
     private val playbackManager by inject<PlaybackManager>()
 
@@ -854,29 +852,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
     }
 
-    private fun playSongAtSwipe(position: Int, newPlayback: Boolean = false) {
-        prepareSongAt(position) { success ->
-            if (success) {
-                if (Preferences.swipePlayStatus) {
-                    play()
-                }else {
-                    pause()
-                }
-
-                if (newPlayback) {
-                    mediaSession.sendSessionEvent(SessionEvent.PLAYBACK_STARTED, null)
-                }
-            } else {
-                val message = if (queueManager.isEmpty) {
-                    getString(R.string.empty_play_queue)
-                } else {
-                    getString(R.string.unplayable_file)
-                }
-                showToast(message)
-            }
-        }
-    }
-
     fun playPreviousSong(force: Boolean) {
         if (isFirstTrack && queueManager.repeatMode == Playback.RepeatMode.Off) {
             showToast(R.string.list_start)
@@ -1324,7 +1299,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
         override fun onPlayFromUri(uri: Uri, extras: Bundle) {
             serviceScope.launch(IO) {
-                val songs = uriSongResolver.resolve(uri)
+                val songs = repository.songsByUri(uri)
                 if (songs.isNotEmpty()) {
                     openQueue(songs, 0, true)
                 }

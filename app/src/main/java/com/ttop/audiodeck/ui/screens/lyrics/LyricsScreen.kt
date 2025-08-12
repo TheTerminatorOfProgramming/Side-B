@@ -40,7 +40,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.lyrics.Lyrics
-import com.ttop.audiodeck.ui.components.color.primaryTextColor
 import com.ttop.audiodeck.ui.components.decoration.FadingEdges
 import com.ttop.audiodeck.ui.components.decoration.fadingEdges
 import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
@@ -145,13 +144,13 @@ fun CoverLyricsScreen(
                 lyricsResult = lyricsResult,
                 lyricsViewState = lyricsViewState,
                 contentPadding = PaddingValues(vertical = 72.dp, horizontal = 8.dp),
-                syncedContentColor = MaterialTheme.colorScheme.onSurface,
+                syncedContentColor = Color(playerColorScheme.primaryTextColor),
                 syncedFadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 syncedFontSize = 24.sp,
                 plainFontSize = 16.sp,
                 plainTextAlign = TextAlign.Center,
                 plainScrollState = plainScrollState,
-                plainContentColor = MaterialTheme.colorScheme.onSurface,
+                plainContentColor = Color(playerColorScheme.primaryTextColor),
                 onSeekToLine = { playerViewModel.seekTo(it.startAt) }
             )
 
@@ -161,8 +160,8 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp, 0.dp, 112.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.onSurface,
-                    contentColor = MaterialTheme.colorScheme.onSurface.primaryTextColor()
+                    containerColor = Color(playerColorScheme.primaryControlColor),
+                    contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onExpandClick
             ) {
@@ -178,8 +177,8 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(112.dp, 0.dp, 0.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.onSurface,
-                    contentColor = MaterialTheme.colorScheme.onSurface.primaryTextColor()
+                    containerColor = Color(playerColorScheme.primaryControlColor),
+                    contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onTagClick
             ) {
@@ -195,8 +194,8 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.onSurface,
-                    contentColor = MaterialTheme.colorScheme.onSurface.primaryTextColor()
+                    containerColor = Color(playerColorScheme.primaryControlColor),
+                    contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onCloseClick
             ) {

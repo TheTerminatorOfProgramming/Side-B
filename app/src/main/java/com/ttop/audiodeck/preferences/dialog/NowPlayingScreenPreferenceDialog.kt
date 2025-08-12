@@ -25,8 +25,6 @@ import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
@@ -37,22 +35,19 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.PreferenceDialogNowPlayingScreenBinding
 import com.ttop.audiodeck.databinding.PreferenceNowPlayingScreenItemBinding
 import com.ttop.audiodeck.extensions.dp
-import com.ttop.audiodeck.extensions.resources.hide
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.toColorStateList
-import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
-class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChangeListener,
-    AdapterView.OnItemSelectedListener {
+class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChangeListener {
 
     private var _binding: PreferenceDialogNowPlayingScreenBinding? = null
     private val binding get() = requireNotNull(_binding)
 
     private var viewPagerAdapter: NowPlayingScreenAdapter? = null
-    private var colorSchemeAdapter: ColorSchemeAdapter? = null
 
     private var viewPagerPosition = 0
 
@@ -65,13 +60,19 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         binding.nowPlayingScreenViewPager.pageMargin = 32.dp(resources)
         binding.nowPlayingScreenViewPager.currentItem = Preferences.nowPlayingScreen.ordinal
 
-        colorSchemeAdapter = ColorSchemeAdapter(requireContext(), mutableListOf())
-        binding.colorScheme.setAdapter(colorSchemeAdapter)
-        binding.colorScheme.onItemSelectedListener = this
-        binding.colorScheme
+        binding.pageIndicator.setTextColor(requireContext().primaryColor())
+
         updateColorScheme()
 
-        binding.pageIndicator.setTextColor(requireContext().primaryColor())
+        binding.schemeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
+            binding.schemeSwitch.performHapticFeedback()
+            if (isChecked) {
+                Preferences.setNowPlayingColorSchemeMode(currentItem!!, PlayerColorSchemeMode.VibrantColor)
+            } else {
+                Preferences.setNowPlayingColorSchemeMode(currentItem!!, PlayerColorSchemeMode.AppTheme)
+            }
+        }
 
         val dialogTitle = TextView(requireContext())
         dialogTitle.text = ContextCompat.getString(requireContext(), R.string.now_playing_screen_title)
@@ -105,31 +106,13 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
 
     override fun onPageScrollStateChanged(state: Int) {}
 
-    override fun onItemSelected(
-        parent: AdapterView<*>?,
-        view: View?,
-        position: Int,
-        id: Long
-    ) {
-        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
-        if (currentItem != null) {
-            val selectedScheme = colorSchemeAdapter?.schemes?.getOrNull(position)
-            if (selectedScheme != null) {
-                Preferences.setNowPlayingColorSchemeMode(currentItem, selectedScheme)
-            }
-        }
-    }
-
-    override fun onNothingSelected(parent: AdapterView<*>?) {}
-
     private fun updateColorScheme() {
         val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
         if (currentItem != null) {
             val supportedSchemes = currentItem.supportedColorSchemes
             val selectedScheme = Preferences.getNowPlayingColorSchemeMode(currentItem)
-            colorSchemeAdapter?.submitList(supportedSchemes)
-            binding.colorScheme.isEnabled = supportedSchemes.size > 1
-            binding.colorScheme.setSelection(supportedSchemes.indexOf(selectedScheme))
+            binding.schemeSwitch.isEnabled = supportedSchemes.size > 1
+            binding.schemeSwitch.isChecked = selectedScheme != PlayerColorSchemeMode.AppTheme
         }
     }
 
@@ -160,43 +143,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
 
         override fun getPageTitle(position: Int): CharSequence {
             return context.getString(NowPlayingScreen.entries[position].titleRes)
-        }
-    }
-
-    class ColorSchemeAdapter(context: Context, schemes: List<PlayerColorSchemeMode>) :
-        ArrayAdapter<PlayerColorSchemeMode>(context, android.R.layout.simple_list_item_1, schemes) {
-
-        private val inflater = LayoutInflater.from(context)
-        val schemes: List<PlayerColorSchemeMode> = schemes
-
-        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView ?: inflater.inflate(R.layout.item_dialog_list, parent, false)
-            val titleView = view.findViewById<TextView>(R.id.title)
-            val descriptionView = view.findViewById<TextView>(R.id.text)
-            val iconView = view.findViewById<View>(R.id.icon_view)
-            iconView?.hide()
-
-            getItem(position)?.let {
-                titleView?.setText(it.titleRes)
-                titleView?.setTextColor(context.primaryColor())
-                descriptionView?.setText(it.descriptionRes)
-                descriptionView?.setTextColor(context.primaryColor())
-            }
-            return view
-        }
-
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = super.getView(position, convertView, parent) as TextView
-            val item = getItem(position)
-            view.text = item?.titleRes?.let { view.context.getString(it) } ?: ""
-            view.setTextColor(context.primaryColor().toColorStateList())
-            return view
-        }
-
-        fun submitList(newList: List<PlayerColorSchemeMode>) {
-            clear()
-            addAll(newList)
-            notifyDataSetChanged()
         }
     }
 }

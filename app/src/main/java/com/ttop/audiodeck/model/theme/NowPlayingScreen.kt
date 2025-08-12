@@ -41,12 +41,12 @@ enum class NowPlayingScreen(
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
-    Plain(
-        R.string.plain,
-        R.drawable.np_plain,
-        R.layout.fragment_album_cover_default,
+    Full(
+        R.string.full,
+        R.drawable.np_gradient,
+        R.layout.fragment_album_cover,
         supportsCoverLyrics = true,
-        supportsCustomCornerRadius = true
+        supportsCustomCornerRadius = false
     ),
     Peek(
         R.string.peek,
@@ -62,11 +62,9 @@ enum class NowPlayingScreen(
     val supportedColorSchemes: PlayerColorSchemeList
         get() = when (this) {
             Default,
-            Peek,
-            Plain -> listOf(
+            Full,
+            Peek -> listOf(
                 PlayerColorSchemeMode.AppTheme,
-                PlayerColorSchemeMode.SimpleColor,
-                PlayerColorSchemeMode.MaterialYou,
                 PlayerColorSchemeMode.VibrantColor
             )
         }

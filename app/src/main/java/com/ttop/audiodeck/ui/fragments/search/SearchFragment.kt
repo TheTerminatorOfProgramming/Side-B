@@ -23,13 +23,23 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import android.view.*
+import android.view.KeyEvent
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.BundleCompat
-import androidx.core.view.*
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -42,10 +52,23 @@ import com.ttop.audiodeck.adapters.SearchAdapter
 import com.ttop.audiodeck.adapters.extension.isEmpty
 import com.ttop.audiodeck.database.PlaylistWithSongs
 import com.ttop.audiodeck.databinding.FragmentSearchBinding
-import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.navigation.*
-import com.ttop.audiodeck.extensions.resources.*
-import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
+import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
+import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.hideSoftKeyboard
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
+import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
+import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
+import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
+import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
+import com.ttop.audiodeck.extensions.resources.focusAndShowKeyboard
+import com.ttop.audiodeck.extensions.resources.onVerticalScroll
+import com.ttop.audiodeck.extensions.resources.reactionToKey
+import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
+import com.ttop.audiodeck.extensions.setSupportActionBar
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.helper.menu.onAlbumMenu
 import com.ttop.audiodeck.helper.menu.onArtistMenu
 import com.ttop.audiodeck.helper.menu.onPlaylistMenu
@@ -58,6 +81,7 @@ import com.ttop.audiodeck.model.Genre
 import com.ttop.audiodeck.model.Song
 import com.ttop.audiodeck.search.SearchFilter
 import com.ttop.audiodeck.search.SearchQuery
+import com.ttop.audiodeck.ui.fragments.base.AbsMainActivityFragment
 import com.ttop.audiodeck.viewmodels.search.SearchViewModel
 import kotlinx.coroutines.flow.collectLatest
 import net.yslibrary.android.keyboardvisibilityevent.KeyboardVisibilityEvent
@@ -83,12 +107,12 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        materialSharedAxis(view)
         _binding = FragmentSearchBinding.bind(view)
         setSupportActionBar(binding.toolbar)
-        setupRecyclerView()
+        materialSharedAxis(view)
+        view.applyHorizontalWindowInsets()
 
-        view.applyScrollableContentInsets(binding.recyclerView)
+        setupRecyclerView()
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             viewModel.searchFilter.collect { searchFilter ->
@@ -130,7 +154,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
         binding.voiceSearch.setOnClickListener(this)
         binding.clearText.setOnClickListener(this)
-        binding.chipGroup.setOnCheckedStateChangeListener(this@SearchFragment)
+        binding.chipGroup.setOnCheckedStateChangeListener(this)
         binding.searchView.apply {
             reactionToKey(KeyEvent.KEYCODE_ENTER) {
                 hideSoftKeyboard()
@@ -140,12 +164,9 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             }
             focusAndShowKeyboard()
         }
-        binding.keyboardPopup.apply {
-            setOnClickListener {
+        binding.keyboardPopup.setOnClickListener {
+            if (!searchAdapter.isInQuickSelectMode) {
                 binding.searchView.focusAndShowKeyboard()
-            }
-            applyWindowInsets(right = true, bottom = true) { _, insets ->
-                this@SearchFragment.windowInsets = insets
             }
         }
 
@@ -337,6 +358,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun onDestroyView() {
+        hideSoftKeyboard()
         super.onDestroyView()
         searchAdapter.unregisterAdapterDataObserver(adapterDataObserver)
         binding.searchView.setOnKeyListener(null)

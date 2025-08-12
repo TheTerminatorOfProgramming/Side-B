@@ -45,6 +45,7 @@ import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
@@ -52,6 +53,7 @@ import com.ttop.audiodeck.helper.menu.OnClickMenu
 import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortKeys
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.viewmodels.player.PlayerViewModel
@@ -222,7 +224,16 @@ open class SongAdapter(
                 toggleChecked(layoutPosition)
             } else {
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                playerViewModel.openQueue(dataSet, layoutPosition)
+                if (Preferences.preventReplay) {
+                    if (playerViewModel.currentSong.title != dataSet[layoutPosition].title)
+                    {
+                        playerViewModel.openQueue(dataSet, layoutPosition)
+                    }else {
+                        activity.showToast(R.string.prevent_accidental_replay_setting_enabled)
+                    }
+                }else {
+                    playerViewModel.openQueue(dataSet, layoutPosition)
+                }
             }
         }
 
