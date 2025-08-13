@@ -19,6 +19,28 @@
         <item name="windowActionModeOverlay">true</item>
     </style>
 
+    <style name="Theme.AudioDeck.MD3.Full" parent="@style/Theme.Material3.DynamicColors.DayNight">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="roundSelector">@drawable/round_selector</item>
+        <item name="rectSelector">@drawable/rect_selector</item>
+        <item name="popupMenuBackground">@drawable/popupmenu_background</item>
+        <item name="colorSurface">@color/m3_widget_background</item>
+        <item name="colorPrimary">@color/m3_accent_color</item>
+        <item name="colorOnPrimary">?colorSurface</item>
+        <item name="android:windowBackground">?colorSurface</item>
+        <item name="windowActionModeOverlay">true</item>
+        <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
+        <item name="colorOnBackground">@android:color/black</item>
+        <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.MD3</item>
+        <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
+        <item name="elevationOverlayColor">@color/elevationOverlayDark</item>
+        <item name="actionModeStyle">@style/ActionModeStyleMD3</item>
+        <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
+        <item name="android:textColorPrimary">?colorPrimary</item>
+        <item name="android:textColorSecondary">?colorPrimary</item>
+    </style>
+
     <style name="Theme.AudioDeck.MD3.Partial" parent="@style/Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>

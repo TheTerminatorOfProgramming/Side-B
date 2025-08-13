@@ -45,7 +45,6 @@ import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
@@ -228,8 +227,6 @@ open class SongAdapter(
                     if (playerViewModel.currentSong.title != dataSet[layoutPosition].title)
                     {
                         playerViewModel.openQueue(dataSet, layoutPosition)
-                    }else {
-                        activity.showToast(R.string.prevent_accidental_replay_setting_enabled)
                     }
                 }else {
                     playerViewModel.openQueue(dataSet, layoutPosition)
