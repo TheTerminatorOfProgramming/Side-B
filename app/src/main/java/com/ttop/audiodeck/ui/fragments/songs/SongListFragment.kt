@@ -23,18 +23,21 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
+import androidx.core.graphics.BlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.adapters.song.SongAdapter
 import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.helper.menu.onSongMenu
 import com.ttop.audiodeck.helper.menu.onSongsMenu
 import com.ttop.audiodeck.interfaces.ISongCallback
 import com.ttop.audiodeck.model.GridViewType
 import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.prepareSortOrder
@@ -92,12 +95,35 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         adapter?.actionMode?.finish()
     }
 
+    override fun onPrepareMenu(menu: Menu) {
+        super.onPrepareMenu(menu)
+        
+        val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
+        yourdrawable!!.mutate()
+        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            requireContext().primaryColor(),
+            SRC_IN
+        )
+    }
+
     override fun createLayoutManager(): GridLayoutManager {
         return GridLayoutManager(activity, gridSize)
     }
 
     override fun createAdapter(): SongAdapter {
         notifyLayoutResChanged(itemLayoutRes)
+        if (Preferences.isIndexVisible) {
+            if (resources.isTablet) {
+                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+            }else {
+                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+            }
+
+            recyclerView.setIndexBarVisibility(true)
+        }else {
+            recyclerView.updatePadding(right = 0)
+            recyclerView.setIndexBarVisibility(false)
+        }
         val dataSet = adapter?.dataSet ?: ArrayList()
         return SongAdapter(mainActivity, dataSet, itemLayoutRes, SortOrder.songSortOrder, this)
     }

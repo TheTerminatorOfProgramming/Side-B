@@ -24,6 +24,8 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
+import androidx.core.graphics.BlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
@@ -35,6 +37,7 @@ import com.ttop.audiodeck.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.fragments.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.helper.menu.onPlaylistMenu
 import com.ttop.audiodeck.helper.menu.onPlaylistsMenu
@@ -85,6 +88,17 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         }
     }
 
+    override fun onPrepareMenu(menu: Menu) {
+        super.onPrepareMenu(menu)
+
+        val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
+        yourdrawable!!.mutate()
+        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+            requireContext().primaryColor(),
+            SRC_IN
+        )
+    }
+
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Playlists)
@@ -96,6 +110,18 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
 
     override fun createAdapter(): PlaylistAdapter {
         notifyLayoutResChanged(itemLayoutRes)
+        if (Preferences.isIndexVisible) {
+            if (resources.isTablet) {
+                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+            }else {
+                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+            }
+
+            recyclerView.setIndexBarVisibility(true)
+        }else {
+            recyclerView.updatePadding(right = 0)
+            recyclerView.setIndexBarVisibility(false)
+        }
         val dataSet = adapter?.dataSet ?: ArrayList()
         return PlaylistAdapter(mainActivity, dataSet, itemLayoutRes, this)
     }

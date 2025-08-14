@@ -103,7 +103,7 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
         menu.findItem(R.id.action_view_type).run {
-            this.isEnabled = isGridMode
+            this.isVisible = isGridMode
             this.subMenu?.findItem(viewType.itemId)?.isChecked = true
         }
         menu.findItem(R.id.action_grid_size).run {
@@ -196,7 +196,7 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
             this.gridSize = gridSize
             this.toolbar.menu
                 .findItem(R.id.action_view_type)
-                ?.isEnabled = this.isGridMode
+                ?.isVisible = this.isGridMode
             return true
         }
         return false

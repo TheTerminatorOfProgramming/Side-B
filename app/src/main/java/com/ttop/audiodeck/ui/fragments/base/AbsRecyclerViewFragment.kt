@@ -265,13 +265,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             requireContext().primaryColor(),
             SRC_IN
         )
-
-        val yourdrawable1 = menu.findItem(R.id.action_toggle_index).icon
-        yourdrawable1!!.mutate()
-        yourdrawable1.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            requireContext().primaryColor(),
-            SRC_IN
-        )
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
