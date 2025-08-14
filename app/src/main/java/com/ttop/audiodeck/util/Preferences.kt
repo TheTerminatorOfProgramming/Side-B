@@ -355,8 +355,8 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(SCROLLER_TYPE, value) }
 
     var isQueueLocked: Boolean
-        get() = preferences.getBoolean(LOCKED_QUEUE, false)
-        set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
+        get() = preferences.getBoolean("locked_queue", false)
+        set(value) = preferences.edit { putBoolean("locked_queue", value) }
 
     var preventReplay: Boolean
         get() = preferences.getBoolean(PREVENT_ACCIDENTAL_REPLAY, true)
@@ -506,6 +506,5 @@ const val LAST_SLEEP_TIMER_VALUE = "last_sleep_timer_value"
 const val NEXT_SLEEP_TIMER_ELAPSED_REALTIME = "next_sleep_timer_elapsed_real_time"
 const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
-const val LOCKED_QUEUE = "locked_queue"
 const val SCROLLER_TYPE = "scroller_type"
 const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"

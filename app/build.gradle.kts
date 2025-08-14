@@ -11,6 +11,69 @@ plugins {
     alias(libs.plugins.aboutlibraries)
 }
 
+sealed class Version(
+    private val versionOffset: Long,
+    private val versionMajor: Int,
+    private val versionMinor: Int,
+    private val versionPatch: Int,
+    private val versionType: String = ""
+) {
+    companion object {
+        private const val MAJOR = 1_000_000L
+        private const val MINOR = 100_000L
+        private const val PATCH = 10_000L
+        private const val VARIANT = 100L
+
+        private const val ALPHA = 0L
+        private const val BETA = 1L
+        private const val RELEASE_CANDIDATE = 2L
+        private const val STABLE = 3L
+    }
+
+    init {
+        require(versionMajor >= 0 && versionMinor >= 0 && versionPatch >= 0) {
+            "Version numbers must be non-negative"
+        }
+    }
+
+    class Alpha(versionMajor: Int, versionMinor: Int, versionPatch: Int) :
+        Version(ALPHA, versionMajor, versionMinor, versionPatch, "alpha")
+
+    class Beta(versionMajor: Int, versionMinor: Int, versionPatch: Int) :
+        Version(BETA, versionMajor, versionMinor, versionPatch, "beta")
+
+    class RC(versionMajor: Int, versionMinor: Int, versionPatch: Int) :
+        Version(RELEASE_CANDIDATE, versionMajor, versionMinor, versionPatch, "rc")
+
+    class Stable(versionMajor: Int, versionMinor: Int, versionPatch: Int) :
+        Version(STABLE, versionMajor, versionMinor, versionPatch)
+
+    val name: String
+        get() {
+            val versionName = "${versionMajor}.${versionMinor}.${versionPatch}"
+            return if (versionType.isNotEmpty()) "$versionName-${versionType}" else versionName
+        }
+
+    val code: Int
+        get() {
+            val versionCode = versionMajor * MAJOR +
+                    versionMinor * MINOR +
+                    versionPatch * PATCH +
+                    versionOffset * VARIANT
+            require(versionCode <= Int.MAX_VALUE) {
+                "Version code exceeds Int.MAX_VALUE"
+            }
+            return versionCode.toInt()
+        }
+}
+
+val currentVersion: Version = Version.Alpha(
+    versionMajor = 1,
+    versionMinor = 0,
+    versionPatch = 0
+)
+val currentVersionCode = currentVersion.code
+
 android {
     compileSdk = 36
     namespace = "com.ttop.audiodeck"
@@ -20,8 +83,8 @@ android {
         targetSdk = 36
 
         applicationId = namespace
-        versionCode = 20250813
-        versionName = "2025.08.13"
+        versionCode = currentVersionCode
+        versionName = "1.0.0"
     }
 
     val signingProperties = getProperties("keystore.properties")
