@@ -35,7 +35,7 @@ import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool;
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation;
 import com.ttop.audiodeck.BuildConfig;
 import com.ttop.audiodeck.extensions.resources.DrawableExtKt;
-import com.ttop.audiodeck.helper.StackBlur;
+import com.ttop.audiodeck.util.StackBlur;
 
 import java.security.MessageDigest;
 

@@ -52,48 +52,6 @@ val Int.isColorLight: Boolean
 val Int.darkenColor: Int
     get() = shiftColor(0.9f)
 
-/**
- * Ensures that the color has enough contrast against a given background.
- */
-@ColorInt
-fun Int.ensureContrastAgainst(@ColorInt background: Int, minContrastRatio: Double = 2.0): Int {
-    return if (ColorUtils.calculateContrast(this, background) < minContrastRatio) {
-        if (ColorUtils.calculateLuminance(background) > 0.5)
-            ColorUtils.blendARGB(this, 0xFF000000.toInt(), 0.3f)
-        else
-            ColorUtils.blendARGB(this, 0xFFFFFFFF.toInt(), 0.3f)
-    } else {
-        this
-    }
-}
-
-/**
- * Desaturates the color if it's too dark compared to the reference background.
- */
-@ColorInt
-fun Int.desaturateIfTooDarkComparedTo(@ColorInt background: Int): Int {
-    val luminanceDiff = ColorUtils.calculateLuminance(background) - ColorUtils.calculateLuminance(this)
-    return if (luminanceDiff > 0.3) ColorUtils.blendARGB(this, background, 0.3f) else this
-}
-
-fun Int.adjustSaturationIfTooHigh(surfaceColor: Int, isNightMode: Boolean): Int {
-    if (isNightMode) return this
-
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(this, hsl)
-
-    val backgroundLuminance = ColorUtils.calculateLuminance(surfaceColor)
-    val colorLuminance = ColorUtils.calculateLuminance(this)
-
-    val delta = abs(colorLuminance - backgroundLuminance)
-
-    if (hsl[1] > 0.5f && delta < 0.3f) {
-        hsl[1] = 0.4f + (hsl[1] - 0.5f) * 0.5f
-    }
-
-    return ColorUtils.HSLToColor(hsl)
-}
-
 fun Int.shiftColor(by: Float): Int {
     if (by == 1f) return this
     val alpha = Color.alpha(this)
@@ -244,47 +202,8 @@ fun getPrimaryTextColor(context: Context, isDark: Boolean = !context.isNightMode
     return context.getColorCompat(resolveColor)
 }
 
-fun getSecondaryTextColor(context: Context, isDark: Boolean = !context.isNightMode, isDisabled: Boolean = false): Int {
-    val resolveColor = if (isDark) {
-        if (isDisabled) R.color.secondary_text_disabled_light else R.color.secondary_text_light
-    } else {
-        if (isDisabled) R.color.secondary_text_disabled_dark else R.color.secondary_text_dark
-    }
-    return context.getColorCompat(resolveColor)
-}
-
-@ColorInt
-fun Fragment.desaturatedAccentColor() = requireContext().desaturatedAccentColor()
-
-@ColorInt
-fun Context.desaturatedAccentColor() = AudioDeckColorUtil.desaturateColor(getColorCompat(R.color.m3_accent_color), 0.0f)
-
 fun @receiver:ColorInt Int.addAlpha(alpha: Float): Int {
     return withAlpha(alpha)
-}
-
-@ColorInt
-fun lightenColor(
-    @ColorInt color: Int,
-    value: Float
-): Int {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(color, hsl)
-    hsl[2] += value
-    hsl[2] = hsl[2].coerceIn(0f, 1f)
-    return ColorUtils.HSLToColor(hsl)
-}
-
-@ColorInt
-fun darkenColor(
-    @ColorInt color: Int,
-    value: Float
-): Int {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(color, hsl)
-    hsl[2] -= value
-    hsl[2] = hsl[2].coerceIn(0f, 1f)
-    return ColorUtils.HSLToColor(hsl)
 }
 
 fun FloatingActionButton.iconTint(color: Int) = setTint(drawable, color)

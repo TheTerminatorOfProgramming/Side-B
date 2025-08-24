@@ -3,8 +3,8 @@ package com.ttop.audiodeck.service
 import android.content.Context
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
-import com.ttop.audiodeck.providers.databases.PlaybackQueueStore
-import com.ttop.audiodeck.repository.SongRepository
+import com.ttop.audiodeck.core.legacy.PlaybackQueueStore
+import com.ttop.audiodeck.data.local.repository.SongRepository
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.service.playback.PlaybackManager
 import com.ttop.audiodeck.service.queue.QueueManager

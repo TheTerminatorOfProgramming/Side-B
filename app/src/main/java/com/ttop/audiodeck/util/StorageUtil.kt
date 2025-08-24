@@ -25,7 +25,7 @@ import android.util.Log
 import androidx.core.content.getSystemService
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
-import com.ttop.audiodeck.model.filesystem.StorageDevice
+import com.ttop.audiodeck.core.model.filesystem.StorageDevice
 import kotlinx.io.IOException
 import java.io.File
 import java.lang.reflect.InvocationTargetException

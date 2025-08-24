@@ -87,13 +87,13 @@
 -keep class com.google.android.material.transition.** { *; }
 
 # Keep player
--keep class com.ttop.audiodeck.ui.fragments.player.base.** { *; }
--keep class com.ttop.audiodeck.ui.fragments.player.styles.** { *; }
+-keep class com.ttop.audiodeck.ui.screen.player.base.** { *; }
+-keep class com.ttop.audiodeck.ui.screen.player.styles.** { *; }
 
--keep class com.ttop.audiodeck.model.** { *; }
--keep class com.ttop.audiodeck.database.LyricsEntity { *; }
--keep class com.ttop.audiodeck.http.deezer.model.** { *; }
--keep class com.ttop.audiodeck.http.lastfm.model.** { *; }
+-keep class com.ttop.audiodeck.core.model.** { *; }
+-keep class com.ttop.audiodeck.data.local.room.LyricsEntity { *; }
+-keep class com.ttop.audiodeck.core.model.task.deezer.model.** { *; }
+-keep class com.ttop.audiodeck.core.model.task.lastfm.model.** { *; }
 -keep class com.ttop.audiodeck.search.** { *; }
 
 # Gson - required after agp 8 made r8 full mode default

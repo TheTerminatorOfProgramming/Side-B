@@ -40,9 +40,6 @@
                 <item
                     android:id="@+id/action_sort_order_album"
                     android:title="@string/sort_order_album"/>
-                <item
-                    android:id="@+id/action_sort_order_duration"
-                    android:title="@string/sort_order_duration"/>
             </group>
             <item
                 android:id="@+id/action_sort_order_descending"

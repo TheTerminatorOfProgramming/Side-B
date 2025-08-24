@@ -8,14 +8,8 @@
             android:id="@id/action_sort_order_album"
             android:title="@string/sort_order_album"/>
         <item
-            android:id="@id/action_sort_order_duration"
-            android:title="@string/sort_order_duration"/>
-        <item
             android:id="@id/action_sort_order_year"
             android:title="@string/sort_order_year"/>
-        <item
-            android:id="@id/action_sort_order_date_added"
-            android:title="@string/sort_order_date_added"/>
     </group>
     <item
         android:id="@+id/action_sort_order_descending"

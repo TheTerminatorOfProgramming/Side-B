@@ -27,7 +27,7 @@ import androidx.annotation.FloatRange
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.execSafe
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.withContext

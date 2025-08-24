@@ -21,7 +21,7 @@ import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.resources.defaultFooterColor
 import com.ttop.audiodeck.glide.palette.BitmapPaletteTarget
 import com.ttop.audiodeck.glide.palette.BitmapPaletteWrapper
-import com.ttop.audiodeck.helper.color.MediaNotificationProcessor
+import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 
 abstract class AudioDeckColoredTarget(view: ImageView) : BitmapPaletteTarget(view) {
 

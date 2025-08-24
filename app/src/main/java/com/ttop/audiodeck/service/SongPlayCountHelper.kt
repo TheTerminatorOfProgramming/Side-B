@@ -17,8 +17,8 @@
 
 package com.ttop.audiodeck.service
 
-import com.ttop.audiodeck.helper.StopWatch
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.util.StopWatch
+import com.ttop.audiodeck.data.model.Song
 
 class SongPlayCountHelper {
 

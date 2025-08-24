@@ -58,7 +58,7 @@ import com.google.android.material.slider.Slider
 import com.skydoves.balloon.*
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.views.TintedNavigationRailView
+import com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme

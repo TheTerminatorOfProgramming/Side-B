@@ -22,7 +22,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.plurals
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.model.Artist
+import com.ttop.audiodeck.data.model.Artist
 import java.util.regex.Pattern
 
 fun String.displayArtistName(): String =

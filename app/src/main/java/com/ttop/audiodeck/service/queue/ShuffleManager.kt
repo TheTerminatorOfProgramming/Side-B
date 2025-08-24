@@ -18,10 +18,13 @@
 package com.ttop.audiodeck.service.queue
 
 import android.util.Log
+import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
+import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.model.SongProvider
-import com.ttop.audiodeck.repository.Repository
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.SongProvider
+import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.model.ExpandedSong
 import com.ttop.audiodeck.util.sort.sortedSongs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

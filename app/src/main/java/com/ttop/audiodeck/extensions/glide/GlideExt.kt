@@ -36,9 +36,9 @@ import com.ttop.audiodeck.glide.artistimage.ArtistImage
 import com.ttop.audiodeck.glide.audiocover.AudioFileCover
 import com.ttop.audiodeck.glide.palette.BitmapPaletteWrapper
 import com.ttop.audiodeck.glide.transformation.BlurTransformation
-import com.ttop.audiodeck.model.Album
-import com.ttop.audiodeck.model.Artist
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

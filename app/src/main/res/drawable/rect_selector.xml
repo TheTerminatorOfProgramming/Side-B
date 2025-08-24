@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-        android:color="?android:attr/colorControlHighlight">
+        android:color="@color/grey">
 
     <item android:id="@android:id/mask">
         <shape>
             <corners android:radius="@dimen/m3_card_corner_radius" />
-            <solid android:color="@android:color/white" />
+            <solid android:color="@color/grey" />
         </shape>
     </item>
     <item>
@@ -13,7 +13,7 @@
             <item android:state_activated="true">
                 <shape>
                     <corners android:radius="@dimen/m3_card_corner_radius" />
-                    <solid android:color="?android:attr/colorControlHighlight" />
+                    <solid android:color="@color/grey" />
                 </shape>
             </item>
         </selector>

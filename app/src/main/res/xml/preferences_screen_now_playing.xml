@@ -7,9 +7,9 @@
         app:title="@string/general_header"
         app:layout="@layout/preference_category_title">
 
-        <com.ttop.audiodeck.preferences.dialog.NowPlayingScreenPreference
+        <com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreference
             app:title="@string/now_playing_screen_title"
-            app:layout="@layout/list_item_view_no_title"
+            app:layout="@layout/list_item_view"
             app:key="now_playing_screen" />
 
         <SwitchPreferenceCompat
@@ -52,20 +52,20 @@
             app:layout="@layout/list_item_view"
             app:key="cover_swiping_effect" />
 
-        <com.ttop.audiodeck.preferences.dialog.ActionOnCoverPreference
+        <com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
             app:iconSpaceReserved="true"
             app:title="@string/single_tap_on_album_cover_title"
             app:layout="@layout/list_item_view"
             app:key="cover_single_tap_action"
             app:isPreferenceVisible="false"/>
 
-        <com.ttop.audiodeck.preferences.dialog.ActionOnCoverPreference
+        <com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
             app:iconSpaceReserved="true"
             app:title="@string/double_tap_on_album_cover_title"
             app:layout="@layout/list_item_view"
             app:key="cover_double_tap_action" />
 
-        <com.ttop.audiodeck.preferences.dialog.ActionOnCoverPreference
+        <com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
             app:iconSpaceReserved="true"
             app:isPreferenceVisible="false"
             app:title="@string/long_press_on_album_cover_title"
@@ -106,7 +106,7 @@
             app:layout="@layout/list_item_view_switch"
             app:key="display_extra_info" />
 
-        <com.ttop.audiodeck.preferences.dialog.NowPlayingExtraInfoPreference
+        <com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreference
             app:iconSpaceReserved="true"
             app:title="@string/select_extra_info_title"
             app:summary="@string/select_extra_info_summary"
@@ -133,4 +133,61 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+        app:title="@string/lyrics"
+        app:layout="@layout/preference_category_title">
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/lyrics_center_current_line_title"
+            app:summary="@string/lyrics_center_current_line_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="lyrics_center_current_line" />
+
+        <SeekBarPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/synced_font_size_player_title"
+            app:summary="@string/synced_font_size_player_summary"
+            android:max="@integer/lyrics_font_size_max"
+            app:min="@integer/lyrics_font_size_min"
+            app:defaultValue="24"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="synced_lyrics_font_size_player"/>
+
+        <SeekBarPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/unsynced_font_size_player_title"
+            app:summary="@string/unsynced_font_size_player_summary"
+            android:max="@integer/lyrics_font_size_max"
+            app:min="@integer/lyrics_font_size_min"
+            app:defaultValue="16"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="unsynced_lyrics_font_size_player"/>
+
+        <SeekBarPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/synced_font_size_full_title"
+            app:summary="@string/synced_font_size_full_summary"
+            android:max="@integer/lyrics_font_size_max"
+            app:min="@integer/lyrics_font_size_min"
+            app:defaultValue="30"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="synced_lyrics_font_size_full"/>
+
+        <SeekBarPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/unsynced_font_size_full_title"
+            app:summary="@string/unsynced_font_size_full_summary"
+            android:max="@integer/lyrics_font_size_max"
+            app:min="@integer/lyrics_font_size_min"
+            app:defaultValue="20"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="unsynced_lyrics_font_size_full"/>
+
+    </PreferenceCategory>
 </androidx.preference.PreferenceScreen>

@@ -12,7 +12,7 @@ import androidx.core.net.toUri
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.execSafe
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.AudioFader.Companion.createFadeAnimator
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.CoroutineScope

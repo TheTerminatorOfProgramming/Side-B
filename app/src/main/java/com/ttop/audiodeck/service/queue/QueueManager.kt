@@ -22,9 +22,14 @@ import android.support.v4.media.session.MediaSessionCompat
 import com.ttop.audiodeck.extensions.media.albumCoverUri
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.indexOfSong
-import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.model.SongProvider
-import com.ttop.audiodeck.providers.databases.PlaybackQueueStore
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.SongProvider
+import com.ttop.audiodeck.core.legacy.PlaybackQueueStore
+import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
+import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
+import com.ttop.audiodeck.data.mapper.toQueueSong
+import com.ttop.audiodeck.data.mapper.toQueueSongs
+import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder

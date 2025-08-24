@@ -6,7 +6,7 @@
     app:startDestination="@id/nav_home_preferences">
     <fragment
         android:id="@+id/nav_home_preferences"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.PreferencesScreenFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.PreferencesScreenFragment"
         android:label="@string/settings_title">
         <action
             android:id="@+id/action_to_appearancePreferences"
@@ -53,26 +53,26 @@
     </fragment>
     <fragment
         android:id="@+id/nav_interface_preferences"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.AppearancePreferencesFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.AppearancePreferencesFragment"
         android:label="@string/appearance_title"/>
     <fragment
         android:id="@+id/nav_now_playing_preferences"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.NowPlayingPreferencesFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.NowPlayingPreferencesFragment"
         android:label="@string/now_playing_title"/>
     <fragment
         android:id="@+id/nav_playback_preferences"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.PlaybackPreferencesFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.PlaybackPreferencesFragment"
         android:label="@string/playback_title"/>
     <fragment
         android:id="@+id/nav_metadata_preferences"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.MetadataPreferencesFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.MetadataPreferencesFragment"
         android:label="@string/metadata_title"/>
     <fragment
         android:id="@+id/nav_library_preferences"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.LibraryPreferencesFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.LibraryPreferencesFragment"
         android:label="@string/library_title"/>
     <fragment
         android:id="@+id/nav_advanced_preferences"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.AdvancedPreferencesFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.AdvancedPreferencesFragment"
         android:label="@string/advanced_title"/>
 </navigation>

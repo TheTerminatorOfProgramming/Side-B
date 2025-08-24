@@ -14,10 +14,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.getSystemService
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.playback.PlaybackManager
 import com.ttop.audiodeck.service.queue.QueueManager
-import com.ttop.audiodeck.ui.activities.MainActivity
+import com.ttop.audiodeck.ui.screen.MainActivity
 
 class PlayingNotificationManager(
     private val context: Context,

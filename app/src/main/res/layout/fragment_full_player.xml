@@ -16,7 +16,7 @@
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/playerAlbumCoverFragment"
-            android:name="com.ttop.audiodeck.ui.fragments.player.cover.CoverPagerFragment"
+            android:name="com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment"
             android:layout_width="0dp"
             android:layout_height="0dp"
             app:layout_constrainedHeight="true"
@@ -28,7 +28,7 @@
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/playbackControlsFragment"
-            android:name="com.ttop.audiodeck.ui.fragments.player.styles.fullstyle.FullPlayerControlsFragment"
+            android:name="com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerControlsFragment"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:layout_constrainedHeight="true"

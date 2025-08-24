@@ -25,7 +25,7 @@
 
 </div>
 
-## 🎶 Key Features 
+## 🎶 Key Features
 - **Automatic Lyrics Download & Editing**: Automatically download and sync lyrics with your music, and edit them to your preference.
 - **Gapless Playback**: Enjoy uninterrupted transitions between tracks for a seamless listening experience.
 - **Built-in Equalizer**: Fine-tune your audio with a built-in equalizer, and customize or share your settings.
@@ -37,7 +37,7 @@
 - **Sleep Timer**: Set a sleep timer to automatically stop playback after a set time.
 - **Widgets**: Add home screen and lock screen widgets for quick access and control.
 
-## ⚙️ Additional Features 
+## ⚙️ Additional Features
 - Monet-themed icons (Android 13+)
 - Browse and organize music by songs, albums, artists, playlists, genres, and year
 - Tag editor for editing song metadata
@@ -57,6 +57,7 @@
 <img src="metadata/en-US/images/phoneScreenshots/6.jpg" width="30%" />
 <img src="metadata/en-US/images/phoneScreenshots/7.jpg" width="30%" />
 <img src="metadata/en-US/images/phoneScreenshots/8.jpg" width="30%" />
+<img src="metadata/en-US/images/phoneScreenshots/9.jpg" width="30%" />
 </div>
 
 ## ✅ Planned
@@ -76,6 +77,14 @@ information about MediaPlayer API file and format support.
 ## 🔒 Requested permissions
 Our app requires only the necessary permissions for its operation, therefore, you can read [this document](PERMISSIONS.md)
 to obtain more details about each permission and why it is required.
+
+## 📌 Android Auto users
+If Booming Music does not appear in Android Auto, follow these steps to enable it:
+
+1. Open Android Auto settings.
+2. Scroll to the bottom and tap on the version several times to enable developer settings.
+3. Tap the three-dot menu in the top-right corner and select "Developer settings".
+4. Enable "Unknown sources".
 
 ## 🤝 Contributing
 Booming Music is an open-source project, and contributions are always welcome!

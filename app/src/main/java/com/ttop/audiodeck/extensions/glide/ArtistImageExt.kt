@@ -33,7 +33,7 @@ import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.resources.toJPG
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.model.Artist
+import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.util.FileUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope

@@ -7,12 +7,6 @@
 
     <style name="MaterialAlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog"/>
 
-    <style name="AlertDialogTheme" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
-        <item name="dialogCornerRadius">@dimen/m3_dialog_corner_size</item>
-        <item name="colorBackgroundFloating">?colorSurfaceContainerHigh</item>
-        <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation</item>
-    </style>
-
     <style name="CarTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
         <!-- colorPrimaryDark is currently used in Android Auto for:
              - App background

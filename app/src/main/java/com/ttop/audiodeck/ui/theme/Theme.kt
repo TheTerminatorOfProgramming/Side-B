@@ -13,8 +13,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.ttop.audiodeck.ui.components.color.primaryTextColor
-import com.ttop.audiodeck.ui.fragments.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.component.compose.color.primaryTextColor
+import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 

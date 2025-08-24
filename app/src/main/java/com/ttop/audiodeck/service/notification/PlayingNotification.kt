@@ -20,7 +20,7 @@ package com.ttop.audiodeck.service.notification
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 
 abstract class PlayingNotification(protected val context: Context, channelId: String) :
     NotificationCompat.Builder(context, channelId) {

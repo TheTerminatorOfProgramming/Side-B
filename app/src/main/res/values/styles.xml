@@ -23,11 +23,29 @@
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
         <item name="popupMenuBackground">@drawable/popupmenu_background</item>
+        <item name="actionModeStyle">@style/ActionModeStyle</item>
+        <item name="actionBarTheme">@style/MyActionBarTheme</item>
         <item name="windowActionModeOverlay">false</item>
     </style>
 
     <style name="ThemeOverlay.Material3.MD3.Light" parent="@style/ThemeOverlay.Material3.Light">
         <item name="android:backgroundTint">@android:color/white</item>
+    </style>
+
+    <style name="MyActionBarTheme" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
+        <item name="colorControlNormal">@android:color/black</item>
+        <item name="colorSurface">@android:color/white</item>
+    </style>
+
+    <style name="ActionModeStyle" parent="@style/Widget.AppCompat.ActionMode">
+        <item name="background">@android:color/white</item>
+        <item name="titleTextStyle">@style/ActionModeTitleTextStyle</item>
+        <item name="navigationIconTint">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+    </style>
+
+    <style name="ActionModeTitleTextStyle" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
+        <item name="android:textColor">@android:color/black</item>
     </style>
 
     <style name="Theme.AudioDeck.MD3.Full" parent="@style/Theme.Material3.DynamicColors.DayNight">
@@ -56,7 +74,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="roundSelector">@drawable/round_selector</item>
-        <item name="rectSelector">@drawable/rect_selector</item>
+        <item name="rectSelector">@drawable/rect_selector_m3</item>
         <item name="popupMenuBackground">@drawable/popupmenu_background</item>
         <item name="colorSurface">@android:color/white</item>
         <item name="colorPrimary">@color/m3_accent_color</item>
@@ -65,11 +83,11 @@
         <item name="windowActionModeOverlay">true</item>
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
         <item name="colorOnBackground">@android:color/black</item>
-        <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.MD3</item>
+        <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.MD3.Partial</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
         <item name="elevationOverlayColor">@color/elevationOverlayDark</item>
-        <item name="actionModeStyle">@style/ActionModeStyleMD3</item>
-        <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
+        <item name="actionModeStyle">@style/ActionModeStyleMD3Partial</item>
+        <item name="actionBarTheme">@style/MyActionBarThemeMD3Partial</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
     </style>
@@ -91,92 +109,31 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="ActionModeTitleTextStyleMD3" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
+    <style name="ThemeOverlay.Material3.MD3.Partial" parent="@style/ThemeOverlay.Material3.Dark">
+        <item name="android:backgroundTint">@android:color/white</item>
         <item name="android:textColor">@color/m3_accent_color</item>
     </style>
 
-    <style name="MyActionBarThemeLight" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
+    <style name="MyActionBarThemeMD3Partial" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
         <item name="colorControlNormal">@color/m3_accent_color</item>
         <item name="colorSurface">@android:color/white</item>
     </style>
 
-    <style name="ActionModeStyleLight" parent="@style/Widget.AppCompat.ActionMode">
+    <style name="ActionModeStyleMD3Partial" parent="@style/Widget.AppCompat.ActionMode">
         <item name="background">@android:color/white</item>
-        <item name="titleTextStyle">@style/ActionModeTitleTextStyleLight</item>
+        <item name="titleTextStyle">@style/ActionModeTitleTextStyleMD3</item>
         <item name="navigationIconTint">@color/m3_accent_color</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="ActionModeTitleTextStyleLight" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
+    <style name="ActionModeTitleTextStyleMD3" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
         <item name="android:textColor">@color/m3_accent_color</item>
-    </style>
-
-    <style name="Theme.AudioDeck.DynamicColors" parent="@style/Theme.Material3.DynamicColors.DayNight">
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
-        <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
-        <item name="popupWindowStyle">@style/MaterialPopupMenuStyle</item>
-        <item name="toolbarPopupTheme">@style/ThemeOverlay.AudioDeck.Adaptive</item>
-        <item name="roundSelector">@drawable/round_selector</item>
-        <item name="rectSelector">@drawable/rect_selector</item>
-        <item name="alertDialogTheme">@style/AlertDialogTheme</item>
-        <item name="materialCardViewStyle">@style/Widget.Material3.CardView.Elevated</item>
-        <item name="sliderStyle">@style/SliderStyle</item>
-        <item name="popupMenuBackground">@drawable/popupmenu_background</item>
-        <item name="android:windowBackground">?attr/colorSurface</item>
-        <item name="windowActionModeOverlay">true</item>
-        <item name="android:actionBarSize">@dimen/toolbar_height</item>
-        <item name="homeAsUpIndicator">@drawable/ic_back_24dp</item>
-        <item name="defaultFooterColor">@color/material_dynamic_neutral_variant10</item>
-    </style>
-
-    <style name="ToolbarStyle" parent="Widget.Material3.Toolbar">
-        <item name="android:transitionName">toolbar</item>
-        <item name="contentInsetStart">0dp</item>
-        <item name="contentInsetStartWithNavigation">0dp</item>
-        <item name="popupTheme">?toolbarPopupTheme</item>
-        <item name="titleMarginStart">16dp</item>
-    </style>
-
-    <style name="SliderStyle" parent="Widget.Material3.Slider">
-        <item name="thumbRadius">6dp</item>
-        <item name="haloRadius">18dp</item>
-        <item name="thumbHeight">36dp</item>
     </style>
 
     <style name="Widget.ActionButton.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
         <item name="android:contentDescription" tools:ignore="PrivateResource">
             @string/abc_action_menu_overflow_description
         </item>
-    </style>
-
-    <style name="OverFlowButton">
-        <item name="srcCompat">@drawable/ic_more_vert_24dp</item>
-        <item name="android:layout_width">48dp</item>
-        <item name="android:layout_height">48dp</item>
-        <item name="android:scaleType">center</item>
-        <item name="android:background">?attr/roundSelector</item>
-        <item name="android:focusableInTouchMode">false</item>
-        <item name="android:focusable">false</item>
-    </style>
-
-    <style name="OverFlowButtonAlternative">
-        <item name="srcCompat">@drawable/ic_more_vert_24dp</item>
-        <item name="android:scaleType">center</item>
-        <item name="android:background">?attr/roundSelector</item>
-        <item name="android:focusableInTouchMode">false</item>
-        <item name="android:focusable">false</item>
-    </style>
-
-    <style name="ShapeAppearanceOverlay.App.CornerSize50Percent" parent="">
-        <item name="cornerSize">50%</item>
-    </style>
-
-    <style name="CenteredCheckBoxTheme">
-        <item name="checkboxStyle">@style/CheckBoxStyle</item>
-    </style>
-
-    <style name="CheckBoxStyle" parent="@style/Widget.AppCompat.CompoundButton.CheckBox">
-        <item name="android:gravity">center_vertical|end</item>
     </style>
 
     <!-- MORE WIDGET STYLES -->
@@ -241,21 +198,9 @@
     </style>
 
     <!-- TEXT APPEARANCE -->
-    <style name="TextAppearance.AudioDeck.Notification.Title"
-        parent="@android:style/TextAppearance.Material.Notification.Title"/>
-
-    <style name="TextAppearance.AudioDeck.Notification.Line2"
-        parent="@android:style/TextAppearance.Material.Notification.Line2"/>
-
     <style name="CircularShapeAppearance" parent="">
         <item name="cornerSize">50%</item>
         <item name="cornerFamily">rounded</item>
-    </style>
-
-    <style name="ThemeOverlay.AudioDeck.Adaptive" parent="ThemeOverlay.Material3.Light"/>
-
-    <style name="Theme.Material3.DynamicColors.Widget" parent="Theme.Material3.DynamicColors.DayNight">
-        <item name="colorSurface">@color/m3_widget_background</item>
     </style>
 
     <style name="Base.SquigglySlider" parent="Widget.AppCompat.ProgressBar.Horizontal">
@@ -269,17 +214,6 @@
 
     <style name="SquigglySlider" parent="Base.SquigglySlider">
         <item name="android:progressDrawable">@drawable/media_squiggly_progress</item>
-    </style>
-
-    <style name="CornerCardView">
-        <item name="cornerFamilyTopLeft">rounded</item>
-        <item name="cornerFamilyTopRight">rounded</item>
-        <item name="cornerFamilyBottomLeft">rounded</item>
-        <item name="cornerFamilyBottomRight">rounded</item>
-        <item name="cornerSizeTopLeft">20dp</item>
-        <item name="cornerSizeTopRight">20dp</item>
-        <item name="cornerSizeBottomLeft">20dp</item>
-        <item name="cornerSizeBottomRight">20dp</item>
     </style>
 
     <style name="BoldText">

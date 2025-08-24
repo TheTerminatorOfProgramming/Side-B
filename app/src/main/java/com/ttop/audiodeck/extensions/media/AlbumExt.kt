@@ -19,7 +19,7 @@ package com.ttop.audiodeck.extensions.media
 
 import android.content.Context
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.model.Album
+import com.ttop.audiodeck.data.model.Album
 
 fun Album.isArtistNameUnknown() = albumArtistName().isArtistNameUnknown()
 

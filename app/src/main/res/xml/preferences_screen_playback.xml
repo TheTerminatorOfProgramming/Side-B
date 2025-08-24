@@ -169,7 +169,7 @@
             app:layout="@layout/list_item_view"
             app:key="replaygain_source_mode"/>
 
-        <com.ttop.audiodeck.preferences.dialog.PreAmpPreference
+        <com.ttop.audiodeck.ui.component.preferences.dialog.PreAmpPreference
             app:iconSpaceReserved="true"
             app:title="@string/replaygain_preamp_title"
             app:summary="@string/replaygain_preamp_summary"

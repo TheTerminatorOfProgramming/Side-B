@@ -23,7 +23,7 @@ import androidx.core.app.ShareCompat
 import androidx.core.net.toUri
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 
 const val MIME_TYPE_AUDIO = "audio/*"
 const val MIME_TYPE_IMAGE = "image/*"

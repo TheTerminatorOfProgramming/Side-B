@@ -22,8 +22,8 @@ import android.provider.BaseColumns
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import com.ttop.audiodeck.extensions.onUI
-import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.repository.Repository
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.local.repository.Repository
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 

@@ -25,7 +25,7 @@ import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 import java.io.File
 
 private const val TAG = "SAF"

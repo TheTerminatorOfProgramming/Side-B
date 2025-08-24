@@ -17,10 +17,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.appContext
-import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import dev.chrisbanes.insetter.applyInsetter
 
 /*
@@ -36,25 +34,9 @@ class IndexFastScrollRecyclerView : RecyclerView {
     var mIndexBarWidth = 24f
     var mIndexBarMarginLeft = 0f
     var mIndexBarMarginRight = 0f
-    var mIndexBarMarginTop = if (resources.isTablet) {
-        if (appContext().resources.isLandscape) {
-            10f
-        }else {
-            20f
-        }
-    }else {
-        5f
-    }
-    var mIndexBarMarginBottom = if (resources.isTablet) {
-        if (appContext().resources.isLandscape) {
-            10f
-        }else {
-            20f
-        }
-    }else {
-        5f
-    }
-    var mPreviewPadding = 5
+    var mIndexBarMarginTop = 0f
+    var mIndexBarMarginBottom = 0f
+    var mPreviewPadding = 0
     var mIndexBarCornerRadius = 5
     var mIndexBarTransparentValue = 0.6.toFloat()
     var mIndexBarStrokeWidth = 2
@@ -267,9 +249,11 @@ class IndexFastScrollRecyclerView : RecyclerView {
             // This line here is necessary else the attributes won't be updated if a value is passed from XML
             mScroller = IndexFastScrollRecyclerSection(context, this)
             mScroller?.setIndexBarVisibility(mEnabled)
-            mScroller?.setIndexTextSize(20)
+            mScroller?.setIndexTextSize(17)
             mScroller?.setIndexBarTextColor(context.primaryColor())
             mScroller?.setPreviewTextColor(context.primaryColor())
+            mScroller?.setPreviewColor(context.surfaceColor())
+            mScroller?.setIndexBarHorizontalMargin(15f)
         }
         mScroller?.setIndexBarWidth(100f)
         mScroller?.setIndexBarVibration(true)

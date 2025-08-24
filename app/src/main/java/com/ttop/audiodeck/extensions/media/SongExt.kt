@@ -25,6 +25,11 @@ import android.text.SpannableString
 import android.util.Log
 import androidx.core.text.buildSpannedString
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.WebSearchEngine
+import com.ttop.audiodeck.core.model.player.NowPlayingInfo
+import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.toAudioFile
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
@@ -32,11 +37,6 @@ import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.DEFAULT_INFO_DELIMITER
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.model.NowPlayingInfo
-import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.model.WebSearchEngine
-import com.ttop.audiodeck.taglib.MetadataReader
-import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

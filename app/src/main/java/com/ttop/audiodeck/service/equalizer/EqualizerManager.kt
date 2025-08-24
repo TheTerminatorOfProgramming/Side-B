@@ -23,9 +23,13 @@ import android.media.audiofx.AudioEffect
 import android.media.audiofx.Equalizer
 import androidx.core.content.edit
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
-import com.ttop.audiodeck.model.EQPreset
-import com.ttop.audiodeck.model.EQPreset.Companion.getEmptyPreset
-import com.ttop.audiodeck.viewmodels.equalizer.model.*
+import com.ttop.audiodeck.core.model.equalizer.EQPreset
+import com.ttop.audiodeck.core.model.equalizer.EQPreset.Companion.getEmptyPreset
+import com.ttop.audiodeck.core.model.equalizer.EqEffectState
+import com.ttop.audiodeck.core.model.equalizer.EqEffectUpdate
+import com.ttop.audiodeck.core.model.equalizer.EqPresetList
+import com.ttop.audiodeck.core.model.equalizer.EqState
+import com.ttop.audiodeck.core.model.equalizer.EqUpdate
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext

@@ -28,6 +28,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.media.AudioManager
+import android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
 import android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE
 import android.net.Uri
 import android.os.*
@@ -44,18 +45,18 @@ import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.core.os.postDelayed
 import androidx.core.util.Predicate
+import androidx.media.AudioAttributesCompat
+import androidx.media.AudioFocusRequestCompat
+import androidx.media.AudioManagerCompat
 import androidx.media.MediaBrowserServiceCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.androidauto.AutoMediaIDHelper
-import com.ttop.audiodeck.androidauto.AutoMusicProvider
-import com.ttop.audiodeck.androidauto.PackageValidator
-import com.ttop.audiodeck.database.fromHistoryToSongs
-import com.ttop.audiodeck.database.toPlayCount
-import com.ttop.audiodeck.database.toSongs
+import com.ttop.audiodeck.core.androidauto.AutoMediaIDHelper
+import com.ttop.audiodeck.core.androidauto.AutoMusicProvider
+import com.ttop.audiodeck.core.androidauto.PackageValidator
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
@@ -63,12 +64,11 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.indexOfSong
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.model.ContentType
-import com.ttop.audiodeck.model.Song
-import com.ttop.audiodeck.providers.databases.HistoryStore
-import com.ttop.audiodeck.providers.databases.SongPlayCountStore
-import com.ttop.audiodeck.repository.Repository
-import com.ttop.audiodeck.service.audiofocus.AudioFocusMediator
+import com.ttop.audiodeck.data.model.ContentType
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.core.legacy.HistoryStore
+import com.ttop.audiodeck.core.legacy.SongPlayCountStore
+import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.service.constants.ServiceAction
 import com.ttop.audiodeck.service.constants.ServiceAction.Extras.Companion.EXTRA_SHUFFLE_MODE
 import com.ttop.audiodeck.service.constants.SessionCommand
@@ -82,10 +82,13 @@ import com.ttop.audiodeck.service.queue.NO_POSITION
 import com.ttop.audiodeck.service.queue.QueueChangeReason
 import com.ttop.audiodeck.service.queue.QueueManager
 import com.ttop.audiodeck.service.queue.QueueObserver
-import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
+import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
+import com.ttop.audiodeck.data.mapper.fromHistoryToSongs
+import com.ttop.audiodeck.data.mapper.toPlayCount
+import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.util.*
-import com.ttop.audiodeck.volume.AudioVolumeObserver
-import com.ttop.audiodeck.volume.OnAudioVolumeChangedListener
+import com.ttop.audiodeck.service.volume.AudioVolumeObserver
+import com.ttop.audiodeck.service.volume.OnAudioVolumeChangedListener
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -96,7 +99,7 @@ import kotlin.math.min
 import kotlin.random.Random
 
 class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserver,
-    AudioFocusMediator.AudioFocusListener, OnSharedPreferenceChangeListener,
+    AudioManager.OnAudioFocusChangeListener, OnSharedPreferenceChangeListener,
     OnAudioVolumeChangedListener {
 
     private val serviceScope = CoroutineScope(Job() + Main)
@@ -107,8 +110,8 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     private var playbackRestored = false
     private var needsToRestorePlayback = false
-
     private var trackEndedByCrossfade = false
+    private var mayResumeOnFocusGain = false
 
     private val sharedPreferences: SharedPreferences by inject()
     private val equalizerManager: EqualizerManager by inject()
@@ -123,7 +126,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     private var wakeLock: WakeLock? = null
 
-    private lateinit var audioFocusMediator: AudioFocusMediator
     private lateinit var playingNotificationManager: PlayingNotificationManager
     private lateinit var mediaSession: MediaSessionCompat
 
@@ -138,6 +140,17 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     private val pendingStartCommands = mutableListOf<Intent>()
     private val songPlayCountHelper = SongPlayCountHelper()
+
+    private val audioManager by lazy { getSystemService<AudioManager>() }
+    private val audioFocusRequest: AudioFocusRequestCompat =
+        AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN)
+            .setOnAudioFocusChangeListener(this)
+            .setAudioAttributes(
+                AudioAttributesCompat.Builder()
+                    .setUsage(AudioAttributesCompat.USAGE_MEDIA)
+                    .setContentType(AudioAttributesCompat.CONTENT_TYPE_MUSIC)
+                    .build()
+            ).build()
 
     val isPlaying get() = playbackManager.isPlaying()
     val currentSongProgress get() = playbackManager.position()
@@ -179,7 +192,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         uiThreadHandler = Handler(Looper.getMainLooper())
 
         sessionToken = mediaSession.sessionToken
-        audioFocusMediator = AudioFocusMediator(this, playbackManager)
         playingNotificationManager = PlayingNotificationManager(this, mediaSession, playbackManager, queueManager)
 
         mediaStoreObserver = MediaStoreObserver(this, playerHandler!!)
@@ -206,7 +218,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent == null && !playbackManager.isPlaying() && !audioFocusMediator.mayResumeOnFocusGain) {
+        if (intent == null && !playbackManager.isPlaying() && !mayResumeOnFocusGain) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else if (intent != null) {
             // Cancel any pending shutdown
@@ -234,7 +246,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        if (!isPlaying && !audioFocusMediator.mayResumeOnFocusGain) {
+        if (!isPlaying && !mayResumeOnFocusGain) {
             stopSelf()
         }
         return super.onUnbind(intent)
@@ -271,7 +283,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     }
 
     override fun onTaskRemoved(rootIntent: Intent) {
-        if (!isPlaying && !audioFocusMediator.mayResumeOnFocusGain) {
+        if (!isPlaying && !mayResumeOnFocusGain) {
             quit()
         }
         super.onTaskRemoved(rootIntent)
@@ -293,7 +305,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
         quit()
         serviceScope.cancel()
-        audioFocusMediator.abandonFocus()
+        abandonFocus()
         playerHandler?.removeCallbacksAndMessages(null)
         foregroundNotificationHandler?.removeCallbacksAndMessages(null)
         delayedShutdownHandler?.removeCallbacksAndMessages(null)
@@ -363,30 +375,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
     }
 
-    override fun audioFocusGain(isPausedByTransientLossOfFocus: Boolean) {
-        if (!isPlaying && isPausedByTransientLossOfFocus) {
-            play()
-        }
-    }
-
-    override fun audioFocusLoss(isTransient: Boolean): Boolean {
-        // Starting with Android 12, the system automatically fades out
-        // the output when focus is lost; we simply pause without fading
-        // out on our own.
-        if (isTransient) {
-            if (Preferences.pauseOnTransientFocusLoss) {
-                pause(true)
-                return true
-                    }
-        } else {
-            if (!Preferences.ignoreAudioFocus) {
-                pause(true)
-                return true
-            }
-        }
-        return false
-    }
-
     override fun onTrackWentToNext() {
         bumpPlayCount()
         if (checkShouldStop(false) || (queueManager.repeatMode == Playback.RepeatMode.Off && isLastTrack)) {
@@ -451,14 +439,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
             }
         } else {
             playingNotificationManager.displayPlayingNotification(false)
-//            if (!audioFocusMediator.mayResumeOnFocusGain) {
-//                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-//                    foregroundNotificationHandler?.postDelayed(150) {
-//                        stopForeground(STOP_FOREGROUND_DETACH)
-//                    }
-//                    postDelayedShutdown()
-//                }
-//            }
+
             if (currentSongDuration > 0) {
                 persistentStorage.savePositionInTrack()
             }
@@ -553,7 +534,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
     private fun postDelayedShutdown(delayInSeconds: Long = 15) {
         delayedShutdownHandler?.removeCallbacksAndMessages(null)
         delayedShutdownHandler?.postDelayed(delayInSeconds * 1000) {
-            if (!isPlaying && !audioFocusMediator.mayResumeOnFocusGain) {
+            if (!isPlaying && !mayResumeOnFocusGain) {
                 if (queueManager.isEmpty) {
                     playingNotificationManager.cancelNotification()
                 }
@@ -816,6 +797,18 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
     }
 
+    fun requestFocus(): Boolean {
+        return audioManager?.let {
+            AudioManagerCompat.requestAudioFocus(it, audioFocusRequest) == AUDIOFOCUS_REQUEST_GRANTED
+        } ?: false
+    }
+
+    fun abandonFocus() {
+        audioManager?.let {
+            AudioManagerCompat.abandonAudioFocusRequest(it, audioFocusRequest)
+        }
+    }
+
     private fun pause(force: Boolean = false) {
         playbackManager.pause(force)
     }
@@ -825,7 +818,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         playingNotificationManager.startForeground(this) {
             displayPlayingNotification()
         }
-        if (!audioFocusMediator.requestFocus()) {
+        if (!requestFocus()) {
             showToast(R.string.audio_focus_denied)
             return
         }
@@ -1302,6 +1295,38 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
                 val songs = repository.songsByUri(uri)
                 if (songs.isNotEmpty()) {
                     openQueue(songs, 0, true)
+                }
+            }
+        }
+    }
+
+    override fun onAudioFocusChange(focusChange: Int) {
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                if (!isPlaying && mayResumeOnFocusGain) {
+                    play()
+                    mayResumeOnFocusGain = false
+                }
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                // Lost focus for an unbounded amount of time: stop playback and release media playback
+                if (!Preferences.ignoreAudioFocus) {
+                    // Starting with Android 12, the system automatically fades out
+                    // the output when focus is lost; we simply pause without fading
+                    // out on our own.
+                    pause(true)
+                }
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                // Lost focus for a short time, but we have to stop
+                // playback. We don't release the media playback because playback
+                // is likely to resume
+                if (Preferences.pauseOnTransientFocusLoss) {
+                    val wasPlaying = isPlaying
+                    pause(true)
+                    mayResumeOnFocusGain = wasPlaying
                 }
             }
         }

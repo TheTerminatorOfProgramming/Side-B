@@ -19,6 +19,6 @@ package com.ttop.audiodeck.extensions.media
 
 import android.content.Context
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.database.PlaylistEntity
+import com.ttop.audiodeck.data.local.room.PlaylistEntity
 
 fun PlaylistEntity.isFavorites(context: Context) = playlistName == context.getString(R.string.favorites_label)

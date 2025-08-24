@@ -19,7 +19,7 @@ package com.ttop.audiodeck.service.playback
 
 import android.media.AudioDeviceInfo
 import android.support.v4.media.session.PlaybackStateCompat
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 
 interface Playback {
 

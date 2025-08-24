@@ -6,7 +6,7 @@
         app:title="@string/general_theme_title"
         app:layout="@layout/preference_category_title">
 
-        <com.ttop.audiodeck.preferences.ThemePreference
+        <com.ttop.audiodeck.ui.component.preferences.ThemePreference
             app:persistent="false"
             app:layout="@layout/list_item_view_custom_widget_no_title"
             app:widgetLayout="@layout/preference_widget_general_theme"
@@ -18,7 +18,7 @@
         app:title="@string/library_header"
         app:layout="@layout/preference_category_title">
 
-        <com.ttop.audiodeck.preferences.dialog.CategoriesPreference
+        <com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreference
             app:title="@string/library_categories_title"
             app:summary="@string/library_categories_summary"
             app:layout="@layout/list_item_view"

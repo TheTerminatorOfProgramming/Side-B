@@ -26,17 +26,23 @@ import androidx.navigation.contains
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.FragmentNavigator
 import androidx.navigation.fragment.FragmentNavigatorExtras
-import com.ttop.audiodeck.ui.fragments.albums.AlbumDetailFragmentArgs
-import com.ttop.audiodeck.ui.fragments.artists.ArtistDetailFragmentArgs
-import com.ttop.audiodeck.ui.fragments.folders.FolderDetailFragmentArgs
-import com.ttop.audiodeck.ui.fragments.genres.GenreDetailFragmentArgs
-import com.ttop.audiodeck.ui.fragments.info.PlayInfoFragmentArgs
-import com.ttop.audiodeck.ui.fragments.info.SongDetailFragmentArgs
-import com.ttop.audiodeck.ui.fragments.other.DetailListFragmentArgs
-import com.ttop.audiodeck.ui.fragments.playlists.PlaylistDetailFragmentArgs
-import com.ttop.audiodeck.ui.fragments.search.SearchFragmentArgs
-import com.ttop.audiodeck.model.*
-import com.ttop.audiodeck.search.SearchFilter
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.folders.FolderDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.info.PlayInfoFragmentArgs
+import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.search.SearchFragmentArgs
+import com.ttop.audiodeck.core.model.*
+import com.ttop.audiodeck.data.SearchFilter
+import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.data.model.ContentType
+import com.ttop.audiodeck.data.model.Folder
+import com.ttop.audiodeck.data.model.Genre
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.ui.screen.other.DetailListFragmentArgs
 import com.ttop.audiodeck.util.Preferences
 
 fun playInfoArgs(album: Album) =

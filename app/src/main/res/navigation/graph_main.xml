@@ -7,47 +7,47 @@
 
     <fragment
         android:id="@+id/nav_home"
-        android:name="com.ttop.audiodeck.ui.fragments.home.HomeFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.home.HomeFragment"
         android:label="HomeFragment"/>
 
     <fragment
         android:id="@+id/nav_songs"
-        android:name="com.ttop.audiodeck.ui.fragments.songs.SongListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.songs.SongListFragment"
         android:label="SongsFragment"/>
 
     <fragment
         android:id="@+id/nav_albums"
-        android:name="com.ttop.audiodeck.ui.fragments.albums.AlbumListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.albums.AlbumListFragment"
         android:label="AlbumsFragment"/>
 
     <fragment
         android:id="@+id/nav_artists"
-        android:name="com.ttop.audiodeck.ui.fragments.artists.ArtistListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.artists.ArtistListFragment"
         android:label="ArtistsFragment"/>
 
     <fragment
         android:id="@+id/nav_genres"
-        android:name="com.ttop.audiodeck.ui.fragments.genres.GenresListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.genres.GenresListFragment"
         android:label="GenresFragment"/>
 
     <fragment
         android:id="@+id/nav_years"
-        android:name="com.ttop.audiodeck.ui.fragments.years.YearsListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.years.YearsListFragment"
         android:label="YearsFragment"/>
 
     <fragment
         android:id="@+id/nav_playlists"
-        android:name="com.ttop.audiodeck.ui.fragments.playlists.PlaylistListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.playlists.PlaylistListFragment"
         android:label="PlaylistsFragment"/>
 
     <fragment
         android:id="@+id/nav_folders"
-        android:name="com.ttop.audiodeck.ui.fragments.folders.FoldersListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.folders.FoldersListFragment"
         android:label="FoldersFragment"/>
 
     <fragment
         android:id="@+id/nav_search"
-        android:name="com.ttop.audiodeck.ui.fragments.search.SearchFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.search.SearchFragment"
         android:label="SearchFragment">
         <argument
             android:name="query"
@@ -55,18 +55,18 @@
             app:nullable="true"/>
         <argument
             android:name="filter"
-            app:argType="com.ttop.audiodeck.search.SearchFilter"
+            app:argType="com.ttop.audiodeck.data.SearchFilter"
             app:nullable="true"/>
     </fragment>
 
     <fragment
         android:id="@+id/nav_queue"
-        android:name="com.ttop.audiodeck.ui.fragments.queue.PlayingQueueFragment"
+        android:name="com.ttop.audiodeck.ui.screen.queue.PlayingQueueFragment"
         android:label="QueueFragment"/>
 
     <fragment
         android:id="@+id/nav_album_detail"
-        android:name="com.ttop.audiodeck.ui.fragments.albums.AlbumDetailFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailFragment"
         android:label="AlbumDetailFragment">
         <argument
             android:name="album_id"
@@ -75,7 +75,7 @@
 
     <fragment
         android:id="@+id/nav_artist_detail"
-        android:name="com.ttop.audiodeck.ui.fragments.artists.ArtistDetailFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailFragment"
         android:label="ArtistDetailFragment">
         <argument
             android:name="artist_id"
@@ -88,7 +88,7 @@
 
     <fragment
         android:id="@+id/nav_playlist_detail"
-        android:name="com.ttop.audiodeck.ui.fragments.playlists.PlaylistDetailFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragment"
         android:label="PlaylistDetailFragment">
         <argument
             android:name="playlistId"
@@ -97,16 +97,16 @@
 
     <fragment
         android:id="@+id/nav_genre_detail"
-        android:name="com.ttop.audiodeck.ui.fragments.genres.GenreDetailFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragment"
         android:label="GenreDetailFragment">
         <argument
             android:name="extraGenre"
-            app:argType="com.ttop.audiodeck.model.Genre"/>
+            app:argType="com.ttop.audiodeck.data.model.Genre"/>
     </fragment>
 
     <fragment
         android:id="@+id/nav_year_detail"
-        android:name="com.ttop.audiodeck.ui.fragments.years.YearDetailFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.years.YearDetailFragment"
         android:label="YearDetailFragment">
         <argument
             android:name="extraYear"
@@ -115,7 +115,7 @@
 
     <fragment
         android:id="@+id/nav_folder_detail"
-        android:name="com.ttop.audiodeck.ui.fragments.folders.FolderDetailFragment"
+        android:name="com.ttop.audiodeck.ui.screen.library.folders.FolderDetailFragment"
         android:label="FolderDetailFragment">
         <argument
             android:name="extraFolderPath"
@@ -124,39 +124,39 @@
 
     <fragment
         android:id="@+id/nav_detail_list"
-        android:name="com.ttop.audiodeck.ui.fragments.other.DetailListFragment"
+        android:name="com.ttop.audiodeck.ui.screen.other.DetailListFragment"
         android:label="DetailListFragment">
         <argument
             android:name="type"
-            app:argType="com.ttop.audiodeck.model.ContentType"/>
+            app:argType="com.ttop.audiodeck.data.model.ContentType"/>
     </fragment>
 
     <fragment
         android:id="@+id/nav_lyrics"
-        android:name="com.ttop.audiodeck.ui.fragments.lyrics.LyricsFragment"
+        android:name="com.ttop.audiodeck.ui.screen.lyrics.LyricsFragment"
         android:label="LyricsFragment"/>
 
     <fragment
         android:id="@+id/nav_lyrics_editor"
-        android:name="com.ttop.audiodeck.ui.fragments.lyrics.LyricsEditorFragment"
+        android:name="com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment"
         android:label="LyricsEditorFragment">
         <argument
             android:name="extraSong"
-            app:argType="com.ttop.audiodeck.model.Song" />
+            app:argType="com.ttop.audiodeck.data.model.Song" />
     </fragment>
 
     <dialog
         android:id="@+id/nav_song_details"
-        android:name="com.ttop.audiodeck.ui.fragments.info.SongDetailFragment"
+        android:name="com.ttop.audiodeck.ui.screen.info.SongDetailFragment"
         android:label="SongDetailFragment">
         <argument
             android:name="extraSong"
-            app:argType="com.ttop.audiodeck.model.Song" />
+            app:argType="com.ttop.audiodeck.data.model.Song" />
     </dialog>
 
     <fragment
         android:id="@+id/nav_play_info"
-        android:name="com.ttop.audiodeck.ui.fragments.info.PlayInfoFragment"
+        android:name="com.ttop.audiodeck.ui.screen.info.PlayInfoFragment"
         android:label="PlayInfoFragment">
         <argument
             android:name="isArtist"
@@ -172,27 +172,27 @@
 
     <fragment
         android:id="@+id/nav_equalizer"
-        android:name="com.ttop.audiodeck.ui.fragments.equalizer.EqualizerFragment"
+        android:name="com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment"
         android:label="EqualizerFragment"/>
 
     <fragment
         android:id="@+id/nav_settings"
-        android:name="com.ttop.audiodeck.ui.fragments.settings.SettingsFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.SettingsFragment"
         android:label="SettingsFragment"/>
 
     <dialog
         android:id="@+id/nav_sound_settings"
-        android:name="com.ttop.audiodeck.ui.fragments.sound.SoundSettingsFragment"
+        android:name="com.ttop.audiodeck.ui.screen.sound.SoundSettingsFragment"
         android:label="SoundSettingsFragment"/>
 
     <dialog
         android:id="@+id/nav_about"
-        android:name="com.ttop.audiodeck.ui.fragments.about.AboutBottomSheetDialogFragment"
+        android:name="com.ttop.audiodeck.ui.screen.about.AboutBottomSheetDialogFragment"
         android:label="AboutFragment"/>
 
     <fragment
         android:id="@+id/nav_licenses"
-        android:name="com.ttop.audiodeck.ui.fragments.about.LicensesFragment"
+        android:name="com.ttop.audiodeck.ui.screen.about.LicensesFragment"
         android:label="LicensesFragment"/>
 
 </navigation>

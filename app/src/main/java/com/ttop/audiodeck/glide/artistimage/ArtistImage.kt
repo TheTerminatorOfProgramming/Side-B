@@ -17,7 +17,7 @@
 
 package com.ttop.audiodeck.glide.artistimage
 
-import com.ttop.audiodeck.model.Artist
+import com.ttop.audiodeck.data.model.Artist
 
 class ArtistImage(artist: Artist) {
 

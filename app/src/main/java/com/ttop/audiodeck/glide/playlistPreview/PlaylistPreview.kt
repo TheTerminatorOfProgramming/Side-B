@@ -17,10 +17,10 @@
 
 package com.ttop.audiodeck.glide.playlistPreview
 
-import com.ttop.audiodeck.database.PlaylistEntity
-import com.ttop.audiodeck.database.PlaylistWithSongs
-import com.ttop.audiodeck.database.toSongs
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.local.room.PlaylistEntity
+import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
+import com.ttop.audiodeck.data.mapper.toSongs
+import com.ttop.audiodeck.data.model.Song
 
 class PlaylistPreview(private val playlistWithSongs: PlaylistWithSongs) {
 

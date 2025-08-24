@@ -70,7 +70,7 @@ class SortOrder(
 
         val folderSortOrder get() = sortOrder("folder", SortKeys.AZ, false)
 
-        val folderSongSortOrder get() = sortOrder("folder_song", SortKeys.DATE_ADDED, true)
+        val folderSongSortOrder get() = sortOrder("folder_song", SortKeys.AZ, true)
 
         val playlistSortOrder get() = sortOrder("playlist", SortKeys.AZ, false)
 

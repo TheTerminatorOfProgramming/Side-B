@@ -31,22 +31,22 @@ import com.ttop.audiodeck.extensions.utilities.deserialize
 import com.ttop.audiodeck.extensions.utilities.getCutoffTimeMillis
 import com.ttop.audiodeck.extensions.utilities.serialize
 import com.ttop.audiodeck.extensions.utilities.toEnum
-import com.ttop.audiodeck.model.CategoryInfo
-import com.ttop.audiodeck.model.Cutoff
-import com.ttop.audiodeck.model.FolderAction
-import com.ttop.audiodeck.model.NowPlayingAction
-import com.ttop.audiodeck.model.NowPlayingInfo
-import com.ttop.audiodeck.model.QueueQuickAction
-import com.ttop.audiodeck.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.service.queue.GroupShuffleMode
-import com.ttop.audiodeck.transform.CascadingPageTransformer
-import com.ttop.audiodeck.transform.DepthTransformation
-import com.ttop.audiodeck.transform.HingeTransformation
-import com.ttop.audiodeck.transform.HorizontalFlipTransformation
-import com.ttop.audiodeck.transform.VerticalFlipTransformation
-import com.ttop.audiodeck.transform.VerticalStackTransformer
-import com.ttop.audiodeck.transform.ZoomOutPageTransformer
-import com.ttop.audiodeck.ui.fragments.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.core.model.Cutoff
+import com.ttop.audiodeck.core.model.action.FolderAction
+import com.ttop.audiodeck.core.model.action.NowPlayingAction
+import com.ttop.audiodeck.core.model.player.NowPlayingInfo
+import com.ttop.audiodeck.core.model.action.QueueQuickAction
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
+import com.ttop.audiodeck.ui.component.transform.CascadingPageTransformer
+import com.ttop.audiodeck.ui.component.transform.DepthTransformation
+import com.ttop.audiodeck.ui.component.transform.HingeTransformation
+import com.ttop.audiodeck.ui.component.transform.HorizontalFlipTransformation
+import com.ttop.audiodeck.ui.component.transform.VerticalFlipTransformation
+import com.ttop.audiodeck.ui.component.transform.VerticalStackTransformer
+import com.ttop.audiodeck.ui.component.transform.ZoomOutPageTransformer
+import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -87,6 +87,10 @@ object Preferences : KoinComponent {
 
     val holdTabToSearch: Boolean
         get() = preferences.getBoolean(HOLD_TAB_TO_SEARCH, true)
+
+    var lockedPlaylists: Boolean
+        get() = preferences.getBoolean(LOCKED_PLAYLISTS, false)
+        set(value) = preferences.edit { putBoolean(LOCKED_PLAYLISTS, value) }
 
     var horizontalArtistAlbums: Boolean
         get() = preferences.getBoolean(HORIZONTAL_ARTIST_ALBUMS, true)
@@ -351,8 +355,8 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(SLEEP_TIMER_FINISH_SONG, value) }
 
     var isIndexVisible: Boolean
-        get() = preferences.getBoolean(SCROLLER_TYPE, true)
-        set(value) = preferences.edit { putBoolean(SCROLLER_TYPE, value) }
+        get() = preferences.getBoolean(INDEX_VISIBLE, true)
+        set(value) = preferences.edit { putBoolean(INDEX_VISIBLE, value) }
 
     var isQueueLocked: Boolean
         get() = preferences.getBoolean(LOCKED_QUEUE, false)
@@ -361,6 +365,14 @@ object Preferences : KoinComponent {
     var preventReplay: Boolean
         get() = preferences.getBoolean(PREVENT_ACCIDENTAL_REPLAY, true)
         set(value) = preferences.edit { putBoolean(PREVENT_ACCIDENTAL_REPLAY, value) }
+
+    var isAutoRotate
+        get() = preferences.getBoolean(AUTO_ROTATE, false)
+        set(value) = preferences.edit { putBoolean(AUTO_ROTATE, value) }
+
+    var isIndexPreviewShown
+        get() = preferences.getBoolean(INDEX_PREVIEW, false)
+        set(value) = preferences.edit { putBoolean(INDEX_PREVIEW, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -507,5 +519,8 @@ const val NEXT_SLEEP_TIMER_ELAPSED_REALTIME = "next_sleep_timer_elapsed_real_tim
 const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
-const val SCROLLER_TYPE = "scroller_type"
+const val LOCKED_PLAYLISTS = "locked_playlists"
+const val INDEX_VISIBLE = "index_visible"
 const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"
+const val AUTO_ROTATE = "auto_rotate"
+const val INDEX_PREVIEW = "index_preview"

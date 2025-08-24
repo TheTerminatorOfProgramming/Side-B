@@ -36,10 +36,10 @@ import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.MusicService
 import com.ttop.audiodeck.service.constants.ServiceAction
-import com.ttop.audiodeck.ui.activities.MainActivity
+import com.ttop.audiodeck.ui.screen.MainActivity
 
 class PlayingNotificationImpl24(
     context: Context,

@@ -14,7 +14,7 @@
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
         app:navGraph="@navigation/graph_settings" />
 
-    <com.ttop.audiodeck.views.TopAppBarLayout
+    <com.ttop.audiodeck.ui.component.views.TopAppBarLayout
         android:id="@+id/appBarLayout"
         style="?appBarLayoutStyle"
         android:layout_width="match_parent"

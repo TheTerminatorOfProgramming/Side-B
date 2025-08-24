@@ -25,7 +25,7 @@ import com.ttop.audiodeck.extensions.glide.GlideScope
 import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
 import com.ttop.audiodeck.extensions.media.albumCoverUri
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
-import com.ttop.audiodeck.http.deezer.DeezerService
+import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.util.Preferences
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get

@@ -25,10 +25,10 @@ import android.os.StrictMode.VmPolicy
 import androidx.preference.PreferenceManager
 import cat.ereza.customactivityoncrash.config.CaocConfig
 import com.bumptech.glide.Glide
-import com.ttop.audiodeck.taglib.ReplayGainTagExtractor
-import com.ttop.audiodeck.ui.activities.ErrorActivity
-import com.ttop.audiodeck.ui.activities.MainActivity
-import com.ttop.audiodeck.ui.fragments.settings.SettingsScreen
+import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
+import com.ttop.audiodeck.ui.screen.error.ErrorActivity
+import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.settings.SettingsScreen
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 

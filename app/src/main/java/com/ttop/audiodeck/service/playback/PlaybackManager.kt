@@ -20,8 +20,8 @@ package com.ttop.audiodeck.service.playback
 import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.audiofx.AudioEffect
-import com.ttop.audiodeck.audio.SoundSettings
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.core.audio.SoundSettings
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.AudioFader
 import com.ttop.audiodeck.service.CrossFadePlayer
 import com.ttop.audiodeck.service.MultiPlayer

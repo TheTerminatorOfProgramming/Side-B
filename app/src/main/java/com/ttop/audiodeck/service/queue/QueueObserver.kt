@@ -1,6 +1,6 @@
 package com.ttop.audiodeck.service.queue
 
-import com.ttop.audiodeck.model.Song
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.playback.Playback
 
 interface QueueObserver {
