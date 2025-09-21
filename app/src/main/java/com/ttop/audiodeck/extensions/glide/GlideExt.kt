@@ -30,7 +30,6 @@ import com.bumptech.glide.signature.MediaStoreSignature
 import com.bumptech.glide.signature.ObjectKey
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.media.albumCoverUri
-import com.ttop.audiodeck.extensions.resources.defaultFooterColor
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.glide.artistimage.ArtistImage
 import com.ttop.audiodeck.glide.audiocover.AudioFileCover
@@ -65,13 +64,6 @@ suspend fun Glide.clearCache(clearDiskCache: Boolean = false) {
 
 @Suppress("FunctionName")
 fun GlideScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(4))
-
-@SuppressLint("CheckResult")
-fun <T> RequestBuilder<T>.blurImage(context: Context, model: Any?): RequestBuilder<T> = apply {
-    load(model)
-    transform(BlurTransformation.Builder(context).build())
-    error(ColorDrawable(context.defaultFooterColor()))
-}
 
 fun RequestManager.asBitmapPalette(): RequestBuilder<BitmapPaletteWrapper> {
     return this.`as`(BitmapPaletteWrapper::class.java)

@@ -97,14 +97,14 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                         }
                     }else {
                         if (playerViewModel.playingQueue.isNotEmpty()) {
-                            dpToMargin(150)
+                            dpToMargin(135)
                         } else {
                             dpToMargin(80)
                         }
                     }
                 } else {
                     if (playerViewModel.playingQueue.isNotEmpty()) {
-                        dpToMargin(150)
+                        dpToMargin(135)
                     } else {
                         dpToMargin(80)
                     }

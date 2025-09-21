@@ -20,10 +20,10 @@ package com.ttop.audiodeck.ui.adapters.album
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.extensions.glide.albumOptions
 import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.ui.IAlbumCallback
 
 /**
@@ -49,9 +49,9 @@ class SimpleAlbumAdapter(
 
     override fun getAlbumText(holder: ViewHolder, album: Album): String? {
         return if (album.year > 0) {
-            return album.year.toString()
+            album.year.toString()
         } else {
-            return holder.itemView.resources.getString(R.string.unknown_year)
+            holder.itemView.resources.getString(R.string.unknown_year)
         }
     }
 }

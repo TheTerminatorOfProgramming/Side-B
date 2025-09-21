@@ -1,88 +1,55 @@
 package com.ttop.audiodeck.ui.screen.lyrics
 
-import android.content.SharedPreferences
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 @Immutable
 class LyricsViewSettings(
-    private val mode: Mode,
-    val isCenterCurrentLine: Boolean,
-    syncedFontSize: Int,
-    unsyncedFontSize: Int
+    mode: Mode,
+    val enableSyllableLyrics: Boolean,
+    val progressiveColoring: Boolean,
+    val gradientBackground: Boolean,
+    val blurEffect: Boolean,
+    val shadowEffect: Boolean,
+    val syncedStyle: TextStyle,
+    val unsyncedStyle: TextStyle
 ) {
-    val syncedFontSize = syncedFontSize.sp
-    val unsyncedFontSize = unsyncedFontSize.sp
 
-    val contentPadding by lazy {
-        when (mode) {
-            Mode.Full -> {
-                PaddingValues(
-                    vertical = 96.dp,
-                    horizontal = 16.dp
-                )
-            }
-
-            Mode.Player -> {
-                PaddingValues(vertical = 72.dp, horizontal = 8.dp)
-            }
-        }
+    val contentPadding: PaddingValues = when (mode) {
+        Mode.Full -> PaddingValues(vertical = 96.dp, horizontal = 16.dp)
+        Mode.Player -> PaddingValues(vertical = 72.dp, horizontal = 8.dp)
     }
 
     fun calculateCenterOffset(
         currentIndex: Int,
         listState: LazyListState,
-        density: Density,
-        insets: WindowInsets
+        density: Density
     ): Int {
-        val topPadding = contentPadding.calculateTopPadding().value
+        val paddingOffset = contentPadding.calculateTopPadding() + contentPadding.calculateBottomPadding()
         val viewportHeight = with(listState.layoutInfo) { viewportEndOffset - viewportStartOffset }
         val currentItemHeight = listState.layoutInfo.visibleItemsInfo.find { it.index == currentIndex }
-            ?.size ?: (syncedFontSize.value * 2).toInt()
-        val offset = (viewportHeight / 2) - (currentItemHeight / 2) - topPadding.toInt() - insets.getTop(density)
-        return -offset
+            ?.size ?: with(density) { syncedStyle.fontSize.toPx().toInt() * 2 }
+        return -((viewportHeight / 2) - (currentItemHeight / 2) - paddingOffset.value.toInt())
     }
 
-    enum class Mode(
-        private val syncedKey: String,
-        private val syncedDefault: Int,
-        private val unsyncedKey: String,
-        private val unsyncedDefault: Int,
-    ) {
-        Player(
-            syncedDefault = 24,
-            syncedKey = Key.SYNCED_FONT_SIZE_PLAYER,
-            unsyncedDefault = 16,
-            unsyncedKey = Key.UNSYNCED_FONT_SIZE_PLAYER
-        ),
-        Full(
-            syncedKey = Key.SYNCED_FONT_SIZE_FULL,
-            syncedDefault = 30,
-            unsyncedKey = Key.UNSYNCED_FONT_SIZE_FULL,
-            unsyncedDefault = 20
-        );
+    enum class Mode {
+        Player, Full;
 
-        fun isCenterCurrentLine(preferences: SharedPreferences): Boolean {
-            return preferences.getBoolean(Key.CENTER_CURRENT_LINE, true)
-        }
-
-        fun getSyncedFontSize(preferences: SharedPreferences): Int {
-            return preferences.getInt(syncedKey, syncedDefault)
-        }
-
-        fun getUnsyncedFontSize(preferences: SharedPreferences): Int {
-            return preferences.getInt(unsyncedKey, unsyncedDefault)
-        }
+        val isFull get() = this == Full
     }
 
     interface Key {
         companion object {
-            const val CENTER_CURRENT_LINE = "lyrics_center_current_line"
+            const val ENABLE_SYLLABLE_LYRICS = "enable_syllable_lyrics"
+            const val LINE_SPACING = "lyrics_line_spacing"
+            const val PROGRESSIVE_COLORING = "lyrics_progressive_coloring"
+            const val GRADIENT_BACKGROUND = "lyrics_gradient_background"
+            const val BLUR_EFFECT = "lyrics_text_blur"
+            const val SHADOW_EFFECT = "lyrics_text_shadow"
             const val SYNCED_FONT_SIZE_PLAYER = "synced_lyrics_font_size_player"
             const val UNSYNCED_FONT_SIZE_PLAYER = "unsynced_lyrics_font_size_player"
             const val SYNCED_FONT_SIZE_FULL = "synced_lyrics_font_size_full"

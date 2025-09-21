@@ -29,17 +29,24 @@ import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.extensions.glide.*
-import com.ttop.audiodeck.extensions.media.*
-import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
-import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.glide.albumOptions
+import com.ttop.audiodeck.extensions.glide.artistOptions
+import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
+import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
+import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
+import com.ttop.audiodeck.extensions.glide.getSongGlideModel
+import com.ttop.audiodeck.extensions.glide.playlistOptions
+import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.media.*
+import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.ui.ISearchCallback
+import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -190,12 +197,9 @@ class SearchAdapter(
                 ALBUM -> callback?.albumClick(item as Album, sharedElements)
                 ARTIST -> callback?.artistClick(item as Artist, sharedElements)
                 SONG -> {
-                    val song = item as Song
-                    if (isInQuickSelectMode) {
-                        toggleChecked(layoutPosition)
-                    } else {
-                        callback?.songClick(song, dataSet)
-                    }
+                    // Force toggle checked for songs
+                    val result = toggleChecked(layoutPosition)
+                    true // Always return true to consume the long click
                 }
                 GENRE -> callback?.genreClick(item as Genre)
                 PLAYLIST -> callback?.playlistClick(item as PlaylistWithSongs)
@@ -203,13 +207,8 @@ class SearchAdapter(
         }
 
         override fun onLongClick(view: View): Boolean {
-            val item = dataSet[layoutPosition]
             return when (itemViewType) {
-                SONG -> {
-                    // Force toggle checked for songs
-                    val result = toggleChecked(layoutPosition)
-                    true // Always return true to consume the long click
-                }
+                SONG -> toggleChecked(layoutPosition)
                 else -> menu?.let {
                     it.callOnClick()
                     true

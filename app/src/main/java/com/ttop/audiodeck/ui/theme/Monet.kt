@@ -1,11 +1,28 @@
 package com.ttop.audiodeck.ui.theme
 
+import android.app.UiModeManager
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.getSystemService
 import com.kyant.m3color.hct.Hct
 import com.kyant.m3color.scheme.*
+import com.ttop.audiodeck.extensions.hasU
+
+@Stable
+@Composable
+fun getSystemContrast(): Double {
+    val context = LocalContext.current
+    val uiManager = context.getSystemService<UiModeManager>()
+    return if (hasU()) {
+        uiManager?.contrast?.toDouble() ?: 0.0
+    } else {
+        0.0
+    }
+}
 
 @Stable
 fun dynamicColorScheme(

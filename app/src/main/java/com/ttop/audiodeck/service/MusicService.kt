@@ -49,6 +49,13 @@ import androidx.media.AudioAttributesCompat
 import androidx.media.AudioFocusRequestCompat
 import androidx.media.AudioManagerCompat
 import androidx.media.MediaBrowserServiceCompat
+import coil3.Image
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.transformations
+import coil3.size.Scale
+import coil3.target.Target
+import coil3.toBitmap
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
@@ -58,8 +65,6 @@ import com.ttop.audiodeck.core.androidauto.AutoMediaIDHelper
 import com.ttop.audiodeck.core.androidauto.AutoMusicProvider
 import com.ttop.audiodeck.core.androidauto.PackageValidator
 import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.indexOfSong
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
@@ -86,6 +91,8 @@ import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.mapper.fromHistoryToSongs
 import com.ttop.audiodeck.data.mapper.toPlayCount
 import com.ttop.audiodeck.data.mapper.toSongs
+import com.ttop.audiodeck.extensions.glide.getSongGlideModel
+import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.service.volume.AudioVolumeObserver
 import com.ttop.audiodeck.service.volume.OnAudioVolumeChangedListener
@@ -242,7 +249,7 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
                 pendingStartCommands.add(intent)
             }
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -433,19 +440,29 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         updateMediaSessionPlaybackState()
 
         val isPlaying = playbackManager.isPlaying()
-        if (isPlaying) {
-            playingNotificationManager.startForeground(this) {
-                displayPlayingNotification(true)
-            }
-        } else {
-            playingNotificationManager.displayPlayingNotification(false)
-
+        playingNotificationManager.startForeground(this) {
+            displayPlayingNotification(isPlaying)
+        }
+        if (!isPlaying) {
             if (currentSongDuration > 0) {
                 persistentStorage.savePositionInTrack()
             }
         }
 
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
+    }
+
+    override fun onPlaybackModeChanged(wasPlaying: Boolean, position: Int) {
+        openCurrentAndPrepareNext { success ->
+            if (success) {
+                seek(position)
+                if (wasPlaying) {
+                    play()
+                } else {
+                    pause()
+                }
+            }
+        }
     }
 
     private fun processCommand(command: Intent) {
@@ -756,20 +773,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     fun getNextPosition(force: Boolean) = queueManager.getNextPosition(force)
 
-    fun getQueueInfo(context: Context): String {
-        val position = (currentPosition + 1).toString()
-        val queueSize = playingQueue.size.toString()
-        val positionInfo = String.format("%s/%s", position, queueSize)
-
-        val nextSong = getSongAt(getNextPosition(false))
-        val nextSongInfo = if (!nextSong.isArtistNameUnknown()) {
-            context.getString(R.string.next_song_x_by_artist_x, nextSong.title, nextSong.displayArtistName())
-        } else {
-            context.getString(R.string.next_song_x, nextSong.title)
-        }
-        return buildInfoString(positionInfo, nextSongInfo)
-    }
-
     private fun restorePlayback() {
         if (!playbackRestored) {
             if (persistentStorage.restorationState.isRestored) {
@@ -1003,20 +1006,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
         }
     }
 
-    private fun restorePlaybackState(wasPlaying: Boolean, progress: Int) {
-        playbackManager.setCallbacks(this)
-        openCurrentAndPrepareNext { success ->
-            if (success) {
-                seek(progress)
-                if (wasPlaying) {
-                    play()
-                } else {
-                    pause()
-                }
-            }
-        }
-    }
-
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             ENABLE_HISTORY ->
@@ -1032,18 +1021,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
             PLAYBACK_SPEED -> {
                 updateMediaSessionPlaybackState()
-            }
-
-            CROSSFADE_DURATION -> {
-                val progress = currentSongProgress
-                val wasPlaying = isPlaying
-
-                val crossFadeDuration = Preferences.crossFadeDuration
-                if (playbackManager.maybeSwitchToCrossFade(crossFadeDuration)) {
-                    restorePlaybackState(wasPlaying, progress)
-                } else {
-                    playbackManager.setCrossFadeDuration(crossFadeDuration)
-                }
             }
 
             GAPLESS_PLAYBACK -> {

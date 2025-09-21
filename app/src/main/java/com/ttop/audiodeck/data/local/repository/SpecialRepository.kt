@@ -31,7 +31,7 @@ import com.ttop.audiodeck.util.sort.sortedYears
 interface SpecialRepository {
     suspend fun releaseYears(): List<ReleaseYear>
     suspend fun releaseYear(year: Int): ReleaseYear
-    suspend fun songsByYear(year: Int, query: String): List<Song>
+    suspend fun songsByYear(year: Int, query: String?): List<Song>
     suspend fun musicFolders(): FileSystemQuery
     suspend fun folderByPath(path: String): Folder
     suspend fun songsByFolder(path: String, includeSubfolders: Boolean): List<Song>
@@ -59,13 +59,20 @@ class RealSpecialRepository(private val songRepository: RealSongRepository) : Sp
         return ReleaseYear(year, songs.sortedSongs(SortOrder.yearSongSortOrder))
     }
 
-    override suspend fun songsByYear(year: Int, query: String): List<Song> {
-        return songRepository.songs(
+    override suspend fun songsByYear(year: Int, query: String?): List<Song> {
+        val cursor = if (query.isNullOrEmpty()) {
             songRepository.makeSongCursor(
-                selection = "${AudioColumns.YEAR}=? AND ${AudioColumns.TITLE} LIKE ?",
-                selectionValues = arrayOf(year.toString(), "%$query%")
+                selection = "${AudioColumns.YEAR}=?",
+                selectionValues = arrayOf(year.toString())
             )
-        )
+        } else {
+            val pattern = RealSongRepository.generateSearchPattern(query)
+            songRepository.makeSongCursor(
+                selection = "${AudioColumns.YEAR}=? AND (${pattern.first})",
+                selectionValues = arrayOf(year.toString()) + pattern.second
+            )
+        }
+        return songRepository.songs(cursor)
     }
 
     override suspend fun musicFolders(): FileSystemQuery {
@@ -102,9 +109,10 @@ class RealSpecialRepository(private val songRepository: RealSongRepository) : Sp
     }
 
     override suspend fun songsByFolder(path: String, query: String): List<Song> {
+        val pattern = RealSongRepository.generateSearchPattern(query)
         val cursor = songRepository.makeSongCursor(
-            selection = "${AudioColumns.TITLE} LIKE ?",
-            selectionValues = arrayOf("%$query%")
+            selection = pattern.first,
+            selectionValues = pattern.second
         )
         return songRepository.songs(cursor).filter { song ->
             path == song.folderPath()

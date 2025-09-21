@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.library.genres
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -37,6 +38,7 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.util.sort.SortOrder
@@ -86,14 +88,22 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         if (mainActivity.isBottomNavVisible) {
             view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = if (resources.isTablet) {
-                    if (playerViewModel.playingQueue.isNotEmpty()) {
-                        dpToMargin(70)
-                    } else {
-                        dpToMargin(0)
+                    if (resources.isLandscape) {
+                        if (playerViewModel.playingQueue.isNotEmpty()) {
+                            dpToMargin(80)
+                        } else {
+                            dpToMargin(0)
+                        }
+                    }else {
+                        if (playerViewModel.playingQueue.isNotEmpty()) {
+                            dpToMargin(135)
+                        } else {
+                            dpToMargin(80)
+                        }
                     }
                 } else {
                     if (playerViewModel.playingQueue.isNotEmpty()) {
-                        dpToMargin(150)
+                        dpToMargin(135)
                     } else {
                         dpToMargin(80)
                     }
@@ -118,8 +128,8 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
-        menu.removeItem(R.id.action_view_type)
         menu.removeItem(R.id.action_toggle_index)
+        menu.removeItem(R.id.action_view_type)
         val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
         if (sortOrderSubmenu != null) {
             sortOrderSubmenu.clear()
@@ -161,6 +171,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         }
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
         layoutManager?.spanCount = gridColumns
         adapter?.notifyDataSetChanged()

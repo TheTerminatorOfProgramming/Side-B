@@ -15,7 +15,6 @@
 
     <style name="Theme.AudioDeck.Base.Adaptive" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.MD3.Light</item>
-        <item name="roundSelector">@drawable/round_selector</item>
         <item name="rectSelector">@drawable/rect_selector</item>
         <item name="colorPrimary">@android:color/black</item>
         <item name="colorOnPrimary">?colorSurface</item>
@@ -51,7 +50,6 @@
     <style name="Theme.AudioDeck.MD3.Full" parent="@style/Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="roundSelector">@drawable/round_selector</item>
         <item name="rectSelector">@drawable/rect_selector</item>
         <item name="popupMenuBackground">@drawable/popupmenu_background</item>
         <item name="colorSurface">@color/m3_widget_background</item>
@@ -73,7 +71,6 @@
     <style name="Theme.AudioDeck.MD3.Partial" parent="@style/Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="roundSelector">@drawable/round_selector</item>
         <item name="rectSelector">@drawable/rect_selector_m3</item>
         <item name="popupMenuBackground">@drawable/popupmenu_background</item>
         <item name="colorSurface">@android:color/white</item>

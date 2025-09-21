@@ -25,6 +25,13 @@
 
     <Preference
         app:layout="@layout/layout_preference"
+        app:title="@string/lyrics_preferences_title"
+        app:summary="@string/lyrics_preferences_summary"
+        app:icon="@drawable/ic_lyrics_outline_24dp"
+        app:key="lyrics"/>
+
+    <Preference
+        app:layout="@layout/layout_preference"
         app:title="@string/metadata_title"
         app:summary="@string/metadata_summary"
         app:icon="@drawable/ic_image_24dp"

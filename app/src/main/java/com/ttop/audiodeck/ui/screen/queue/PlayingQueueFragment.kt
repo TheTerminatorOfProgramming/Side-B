@@ -19,6 +19,7 @@ package com.ttop.audiodeck.ui.screen.queue
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.text.Html
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.Toolbar
@@ -103,13 +104,16 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
         _binding = FragmentQueueBinding.bind(view).apply {
             with(appBarLayout.toolbar) {
                 setNavigationIcon(R.drawable.ic_back_24dp)
-                setTitle(R.string.playing_queue_label)
+                isSubtitleCentered = true
                 setNavigationOnClickListener { findNavController().navigateUp() }
             }
         }
+        val title = ContextCompat.getString(requireContext(), R.string.playing_queue_label)
+        toolbar.title = Html.fromHtml("<b>$title</b>", 0)
         binding.quickActionButton.setOnClickListener(this@PlayingQueueFragment)
         binding.quickActionButton.setOnLongClickListener {
             MaterialAlertDialogBuilder(requireContext())

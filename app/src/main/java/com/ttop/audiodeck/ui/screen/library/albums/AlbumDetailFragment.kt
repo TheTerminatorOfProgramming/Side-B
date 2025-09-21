@@ -35,6 +35,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
+import coil3.request.crossfade
 import com.bumptech.glide.Glide
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
@@ -45,8 +46,6 @@ import com.ttop.audiodeck.databinding.FragmentAlbumDetailBinding
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.glide.albumOptions
-import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
 import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.materialSharedAxis
@@ -77,6 +76,8 @@ import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
+import com.ttop.audiodeck.extensions.glide.albumOptions
+import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.ISongCallback

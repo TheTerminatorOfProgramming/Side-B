@@ -118,9 +118,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
             addPaddingRelative(bottom = 8.dp(resources))
             destroyOnDetach()
         }
-        libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it)
-        }
         libraryViewModel.getSuggestions().apply {
             observe(viewLifecycleOwner) { result ->
                 if (result.isLoading && homeAdapter.isNullOrEmpty) {
@@ -135,7 +132,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
                 libraryViewModel.forceReload(ReloadType.Suggestions)
             }
         }
-
         launchAndRepeatWithViewLifecycle {
             playerViewModel.playingQueueFlow.collect {
                 checkForMargins()

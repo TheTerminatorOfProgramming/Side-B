@@ -1,5 +1,7 @@
 package com.ttop.audiodeck.data.local.lyrics.ttml
 
+import com.ttop.audiodeck.data.model.lyrics.LyricsActor
+
 /**
  * Represents a single node in a TTML (Timed Text Markup Language) document.
  *
@@ -19,7 +21,8 @@ internal data class TtmlNode(
     val begin: Long,
     var end: Long,
     var dur: Long,
-    val agent: TtmlAgent? = null
+    val key: String? = null,
+    val actor: LyricsActor? = null
 ) {
 
     private val children = mutableListOf<TtmlNode>()
@@ -117,7 +120,7 @@ internal data class TtmlNode(
                 "end=$end, " +
                 "dur=$dur, " +
                 "background=$background, " +
-                "agent=$agent, " +
+                "agent=$actor, " +
                 "text='$text', " +
                 "closed=$closed" +
                 "}"
@@ -134,9 +137,16 @@ internal data class TtmlNode(
         const val TAG_DIV = "div"
         const val TAG_PARAGRAPH = "p"
         const val TAG_SPAN = "span"
+        const val TAG_TRANSLATION = "translation"
+        const val TAG_TEXT = "text"
 
         fun isSupportedTag(name: String?) =
-            name == TAG_BODY || name == TAG_DIV || name == TAG_PARAGRAPH || name == TAG_SPAN
+            name == TAG_BODY ||
+                    name == TAG_DIV ||
+                    name == TAG_PARAGRAPH ||
+                    name == TAG_SPAN ||
+                    name == TAG_TRANSLATION ||
+                    name == TAG_TEXT
 
         fun buildBody(dur: Long): TtmlNode {
             return TtmlNode(type = NODE_BODY, begin = -1, end = -1, dur = dur)
@@ -146,8 +156,8 @@ internal data class TtmlNode(
             return TtmlNode(type = NODE_SECTION, begin = begin, end = end, dur = dur)
         }
 
-        fun buildLine(begin: Long, end: Long, dur: Long, agent: TtmlAgent?): TtmlNode {
-            return TtmlNode(type = NODE_LINE, begin = begin, end = end, dur = dur, agent = agent)
+        fun buildLine(begin: Long, end: Long, dur: Long, key: String?, actor: LyricsActor?): TtmlNode {
+            return TtmlNode(type = NODE_LINE, begin = begin, end = end, dur = dur, key = key, actor = actor)
         }
 
         fun buildWord(begin: Long, end: Long, dur: Long): TtmlNode {

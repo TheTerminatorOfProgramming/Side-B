@@ -64,7 +64,6 @@ import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.data.model.Genre
@@ -82,7 +81,9 @@ import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.core.model.MediaEvent
+import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
+import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.math.abs
@@ -348,6 +349,11 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
             NowPlayingAction.ShufflePlayQueue -> {
                 playerViewModel.shuffleQueue()
+                true
+            }
+
+            NowPlayingAction.DeleteFromDevice -> {
+                DeleteSongsDialog.create(currentSong).show(childFragmentManager, "DELETE_SONGS")
                 true
             }
 

@@ -61,6 +61,18 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
     override val songTotalTime: TextView
         get() = binding.songTotalTime
 
+    override val songTitleView: TextView?
+        get() = binding.title
+
+    override val songArtistView: TextView?
+        get() = binding.text
+
+    override val songInfoView: TextView?
+        get() = binding.songInfo
+
+    override val queueInfo: TextView?
+        get() = binding.queueInfo
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

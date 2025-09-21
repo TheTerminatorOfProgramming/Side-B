@@ -26,7 +26,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.util.GAPLESS_PLAYBACK
 import com.ttop.audiodeck.util.IGNORE_AUDIO_FOCUS
-import com.ttop.audiodeck.util.NO_CROSSFADE_ON_ALBUMS
 import com.ttop.audiodeck.util.PAUSE_ON_TRANSIENT_FOCUS_LOSS
 import com.ttop.audiodeck.util.PREVENT_ACCIDENTAL_REPLAY
 import com.ttop.audiodeck.util.Preferences
@@ -53,11 +52,6 @@ class PlaybackPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
         updatePreAmpState()
 
         findPreference<SwitchPreferenceCompat>(GAPLESS_PLAYBACK)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(NO_CROSSFADE_ON_ALBUMS)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback()
             true
         }

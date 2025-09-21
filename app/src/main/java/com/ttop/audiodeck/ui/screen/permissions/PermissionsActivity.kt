@@ -38,13 +38,19 @@ import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
 import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.service.queue.QueueManager
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
+import org.koin.android.ext.android.inject
+import kotlin.getValue
 
 /**
  * @author Christians M. A. (mardous)
  */
 class PermissionsActivity : AbsBaseActivity() {
+
+    private val queueManager by inject<QueueManager>()
 
     private var _binding: ActivityPermissionBinding? = null
     private val binding get() = _binding!!
@@ -94,6 +100,7 @@ class PermissionsActivity : AbsBaseActivity() {
                     Intent(this, MainActivity::class.java)
                         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 )
+                queueManager.setShuffleMode(Playback.ShuffleMode.On)
                 finish()
             }
         }

@@ -24,200 +24,62 @@ import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.FragmentSoundSettingsBinding
 import com.ttop.audiodeck.extensions.create
+import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.requireAlertDialog
 import com.ttop.audiodeck.extensions.resources.controlColorNormal
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import java.util.Locale
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SoundSettingsFragment : DialogFragment(), View.OnClickListener,
-    Slider.OnChangeListener, Slider.OnSliderTouchListener {
+class SoundSettingsFragment : BottomSheetDialogFragment() {
 
     private val viewModel: SoundSettingsViewModel by viewModel()
 
-    private var _binding: FragmentSoundSettingsBinding? = null
-    private val binding get() = _binding!!
-
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        _binding = FragmentSoundSettingsBinding.inflate(layoutInflater)
-        setupVolumeViews()
-        setupTempoViews()
-        launchFlow()
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.sound_settings)
-            .setIcon(R.drawable.ic_volume_up_24dp)
-            .setView(binding.root)
-            .setPositiveButton(R.string.close_action, null)
-            .setNeutralButton(R.string.reset_action, null)
-            .create {
-                it.getButton(DialogInterface.BUTTON_NEUTRAL)?.setOnClickListener {
-                    viewModel.setTempo(
-                        speed = viewModel.defaultSpeed,
-                        pitch = viewModel.defaultPitch
-                    )
-                }
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        dialog?.setOnShowListener { dialogInterface ->
+            val bottomSheetDialog = dialogInterface as BottomSheetDialog
+            bottomSheetDialog.behavior.apply {
+                isFitToContents = true
+                skipCollapsed = true
+                peekHeight = dip(R.dimen.sound_settings_height)
+                maxHeight = peekHeight
             }
-    }
-
-    private fun launchAndRepeatWithViewLifecycle(block: suspend CoroutineScope.() -> Unit) {
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED, block)
         }
-    }
-
-    private fun launchFlow() {
-        launchAndRepeatWithViewLifecycle {
-            viewModel.volumeStateFlow.collect { volumeState ->
-                binding.volumeSlider.apply {
-                    valueFrom = volumeState.minVolume.toFloat()
-                    valueTo = volumeState.maxVolume.toFloat()
-                    if (!isDragging) {
-                        setValueAnimated(volumeState.currentVolume.toFloat())
-                    }
-                    isEnabled = !volumeState.isFixed
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                AudioDeckTheme {
+                    SoundSettingsSheet(viewModel)
                 }
             }
         }
-        launchAndRepeatWithViewLifecycle {
-            viewModel.audioDeviceFlow.collect { currentDevice ->
-                val iconDrawable =
-                    ContextCompat.getDrawable(requireContext(), currentDevice.type.iconRes)
-
-                iconDrawable?.setTintList(primaryColor().toColorStateList())
-                requireAlertDialog().setIcon(iconDrawable)
-
-                val title = SpannableString(currentDevice.getDeviceName(requireContext()))
-
-                title.setSpan(
-                    ForegroundColorSpan(requireContext().primaryColor()),
-                    0,
-                    title.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                requireAlertDialog().setTitle(title)
-            }
-        }
-        launchAndRepeatWithViewLifecycle {
-            viewModel.balanceFlow.collect {
-                binding.leftBalanceSlider.value = it.value.left
-                binding.rightBalanceSlider.value = it.value.right
-            }
-        }
-        launchAndRepeatWithViewLifecycle {
-            viewModel.tempoFlow.collect {
-                binding.speedSlider.valueFrom = viewModel.minSpeed
-                binding.speedSlider.valueTo = viewModel.maxSpeed
-                binding.speedSlider.setValueAnimated(it.value.speed)
-                binding.pitchSlider.valueFrom = viewModel.minPitch
-                binding.pitchSlider.valueTo = viewModel.maxPitch
-                binding.pitchSlider.setValueAnimated(it.value.actualPitch)
-                if (it.value.isFixedPitch) {
-                    binding.fixedPitchIcon.setImageResource(R.drawable.ic_lock_24dp)
-                    binding.fixedPitchIcon.setColorFilter(
-                        controlColorNormal(),
-                        PorterDuff.Mode.SRC_IN
-                    )
-                } else {
-                    binding.fixedPitchIcon.setImageResource(R.drawable.ic_lock_open_24dp)
-                    binding.fixedPitchIcon.clearColorFilter()
-                }
-                binding.pitchIcon.isEnabled = !it.value.isFixedPitch
-                binding.pitchSlider.isEnabled = !it.value.isFixedPitch
-            }
-        }
-    }
-
-    private fun setupVolumeViews() {
-        binding.volumeSlider.addOnChangeListener(this)
-        binding.leftBalanceSlider.apply {
-            valueFrom = viewModel.minBalance
-            valueTo = viewModel.maxBalance
-            addOnChangeListener(this@SoundSettingsFragment)
-            addOnSliderTouchListener(this@SoundSettingsFragment)
-        }
-        binding.rightBalanceSlider.apply {
-            valueFrom = viewModel.minBalance
-            valueTo = viewModel.maxBalance
-            addOnChangeListener(this@SoundSettingsFragment)
-            addOnSliderTouchListener(this@SoundSettingsFragment)
-        }
-    }
-
-    private fun setupTempoViews() {
-        binding.speedSlider.apply {
-            setLabelFormatter { value ->
-                String.Companion.format(Locale.getDefault(), "%.1f%s", value, "x")
-            }
-            addOnChangeListener(this@SoundSettingsFragment)
-            addOnSliderTouchListener(this@SoundSettingsFragment)
-        }
-        binding.pitchSlider.apply {
-            setLabelFormatter { value ->
-                String.Companion.format(Locale.getDefault(), "%.1f", value)
-            }
-            addOnChangeListener(this@SoundSettingsFragment)
-            addOnSliderTouchListener(this@SoundSettingsFragment)
-        }
-
-        binding.pitchIcon.setOnClickListener(this)
-        binding.speedIcon.setOnClickListener(this)
-        binding.fixedPitchIcon.setOnClickListener(this)
-    }
-
-    override fun onClick(view: View) {
-        when (view) {
-            binding.speedIcon -> viewModel.setTempo(speed = viewModel.defaultSpeed)
-            binding.pitchIcon -> viewModel.setTempo(pitch = viewModel.defaultPitch)
-            binding.fixedPitchIcon -> viewModel.setTempo(isFixedPitch = !viewModel.tempo.isFixedPitch)
-        }
-    }
-
-    override fun onValueChange(slider: Slider, value: Float, fromUser: Boolean) {
-        if (fromUser) {
-            when (slider) {
-                binding.volumeSlider -> viewModel.setVolume(value.toInt())
-                binding.leftBalanceSlider -> viewModel.setBalance(left = value, apply = false)
-                binding.rightBalanceSlider -> viewModel.setBalance(right = value, apply = false)
-                binding.speedSlider -> viewModel.setTempo(speed = value, apply = false)
-                binding.pitchSlider -> viewModel.setTempo(pitch = value, apply = false)
-            }
-        }
-    }
-
-    override fun onStartTrackingTouch(slider: Slider) {}
-
-    override fun onStopTrackingTouch(slider: Slider) {
-        viewModel.applyPendingState()
-    }
-
-    override fun onDestroy() {
-        binding.volumeSlider.clearOnChangeListeners()
-        binding.leftBalanceSlider.clearOnChangeListeners()
-        binding.leftBalanceSlider.clearOnSliderTouchListeners()
-        binding.rightBalanceSlider.clearOnChangeListeners()
-        binding.rightBalanceSlider.clearOnSliderTouchListeners()
-        binding.speedSlider.clearOnChangeListeners()
-        binding.speedSlider.clearOnSliderTouchListeners()
-        binding.pitchSlider.clearOnChangeListeners()
-        binding.pitchSlider.clearOnSliderTouchListeners()
-        super.onDestroy()
-        _binding = null
     }
 }

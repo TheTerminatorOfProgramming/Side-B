@@ -9,7 +9,6 @@ import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.media.extraInfo
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.service.MusicServiceConnection
@@ -25,6 +24,8 @@ import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
+import com.ttop.audiodeck.util.color.MediaNotificationProcessor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -191,6 +192,10 @@ class PlayerViewModel(
 
     fun seekTo(positionMillis: Long) {
         transportControls?.seekTo(positionMillis)
+    }
+
+    fun requestExtraInfo() = viewModelScope.launch(IO) {
+        _extraInfoFlow.value = currentSong.extraInfo(Preferences.nowPlayingExtraInfoList)
     }
 
     fun isPlayingSong(song: Song) = song.id == currentSong.id

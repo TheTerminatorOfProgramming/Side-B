@@ -33,7 +33,6 @@ import androidx.appcompat.view.menu.ActionMenuItemView
 import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat.setTint
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
@@ -43,8 +42,6 @@ import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resolveColor
-import com.ttop.audiodeck.util.AudioDeckColorUtil
-import kotlin.math.abs
 
 val Int.isColorLight: Boolean
     get() = (1 - (0.299 * Color.red(this) + 0.587 * Color.green(this) + 0.114 * Color.blue(this)) / 255) < 0.4
@@ -91,7 +88,7 @@ fun Context.accentColor() = getColorCompat(R.color.m3_accent_color)
 fun Fragment.primaryColor() = requireContext().primaryColor()
 
 @ColorInt
-fun Context.primaryColor() = resolveColor(com.google.android.material.R.attr.colorPrimary)
+fun Context.primaryColor() = resolveColor(androidx.appcompat.R.attr.colorPrimary)
 
 @ColorInt
 fun Fragment.secondaryColor() = requireContext().secondaryColor()
@@ -103,7 +100,7 @@ fun Context.secondaryColor() = resolveColor(com.google.android.material.R.attr.c
 fun Fragment.controlColorNormal() = requireContext().controlColorNormal()
 
 @ColorInt
-fun Context.controlColorNormal() = resolveColor(com.google.android.material.R.attr.colorControlNormal)
+fun Context.controlColorNormal() = resolveColor(androidx.appcompat.R.attr.colorControlNormal)
 
 @ColorInt
 fun Fragment.textColorPrimary() = requireContext().textColorPrimary()
@@ -116,9 +113,6 @@ fun Fragment.textColorSecondary() = requireContext().textColorSecondary()
 
 @ColorInt
 fun Context.textColorSecondary() = resolveColor(android.R.attr.textColorSecondary)
-
-@ColorInt
-fun Context.defaultFooterColor() = resolveColor(R.attr.defaultFooterColor)
 
 fun SeekBar.applyColor(@ColorInt color: Int) {
     color.toColorStateList().let {

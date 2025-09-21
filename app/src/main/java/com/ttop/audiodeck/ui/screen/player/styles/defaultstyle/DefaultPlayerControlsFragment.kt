@@ -62,8 +62,17 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     override val songTotalTime: TextView
         get() = binding.songTotalTime
 
+    override val songTitleView: TextView?
+        get() = binding.title
+
+    override val songArtistView: TextView?
+        get() = binding.text
+
     override val songInfoView: TextView?
         get() = binding.songInfo
+
+    override val queueInfo: TextView?
+        get() = binding.queueInfo
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

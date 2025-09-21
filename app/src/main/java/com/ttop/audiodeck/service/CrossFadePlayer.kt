@@ -56,7 +56,6 @@ class CrossFadePlayer(context: Context) : LocalPlayback(context) {
         player1.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         player2.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         currentPlayer = CurrentPlayer.PLAYER_ONE
-        setCrossFadeDuration(Preferences.crossFadeDuration)
     }
 
     override fun isInitialized(): Boolean {
@@ -381,10 +380,7 @@ class CrossFadePlayer(context: Context) : LocalPlayback(context) {
 
     private class AlbumDataSource(private val id: Long, private val trackNumber: Int) {
         fun avoidCrossfade(song: Song): Boolean {
-            if (Preferences.noCrossFadeOnAlbums) {
-                return song.albumId == id && song.trackNumber > trackNumber
-            }
-            return false
+            return song.albumId == id && song.trackNumber > trackNumber
         }
     }
 

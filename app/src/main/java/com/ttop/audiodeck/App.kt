@@ -22,13 +22,24 @@ import android.content.Context
 import android.os.StrictMode
 import android.os.StrictMode.ThreadPolicy
 import android.os.StrictMode.VmPolicy
+import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import cat.ereza.customactivityoncrash.config.CaocConfig
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.util.Logger
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
-import com.ttop.audiodeck.ui.screen.error.ErrorActivity
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.error.ErrorActivity
 import com.ttop.audiodeck.ui.screen.settings.SettingsScreen
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 

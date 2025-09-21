@@ -38,6 +38,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import coil3.request.crossfade
 import com.bumptech.glide.Glide
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
@@ -52,8 +53,6 @@ import com.ttop.audiodeck.extensions.defaultGridColumns
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.glide.artistOptions
-import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
 import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.materialSharedAxis
@@ -84,6 +83,8 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
+import com.ttop.audiodeck.extensions.glide.artistOptions
+import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.IArtistCallback

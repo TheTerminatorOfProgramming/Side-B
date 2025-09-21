@@ -35,7 +35,6 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
  */
 class LyricsFragment : Fragment() {
 
-    private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
@@ -48,7 +47,6 @@ class LyricsFragment : Fragment() {
             setContent {
                 AudioDeckTheme {
                     LyricsScreen(
-                        libraryViewModel = libraryViewModel,
                         lyricsViewModel = lyricsViewModel,
                         playerViewModel = playerViewModel,
                         onEditClick = {

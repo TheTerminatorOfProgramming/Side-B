@@ -31,6 +31,7 @@ import androidx.annotation.MenuRes
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
+import coil3.request.placeholder
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song

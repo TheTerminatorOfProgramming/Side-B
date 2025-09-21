@@ -25,19 +25,21 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
+import coil3.load
+import coil3.request.placeholder
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.extensions.isActivated
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
+import com.ttop.audiodeck.extensions.glide.getSongGlideModel
+import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.ui.IFileCallback
 
 class FileAdapter(

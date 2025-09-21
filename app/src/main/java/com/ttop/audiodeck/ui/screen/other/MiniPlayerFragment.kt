@@ -28,12 +28,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
-import com.bumptech.glide.request.target.Target
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -45,11 +41,15 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.core.model.player.ProgressState
+import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
+import com.ttop.audiodeck.extensions.glide.getSongGlideModel
+import com.ttop.audiodeck.extensions.glide.songOptions
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.math.abs
+import com.bumptech.glide.request.target.Target
 
 class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     View.OnClickListener, SkipButtonTouchHandler.Callback {

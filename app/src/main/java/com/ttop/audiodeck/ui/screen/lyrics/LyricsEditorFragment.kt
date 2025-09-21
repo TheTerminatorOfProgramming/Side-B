@@ -53,9 +53,6 @@ import com.ttop.audiodeck.databinding.FragmentLyricsEditorBinding
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.createAudioDeckBalloon
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.hideSoftKeyboard
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isOnline
@@ -74,6 +71,9 @@ import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
+import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
+import com.ttop.audiodeck.extensions.glide.getSongGlideModel
+import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 

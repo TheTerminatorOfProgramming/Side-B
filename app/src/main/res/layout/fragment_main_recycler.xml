@@ -29,7 +29,8 @@
         style="?appBarLayoutStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fitsSystemWindows="true"/>
+        android:fitsSystemWindows="true"
+        app:liftOnScroll="false"/>
 
     <LinearLayout
         android:id="@android:id/empty"
@@ -69,7 +70,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginHorizontal="70dp"
+        android:layout_marginHorizontal="45dp"
         android:contentDescription="@string/shuffle_all_label"
         app:srcCompat="@drawable/ic_shuffle_24dp"/>
 

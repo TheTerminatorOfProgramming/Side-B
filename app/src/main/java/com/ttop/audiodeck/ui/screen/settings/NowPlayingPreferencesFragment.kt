@@ -31,6 +31,7 @@ import com.ttop.audiodeck.util.COVER_LONG_PRESS_ACTION
 import com.ttop.audiodeck.util.COVER_SINGLE_TAP_ACTION
 import com.ttop.audiodeck.util.DISPLAY_ALBUM_TITLE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
+import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
 import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.OPEN_ON_PLAY
@@ -70,17 +71,17 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
             true
         }
 
+        findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
+
         findPreference<SwitchPreferenceCompat>(DISPLAY_ALBUM_TITLE)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(HOLD_TAB_TO_SEARCH)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback()
             true
         }

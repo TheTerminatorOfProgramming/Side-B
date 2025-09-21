@@ -4,11 +4,13 @@ import android.util.Log
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import com.ttop.audiodeck.data.LyricsParser
+import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.Reader
 import java.util.regex.Pattern
+import kotlin.text.format
 
 class TtmlLyricsParser : LyricsParser {
 
@@ -68,6 +70,21 @@ class TtmlLyricsParser : LyricsParser {
                             continue
                         }
                         when (name) {
+                            TtmlNode.TAG_TRANSLATION -> {
+                                val openTranslation = nodeTree.createNewTranslation(
+                                    type = parser.getAttributeValue(null, "type"),
+                                    language = parser.getAttributeValue(null, "xml:lang")
+                                )
+                                if (!openTranslation) break
+                            }
+
+                            TtmlNode.TAG_TEXT -> {
+                                val preparedTranslation = nodeTree.prepareTranslation(
+                                    key = parser.getAttributeValue(null, "for")
+                                )
+                                if (!preparedTranslation) break
+                            }
+
                             TtmlNode.TAG_BODY -> {
                                 val hasRoot = nodeTree.addRoot(
                                     TtmlNode.buildBody(
@@ -94,7 +111,8 @@ class TtmlLyricsParser : LyricsParser {
                                         begin = parser.getTimeAttribute("begin"),
                                         end = parser.getTimeAttribute("end"),
                                         dur = parser.getTimeAttribute("dur"),
-                                        agent = parser.getAgentAttribute("ttm:agent")
+                                        key = parser.getAttributeValue(null, "itunes:key"),
+                                        actor = parser.getAgentAttribute("ttm:agent")
                                     )
                                 )
                                 if (!openLine && nodeTree.hasRoot) break
@@ -127,6 +145,8 @@ class TtmlLyricsParser : LyricsParser {
                             continue
                         }
                         when (name) {
+                            TtmlNode.TAG_TRANSLATION -> if (!nodeTree.closeCurrentTranslation()) break
+                            TtmlNode.TAG_TEXT -> if (!nodeTree.finishTranslation()) break
                             TtmlNode.TAG_BODY -> if (!nodeTree.closeNode(TtmlNode.NODE_BODY)) break
                             TtmlNode.TAG_DIV -> if (!nodeTree.closeNode(TtmlNode.NODE_SECTION)) break
                             TtmlNode.TAG_PARAGRAPH -> if (!nodeTree.closeNode(TtmlNode.NODE_LINE)) break
@@ -155,10 +175,10 @@ class TtmlLyricsParser : LyricsParser {
 
     private fun isSupportedTag(name: String?) = TtmlNode.isSupportedTag(name)
 
-    private fun XmlPullParser.getAgentAttribute(name: String): TtmlAgent? {
+    private fun XmlPullParser.getAgentAttribute(name: String): LyricsActor? {
         val attribute = getAttributeValue(null, name)
         if (attribute != null) {
-            return TtmlAgent.entries.firstOrNull { it.agent == attribute }
+            return LyricsActor.getActorFromValue(attribute)
         }
         return null
     }
@@ -172,7 +192,6 @@ class TtmlLyricsParser : LyricsParser {
         } catch (e: XmlPullParserException) {
             Log.e("TtmlLyricsParser", "Failed to parse time attribute: $name", e)
         }
-
         return -1
     }
 
@@ -198,7 +217,6 @@ class TtmlLyricsParser : LyricsParser {
             val millis = matcher.group(2)?.padEnd(3, '0')?.take(3)?.toLongOrNull() ?: 0L
             return (seconds * 1000) + millis
         }
-
         matcher = OFFSET_TIME.matcher(time)
         if (matcher.matches()) {
             val timeValue = matcher.group(1)?.toDouble() ?: 0.0

@@ -158,10 +158,13 @@ object Preferences : KoinComponent {
         get() = preferences.enumValue(COVER_SINGLE_TAP_ACTION, NowPlayingAction.TogglePlayState)
 
     val coverDoubleTapAction: NowPlayingAction
-        get() = preferences.enumValue(COVER_DOUBLE_TAP_ACTION, NowPlayingAction.ToggleFavoriteState)
+        get() = preferences.enumValue(COVER_DOUBLE_TAP_ACTION, NowPlayingAction.Nothing)
 
     val coverLongPressAction: NowPlayingAction
         get() = preferences.enumValue(COVER_LONG_PRESS_ACTION, NowPlayingAction.Lyrics)
+
+    val enableScrollingText: Boolean
+        get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayAlbumTitle
         get() = preferences.getBoolean(DISPLAY_ALBUM_TITLE, true)
@@ -188,15 +191,6 @@ object Preferences : KoinComponent {
 
     val gaplessPlayback: Boolean
         get() = preferences.getBoolean(GAPLESS_PLAYBACK, false)
-
-    val crossFadeDuration: Int
-        get() = preferences.getInt(CROSSFADE_DURATION, 0)
-
-    val noCrossFadeOnAlbums: Boolean
-        get() = preferences.getBoolean(NO_CROSSFADE_ON_ALBUMS, true)
-
-    val audioFadeDuration: Int
-        get() = preferences.getInt(AUDIO_FADE_DURATION, 0)
 
     val replayGainSourceMode: Byte
         get() = when (preferences.getString(REPLAYGAIN_SOURCE_MODE, "")) {
@@ -381,6 +375,8 @@ object Preferences : KoinComponent {
 
     private inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
+
+    private fun appBool(resid: Int): Boolean = appContext().resources.getBoolean(resid)
 }
 
 interface GeneralTheme {
@@ -468,6 +464,7 @@ const val COVER_SWIPING_EFFECT = "cover_swiping_effect"
 const val COVER_SINGLE_TAP_ACTION = "cover_single_tap_action"
 const val COVER_DOUBLE_TAP_ACTION = "cover_double_tap_action"
 const val COVER_LONG_PRESS_ACTION = "cover_long_press_action"
+const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_ALBUM_TITLE = "display_album_title"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
@@ -476,9 +473,6 @@ const val PREFER_ALBUM_ARTIST_NAME = "prefer_album_artist_name_on_np"
 const val PLAYBACK_SPEED = "playback_speed"
 const val PLAYBACK_PITCH = "playback_pitch"
 const val GAPLESS_PLAYBACK = "gapless_playback"
-const val CROSSFADE_DURATION = "crossfade_duration"
-const val NO_CROSSFADE_ON_ALBUMS = "no_crossfade_on_albums"
-const val AUDIO_FADE_DURATION = "audio_fade_duration"
 const val REPLAYGAIN_SOURCE_MODE = "replaygain_source_mode"
 const val REPLAYGAIN_PREAMP = "replaygain_preamp"
 const val REPLAYGAIN_PREAMP_WITH_TAG = "replaygain_preamp_with_tag"

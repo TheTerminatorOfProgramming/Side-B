@@ -4,7 +4,7 @@ import android.util.Log
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import com.ttop.audiodeck.data.LyricsParser
-import java.io.IOException
+import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import java.io.Reader
 import java.util.Locale
 
@@ -57,20 +57,21 @@ class LrcLyricsParser : LyricsParser {
                             val time = lineResult.groupValues[1].trim()
                                 .takeUnless { it.isEmpty() } ?: continue
                             val text = lineResult.groupValues[2].trim()
-                                .takeUnless { it.isEmpty() } ?: continue
+                            val bgText = lineResult.groupValues[3]
+                                .takeIf { it.isNotEmpty() }
 
                             val timeResult = LINE_TIME_PATTERN.find(time)
                             if (timeResult != null) {
                                 val timeMs = parseTime(timeResult)
                                 if (timeMs > LrcNode.INVALID_DURATION) {
-                                    rawLines.add(LrcNode(timeMs, text, line))
+                                    rawLines.add(LrcNode(timeMs, text, bgText, line))
                                 }
                             }
                         }
                     }
                 }
             }
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             e.printStackTrace()
         }
         return parse(attributes, rawLines, trackLength)
@@ -81,7 +82,7 @@ class LrcLyricsParser : LyricsParser {
         rawLines: List<LrcNode>,
         trackLength: Long
     ): Lyrics? {
-        val lines = mutableListOf<Lyrics.Line>()
+        val lines = mutableMapOf<Long, Lyrics.Line?>()
         val length = attributes["length"]
             ?.let { parseTime(it) }
             ?.takeIf { it > LrcNode.INVALID_DURATION }
@@ -90,36 +91,103 @@ class LrcLyricsParser : LyricsParser {
         try {
             for (i in 0 until rawLines.size) {
                 val entry = rawLines[i]
-                entry.setEnd(rawLines.getOrNull(i + 1)?.start ?: length)
 
-                val matchResult = LINE_ACTOR_PATTERN.find(entry.text)
-                val actor = matchResult?.groupValues?.get(1)
-                entry.setActor(actor)
-
-                val text = matchResult?.groupValues?.get(2) ?: entry.text
-                LINE_WORD_PATTERN.findAll(text).forEach { match ->
-                    entry.addChildren(
-                        start = parseTime(match),
-                        text = match.groupValues.getOrNull(3),
-                    )
+                var nextStep = 1
+                var nextEntry = rawLines.getOrNull(i + nextStep)
+                while (nextEntry != null && entry.start == nextEntry.start) {
+                    nextEntry = rawLines.getOrNull(i + (nextStep++))
                 }
 
-                val line = entry.toLine()
-                if (line != null) {
-                    lines.add(line)
+                entry.end = nextEntry?.start ?: length
+
+                if (entry.text.isNullOrBlank()) {
+                    if (!lines.containsKey(entry.start)) {
+                        // we still allow empty lines
+                        lines[entry.start] = entry.toLine()
+                    }
+                } else {
+                    val existing = lines[entry.start]
+                    if (existing != null && !existing.content.isEmpty &&
+                        existing.content.content != entry.text && existing.translation == null
+                    ) {
+                        addChildren(entry, existing.actor)
+
+                        var newDuration = existing.durationMillis
+                        val newEnd = if (existing.end == 0L) entry.end else existing.end
+                        if (newEnd != existing.end) {
+                            newDuration = (newEnd - existing.startAt)
+                        }
+                        lines[entry.start] = existing.copy(
+                            end = newEnd,
+                            durationMillis = newDuration,
+                            translation = entry.getTextContent()
+                        )
+                    } else {
+                        addChildren(entry, null)
+                        lines[entry.start] = entry.toLine()
+                    }
                 }
             }
+
+            val linesWithOffset = lines.values
+                .filterNotNull()
+                .distinctBy { it.id }
+                .toMutableList().apply {
+                    sortBy { it.startAt }
+                }
+
+            if (linesWithOffset.isNotEmpty()) {
+                val firstLine = linesWithOffset.first()
+                if (firstLine.startAt > Lyrics.MIN_OFFSET_TIME) {
+                    linesWithOffset.add(0,
+                        Lyrics.Line(
+                            startAt = 0,
+                            end = firstLine.startAt,
+                            content = Lyrics.EmptyContent,
+                            translation = null,
+                            actor = firstLine.actor
+                        )
+                    )
+                }
+            }
+
             return Lyrics(
                 title = attributes["ti"],
                 artist = attributes["ar"],
                 album = attributes["al"],
                 durationMillis = length,
-                lines = lines.sortedBy { it.startAt }.distinctBy { it.id }
+                lines = linesWithOffset
             )
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             e.printStackTrace()
         }
         return null
+    }
+
+    private fun addChildren(entry: LrcNode, actor: LyricsActor?) {
+        check(!entry.text.isNullOrBlank())
+
+        val matchResult = LINE_ACTOR_PATTERN.find(entry.text)
+        entry.actor = actor ?: LyricsActor.getActorFromValue(matchResult?.groupValues?.get(1))
+
+        val text = matchResult?.groupValues?.get(2) ?: entry.text
+        LINE_WORD_PATTERN.findAll(text).forEach { match ->
+            entry.addChild(
+                start = parseTime(match),
+                text = match.groupValues.getOrNull(3),
+                actor = entry.actor
+            )
+        }
+
+        entry.bgText?.let {
+            LINE_WORD_PATTERN.findAll(it).forEach { match ->
+                entry.addChild(
+                    start = parseTime(match),
+                    text = match.groupValues.getOrNull(3),
+                    actor = entry.actor?.asBackground(true)
+                )
+            }
+        }
     }
 
     private fun parseTime(str: String): Long {
@@ -148,10 +216,10 @@ class LrcLyricsParser : LyricsParser {
         private const val LRC_MINUTES_TO_MS_MULTIPLIER = 60 * 1000
 
         private val TIME_PATTERN = Regex("(\\d+):(\\d{2}(?:\\.\\d+)?)")
-        private val LINE_PATTERN = Regex("((?:\\[.*?])+)(.*)")
+        private val LINE_PATTERN = Regex("((?:\\[.*?])+)(.*?)(?:\\[bg:(.*?)])?$")
         private val LINE_TIME_PATTERN = Regex("\\[${TIME_PATTERN.pattern}]")
-        private val LINE_ACTOR_PATTERN = Regex("^(v\\d+):\\s*(.*)", RegexOption.IGNORE_CASE)
-        private val LINE_WORD_PATTERN = Regex("<${TIME_PATTERN.pattern}>([^<]+)")
+        private val LINE_ACTOR_PATTERN = Regex("^([vV]\\d+|D|M|F)\\s*:\\s*(.*)")
+        private val LINE_WORD_PATTERN = Regex("<${TIME_PATTERN.pattern}>([^<]*)")
         private val ATTRIBUTE_PATTERN = Regex("\\[(offset|ti|ar|al|length|by):(.+)]", RegexOption.IGNORE_CASE)
     }
 }

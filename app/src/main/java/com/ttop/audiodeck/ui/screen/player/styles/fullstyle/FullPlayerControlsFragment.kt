@@ -63,8 +63,17 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
     override val songTotalTime: TextView
         get() = binding.songTotalTime
 
+    override val songTitleView: TextView?
+        get() = binding.title
+
+    override val songArtistView: TextView?
+        get() = binding.text
+
     override val songInfoView: TextView
         get() = binding.songInfo
+
+    override val queueInfo: TextView?
+        get() = binding.queueInfo
 
     private var isFavorite: Boolean = false
     private var popupMenu: PopupMenu? = null

@@ -20,60 +20,41 @@ package com.ttop.audiodeck
 import android.content.ComponentName
 import androidx.preference.PreferenceManager
 import androidx.room.Room
-import com.ttop.audiodeck.data.remote.lastfm.LastFmService
-import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
+import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.androidauto.AutoMusicProvider
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.audio.SoundSettings
-import com.ttop.audiodeck.core.AudioDeckDatabase
+import com.ttop.audiodeck.data.local.AlbumCoverSaver
+import com.ttop.audiodeck.data.local.EditTarget
+import com.ttop.audiodeck.data.local.MediaStoreWriter
+import com.ttop.audiodeck.data.local.repository.*
+import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.data.remote.jsonHttpClient
+import com.ttop.audiodeck.data.remote.lastfm.LastFmService
+import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.provideDefaultCache
 import com.ttop.audiodeck.data.remote.provideOkHttp
-import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.data.local.MediaStoreWriter
-import com.ttop.audiodeck.data.local.repository.AlbumRepository
-import com.ttop.audiodeck.data.local.repository.ArtistRepository
-import com.ttop.audiodeck.data.local.repository.GenreRepository
-import com.ttop.audiodeck.data.local.repository.LyricsRepository
-import com.ttop.audiodeck.data.local.repository.PlaylistRepository
-import com.ttop.audiodeck.data.local.repository.RealAlbumRepository
-import com.ttop.audiodeck.data.local.repository.RealArtistRepository
-import com.ttop.audiodeck.data.local.repository.RealGenreRepository
-import com.ttop.audiodeck.data.local.repository.RealLyricsRepository
-import com.ttop.audiodeck.data.local.repository.RealPlaylistRepository
-import com.ttop.audiodeck.data.local.repository.RealRepository
-import com.ttop.audiodeck.data.local.repository.RealSearchRepository
-import com.ttop.audiodeck.data.local.repository.RealSmartRepository
-import com.ttop.audiodeck.data.local.repository.RealSongRepository
-import com.ttop.audiodeck.data.local.repository.RealSpecialRepository
-import com.ttop.audiodeck.data.local.repository.Repository
-import com.ttop.audiodeck.data.local.repository.SearchRepository
-import com.ttop.audiodeck.data.local.repository.SmartRepository
-import com.ttop.audiodeck.data.local.repository.SongRepository
-import com.ttop.audiodeck.data.local.repository.SpecialRepository
 import com.ttop.audiodeck.service.MusicService
 import com.ttop.audiodeck.service.MusicServiceConnection
 import com.ttop.audiodeck.service.equalizer.EqualizerManager
 import com.ttop.audiodeck.service.playback.PlaybackManager
 import com.ttop.audiodeck.service.queue.QueueManager
-import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.ui.screen.about.AboutViewModel
-import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailViewModel
-import com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailViewModel
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
-import com.ttop.audiodeck.ui.screen.sound.SoundSettingsViewModel
-import com.ttop.audiodeck.ui.screen.library.folders.FolderDetailViewModel
-import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailViewModel
 import com.ttop.audiodeck.ui.screen.info.InfoViewModel
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailViewModel
+import com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailViewModel
+import com.ttop.audiodeck.ui.screen.library.folders.FolderDetailViewModel
+import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailViewModel
 import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailViewModel
 import com.ttop.audiodeck.ui.screen.library.search.SearchViewModel
-import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import com.ttop.audiodeck.ui.screen.library.years.YearDetailViewModel
-import com.ttop.audiodeck.data.local.AlbumCoverSaver
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.sound.SoundSettingsViewModel
+import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
@@ -116,8 +97,7 @@ private val mainModule = module {
     single {
         MusicServiceConnection(
             context = androidContext(),
-            serviceComponent = ComponentName(androidContext(), MusicService::class.java)
-        )
+            serviceComponent = ComponentName(androidContext(), MusicService::class.java))
     }
     single {
         EqualizerManager(context = androidContext())

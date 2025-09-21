@@ -31,6 +31,7 @@ import androidx.core.app.ActivityCompat.requestPermissions
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.hasU
 import com.ttop.audiodeck.extensions.rootView
 
 abstract class AbsBaseActivity : AbsThemeActivity() {
@@ -71,6 +72,7 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
 
     protected open fun getPermissionsToRequest(): Array<String> {
         return mutableSetOf<String>().apply {
+            add(READ_MEDIA_IMAGES)
             add(READ_MEDIA_AUDIO)
             add(POST_NOTIFICATIONS)
         }.toTypedArray()

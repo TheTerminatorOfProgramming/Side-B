@@ -30,10 +30,6 @@ import com.google.android.material.divider.MaterialDivider
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPlayInfoBinding
 import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.glide.albumOptions
-import com.ttop.audiodeck.extensions.glide.artistOptions
-import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
-import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
 import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.media.timesStr
 import com.ttop.audiodeck.extensions.resources.show
@@ -42,6 +38,10 @@ import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.glide.albumOptions
+import com.ttop.audiodeck.extensions.glide.artistOptions
+import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
+import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
@@ -75,8 +75,8 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
                         .load(artist.getArtistGlideModel())
                         .artistOptions(artist)
                         .into(binding.albumCover)
-
                     loadInfo(artist.songs)
+
                 }
             }
         } else {

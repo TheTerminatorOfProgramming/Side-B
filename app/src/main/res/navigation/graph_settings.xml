@@ -30,6 +30,13 @@
             app:popExitAnim="@anim/audiodeck_fragment_close_exit"
             app:destination="@+id/nav_playback_preferences"/>
         <action
+            android:id="@+id/action_to_lyricsPreferences"
+            app:enterAnim="@anim/audiodeck_fragment_open_enter"
+            app:exitAnim="@anim/audiodeck_fragment_open_exit"
+            app:popEnterAnim="@anim/audiodeck_fragment_close_enter"
+            app:popExitAnim="@anim/audiodeck_fragment_close_exit"
+            app:destination="@+id/nav_lyrics_preferences"/>
+        <action
             android:id="@+id/action_to_metadataPreferences"
             app:enterAnim="@anim/audiodeck_fragment_open_enter"
             app:exitAnim="@anim/audiodeck_fragment_open_exit"
@@ -63,6 +70,10 @@
         android:id="@+id/nav_playback_preferences"
         android:name="com.ttop.audiodeck.ui.screen.settings.PlaybackPreferencesFragment"
         android:label="@string/playback_title"/>
+    <fragment
+        android:id="@+id/nav_lyrics_preferences"
+        android:name="com.ttop.audiodeck.ui.screen.settings.LyricsPreferencesFragment"
+        android:label="@string/lyrics_preferences_title"/>
     <fragment
         android:id="@+id/nav_metadata_preferences"
         android:name="com.ttop.audiodeck.ui.screen.settings.MetadataPreferencesFragment"

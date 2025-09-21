@@ -22,6 +22,7 @@ import android.provider.MediaStore.Audio.AudioColumns
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.local.MediaQueryDispatcher
+import com.ttop.audiodeck.extensions.utilities.collapseSpaces
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.sort.SortOrder
 import com.ttop.audiodeck.util.sort.sortedArtists
@@ -159,14 +160,14 @@ class RealArtistRepository(
 
     fun splitIntoAlbumArtists(albums: List<Album>): List<Artist> {
         val filterSingles = this.filterSingles
-        return albums.groupBy { it.albumArtistName?.lowercase() }
+        return albums.groupBy { it.albumArtistName?.collapseSpaces()?.lowercase() }
             .filterNot {
                 it.key.isNullOrEmpty()
             }
             .map {
                 val currentAlbums = it.value
                 if (currentAlbums.isNotEmpty()) {
-                    if (Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(currentAlbums[0].albumArtistName, ignoreCase = true)) {
+                    if (Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(currentAlbums[0].albumArtistName?.collapseSpaces(), ignoreCase = true)) {
                         Artist(Artist.VARIOUS_ARTISTS_ID, currentAlbums, filterSingles, isAlbumArtist = true)
                     } else {
                         Artist(currentAlbums[0].artistId, currentAlbums, filterSingles, isAlbumArtist = true)

@@ -8,23 +8,34 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import coil3.dispose
+import coil3.request.Disposable
+import coil3.request.crossfade
+import coil3.toBitmap
 import com.bumptech.glide.Glide
-import com.bumptech.glide.request.target.Target
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONG
 import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.requestContext
+import com.ttop.audiodeck.extensions.requestView
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.color.MediaNotificationProcessor
+import com.bumptech.glide.request.target.Target
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ImageFragment : Fragment() {
 
@@ -78,7 +89,6 @@ class ImageFragment : Fragment() {
                 .build()
         } ?: return
 
-
         val image = albumCover as ShapeableImageView
         image.shapeAppearanceModel = shapeModel
     }
@@ -95,7 +105,7 @@ class ImageFragment : Fragment() {
                 .into(object : AudioDeckColoredTarget(albumCover!!) {
                     override fun onColorReady(colors: MediaNotificationProcessor) {
                         setPalette(colors)
-                    }
+                        }
                 })
         }
     }

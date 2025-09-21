@@ -49,7 +49,6 @@ import com.ttop.audiodeck.databinding.FragmentDetailListPlaylistBinding
 import com.ttop.audiodeck.ui.dialogs.playlists.RemoveFromPlaylistDialog
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.glide.playlistOptions
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.isFavorites
@@ -59,11 +58,12 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.glide.playlistOptions
+import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
@@ -133,10 +133,13 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
                 binding.description.isVisible = false
             }
             binding.subtitle.text = playlist.songs.toSongs().playlistInfo(requireContext())
-            Glide.with(this)
-                .load(PlaylistPreview(playlistWithSongs))
-                .playlistOptions()
-                .into(binding.image)
+            binding.image.let { image ->
+                Glide.with(this)
+                    .asBitmap()
+                    .load(PlaylistPreview(playlistWithSongs))
+                    .playlistOptions()
+                    .into(image)
+            }
         }
         detailViewModel.getSongs().observe(viewLifecycleOwner) {
             binding.progressIndicator.hide()

@@ -22,16 +22,17 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.task.Result
+import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.toBitmap
 import com.ttop.audiodeck.databinding.TagEditorSongFieldBinding
 import com.ttop.audiodeck.extensions.glide.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
-import com.ttop.audiodeck.core.model.task.Result
-import com.ttop.audiodeck.data.local.MetadataReader
-import com.ttop.audiodeck.data.local.toBitmap
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
+import com.ttop.audiodeck.ui.component.views.getPlaceholderDrawable
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -43,6 +44,8 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
     override val viewModel by viewModel<TagEditorViewModel> {
         parametersOf(getEditTarget())
     }
+
+    override fun getDefaultPlaceholder(): Drawable = getDrawableCompat(DEFAULT_SONG_IMAGE)!!
 
     private var _songBinding: TagEditorSongFieldBinding? = null
     private val songBinding get() = _songBinding!!
@@ -87,8 +90,6 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
             songBinding.genre.setText(String.format("%s;%s", genreContent, genre))
         } else songBinding.genre.setText(genre)
     }
-
-    override fun getDefaultPlaceholder(): Drawable = getDrawableCompat(DEFAULT_SONG_IMAGE)!!
 
     override fun searchLastFMImage() {
         val songTitleStr = songBinding.title.text?.toString()

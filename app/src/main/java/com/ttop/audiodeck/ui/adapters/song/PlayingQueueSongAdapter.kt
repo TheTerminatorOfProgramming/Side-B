@@ -54,10 +54,10 @@ class PlayingQueueSongAdapter(
 
     override fun onBindViewHolder(holder: SongAdapter.ViewHolder, position: Int) {
         super.onBindViewHolder(holder, position)
-        if (holder.itemViewType == HISTORY || holder.itemViewType == CURRENT) {
+        holder.title?.isSelected = holder.itemViewType == CURRENT
+        if (holder.itemViewType == HISTORY) {
             setAlpha(holder, 0.5f)
         }
-
         if (Preferences.isQueueLocked) {
             holder.dragView?.visibility = View.GONE
         } else {
@@ -73,8 +73,6 @@ class PlayingQueueSongAdapter(
             notifyItemRangeChanged(currentPosition, (newPosition - currentPosition) + 1)
         } else if (newPosition < this.currentPosition) {
             notifyItemRangeChanged(newPosition, (currentPosition - newPosition) + 1)
-        } else {
-            notifyItemRangeChanged(0, newPosition)
         }
         this.currentPosition = newPosition
     }
@@ -93,7 +91,7 @@ class PlayingQueueSongAdapter(
     }
 
     override fun getItemId(position: Int): Long {
-        return dataSet[position].id
+        return dataSet[position].id xor position.toLong().shl(32)
     }
 
     override fun getItemViewType(position: Int): Int {

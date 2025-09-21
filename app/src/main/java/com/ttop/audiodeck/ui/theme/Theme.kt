@@ -13,7 +13,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.ttop.audiodeck.ui.component.compose.color.primaryTextColor
 import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
@@ -141,13 +140,7 @@ fun DynamicColorTheme(
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val uiManager = remember(context) {
-        context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-    }
-
-    val systemContrast = uiManager?.contrast?.toDouble() ?: 0.0
-
+    val systemContrast = getSystemContrast()
     val colorScheme = remember(keyColor, isDark, paletteStyle, systemContrast) {
         dynamicColorScheme(
             keyColor = keyColor,
@@ -175,11 +168,11 @@ fun PlayerTheme(
             base
         } else {
             base.copy(
-                surface = playerColorScheme.composeColor { surfaceColor },
-                primary = playerColorScheme.composeColor { emphasisColor },
-                onPrimary = playerColorScheme.composeColor { emphasisColor }.primaryTextColor(),
-                onSurface = playerColorScheme.composeColor { primaryTextColor },
-                onSurfaceVariant = playerColorScheme.composeColor { secondaryTextColor }
+                surface = playerColorScheme.surface,
+                primary = playerColorScheme.primary,
+                onPrimary = playerColorScheme.onPrimary,
+                onSurface = playerColorScheme.onSurface,
+                onSurfaceVariant = playerColorScheme.onSurfaceVariant
             )
         }
     }

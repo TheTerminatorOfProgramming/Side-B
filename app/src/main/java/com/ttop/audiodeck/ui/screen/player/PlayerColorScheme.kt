@@ -30,6 +30,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.withAlpha
+import com.ttop.audiodeck.ui.component.compose.color.onThis
 import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
@@ -64,8 +65,11 @@ data class PlayerColorScheme(
     @param:ColorInt val secondaryControlColor: Int = secondaryTextColor
 ) {
 
-    fun composeColor(composer: PlayerColorScheme.() -> Int) =
-        run { androidx.compose.ui.graphics.Color(composer()) }
+    val primary = androidx.compose.ui.graphics.Color(emphasisColor)
+    val onPrimary = androidx.compose.ui.graphics.Color(emphasisColor).onThis()
+    val surface = androidx.compose.ui.graphics.Color(surfaceColor)
+    val onSurface = androidx.compose.ui.graphics.Color(primaryTextColor)
+    val onSurfaceVariant = androidx.compose.ui.graphics.Color(secondaryTextColor)
 
     enum class Mode(
         @param:StringRes val titleRes: Int,

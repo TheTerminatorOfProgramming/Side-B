@@ -21,6 +21,7 @@
             app:layout="@layout/list_item_view_switch"
             app:isPreferenceVisible="@bool/auto_rotate"
             app:key="auto_rotate"/>
+
     </PreferenceCategory>
     <PreferenceCategory
         app:title="@string/backup_restore_header"

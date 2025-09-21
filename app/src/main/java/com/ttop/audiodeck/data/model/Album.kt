@@ -16,7 +16,9 @@
  */
 package com.ttop.audiodeck.data.model
 
+import android.net.Uri
 import com.ttop.audiodeck.data.SongProvider
+import com.ttop.audiodeck.extensions.media.albumCoverUri
 import java.util.Objects
 
 data class Album(val id: Long, override val songs: List<Song>) : SongProvider {

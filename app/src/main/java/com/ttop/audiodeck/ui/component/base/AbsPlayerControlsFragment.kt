@@ -31,6 +31,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.Fragment
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
@@ -52,7 +53,11 @@ import com.ttop.audiodeck.util.PREFER_ALBUM_ARTIST_NAME
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.core.model.player.ProgressState
+import com.ttop.audiodeck.extensions.resources.setMarquee
 import com.ttop.audiodeck.ui.component.views.SquigglyProgress
+import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
@@ -79,7 +84,10 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     protected open val shuffleButton: MaterialButton? = null
     protected open val songTotalTime: TextView? = null
     protected open val songCurrentProgress: TextView? = null
+    protected open val songTitleView: TextView? = null
+    protected open val songArtistView: TextView? = null
     protected open val songInfoView: TextView? = null
+    protected open val queueInfo: TextView? = null
 
     protected val isShuffleModeOn: Boolean
         get() = playerViewModel.shuffleMode.isOn
@@ -94,6 +102,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     private var progressAnimator: ObjectAnimator? = null
 
     private var isShown = false
+    private var extraInfoJob: Job? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -161,6 +170,15 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         )
         songTotalTime?.setOnClickListener(this)
         setUpProgressSlider()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isShown) {
+            onShow()
+        } else {
+            onHide()
+        }
     }
 
     override fun onLongClick(view: View): Boolean {
@@ -263,11 +281,18 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         )
     }
 
+    fun setMarquee(vararg textView: TextView?, marquee: Boolean) {
+        if (isShown) {
+            textView.forEach { it?.setMarquee(marquee) }
+        }
+    }
+
     /**
      * Called to notify that the player has been expanded.
      */
     internal open fun onShow() {
         isShown = true
+        setMarquee(songTitleView, songArtistView, songInfoView,queueInfo, marquee = Preferences.enableScrollingText)
     }
 
     /**
@@ -275,15 +300,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
      */
     internal open fun onHide() {
         isShown = false
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (isShown) {
-            onShow()
-        } else {
-            onHide()
-        }
+        setMarquee(songTitleView, songArtistView, songInfoView,queueInfo, marquee = false)
     }
 
     abstract fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget>
@@ -305,10 +322,17 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
         when (key) {
-            DISPLAY_EXTRA_INFO,
-            EXTRA_INFO,
+            ENABLE_SCROLLING_TEXT -> {
+                val marquee = sharedPreferences.getBoolean(key, false)
+                setMarquee(songTitleView, songArtistView, songInfoView,queueInfo, marquee = marquee)
+            }
             DISPLAY_ALBUM_TITLE,
             PREFER_ALBUM_ARTIST_NAME -> onSongInfoChanged(playerViewModel.currentSong)
+            DISPLAY_EXTRA_INFO,
+            EXTRA_INFO -> {
+                extraInfoJob?.cancel()
+                extraInfoJob = playerViewModel.requestExtraInfo()
+            }
         }
     }
 

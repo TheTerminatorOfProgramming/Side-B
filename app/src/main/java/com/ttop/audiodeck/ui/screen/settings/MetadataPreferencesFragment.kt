@@ -23,11 +23,11 @@ import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
+import coil3.SingletonImageLoader
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.glide.clearCache
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.util.ALLOW_ONLINE_ARTIST_IMAGES
 import com.ttop.audiodeck.util.AUTO_DOWNLOAD_METADATA_POLICY
 import com.ttop.audiodeck.util.AutoDownloadMetadataPolicy
@@ -35,16 +35,13 @@ import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.PREFERRED_ARTIST_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_FOLDER_ART
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 /**
  * @author Christians M. A. (mardous)
  */
 class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferences.OnSharedPreferenceChangeListener {
-
-    private val lyricsViewModel: LyricsViewModel by activityViewModel()
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_metadata)
@@ -68,13 +65,6 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
         findPreference<Preference>(USE_FOLDER_ART)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->
                 clearGlideCache()
-                true
-            }
-
-        findPreference<Preference>("clear_lyrics")?.onPreferenceClickListener =
-            Preference.OnPreferenceClickListener {
-                lyricsViewModel.deleteLyrics()
-                showToast(R.string.lyrics_cleared)
                 true
             }
 

@@ -18,15 +18,11 @@ import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import com.bumptech.glide.request.transition.Transition
 import com.ttop.audiodeck.appContext
-import com.ttop.audiodeck.extensions.resources.defaultFooterColor
 import com.ttop.audiodeck.glide.palette.BitmapPaletteTarget
 import com.ttop.audiodeck.glide.palette.BitmapPaletteWrapper
 import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 
 abstract class AudioDeckColoredTarget(view: ImageView) : BitmapPaletteTarget(view) {
-
-    protected val defaultFooterColor: Int
-        get() = getView().context.defaultFooterColor()
 
     abstract fun onColorReady(colors: MediaNotificationProcessor)
 

@@ -221,32 +221,36 @@
         android:textAppearance="?textAppearanceBody2"
         app:layout_constrainedWidth="true"
         app:layout_constraintTop_toBottomOf="@+id/playPauseButton"
-        app:layout_constraintBottom_toTopOf="@id/queueInfo"
+        app:layout_constraintBottom_toTopOf="@id/queueInfoContainer"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         tools:text="Info"
         tools:ignore="SmallSp"/>
 
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/queueInfo"
-        android:layout_width="0dp"
+    <FrameLayout
+        android:id="@+id/queueInfoContainer"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="5dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp"
-        android:ellipsize="marquee"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:freezesText="true"
-        android:gravity="center"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:scrollHorizontally="true"
-        android:singleLine="true"
-        android:background="?selectableItemBackground"
+        android:layout_marginHorizontal="12dp"
         app:layout_constrainedWidth="true"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="@id/soundSettings"
+        app:layout_constraintBottom_toBottomOf="@id/soundSettings"
         app:layout_constraintStart_toEndOf="@id/soundSettings"
-        app:layout_constraintEnd_toStartOf="@id/sleepTimer"
-        tools:text="Next: Something"/>
+        app:layout_constraintEnd_toStartOf="@id/sleepTimer">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/queueInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="8dp"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:freezesText="true"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:background="?selectableItemBackground"
+            tools:text="Next: Something"/>
+    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
