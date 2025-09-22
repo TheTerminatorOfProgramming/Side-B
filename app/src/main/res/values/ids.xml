@@ -5,6 +5,7 @@
     <item name="action_sort_order_album" type="id"/>
     <item name="action_sort_order_year" type="id"/>
     <item name="action_sort_order_track_list" type="id"/>
+    <item name="action_sort_order_file_name" type="id"/>
     <item name="action_sort_order_number_of_albums" type="id"/>
     <item name="action_sort_order_number_of_songs" type="id"/>
     <item name="action_sort_order_descending" type="id"/>

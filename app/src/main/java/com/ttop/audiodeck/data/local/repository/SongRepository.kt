@@ -28,6 +28,7 @@ import android.provider.MediaStore.Audio.AudioColumns
 import android.provider.OpenableColumns
 import android.util.Log
 import com.ttop.audiodeck.appInstance
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.data.local.room.InclExclEntity
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
@@ -38,15 +39,12 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.local.MediaQueryDispatcher
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.sortedSongs
 import okhttp3.internal.toLongOrDefault
 
 interface SongRepository {
     fun songs(): List<Song>
     fun songs(query: String): List<Song>
     fun songs(cursor: Cursor?): List<Song>
-    fun sortedSongs(cursor: Cursor?): List<Song>
     suspend fun songsByUri(uri: Uri): List<Song>
     fun songByFilePath(filePath: String, ignoreBlacklist: Boolean = false): Song
     fun song(cursor: Cursor?): Song
@@ -61,7 +59,8 @@ interface SongRepository {
 class RealSongRepository(private val inclExclDao: InclExclDao) : SongRepository {
 
     override fun songs(): List<Song> {
-        return sortedSongs(makeSongCursor(null, null))
+        val songs = songs(makeSongCursor(null, null))
+        return with(SongSortMode.AllSongs) { songs.sorted() }
     }
 
     override fun songs(query: String): List<Song> {
@@ -77,11 +76,6 @@ class RealSongRepository(private val inclExclDao: InclExclDao) : SongRepository 
         return cursor.use {
             it.mapIfValid { getSongFromCursorImpl(this) }
         }
-    }
-
-    override fun sortedSongs(cursor: Cursor?): List<Song> {
-        val songs = songs(cursor)
-        return songs.sortedSongs(SortOrder.songSortOrder)
     }
 
     override fun song(cursor: Cursor?): Song {

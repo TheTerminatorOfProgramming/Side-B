@@ -25,15 +25,14 @@ import android.provider.BaseColumns
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.AudioColumns
 import android.provider.MediaStore.Audio.Genres
+import com.ttop.audiodeck.core.sort.GenreSortMode
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.extensions.utilities.getLongSafe
 import com.ttop.audiodeck.extensions.utilities.getStringSafe
 import com.ttop.audiodeck.extensions.utilities.mapIfValid
 import com.ttop.audiodeck.extensions.utilities.takeOrDefault
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.sortedGenres
-import com.ttop.audiodeck.util.sort.sortedSongs
 
 interface GenreRepository {
     suspend fun genres(query: String): List<Genre>
@@ -57,7 +56,9 @@ class RealGenreRepository(
     }
 
     override suspend fun genres(): List<Genre> {
-        return getGenresFromCursor(makeGenreCursor()).sortedGenres(SortOrder.genreSortOrder)
+        return with(GenreSortMode.AllGenres) {
+            getGenresFromCursor(makeGenreCursor()).sorted()
+        }
     }
 
     override suspend fun genre(song: Song): Genre {
@@ -76,7 +77,9 @@ class RealGenreRepository(
         // so we need to get songs without a genre a different way.
         return if (genreId == -1L) {
             getSongsWithNoGenre()
-        } else songRepository.songs(makeGenreSongCursor(genreId)).sortedSongs(SortOrder.genreSongSortOrder)
+        } else with(SongSortMode.GenreSongs) {
+            songRepository.songs(makeGenreSongCursor(genreId)).sorted()
+        }
     }
 
     override suspend fun songs(genreId: Long, query: String): List<Song> {
@@ -119,8 +122,9 @@ class RealGenreRepository(
 
     private fun getSongsWithNoGenre(): List<Song> {
         val selection = "${BaseColumns._ID} NOT IN (SELECT ${Genres.Members.AUDIO_ID} FROM audio_genres_map)"
-        return songRepository.songs(songRepository.makeSongCursor(selection, null))
-            .sortedSongs(SortOrder.genreSongSortOrder)
+        return with(SongSortMode.GenreSongs) {
+            songRepository.songs(songRepository.makeSongCursor(selection, null)).sorted()
+        }
     }
 
     private fun getGenresFromCursor(cursor: Cursor?): List<Genre> {

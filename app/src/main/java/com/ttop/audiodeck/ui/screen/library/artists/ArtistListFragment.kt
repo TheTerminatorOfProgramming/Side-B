@@ -41,12 +41,13 @@ import com.ttop.audiodeck.ui.component.menu.onArtistMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.sort.ArtistSortMode
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.ui.IArtistCallback
+import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.sort.SortKeys
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, GridLayoutManager>(),
@@ -94,7 +95,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             playerViewModel.openShuffle(
                 providers = it,
                 mode = Preferences.artistShuffleMode,
-                sortKey = SortKeys.AZ
+                sortMode = SongSortMode.Dynamic(SortKey.AZ)
             ).observe(viewLifecycleOwner) { success ->
                 if (success) {
                     showToast(R.string.artists_shuffle)
@@ -128,7 +129,13 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             recyclerView.setIndexBarVisibility(false)
         }
         val dataSet: List<Artist> = if (adapter == null) ArrayList() else adapter!!.dataSet
-        return ArtistAdapter(mainActivity, dataSet, itemLayoutRes, SortOrder.artistSortOrder, this)
+        return ArtistAdapter(
+            activity = mainActivity,
+            dataSet = dataSet,
+            itemLayoutRes = itemLayoutRes,
+            sortMode = ArtistSortMode.AllArtists,
+            callback = this
+        )
     }
 
     override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>?) {
@@ -154,17 +161,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
-        val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
-        if (sortOrderSubmenu != null) {
-            sortOrderSubmenu.clear()
-            sortOrderSubmenu.add(0, R.id.action_sort_order_az, 0, R.string.sort_order_az)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_number_of_songs, 1, R.string.sort_order_number_of_songs)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_number_of_albums, 2, R.string.sort_order_number_of_albums)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_descending, 3, R.string.sort_order_descending)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_ignore_articles, 4, R.string.sort_order_ignore_articles)
-            sortOrderSubmenu.setGroupCheckable(0, true, true)
-            sortOrderSubmenu.prepareSortOrder(SortOrder.artistSortOrder)
-        }
+        ArtistSortMode.AllArtists.createMenu(menu)
         menu.add(0, R.id.action_album_artist, 0, R.string.show_album_artists).apply {
             isCheckable = true
             isChecked = Preferences.onlyAlbumArtists
@@ -178,7 +175,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             libraryViewModel.forceReload(ReloadType.Artists)
             return true
         }
-        if (item.selectedSortOrder(SortOrder.artistSortOrder)) {
+        if (ArtistSortMode.AllArtists.sortItemSelected(item)) {
             libraryViewModel.forceReload(ReloadType.Artists)
             return true
         }

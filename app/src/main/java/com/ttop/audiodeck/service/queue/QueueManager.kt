@@ -27,13 +27,12 @@ import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.core.legacy.PlaybackQueueStore
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.mapper.toQueueSong
 import com.ttop.audiodeck.data.mapper.toQueueSongs
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.sortedSongs
 
 const val NO_POSITION = -1
 
@@ -110,7 +109,7 @@ class QueueManager {
             .setTitle(song.title)
             .setSubtitle(song.displayArtistName())
             .setIconUri(song.albumId.albumCoverUri())
-            .setMediaUri(song.mediaStoreUri)
+            .setMediaUri(song.uri)
             .build()
         MediaSessionCompat.QueueItem(mediaDescription, song.hashCode().toLong() * index)
     }
@@ -153,11 +152,13 @@ class QueueManager {
     suspend fun shuffleUsingProviders(
         providers: List<SongProvider>,
         shuffleMode: GroupShuffleMode,
-        defaultSortKey: String? = null
+        sortMode: SongSortMode
     ): Boolean {
-        val songs = providers.flatMap { it.songs }.sortedSongs(SortOrder.songSortOrder)
+        val songs = with(SongSortMode.AllSongs) {
+            providers.flatMap { it.songs }.sorted()
+        }
         val result = createQueue(songs, 0, Playback.ShuffleMode.On) {
-            shuffleManager.shuffleByProvider(providers, shuffleMode, defaultSortKey).toQueueSongs()
+            shuffleManager.shuffleByProvider(providers, shuffleMode, sortMode).toQueueSongs()
         }
         if (result == SUCCESS) {
             setPositionTo(0)

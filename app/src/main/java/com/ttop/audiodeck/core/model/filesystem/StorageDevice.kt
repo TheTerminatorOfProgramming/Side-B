@@ -44,10 +44,6 @@ class StorageDevice(
     @IgnoredOnParcel
     override val fileDateModified: Long = -1
 
-    override fun getFileIcon(context: Context): Drawable? {
-        return AppCompatResources.getDrawable(context, iconRes)
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is StorageDevice) return false

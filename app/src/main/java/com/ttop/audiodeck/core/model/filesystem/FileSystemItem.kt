@@ -30,7 +30,4 @@ interface FileSystemItem {
 
     val fileDateAdded: Long
     val fileDateModified: Long
-
-    fun getFileIcon(context: Context): Drawable? = null
-    fun getFileDescription(context: Context): CharSequence? = null
 }

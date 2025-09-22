@@ -41,12 +41,12 @@ import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.sort.AlbumSortMode
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.sort.SortKeys
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, GridLayoutManager>(),
@@ -94,7 +94,7 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
             playerViewModel.openShuffle(
                 providers = it,
                 mode = Preferences.albumShuffleMode,
-                sortKey = SortKeys.TRACK_NUMBER
+                sortMode = SongSortMode.Dynamic(SortKey.Track)
             ).observe(viewLifecycleOwner) { success ->
                 if (success) {
                     showToast(R.string.albums_shuffle)
@@ -134,11 +134,11 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         }
         val dataSet: List<Album> = adapter?.dataSet ?: ArrayList()
         return AlbumAdapter(
-            mainActivity,
-            dataSet,
-            itemLayoutRes,
-            SortOrder.albumSortOrder,
-            this
+            activity = mainActivity,
+            dataSet = dataSet,
+            itemLayoutRes = itemLayoutRes,
+            sortMode = AlbumSortMode.AllAlbums,
+            callback = this
         )
     }
 
@@ -188,22 +188,11 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
-        val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
-        if (sortOrderSubmenu != null) {
-            sortOrderSubmenu.clear()
-            sortOrderSubmenu.add(0, R.id.action_sort_order_az, 0, R.string.sort_order_az)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_artist, 1, R.string.sort_order_artist)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_year, 2, R.string.sort_order_year)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_number_of_songs, 3, R.string.sort_order_number_of_songs)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_descending, 4, R.string.sort_order_descending)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_ignore_articles, 5, R.string.sort_order_ignore_articles)
-            sortOrderSubmenu.setGroupCheckable(0, true, true)
-            sortOrderSubmenu.prepareSortOrder(SortOrder.albumSortOrder)
-        }
+        AlbumSortMode.AllAlbums.createMenu(menu)
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (item.selectedSortOrder(SortOrder.albumSortOrder)) {
+        if (AlbumSortMode.AllAlbums.sortItemSelected(item)) {
             libraryViewModel.forceReload(ReloadType.Albums)
             return true
         }

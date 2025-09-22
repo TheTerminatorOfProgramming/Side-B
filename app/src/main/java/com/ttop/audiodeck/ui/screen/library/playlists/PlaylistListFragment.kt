@@ -37,10 +37,9 @@ import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragmen
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onPlaylistsMenu
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.ui.IPlaylistCallback
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 /**
@@ -118,20 +117,11 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         menu.removeItem(R.id.action_toggle_index)
         menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title)
         menu.add(0, R.id.action_import_playlist, 0, R.string.action_import_playlist)
-        val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
-        if (sortOrderSubmenu != null) {
-            sortOrderSubmenu.clear()
-            sortOrderSubmenu.add(0, R.id.action_sort_order_az, 0, R.string.sort_order_az)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_number_of_songs, 1, R.string.sort_order_number_of_songs)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_descending, 2, R.string.sort_order_descending)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_ignore_articles, 3, R.string.sort_order_ignore_articles)
-            sortOrderSubmenu.setGroupCheckable(0, true, true)
-            sortOrderSubmenu.prepareSortOrder(SortOrder.playlistSortOrder)
-        }
+        PlaylistSortMode.AllPlaylists.createMenu(menu)
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (item.selectedSortOrder(SortOrder.playlistSortOrder)) {
+        if (PlaylistSortMode.AllPlaylists.sortItemSelected(item)) {
             libraryViewModel.forceReload(ReloadType.Playlists)
             return true
         }

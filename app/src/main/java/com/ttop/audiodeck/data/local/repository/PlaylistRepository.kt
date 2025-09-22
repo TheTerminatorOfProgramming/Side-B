@@ -24,6 +24,7 @@ import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.map
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.extensions.utilities.mapIfValid
 import com.ttop.audiodeck.extensions.utilities.takeOrDefault
 import com.ttop.audiodeck.data.model.Playlist
@@ -34,8 +35,6 @@ import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.util.cursor.SortedCursorUtil
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.sortedPlaylists
 
 interface PlaylistRepository {
     fun getSongs(playListId: Long): LiveData<List<SongEntity>>
@@ -112,8 +111,12 @@ class RealPlaylistRepository(
     override suspend fun playlists(): List<PlaylistEntity> = playlistDao.playlists()
 
     override suspend fun playlistsWithSongs(sorted: Boolean): List<PlaylistWithSongs> =
-        playlistDao.playlistsWithSongs().let {
-            if (sorted) it.sortedPlaylists(SortOrder.playlistSortOrder) else it
+        playlistDao.playlistsWithSongs().let { playlistWithSongs ->
+            if (sorted) with(PlaylistSortMode.AllPlaylists) {
+                playlistWithSongs.sorted()
+            } else {
+                playlistWithSongs
+            }
         }
 
     override suspend fun playlistWithSongs(playlistId: Long): PlaylistWithSongs =

@@ -35,6 +35,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.WindowInsets
@@ -124,6 +125,8 @@ fun Context.webSearch(vararg keys: String?) {
         openUrl("https://google.com/search?q=${query.encodeURLParameter(spaceToPlus = true)}")
     }
 }
+
+fun Context.isPowerSaveMode(): Boolean = getSystemService<PowerManager>()?.isPowerSaveMode == true
 
 fun Context.isOnline(requestOnlyWifi: Boolean): Boolean {
     val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

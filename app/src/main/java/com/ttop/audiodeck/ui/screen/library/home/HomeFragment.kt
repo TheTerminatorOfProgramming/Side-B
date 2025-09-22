@@ -30,6 +30,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.ui.adapters.HomeAdapter
 import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
 import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
@@ -74,8 +75,6 @@ import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.util.sort.SortOrder
-import java.util.Locale
 
 /**
  * @author Christians M. A. (mardous)
@@ -270,10 +269,11 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
     override fun createSuggestionAdapter(suggestion: Suggestion): RecyclerView.Adapter<*> {
         return when (suggestion.type) {
             ContentType.TopArtists,
-            ContentType.RecentArtists -> ArtistAdapter(
-                mainActivity,
-                (suggestion.items as List<Artist>),
-                R.layout.item_artist,
+            ContentType.RecentArtists ->  ArtistAdapter(
+                activity = mainActivity,
+                dataSet = (suggestion.items as List<Artist>),
+                itemLayoutRes = R.layout.item_artist,
+                sortMode = ArtistSortMode.AllArtists,
                 callback = this
             )
 

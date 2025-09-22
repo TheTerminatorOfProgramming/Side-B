@@ -36,15 +36,13 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.util.sort.SortKeys
 
 /**
  * @author Christians M. A. (mardous)
@@ -128,7 +126,13 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
             recyclerView.setIndexBarVisibility(false)
         }
         val dataSet = adapter?.dataSet ?: ArrayList()
-        return SongAdapter(mainActivity, dataSet, itemLayoutRes, SortOrder.songSortOrder, this)
+        return SongAdapter(
+            activity = mainActivity,
+            dataSet = dataSet,
+            itemLayoutRes = itemLayoutRes,
+            sortMode = SongSortMode.AllSongs,
+            callback = this
+        )
     }
 
     override fun songMenuItemClick(
@@ -169,22 +173,11 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
-        val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
-        if (sortOrderSubmenu != null) {
-            sortOrderSubmenu.clear()
-            sortOrderSubmenu.add(0, R.id.action_sort_order_az, 0, R.string.sort_order_az)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_artist, 1, R.string.sort_order_artist)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_album, 2, R.string.sort_order_album)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_year, 4, R.string.sort_order_year)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_descending, 7, R.string.sort_order_descending)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_ignore_articles, 8, R.string.sort_order_ignore_articles)
-            sortOrderSubmenu.setGroupCheckable(0, true, true)
-            sortOrderSubmenu.prepareSortOrder(SortOrder.songSortOrder)
-        }
+        SongSortMode.AllSongs.createMenu(menu)
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (item.selectedSortOrder(SortOrder.songSortOrder)) {
+        if (SongSortMode.AllSongs.sortItemSelected(item)) {
             libraryViewModel.forceReload(ReloadType.Songs)
             return true
         }

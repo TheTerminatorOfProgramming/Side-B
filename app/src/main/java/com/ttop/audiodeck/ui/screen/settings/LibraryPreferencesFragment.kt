@@ -90,6 +90,11 @@ class LibraryPreferencesFragment : PreferencesScreenFragment() {
             view.performHapticFeedback()
             true
         }
+
+        findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
     }
 
     private fun showLibraryFolderSelector(type: Int) {

@@ -32,6 +32,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
+import com.ttop.audiodeck.extensions.isPowerSaveMode
 import com.ttop.audiodeck.ui.component.compose.color.extractGradientColors
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.animatedGradient
@@ -50,6 +51,7 @@ fun LyricsScreen(
     onEditClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val isPowerSaveMode = remember { context.isPowerSaveMode() }
     val lyricsViewSettings by lyricsViewModel.fullLyricsViewSettings.collectAsState()
     val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
     val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
@@ -74,7 +76,7 @@ fun LyricsScreen(
 
     var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
     LaunchedEffect(lyricsResult.id) {
-        if (!lyricsViewSettings.gradientBackground)
+        if (!lyricsViewSettings.gradientBackground || isPowerSaveMode)
             return@LaunchedEffect
 
         withContext(Dispatchers.Default) {
@@ -154,6 +156,7 @@ fun LyricsScreen(
                 fadingEdges = FadingEdges(top = 56.dp, bottom = 32.dp),
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Start,
+                isPowerSaveMode = isPowerSaveMode,
                 hasGradientBackground = isGradientBackground
             ) { playerViewModel.seekTo(it.startAt) }
         }
@@ -169,6 +172,8 @@ fun CoverLyricsScreen(
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val isPowerSaveMode = remember { context.isPowerSaveMode() }
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
 
     val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
@@ -203,6 +208,7 @@ fun CoverLyricsScreen(
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
+                isPowerSaveMode = isPowerSaveMode,
                 hasGradientBackground = false
             ) { playerViewModel.seekTo(it.startAt) }
 
@@ -267,9 +273,10 @@ private fun LyricsSurface(
     settings: LyricsViewSettings,
     contentColor: Color,
     fadingEdges: FadingEdges,
-    hasGradientBackground: Boolean,
     scrollState: ScrollState,
     textAlign: TextAlign?,
+    isPowerSaveMode: Boolean,
+    hasGradientBackground: Boolean,
     modifier: Modifier = Modifier,
     onSeekToLine: (Lyrics.Line) -> Unit
 ) {
@@ -288,6 +295,7 @@ private fun LyricsSurface(
                             state = state,
                             settings = settings,
                             fadingEdges = fadingEdges,
+                            isPowerSaveMode = isPowerSaveMode,
                             hasGradientBackground = hasGradientBackground
                         ) { onSeekToLine(it) }
                     }

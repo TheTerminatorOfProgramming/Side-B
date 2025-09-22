@@ -38,12 +38,11 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, GridLayoutManager>(),
@@ -130,19 +129,11 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         super.onCreateMenu(menu, inflater)
         menu.removeItem(R.id.action_toggle_index)
         menu.removeItem(R.id.action_view_type)
-        val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
-        if (sortOrderSubmenu != null) {
-            sortOrderSubmenu.clear()
-            sortOrderSubmenu.add(0, R.id.action_sort_order_az, 0, R.string.sort_order_az)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_number_of_songs, 1, R.string.sort_order_number_of_songs)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_descending, 2, R.string.sort_order_descending)
-            sortOrderSubmenu.setGroupCheckable(0, true, true)
-            sortOrderSubmenu.prepareSortOrder(SortOrder.genreSortOrder)
-        }
+        GenreSortMode.AllGenres.createMenu(menu)
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (item.selectedSortOrder(SortOrder.genreSortOrder)) {
+        if (GenreSortMode.AllGenres.sortItemSelected(item)) {
             libraryViewModel.forceReload(ReloadType.Genres)
             return true
         }

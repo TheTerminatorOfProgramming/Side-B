@@ -52,14 +52,6 @@ class Folder(
     val songCount: Int
         get() = musicFiles.count { it is Song }
 
-    override fun getFileIcon(context: Context): Drawable? {
-        return AppCompatResources.getDrawable(context, R.drawable.ic_folder_24dp)
-    }
-
-    override fun getFileDescription(context: Context): CharSequence {
-        return context.plurals(R.plurals.x_items, musicFiles.size)
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Folder) return false

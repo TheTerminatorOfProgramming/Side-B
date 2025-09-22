@@ -23,6 +23,7 @@ import com.ttop.audiodeck.service.queue.QueueObserver
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
 import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import kotlinx.coroutines.Dispatchers
@@ -248,9 +249,9 @@ class PlayerViewModel(
     fun openShuffle(
         providers: List<SongProvider>,
         mode: GroupShuffleMode,
-        sortKey: String? = null
+        sortMode: SongSortMode
     ) = liveData(IO) {
-        val success = queueManager.shuffleUsingProviders(providers, mode, sortKey)
+        val success = queueManager.shuffleUsingProviders(providers, mode, sortMode)
         if (success) {
             playSongAt(queueManager.position, newPlayback = true)
         }

@@ -19,10 +19,12 @@ package com.ttop.audiodeck.ui.adapters
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import coil3.load
@@ -38,14 +40,22 @@ import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
+import com.ttop.audiodeck.core.model.filesystem.StorageDevice
+import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.sort.FileSortMode
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.extensions.media.trackNumber
+import com.ttop.audiodeck.extensions.plurals
+import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IFileCallback
 
 class FileAdapter(
     protected val activity: FragmentActivity,
     files: List<FileSystemItem>,
     private val itemLayoutRes: Int,
+    private var sortMode: FileSortMode,
     private val callback: IFileCallback?,
 ) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_media_selection) {
 
@@ -70,8 +80,8 @@ class FileAdapter(
         val isChecked = isChecked(file)
         holder.isActivated = isChecked
         holder.menu?.isGone = isChecked || getItemViewType(position) == VIEW_TYPE_OTHER
-        holder.title?.text = file.fileName
-        holder.text?.text = file.getFileDescription(holder.itemView.context)
+        holder.title?.text = getFileTitle(file)
+        holder.text?.text = getFileText(holder, file)
         holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
 
         holder.text?.setTextColor(activity.primaryColor())
@@ -87,9 +97,51 @@ class FileAdapter(
                 .songOptions(song)
                 .into(holder.image)
         } else {
-            holder.image?.setImageDrawable(file.getFileIcon(holder.itemView.context))
+            holder.image?.setImageDrawable(getFileIcon(holder, file))
             holder.image?.imageTintList = ColorStateList.valueOf(activity.primaryColor())
         }
+    }
+
+    private fun getFileTitle(file: FileSystemItem): CharSequence {
+        return if (file is Song) {
+            if (sortMode.selectedKey == SortKey.FileName) {
+                file.fileName
+            } else {
+                file.title
+            }
+        } else {
+            file.fileName
+        }
+    }
+
+    private fun getFileText(holder: ViewHolder, file: FileSystemItem): CharSequence? {
+        return when (file) {
+            is Song -> when (sortMode.selectedKey) {
+                SortKey.Track -> {
+                    buildInfoString(
+                        file.trackNumber
+                            .trackNumber()
+                            .takeIf { it > 0 }?.toString() ?: "-",
+                        file.songInfo()
+                    )
+                }
+
+                else -> file.songInfo()
+            }
+            is Folder -> holder.itemView.context.plurals(R.plurals.x_items, file.musicFiles.size)
+            else -> null
+        }
+    }
+
+    private fun getFileIcon(holder: ViewHolder, file: FileSystemItem): Drawable? {
+        val iconRes = when (file) {
+            is StorageDevice -> file.iconRes
+            else -> R.drawable.ic_folder_24dp
+        }
+        if (iconRes != 0) {
+            return AppCompatResources.getDrawable(holder.itemView.context, iconRes)
+        }
+        return null
     }
 
     override fun getItemCount(): Int = files.size
@@ -118,8 +170,9 @@ class FileAdapter(
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    fun submitList(files: List<FileSystemItem>) {
+    fun submitList(files: List<FileSystemItem>, sortMode: FileSortMode) {
         this.files = files
+        this.sortMode = sortMode
         notifyDataSetChanged()
     }
 

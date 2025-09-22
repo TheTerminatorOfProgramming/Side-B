@@ -75,7 +75,7 @@ fun <TranscodeType> getDefaultGlideTransition(): GenericTransitionOptions<Transc
 
 fun Song.getSongGlideModel(ignoreMediaStore: Boolean = Preferences.ignoreMediaStore): Any {
     return if (ignoreMediaStore) {
-        AudioFileCover(mediaStoreUri, data, Preferences.useFolderImages)
+        AudioFileCover(uri, data, Preferences.useFolderImages)
     } else {
         albumId.albumCoverUri()
     }

@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.appbar.AppBarLayout.LayoutParams
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.databinding.FragmentDetailListBinding
@@ -55,9 +56,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -132,10 +131,10 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     private fun setupRecyclerView() {
         songAdapter = SongAdapter(
-            requireActivity(),
-            ArrayList(),
-            R.layout.item_list,
-            SortOrder.folderSongSortOrder,
+            activity = requireActivity(),
+            dataSet = ArrayList(),
+            itemLayoutRes = R.layout.item_list,
+            sortMode = SongSortMode.FolderSongs,
             callback = this
         )
         binding.recyclerView.apply {
@@ -168,11 +167,10 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_folder_detail, menu)
         menu.removeItem(R.id.action_toggle_index)
+        SongSortMode.FolderSongs.createMenu(menu)
     }
 
     override fun onPrepareMenu(menu: Menu) {
-        menu.prepareSortOrder(SortOrder.folderSongSortOrder)
-
         binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
             requireContext().primaryColor(),
             SRC_IN
@@ -188,7 +186,7 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         return when {
-            item.selectedSortOrder(SortOrder.folderSongSortOrder) -> {
+            SongSortMode.FolderSongs.sortItemSelected(item) -> {
                 detailViewModel.loadDetail()
                 true
             }

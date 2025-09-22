@@ -34,6 +34,8 @@ import androidx.fragment.app.FragmentActivity
 import coil3.request.placeholder
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
@@ -46,6 +48,7 @@ import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.setColors
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
+import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.ISongCallback
@@ -55,9 +58,6 @@ import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.color.MediaNotificationProcessor
-import com.ttop.audiodeck.util.sort.SortKeys
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.stripLeadingArticles
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import java.util.Locale
 import kotlin.properties.Delegates
@@ -70,7 +70,7 @@ open class SongAdapter(
     protected val activity: FragmentActivity,
     dataSet: List<Song>,
     @param:LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
-    protected val sortOrder: SortOrder? = null,
+    protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), SectionIndexer {
 
@@ -132,19 +132,24 @@ open class SongAdapter(
     }
 
     private fun getSongTitle(song: Song): String {
-        return song.title
+        return when (sortMode?.selectedKey) {
+            SortKey.FileName -> song.fileName
+            else -> song.title
+        }
     }
 
     protected open fun getSongText(song: Song): String? {
-        if (sortOrder?.value == SortKeys.YEAR) {
-            if (song.year > 0) {
-                return buildInfoString(song.displayArtistName(), song.year.toString())
+        return when (sortMode?.selectedKey) {
+            SortKey.Year -> if (song.year > 0) {
+                buildInfoString(song.displayArtistName(), song.year.toString())
+            } else {
+                song.displayArtistName()
             }
-            return song.displayArtistName()
-        } else if (sortOrder?.value == SortKeys.ALBUM) {
-            return buildInfoString(song.displayArtistName(), song.albumName)
+
+            SortKey.Album -> buildInfoString(song.displayArtistName(), song.albumName)
+
+            else -> song.songInfo()
         }
-        return song.songInfo()
     }
 
     override fun getItemCount(): Int {
@@ -171,56 +176,54 @@ open class SongAdapter(
         val strAlphabets: ArrayList<String> = ArrayList()
 
         for (i in dataSet.indices) {
-            when (sortOrder?.value) {
-                SortKeys.AZ -> {
+            when (sortMode!!.selectedKey) {
+                SortKey.AZ -> {
                     val name: String = dataSet[i].title
                     if (name.trim().isEmpty()) continue
-                    val word = if (sortOrder.ignoreArticles) {
-                        name.stripLeadingArticles().substring(0, 1)
-                    }else {
-                        name.substring(0, 1)
-                    }
+                    val word =  name.substring(0, 1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())
                     }
                 }
-                SortKeys.ARTIST -> {
+                SortKey.FileName -> {
+                    val name: String = dataSet[i].fileName
+                    if (name.trim().isEmpty()) continue
+                    val word =  name.substring(0, 1).normalize()
+
+                    if (!strAlphabets.contains(word.uppercase())) {
+                        strAlphabets.add(word.uppercase())
+                    }
+                }
+                SortKey.Artist -> {
                     val name = if (Preferences.preferAlbumArtistName) {
                         dataSet[i].albumArtistName?.get(0).toString()
                     }else {
                         dataSet[i].artistName[0].toString()
                     }
                     if (name.trim().isEmpty()) continue
-                    val word = if (sortOrder.ignoreArticles) {
-                        name.stripLeadingArticles().substring(0, 1)
-                    }else {
-                        name.substring(0, 1)
-                    }
+                    val word =  name.substring(0, 1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())
                     }
                 }
-                SortKeys.ALBUM -> {
+                SortKey.Album -> {
                     val name : String = dataSet[i].albumName[0].toString()
                     if (name.trim().isEmpty()) continue
-                    val word = if (sortOrder.ignoreArticles) {
-                        name.stripLeadingArticles().substring(0, 1)
-                    }else {
-                        name.substring(0, 1)
-                    }
+                    val word =  name.substring(0, 1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())
                     }
                 }
-                SortKeys.YEAR -> {
+                SortKey.Year -> {
                     val name = dataSet[i].year
                     if (!strAlphabets.contains(name.toString())) {
                         strAlphabets.add(name.toString())
                     }
                 }
+                else ->{}
             }
         }
 
@@ -231,17 +234,17 @@ open class SongAdapter(
             var i = 0
             val size = dataSet.size
             while (i < size) {
-                val section = when (sortOrder?.value) {
-                    SortKeys.AZ -> dataSet[i].title[0].toString().uppercase(Locale.getDefault())
-                    SortKeys.ARTIST -> {
+                val section = when (sortMode!!.selectedKey) {
+                    SortKey.AZ -> dataSet[i].title[0].toString().uppercase(Locale.getDefault())
+                    SortKey.Artist -> {
                         if (Preferences.preferAlbumArtistName) {
                             dataSet[i].albumArtistName?.get(0).toString().uppercase(Locale.getDefault())
                         }else {
                             dataSet[i].artistName[0].toString().uppercase(Locale.getDefault())
                         }
                     }
-                    SortKeys.ALBUM -> dataSet[i].albumName[0].toString().uppercase(Locale.getDefault())
-                    SortKeys.YEAR -> dataSet[i].year.toString()
+                    SortKey.Album -> dataSet[i].albumName[0].toString().uppercase(Locale.getDefault())
+                    SortKey.Year -> dataSet[i].year.toString()
                     else -> dataSet[i].title[0].toString().uppercase(Locale.getDefault())
                 }
 

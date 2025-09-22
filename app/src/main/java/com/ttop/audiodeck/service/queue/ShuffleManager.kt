@@ -20,12 +20,12 @@ package com.ttop.audiodeck.service.queue
 import android.util.Log
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.ExpandedSong
-import com.ttop.audiodeck.util.sort.sortedSongs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -118,7 +118,7 @@ class ShuffleManager : KoinComponent {
     suspend fun <T : SongProvider> shuffleByProvider(
         providers: List<T>?,
         mode: GroupShuffleMode,
-        sortKey: String? = null
+        sortMode: SongSortMode
     ): List<Song> = withContext(Dispatchers.IO) {
         if (providers.isNullOrEmpty()) {
             emptyList()
@@ -126,12 +126,9 @@ class ShuffleManager : KoinComponent {
             val mutableProviders = providers.toMutableList()
             when (mode) {
                 GroupShuffleMode.ByGroup -> {
-                    requireNotNull(sortKey) {
-                        "sortKey must not be null when using GroupShuffleMode.ByGroup"
-                    }
                     mutableProviders.shuffle()
                     mutableProviders.flatMap { group ->
-                        group.songs.sortedSongs(sortKey, descending = false, ignoreArticles = true)
+                        with(sortMode) { group.songs.sorted() }
                     }
                 }
 

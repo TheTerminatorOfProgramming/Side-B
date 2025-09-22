@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.adapters.artist
 
+import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.MenuItem
@@ -29,7 +30,10 @@ import androidx.fragment.app.FragmentActivity
 import coil3.request.placeholder
 import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
-
+import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.sort.ArtistSortMode
+import com.ttop.audiodeck.core.sort.SongSortMode
+import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.isValidPosition
@@ -44,24 +48,24 @@ import com.ttop.audiodeck.extensions.glide.asBitmapPalette
 import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
 import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.setColors
+import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.color.MediaNotificationProcessor
-import com.ttop.audiodeck.util.sort.SortKeys
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.stripLeadingArticles
 import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
-open class ArtistAdapter(
-    protected val activity: FragmentActivity,
+@SuppressLint("NotifyDataSetChanged")
+class ArtistAdapter(
+    val activity: FragmentActivity,
+    val sortMode: ArtistSortMode? = null,
     dataSet: List<Artist>,
-    @param:LayoutRes protected val itemLayoutRes: Int,
-    protected val sortOrder: SortOrder? = null,
-    protected val callback: IArtistCallback? = null,
+    @param:LayoutRes  val itemLayoutRes: Int,
+
+     val callback: IArtistCallback? = null,
 ) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection),
     SectionIndexer {
 
@@ -75,13 +79,9 @@ open class ArtistAdapter(
         notifyDataSetChanged()
     }
 
-    protected open fun createArtistHolder(view: View, viewType: Int): ViewHolder {
-        return ViewHolder(view)
-    }
-
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view: View = LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
-        return createArtistHolder(view, viewType)
+        return ViewHolder(view)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -154,32 +154,29 @@ open class ArtistAdapter(
         val strAlphabets: ArrayList<String> = ArrayList()
 
         for (i in dataSet.indices) {
-            when (sortOrder?.value) {
-                SortKeys.AZ -> {
+            when (sortMode!!.selectedKey) {
+                SortKey.AZ -> {
                     val name: String = dataSet[i].name
                     if (name.trim().isEmpty()) continue
-                    val word = if (sortOrder.ignoreArticles) {
-                        name.stripLeadingArticles().substring(0, 1)
-                    }else {
-                        name.substring(0, 1)
-                    }
+                    val word =name.substring(0, 1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())
                     }
                 }
-                SortKeys.NUMBER_OF_SONGS -> {
+                SortKey.SongCount -> {
                     val name : String = dataSet[i].songCount.toString()
                     if (!strAlphabets.contains(name.uppercase())) {
                         strAlphabets.add(name.uppercase())
                     }
                 }
-                SortKeys.NUMBER_OF_ALBUMS -> {
+                SortKey.AlbumCount-> {
                     val name : String = dataSet[i].albumCount.toString()
                     if (!strAlphabets.contains(name.uppercase())) {
                         strAlphabets.add(name.uppercase())
                     }
                 }
+                else -> {}
             }
         }
 
@@ -190,10 +187,10 @@ open class ArtistAdapter(
             var i = 0
             val size = dataSet.size
             while (i < size) {
-                val section = when (sortOrder?.value) {
-                    SortKeys.AZ -> dataSet[i].name[0].toString().uppercase(Locale.getDefault())
-                    SortKeys.NUMBER_OF_SONGS -> dataSet[i].songCount.toString()
-                    SortKeys.NUMBER_OF_ALBUMS -> dataSet[i].albumCount.toString()
+                val section = when (sortMode!!.selectedKey) {
+                    SortKey.AZ -> dataSet[i].name[0].toString().uppercase(Locale.getDefault())
+                    SortKey.SongCount -> dataSet[i].songCount.toString()
+                    SortKey.AlbumCount -> dataSet[i].albumCount.toString()
                     else -> dataSet[i].name[0].toString().uppercase(Locale.getDefault())
                 }
 

@@ -21,6 +21,8 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
+import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.media.trackNumber
@@ -31,16 +33,13 @@ import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
 import com.ttop.audiodeck.extensions.glide.getSongGlideModel
 import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.ui.ISongCallback
-import com.ttop.audiodeck.util.sort.SortKeys
-import com.ttop.audiodeck.util.sort.SortOrder
-
 class SimpleSongAdapter(
     context: FragmentActivity,
     songs: List<Song>,
     layoutRes: Int,
-    sortOrder: SortOrder,
+    sortMode: SongSortMode,
     callback: ISongCallback
-) : SongAdapter(context, songs, layoutRes, sortOrder, callback) {
+) : SongAdapter(context, songs, layoutRes, sortMode, callback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         return ViewHolder(LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false))
@@ -69,20 +68,16 @@ class SimpleSongAdapter(
     }
 
     override fun getSongText(song: Song): String {
-        when (sortOrder?.value) {
-            SortKeys.TRACK_NUMBER -> {
-                return buildInfoString(getTrackNumberString(song), song.displayArtistName())
+        return when (sortMode?.selectedKey) {
+            SortKey.Album -> buildInfoString(getTrackNumberString(song), song.albumName)
+            SortKey.Track -> buildInfoString(getTrackNumberString(song), song.displayArtistName())
+            SortKey.Year -> if (song.year > 0) {
+                buildInfoString(song.year.toString(), song.displayArtistName())
+            } else {
+                song.displayArtistName()
             }
-            SortKeys.YEAR -> {
-                if (song.year > 0) {
-                    return buildInfoString(song.year.toString(), song.displayArtistName())
-                }
-            }
-            SortKeys.ALBUM -> {
-                return buildInfoString(getTrackNumberString(song), song.albumName)
-            }
+            else -> song.displayArtistName()
         }
-        return song.displayArtistName()
     }
 
     private fun getTrackNumberString(song: Song) =

@@ -35,6 +35,7 @@ import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.data.mapper.lastAddedSearchFilter
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
@@ -64,7 +65,6 @@ import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.sort.SortOrder
 
 class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list), ISongCallback, IArtistCallback,
     IAlbumCallback {
@@ -262,7 +262,13 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         SongAdapter(requireActivity(), songs, R.layout.item_list, callback = this)
 
     private fun artistAdapter(artists: List<Artist> = listOf()): ArtistAdapter =
-        ArtistAdapter(requireActivity(), artists, R.layout.item_grid_circle_single_row, callback = this)
+        ArtistAdapter(
+            activity = requireActivity(),
+            dataSet = artists,
+            itemLayoutRes = R.layout.item_grid_circle_single_row,
+            sortMode = ArtistSortMode.AllArtists,
+            callback = this
+        )
 
 
     private fun albumAdapter(albums: List<Album> = listOf()): AlbumAdapter =

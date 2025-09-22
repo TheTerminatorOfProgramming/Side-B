@@ -47,7 +47,7 @@ open class Song(
     open val genreName: String?
 ) : Parcelable, FileSystemItem {
 
-    val mediaStoreUri: Uri
+    val uri: Uri
         get() = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
 
     protected constructor(song: Song) : this(
@@ -71,7 +71,7 @@ open class Song(
     fun getModifiedDate() = Date(dateModified * 1000)
 
     override val fileName: String
-        get() = title
+        get() = data.substringAfterLast("/", title)
 
     override val filePath: String
         get() = data
@@ -81,10 +81,6 @@ open class Song(
 
     override val fileDateModified: Long
         get() = dateModified
-
-    override fun getFileDescription(context: Context): CharSequence {
-        return this.songInfo()
-    }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

@@ -40,12 +40,11 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.core.model.action.isPresent
+import com.ttop.audiodeck.core.sort.FileSortMode
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.IFileCallback
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import java.io.File
 
@@ -68,6 +67,9 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
 
     override val itemLayoutRes: Int
         get() = R.layout.item_list
+
+    private val sortMode: FileSortMode
+        get() = if (isFlatView) FileSortMode.AllFolders else FileSortMode.AllFiles
 
     private val fileSystem: FileSystemQuery?
         get() = libraryViewModel.getFileSystem().value
@@ -104,7 +106,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     override fun createAdapter(): FileAdapter {
         notifyLayoutResChanged(itemLayoutRes)
         val dataSet = adapter?.files ?: ArrayList()
-        return FileAdapter(mainActivity, dataSet, itemLayoutRes, this)
+        return FileAdapter(mainActivity, dataSet, itemLayoutRes, sortMode, this)
     }
 
     override fun fileClick(file: FileSystemItem) {
@@ -186,19 +188,15 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         menu.removeItem(R.id.action_view_type)
         menu.removeItem(R.id.action_toggle_index)
         menu.findItem(R.id.action_hierarchy_view)?.isChecked = Preferences.hierarchyFolderView
-        val sortOrderSubmenu = menu.findItem(R.id.action_sort_order)?.subMenu
-        if (sortOrderSubmenu != null) {
-            sortOrderSubmenu.clear()
-            sortOrderSubmenu.add(0, R.id.action_sort_order_az, 0, R.string.sort_order_az)
-            sortOrderSubmenu.add(0, R.id.action_sort_order_number_of_songs, 1, R.string.sort_order_number_of_songs)
-            sortOrderSubmenu.add(1, R.id.action_sort_order_descending, 4, R.string.sort_order_descending)
-            sortOrderSubmenu.setGroupCheckable(0, true, true)
-            sortOrderSubmenu.prepareSortOrder(SortOrder.folderSortOrder)
-        }
+    }
+
+    override fun onPrepareMenu(menu: Menu) {
+        super.onPrepareMenu(menu)
+        sortMode.createMenu(menu)
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (item.selectedSortOrder(SortOrder.folderSortOrder)) {
+        if (sortMode.sortItemSelected(item)) {
             libraryViewModel.forceReload(ReloadType.Folders)
             return true
         }
@@ -225,10 +223,9 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
 
     private fun showFolders(fileSystem: FileSystemQuery) {
         toolbar.menu.let {
-            it.findItem(R.id.action_sort_order)?.isVisible = fileSystem.isFlatView
             it.findItem(R.id.action_go_to_start_directory)?.isVisible = !fileSystem.isFlatView
         }
-        adapter?.submitList(fileSystem.getNavigableChildren())
+        adapter?.submitList(fileSystem.getNavigableChildren(sortMode), sortMode)
     }
 
     override fun getSavedViewType(): GridViewType = GridViewType.Normal

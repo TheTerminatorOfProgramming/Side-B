@@ -38,6 +38,7 @@ import com.bumptech.glide.RequestManager
 import com.google.android.material.appbar.AppBarLayout.LayoutParams
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.extensions.isNullOrEmpty
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
@@ -59,9 +60,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.playback.Playback
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.util.sort.SortOrder
-import com.ttop.audiodeck.util.sort.prepareSortOrder
-import com.ttop.audiodeck.util.sort.selectedSortOrder
+
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -175,11 +174,10 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_genre_detail, menu)
+        SongSortMode.YearSongs.createMenu(menu)
     }
 
     override fun onPrepareMenu(menu: Menu) {
-        menu.prepareSortOrder(SortOrder.yearSongSortOrder)
-
         binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
           primaryColor(),
             SRC_IN
@@ -194,19 +192,20 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
-        return when {
-            item.selectedSortOrder(SortOrder.yearSongSortOrder) -> {
-                detailViewModel.loadDetail()
-                true
-            }
-            item.itemId == R.id.action_search -> {
-                findNavController().navigate(R.id.nav_search, searchArgs(year.searchFilter(requireContext())))
-                true
-            }
-            item.itemId == android.R.id.home -> {
+        return if (SongSortMode.YearSongs.sortItemSelected(item)) {
+            detailViewModel.loadDetail()
+            true
+        } else when (item.itemId) {
+            android.R.id.home -> {
                 findNavController().navigateUp()
                 true
             }
+
+            R.id.action_search -> {
+                findNavController().navigate(R.id.nav_search, searchArgs(year.searchFilter(requireContext())))
+                true
+            }
+
             else -> songAdapter.dataSet.onSongsMenu(this, item)
         }
     }
