@@ -132,11 +132,6 @@
     </fragment>
 
     <fragment
-        android:id="@+id/nav_lyrics"
-        android:name="com.ttop.audiodeck.ui.screen.lyrics.LyricsFragment"
-        android:label="LyricsFragment"/>
-
-    <fragment
         android:id="@+id/nav_lyrics_editor"
         android:name="com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment"
         android:label="LyricsEditorFragment">

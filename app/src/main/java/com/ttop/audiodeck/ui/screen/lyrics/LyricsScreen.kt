@@ -35,7 +35,6 @@ import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.extensions.isPowerSaveMode
 import com.ttop.audiodeck.ui.component.compose.color.extractGradientColors
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
-import com.ttop.audiodeck.ui.component.compose.decoration.animatedGradient
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
@@ -45,129 +44,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun LyricsScreen(
-    lyricsViewModel: LyricsViewModel,
-    playerViewModel: PlayerViewModel,
-    onEditClick: () -> Unit
-) {
-    val context = LocalContext.current
-    val isPowerSaveMode = remember { context.isPowerSaveMode() }
-    val lyricsViewSettings by lyricsViewModel.fullLyricsViewSettings.collectAsState()
-    val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
-    val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
-
-    val lyricsViewState = remember(lyricsResult.syncedLyrics) {
-        LyricsViewState(lyricsResult.syncedLyrics.content)
-    }
-
-    val songProgress by playerViewModel.currentProgressFlow.collectAsState()
-    LaunchedEffect(songProgress) {
-        lyricsViewState.updatePosition(songProgress.toLong())
-    }
-
-    val plainScrollState = rememberScrollState()
-    LaunchedEffect(lyricsResult.id) {
-        plainScrollState.scrollTo(0)
-    }
-
-    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
-    )
-
-    var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
-    LaunchedEffect(lyricsResult.id) {
-        if (!lyricsViewSettings.gradientBackground || isPowerSaveMode)
-            return@LaunchedEffect
-
-        withContext(Dispatchers.Default) {
-            val result = SingletonImageLoader.get(context).execute(
-                ImageRequest.Builder(context)
-                    .data(playerViewModel.currentSong)
-                    .allowHardware(false)
-                    .build()
-            )
-            gradientColors = if (result is SuccessResult) {
-                result.image.toBitmap().extractGradientColors()
-            } else {
-                emptyList()
-            }
-        }
-    }
-
-    val isGradientBackground = lyricsViewSettings.gradientBackground && gradientColors.size >= 2
-    val contentColor = if (isGradientBackground) {
-        Color.White
-    } else {
-        Color(playerColorScheme.primaryTextColor)
-    }
-
-    val fabContainerColor = if (lyricsViewSettings.gradientBackground) {
-        Color.White
-    } else {
-        Color(playerColorScheme.primaryControlColor)
-    }
-
-    val fabContentColor = if (lyricsViewSettings.gradientBackground) {
-        Color.Cyan
-    } else {
-        Color(playerColorScheme.surfaceColor)
-    }
-
-    Scaffold(
-        modifier = Modifier.padding(bottom = 55.dp),
-        containerColor = Color(playerColorScheme.surfaceColor),
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onEditClick,
-                containerColor = fabContainerColor,
-                contentColor = fabContentColor
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit_note_24dp),
-                    contentDescription = stringResource(R.string.open_lyrics_editor)
-                )
-            }
-        }
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            AnimatedContent(
-                targetState = gradientColors,
-                transitionSpec = {
-                    fadeIn(tween(1000)).togetherWith(fadeOut(tween(1000)))
-                }
-            ) { colors ->
-                if (isGradientBackground) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .animatedGradient(colors, isPlaying)
-                    )
-                }
-            }
-
-            LyricsSurface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                result = lyricsResult,
-                state = lyricsViewState,
-                settings = lyricsViewSettings,
-                contentColor = contentColor,
-                fadingEdges = FadingEdges(top = 56.dp, bottom = 32.dp),
-                scrollState = plainScrollState,
-                textAlign = TextAlign.Start,
-                isPowerSaveMode = isPowerSaveMode,
-                hasGradientBackground = isGradientBackground
-            ) { playerViewModel.seekTo(it.startAt) }
-        }
-    }
-}
-
-@Composable
 fun CoverLyricsScreen(
     lyricsViewModel: LyricsViewModel,
     playerViewModel: PlayerViewModel,
-    onExpandClick: () -> Unit,
+    onEditorClick: () -> Unit,
     onTagClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -209,7 +89,6 @@ fun CoverLyricsScreen(
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
                 isPowerSaveMode = isPowerSaveMode,
-                hasGradientBackground = false
             ) { playerViewModel.seekTo(it.startAt) }
 
             FilledIconButton(
@@ -221,10 +100,10 @@ fun CoverLyricsScreen(
                     containerColor = Color(playerColorScheme.primaryControlColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
-                onClick = onExpandClick
+                onClick = onEditorClick
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_open_in_full_24dp),
+                    painter = painterResource(R.drawable.ic_edit_note_24dp),
                     contentDescription = stringResource(R.string.open_lyrics_editor)
                 )
             }
@@ -241,7 +120,7 @@ fun CoverLyricsScreen(
                 onClick = onTagClick
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_edit_note_24dp),
+                    painter = painterResource(R.drawable.ic_edit_24dp),
                     contentDescription = stringResource(R.string.action_tag_editor)
                 )
             }
@@ -276,7 +155,6 @@ private fun LyricsSurface(
     scrollState: ScrollState,
     textAlign: TextAlign?,
     isPowerSaveMode: Boolean,
-    hasGradientBackground: Boolean,
     modifier: Modifier = Modifier,
     onSeekToLine: (Lyrics.Line) -> Unit
 ) {
@@ -295,8 +173,6 @@ private fun LyricsSurface(
                             state = state,
                             settings = settings,
                             fadingEdges = fadingEdges,
-                            isPowerSaveMode = isPowerSaveMode,
-                            hasGradientBackground = hasGradientBackground
                         ) { onSeekToLine(it) }
                     }
 

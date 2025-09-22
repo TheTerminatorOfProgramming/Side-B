@@ -29,12 +29,15 @@ import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class LyricsDialog : DialogFragment() {
 
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
+    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val song = BundleCompat.getParcelable(requireArguments(), EXTRA_SONG, Song::class.java)!!
@@ -42,7 +45,13 @@ class LyricsDialog : DialogFragment() {
             .setTitle(song.title)
             .setMessage(R.string.no_lyrics_found)
             .setPositiveButton(R.string.open_lyrics_editor) { _: DialogInterface, _: Int ->
-                goToDestination(requireActivity(), R.id.nav_lyrics)
+                goToDestination(
+                    requireActivity(),
+                    R.id.nav_lyrics_editor,
+                    LyricsEditorFragmentArgs.Builder(playerViewModel.currentSong)
+                        .build()
+                        .toBundle()
+                )
             }
             .create { dialog ->
                 lyricsViewModel.getLyrics(song).observe(this) { result ->

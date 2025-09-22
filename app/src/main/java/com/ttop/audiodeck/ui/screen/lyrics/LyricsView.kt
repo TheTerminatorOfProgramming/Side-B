@@ -53,8 +53,6 @@ fun LyricsView(
     state: LyricsViewState,
     settings: LyricsViewSettings,
     fadingEdges: FadingEdges,
-    isPowerSaveMode: Boolean,
-    hasGradientBackground: Boolean,
     modifier: Modifier = Modifier,
     onLineClick: (Lyrics.Line) -> Unit
 ) {
@@ -64,12 +62,6 @@ fun LyricsView(
     val listState = rememberLazyListState()
     val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
-
-    val disableAdvancedEffects = isPowerSaveMode || hasGradientBackground.not()
-    var disableBlurEffect by remember { mutableStateOf(disableAdvancedEffects) }
-    if (isInDragGesture) {
-        disableBlurEffect = true
-    }
 
     LaunchedEffect(state.currentLineIndex) {
         if (state.currentLineIndex >= 0) {
@@ -100,7 +92,6 @@ fun LyricsView(
                         scrollOffset = -targetOffset.toInt()
                     )
                 }
-                disableBlurEffect = disableAdvancedEffects
             }
         }
     }
@@ -119,10 +110,8 @@ fun LyricsView(
                 index = index,
                 selectedIndex = state.currentLineIndex,
                 selectedLine = index == state.currentLineIndex,
-                enableSyllable = settings.enableSyllableLyrics && isPowerSaveMode.not(),
-                progressiveColoring = settings.progressiveColoring && isPowerSaveMode.not(),
-                enableBlurEffect = settings.blurEffect && disableBlurEffect.not(),
-                enableShadowEffect = settings.shadowEffect && disableAdvancedEffects.not(),
+                enableSyllable = settings.enableSyllableLyrics,
+                progressiveColoring = settings.progressiveColoring,
                 position = state.position,
                 line = line,
                 textStyle = textStyle,
@@ -141,8 +130,6 @@ private fun LyricsLineView(
     selectedLine: Boolean,
     enableSyllable: Boolean,
     progressiveColoring: Boolean,
-    enableBlurEffect: Boolean,
-    enableShadowEffect: Boolean,
     position: Long,
     line: Lyrics.Line,
     textStyle: TextStyle,
@@ -220,8 +207,6 @@ private fun LyricsLineView(
                     backgroundContent = false,
                     enableSyllable = enableSyllable,
                     progressiveColoring = progressiveColoring,
-                    enableBlurEffect = enableBlurEffect,
-                    enableShadowEffect = enableShadowEffect,
                     selectedLine = selectedLine,
                     contentColor = color,
                     position = position,
@@ -243,8 +228,6 @@ private fun LyricsLineView(
                         backgroundContent = true,
                         enableSyllable = enableSyllable,
                         progressiveColoring = progressiveColoring,
-                        enableBlurEffect = enableBlurEffect,
-                        enableShadowEffect = enableShadowEffect,
                         selectedLine = selectedLine,
                         contentColor = color,
                         position = position,
@@ -271,8 +254,6 @@ fun LyricsLineContentView(
     enableSyllable: Boolean,
     backgroundContent: Boolean,
     progressiveColoring: Boolean,
-    enableBlurEffect: Boolean,
-    enableShadowEffect: Boolean,
     selectedLine: Boolean,
     contentColor: Color,
     position: Long,
@@ -282,35 +263,6 @@ fun LyricsLineContentView(
     align: TextAlign,
     modifier: Modifier = Modifier
 ) {
-    val blurRadius = if (index == selectedIndex) 0f else {
-        (abs(index - selectedIndex).toFloat() - .20f)
-            .coerceAtLeast(0f)
-    }
-
-    val blurEffect = remember(enableBlurEffect, blurRadius) {
-        if (enableBlurEffect && blurRadius > 0f) {
-            BlurEffect(
-                radiusX = blurRadius,
-                radiusY = blurRadius,
-                edgeTreatment = TileMode.Clamp
-            )
-        } else null
-    }
-
-    val shadowRadius by animateFloatAsState(
-        targetValue = if (selectedLine) 10f else 0f,
-        animationSpec = tween((endMillis - startMillis).toInt())
-    )
-
-    val shadow = if (enableShadowEffect && selectedLine) {
-        Shadow(
-            color = contentColor.copy(alpha = .5f),
-            blurRadius = shadowRadius
-        )
-    } else {
-        Shadow.None
-    }
-
     val mainVocals = content.getVocals(backgroundContent)
     val mainText = content.getText(backgroundContent)
 
@@ -323,11 +275,8 @@ fun LyricsLineContentView(
             progressFraction = mainProgressFraction,
             content = mainText,
             contentColor = contentColor.copy(alpha = 1f),
-            style = style.copy(shadow = shadow),
-            align = align,
-            modifier = modifier.graphicsLayer {
-                renderEffect = blurEffect
-            }
+            style = style.copy(shadow = Shadow.None),
+            align = align
         )
     } else {
         LyricsTextView(
@@ -336,11 +285,8 @@ fun LyricsLineContentView(
             progressFraction = mainProgressFraction,
             content = mainText,
             color = contentColor,
-            style = style.copy(shadow = shadow),
-            align = align,
-            modifier = modifier.graphicsLayer {
-                renderEffect = blurEffect
-            }
+            style = style.copy(shadow = Shadow.None),
+            align = align
         )
     }
     if (translatedContent != null && !translatedContent.isEmpty) {
@@ -356,12 +302,9 @@ fun LyricsLineContentView(
                 style = style.copy(
                     fontSize = style.fontSize / 1.40,
                     fontWeight = FontWeight.Normal,
-                    shadow = shadow
+                    shadow = Shadow.None
                 ),
-                align = align,
-                modifier = modifier.graphicsLayer {
-                    renderEffect = blurEffect
-                }
+                align = align
             )
         } else {
              LyricsTextView(
@@ -373,12 +316,9 @@ fun LyricsLineContentView(
                 style = style.copy(
                     fontSize = style.fontSize / 1.40,
                     fontWeight = FontWeight.Normal,
-                    shadow = shadow
+                    shadow = Shadow.None
                 ),
-                align = align,
-                modifier = modifier.graphicsLayer {
-                    renderEffect = blurEffect
-                }
+                align = align
             )
         }
     }

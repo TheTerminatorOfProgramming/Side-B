@@ -14,6 +14,7 @@ import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.screen.lyrics.CoverLyricsScreen
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
@@ -36,8 +37,14 @@ class CoverLyricsFragment : Fragment() {
                     CoverLyricsScreen(
                         lyricsViewModel,
                         playerViewModel,
-                        onExpandClick = {
-                            goToDestination(requireActivity(), R.id.nav_lyrics)
+                        onEditorClick = {
+                            goToDestination(
+                                requireActivity(),
+                                R.id.nav_lyrics_editor,
+                                LyricsEditorFragmentArgs.Builder(playerViewModel.currentSong)
+                                    .build()
+                                    .toBundle()
+                            )
                         },
                         onTagClick = {
                             val tagEditorIntent =

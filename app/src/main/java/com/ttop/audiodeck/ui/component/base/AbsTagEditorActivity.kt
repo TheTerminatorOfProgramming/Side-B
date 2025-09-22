@@ -89,6 +89,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
         binding.image.setOnClickListener(this@AbsTagEditorActivity)
         binding.actionSave.setOnClickListener(this@AbsTagEditorActivity)
         binding.appBar.setupStatusBarForeground()
+        binding.appBar.isLiftOnScroll = false
     }
 
     override fun onClick(view: View) {

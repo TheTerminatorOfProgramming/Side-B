@@ -15,8 +15,6 @@ import com.ttop.audiodeck.data.local.repository.LyricsRepository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.service.queue.QueueManager
 import com.ttop.audiodeck.service.queue.QueueObserver
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Mode as LyricsViewMode
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,11 +33,8 @@ class LyricsViewModel(
     private val _lyricsResult = MutableStateFlow(LyricsResult.Empty)
     val lyricsResult = _lyricsResult.asStateFlow()
 
-    private val _playerLyricsViewSettings = MutableStateFlow(createViewSettings(LyricsViewMode.Player))
+    private val _playerLyricsViewSettings = MutableStateFlow(createViewSettings())
     val playerLyricsViewSettings = _playerLyricsViewSettings.asStateFlow()
-
-    private val _fullLyricsViewSettings = MutableStateFlow(createViewSettings(LyricsViewMode.Full))
-    val fullLyricsViewSettings = _fullLyricsViewSettings.asStateFlow()
 
     private val silentHandler = CoroutineExceptionHandler { _, _ -> }
 
@@ -124,23 +119,12 @@ class LyricsViewModel(
         }
     }
 
-    private fun createViewSettings(mode: LyricsViewMode): LyricsViewSettings {
+    private fun createViewSettings(): LyricsViewSettings {
         val enableSyllableLyrics = preferences.getBoolean(Key.ENABLE_SYLLABLE_LYRICS, false)
         val progressiveColoring = preferences.getBoolean(Key.PROGRESSIVE_COLORING, false)
-        val gradientBackground = mode.isFull && preferences.getBoolean(Key.GRADIENT_BACKGROUND, false)
-        val blurEffect = gradientBackground && preferences.getBoolean(Key.BLUR_EFFECT, false)
-        val shadowEffect = gradientBackground && preferences.getBoolean(Key.SHADOW_EFFECT, false)
         val lineSpacing = preferences.getInt(Key.LINE_SPACING, 40)
-        val syncedFontSize = if (mode == LyricsViewMode.Player) {
-            preferences.getInt(Key.SYNCED_FONT_SIZE_PLAYER, 24)
-        } else {
-            preferences.getInt(Key.SYNCED_FONT_SIZE_FULL, 30)
-        }
-        val unsyncedFontSize = if (mode == LyricsViewMode.Player) {
-            preferences.getInt(Key.UNSYNCED_FONT_SIZE_PLAYER, 16)
-        } else {
-            preferences.getInt(Key.UNSYNCED_FONT_SIZE_FULL, 20)
-        }
+        val syncedFontSize =  preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
+        val unsyncedFontSize =     preferences.getInt(Key.UNSYNCED_FONT_SIZE, 16)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
@@ -154,12 +138,8 @@ class LyricsViewModel(
             lineHeight = (1f + (lineSpacing / 100f)).em
         )
         return LyricsViewSettings(
-            mode = mode,
             enableSyllableLyrics = enableSyllableLyrics,
             progressiveColoring = progressiveColoring,
-            gradientBackground = gradientBackground,
-            blurEffect = blurEffect,
-            shadowEffect = shadowEffect,
             syncedStyle = syncedStyle,
             unsyncedStyle = unsyncedStyle
         )
@@ -167,24 +147,15 @@ class LyricsViewModel(
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
-            Key.ENABLE_SYLLABLE_LYRICS,
+           Key.ENABLE_SYLLABLE_LYRICS,
             Key.LINE_SPACING,
-            Key.PROGRESSIVE_COLORING,
-            Key.GRADIENT_BACKGROUND,
-            Key.BLUR_EFFECT,
-            Key.SHADOW_EFFECT-> {
-                _playerLyricsViewSettings.value = createViewSettings(LyricsViewMode.Player)
-                _fullLyricsViewSettings.value = createViewSettings(LyricsViewMode.Full)
+            Key.PROGRESSIVE_COLORING -> {
+                _playerLyricsViewSettings.value = createViewSettings()
             }
 
-            Key.SYNCED_FONT_SIZE_PLAYER,
-            Key.UNSYNCED_FONT_SIZE_PLAYER -> {
-                _playerLyricsViewSettings.value = createViewSettings(LyricsViewMode.Player)
-            }
-
-            Key.SYNCED_FONT_SIZE_FULL,
-            Key.UNSYNCED_FONT_SIZE_FULL -> {
-                _fullLyricsViewSettings.value = createViewSettings(LyricsViewMode.Full)
+            Key.SYNCED_FONT_SIZE,
+            Key.UNSYNCED_FONT_SIZE -> {
+                _playerLyricsViewSettings.value = createViewSettings()
             }
         }
     }

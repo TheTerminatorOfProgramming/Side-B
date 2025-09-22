@@ -9,25 +9,13 @@ import androidx.compose.ui.unit.dp
 
 @Immutable
 class LyricsViewSettings(
-    mode: Mode,
     val enableSyllableLyrics: Boolean,
     val progressiveColoring: Boolean,
-    val gradientBackground: Boolean,
-    val blurEffect: Boolean,
-    val shadowEffect: Boolean,
     val syncedStyle: TextStyle,
     val unsyncedStyle: TextStyle
 ) {
 
-    val contentPadding: PaddingValues = when (mode) {
-        Mode.Full -> PaddingValues(vertical = 96.dp, horizontal = 16.dp)
-        Mode.Player -> PaddingValues(vertical = 72.dp, horizontal = 8.dp)
-    }
-
-    enum class Mode {
-        Player, Full;
-
-        val isFull get() = this == Full
+    val contentPadding: PaddingValues = PaddingValues(vertical = 72.dp, horizontal = 8.dp)
     }
 
     interface Key {
@@ -35,13 +23,7 @@ class LyricsViewSettings(
             const val ENABLE_SYLLABLE_LYRICS = "enable_syllable_lyrics"
             const val LINE_SPACING = "lyrics_line_spacing"
             const val PROGRESSIVE_COLORING = "lyrics_progressive_coloring"
-            const val GRADIENT_BACKGROUND = "lyrics_gradient_background"
-            const val BLUR_EFFECT = "lyrics_text_blur"
-            const val SHADOW_EFFECT = "lyrics_text_shadow"
-            const val SYNCED_FONT_SIZE_PLAYER = "synced_lyrics_font_size_player"
-            const val UNSYNCED_FONT_SIZE_PLAYER = "unsynced_lyrics_font_size_player"
-            const val SYNCED_FONT_SIZE_FULL = "synced_lyrics_font_size_full"
-            const val UNSYNCED_FONT_SIZE_FULL = "unsynced_lyrics_font_size_full"
+            const val SYNCED_FONT_SIZE= "synced_lyrics_font_size_player"
+            const val UNSYNCED_FONT_SIZE = "unsynced_lyrics_font_size_player"
         }
     }
-}

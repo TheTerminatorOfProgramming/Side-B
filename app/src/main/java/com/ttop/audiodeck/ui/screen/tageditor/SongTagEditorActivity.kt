@@ -52,6 +52,7 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         viewModel.artworkResult.observe(this) { picture ->
             setImageBitmap(picture?.toBitmap()?.getResized(1080))
         }
