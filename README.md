@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="metadata/en-US/images/icon.png"  width=160 height=160  align="center">
+<img src="app\src\main\res\mipmap-xxxhdpi\ic_launcher_round.webp"  width=160 height=160  align="center">
 
 # AudioDeck
 
@@ -18,8 +18,7 @@
 - **Built-in Equalizer**: Fine-tune your audio with a built-in equalizer, and customize or share your settings.
 - **Smart Playlists**: Automatically create playlists like Recently Played, Most Played, and History.
 - **Bluetooth & Headset Support**: Control your music seamlessly via Bluetooth or wired headsets.
-- **Crossfade**: Fade audio when switching songs.
-- **Audiofade**: Fading audio when switching play states.
+- **Word-by-word Synced lyrics**: Enhanced lyrics disaplay.
 - **Android Auto Support**: Fully integrated with Android Auto for hands-free listening on the go.
 - **Material You Design**: Support for Android's Material You design system, offering dynamic theming and a modern look.
 - **Folder-based Browsing**: Play your music from any folder on your device.
@@ -52,10 +51,8 @@
 - [ ] 📦 Custom music library scanner (fully independent from MediaStore)
 - [ ] 🎨 Multiple artist support (splitting and indexing songs with multiple artists)
 - [ ] 🎵 Improved genre handling (same logic as multiple artists)
-- [ ] 💬 Word-by-word synced lyrics (enhanced lyric display)
 - [ ] 🔁 Last.fm integration (import most played songs, possibly export support too)
 - [ ] 💿 Artist page improvements (differentiate albums and singles visually)
-- [ ] 📺 Experimental Android TV support (maybe... if there's enough interest!)
 
 ## 💿 Supported formats
 AudioDeck relies on native [MediaPlayer API](https://developer.android.com/guide/topics/media/mediaplayer) for audio files reproduction.
