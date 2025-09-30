@@ -35,17 +35,28 @@
 
 ## 📱 Screenshots
 
+### Phone
 <div align="center">
-<img src="metadata/en-US/images/phoneScreenshots/1.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/2.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/3.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/4.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/5.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/6.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/7.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/8.jpg" width="30%" />
-<img src="metadata/en-US/images/phoneScreenshots/9.jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (1).jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (2).jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (3).jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (4).jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (5).jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (6).jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (7).jpg" width="30%" />
 </div>
+
+### Tablet
+<div align="center">
+<img src="images\tablet\original\tabletScreenshot (1).jpg" width="30%" />
+<img src="images\tablet\original\tabletScreenshot (2).jpg" width="30%" />
+<img src="images\tablet\original\tabletScreenshot (3).jpg" width="30%" />
+<img src="images\tablet\original\tabletScreenshot (4).jpg" width="30%" />
+<img src="images\tablet\original\tabletScreenshot (5).jpg" width="30%" />
+<img src="images\tablet\original\tabletScreenshot (6).jpg" width="30%" />
+<img src="images\tablet\original\tabletScreenshot (7).jpg" width="30%" />
+</div>
+
 
 ## ✅ Planned
 - [ ] 📦 Custom music library scanner (fully independent from MediaStore)
