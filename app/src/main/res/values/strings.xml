@@ -532,8 +532,11 @@
     <!-- Now playing preferences -->
     <string name="now_playing_screen_title">Style</string>
     <string name="now_playing_screen_color_scheme">Use vibrant theme</string>
+    <string name="now_playing_screen_peek_divider">Show divider</string>
     <string name="open_on_play_title">Open on play</string>
     <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a song.</string>
+    <string name="show_stroke_title">Show Divider</string>
+    <string name="show_stroke_summary">Show divider stroke on the top of the peek player.</string>
     <string name="scrolling_text_title">Enable scrolling text</string>
     <string name="scrolling_text_summary">Scrolls song titles when too long to fit. May use slightly more battery.</string>
     <string name="extra_controls_title">Extra controls</string>
@@ -553,8 +556,8 @@
     <string name="select_extra_info_summary">Select the extra info to display in the player panel.</string>
     <string name="prefer_remaining_time_title">Prefer remaining time</string>
     <string name="prefer_remaining_time_summary">Display remaining time instead of the song\'s duration.</string>
-    <string name="prefer_album_artist_name_title">"Prefer Album-artist's name"</string>
-    <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Song-artist\'s name (if available).</string>
+    <string name="prefer_album_artist_name_title">"Prefer album-artist's name"</string>
+    <string name="prefer_album_artist_name_summary">Shows the album-artist\'s name instead of song-artist\'s name (if available).</string>
 
     <!-- Playback preferences -->
     <string name="gapless_playback_title">Gapless playback</string>
@@ -643,9 +646,9 @@
     <string name="follow_system_black">Follow System (Jet)</string>
     <string name="follow_system_md3_full">Follow System (MD3 Full)</string>
     <string name="follow_system_md3_partial">Follow System (MD3 Partial)</string>
+    <string name="classic">Classic</string>
     <string name="full">Full</string>
     <string name="peek">Peek</string>
-    <string name="normal">Normal</string>
     <string name="cascading">Cascading</string>
     <string name="depth">Depth</string>
     <string name="hinge">Hinge</string>

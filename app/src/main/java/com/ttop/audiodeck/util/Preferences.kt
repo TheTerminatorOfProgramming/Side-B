@@ -368,6 +368,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INDEX_PREVIEW, false)
         set(value) = preferences.edit { putBoolean(INDEX_PREVIEW, value) }
 
+    var showDivider
+        get() = preferences.getBoolean(SHOW_DIVIDER, true)
+        set(value) = preferences.edit { putBoolean(SHOW_DIVIDER, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -518,3 +522,4 @@ const val INDEX_VISIBLE = "index_visible"
 const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"
 const val AUTO_ROTATE = "auto_rotate"
 const val INDEX_PREVIEW = "index_preview"
+const val SHOW_DIVIDER = "show_divider"

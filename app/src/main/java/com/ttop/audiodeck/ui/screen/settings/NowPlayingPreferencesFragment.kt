@@ -23,6 +23,7 @@ import android.view.View
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
@@ -38,6 +39,7 @@ import com.ttop.audiodeck.util.OPEN_ON_PLAY
 import com.ttop.audiodeck.util.PREFER_ALBUM_ARTIST_NAME
 import com.ttop.audiodeck.util.PREFER_REMAINING_TIME
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.SHOW_DIVIDER
 import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
 
 /**
@@ -47,6 +49,7 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_now_playing)
+        findPreference<SwitchPreferenceCompat>(SHOW_DIVIDER)?.isVisible = Preferences.nowPlayingScreen == NowPlayingScreen.Peek
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -95,6 +98,11 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
             view.performHapticFeedback()
             true
         }
+
+        findPreference<SwitchPreferenceCompat>(SHOW_DIVIDER)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
     }
 
     private fun updateNowPlayingScreen() {
@@ -120,7 +128,10 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences?, key: String?) {
         when (key) {
-            NOW_PLAYING_SCREEN -> updateNowPlayingScreen()
+            NOW_PLAYING_SCREEN ->{
+                updateNowPlayingScreen()
+                findPreference<SwitchPreferenceCompat>(SHOW_DIVIDER)?.isVisible = Preferences.nowPlayingScreen == NowPlayingScreen.Peek
+            }
             COVER_DOUBLE_TAP_ACTION,
             COVER_LONG_PRESS_ACTION -> updateCoverActions()
         }

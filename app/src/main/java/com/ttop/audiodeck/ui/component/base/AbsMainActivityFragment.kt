@@ -89,18 +89,10 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         if (mainActivity.isBottomNavVisible) {
             view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = if (resources.isTablet) {
-                    if (resources.isLandscape) {
-                        if (playerViewModel.playingQueue.isNotEmpty()) {
-                            dpToMargin(80)
-                        } else {
-                            dpToMargin(0)
-                        }
-                    }else {
-                        if (playerViewModel.playingQueue.isNotEmpty()) {
-                            dpToMargin(135)
-                        } else {
-                            dpToMargin(80)
-                        }
+                    if (playerViewModel.playingQueue.isNotEmpty()) {
+                        dpToMargin(55)
+                    } else {
+                        dpToMargin(0)
                     }
                 } else {
                     if (playerViewModel.playingQueue.isNotEmpty()) {

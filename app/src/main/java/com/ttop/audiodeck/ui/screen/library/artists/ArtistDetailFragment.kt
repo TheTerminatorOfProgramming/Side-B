@@ -196,6 +196,8 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         binding.searchAction?.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
 
         detailViewModel.loadArtistDetail()
+
+        binding.appBarLayout.isLiftOnScroll = false
     }
 
     override fun onPrepareMenu(menu: Menu) {

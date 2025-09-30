@@ -26,6 +26,13 @@
             app:layout="@layout/list_item_view_switch"
             app:key="open_on_play" />
 
+        <!--<SwitchPreferenceCompat
+            app:title="@string/show_stroke_title"
+            app:summary="@string/show_stroke_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="show_divider" /> -->
+
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -76,12 +83,13 @@
 
     <PreferenceCategory
         app:title="@string/controls_header"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:isPreferenceVisible="@bool/tablet_control">
 
         <SwitchPreferenceCompat
             app:title="@string/extra_controls_title"
             app:summary="@string/extra_controls_summary"
-            app:defaultValue="@bool/is_tablet"
+            app:defaultValue="@bool/is_tablet_form"
             app:layout="@layout/list_item_view_switch"
             app:key="add_extra_controls" />
 

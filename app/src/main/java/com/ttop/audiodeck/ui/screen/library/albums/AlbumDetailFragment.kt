@@ -186,6 +186,8 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         binding.searchAction?.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
 
         detailViewModel.loadAlbumDetail()
+
+        binding.appBarLayout.isLiftOnScroll = false
     }
 
     override fun onPrepareMenu(menu: Menu) {

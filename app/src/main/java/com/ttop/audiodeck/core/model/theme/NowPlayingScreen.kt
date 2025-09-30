@@ -35,22 +35,22 @@ enum class NowPlayingScreen(
     val supportsCustomCornerRadius: Boolean
 ) {
     Default(
-        R.string.normal,
-        R.drawable.np_normal,
+        R.string.classic,
+        R.drawable.classic,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
     Full(
         R.string.full,
-        R.drawable.np_gradient,
+        R.drawable.full,
         R.layout.fragment_album_cover,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = false
     ),
     Peek(
         R.string.peek,
-        R.drawable.np_peek,
+        R.drawable.peek,
         R.layout.fragment_album_cover_peek,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
