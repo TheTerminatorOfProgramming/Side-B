@@ -618,7 +618,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     fun playNextSong(force: Boolean) {
         if (isLastTrack && queueManager.repeatMode == Playback.RepeatMode.Off) {
-            showToast(R.string.list_end)
             return
         }
         // Try to bump play/skip count only if the user is skipping manually (force == true).
@@ -850,7 +849,6 @@ class MusicService : MediaBrowserServiceCompat(), PlaybackCallbacks, QueueObserv
 
     fun playPreviousSong(force: Boolean) {
         if (isFirstTrack && queueManager.repeatMode == Playback.RepeatMode.Off) {
-            showToast(R.string.list_start)
             return
         }
         playOrPrepareSongAt(getPreviousPosition(force))
