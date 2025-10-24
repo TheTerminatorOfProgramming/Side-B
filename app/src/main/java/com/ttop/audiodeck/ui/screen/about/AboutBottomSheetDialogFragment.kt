@@ -31,7 +31,7 @@ class AboutBottomSheetDialogFragment : BottomSheetDialogFragment() {
             }
         }
 
-        return ComposeView(requireContext()).apply {
+            return ComposeView(requireContext()).apply {
             setContent {
                 AudioDeckTheme {
                     AboutScreen(

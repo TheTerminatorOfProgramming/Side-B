@@ -16,11 +16,7 @@
  */
 package com.ttop.audiodeck.core.model.filesystem
 
-import android.content.Context
-import android.graphics.drawable.Drawable
 import android.os.Parcelable
-import androidx.appcompat.content.res.AppCompatResources
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.FileSortMode
 import com.ttop.audiodeck.util.StorageUtil
 import kotlinx.parcelize.IgnoredOnParcel
@@ -50,7 +46,11 @@ class FileSystemQuery(
             if (canGoUp) {
                 add(GoUpFileSystemItem(fileName = "...", filePath = parentPath!!))
             }
-            addAll(getSortedChildren(sortMode))
+            if (isStorageRoot) {
+                addAll(children)
+            } else {
+                addAll(getSortedChildren(sortMode))
+            }
         }
     }
 
@@ -66,6 +66,7 @@ class FileSystemQuery(
 
         @IgnoredOnParcel
         override val fileDateModified: Long = -1
+
     }
 
     companion object {

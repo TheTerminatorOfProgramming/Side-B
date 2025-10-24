@@ -22,20 +22,18 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.TagEditorAlbumFieldBinding
-import com.ttop.audiodeck.extensions.resources.getDrawableCompat
-import com.ttop.audiodeck.extensions.resources.getResized
-import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.extensions.webSearch
+import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
-import com.ttop.audiodeck.extensions.glide.DEFAULT_ALBUM_IMAGE
+import com.ttop.audiodeck.databinding.TagEditorAlbumFieldBinding
+import com.ttop.audiodeck.extensions.resources.getResized
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.views.getPlaceholderDrawable
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.toString
 
 /**
  * @author Christians M. A. (mardous)
@@ -46,7 +44,9 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
         parametersOf(getEditTarget())
     }
 
-    override fun getDefaultPlaceholder(): Drawable = getDrawableCompat(DEFAULT_ALBUM_IMAGE)!!
+    override val placeholderDrawable: Drawable by lazy {
+        getPlaceholderDrawable(DEFAULT_ALBUM_IMAGE)
+    }
 
     private lateinit var albumBinding: TagEditorAlbumFieldBinding
 
@@ -84,7 +84,7 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
         } else albumBinding.genre.setText(genre)
     }
 
-    override fun searchLastFMImage() {
+    override fun downloadOnlineImage() {
         val albumTitleStr = albumBinding.album.text?.toString()
         val albumArtistNameStr = albumBinding.albumArtist.text?.toString()
         if (albumArtistNameStr.isNullOrBlank() || albumTitleStr.isNullOrBlank()) {

@@ -29,25 +29,24 @@ import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
+import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.sort.AlbumSortMode
+import com.ttop.audiodeck.core.sort.SongSortMode
+import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.IAlbumCallback
+import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.core.model.GridViewType
-import com.ttop.audiodeck.core.model.sort.SortKey
-import com.ttop.audiodeck.core.sort.AlbumSortMode
-import com.ttop.audiodeck.core.sort.SongSortMode
-import com.ttop.audiodeck.ui.IAlbumCallback
-import com.ttop.audiodeck.util.Preferences
-
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.util.Preferences
 
 class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, GridLayoutManager>(),
     IAlbumCallback {

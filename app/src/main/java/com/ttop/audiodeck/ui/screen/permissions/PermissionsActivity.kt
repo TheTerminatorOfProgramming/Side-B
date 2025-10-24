@@ -1,28 +1,12 @@
-/*
- * Copyright (c) 2024 Christians Martínez Alvarado
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
-
 package com.ttop.audiodeck.ui.screen.permissions
 
-import android.Manifest.permission.BLUETOOTH_CONNECT
+import android.Manifest
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.SpannableStringBuilder
@@ -31,6 +15,7 @@ import android.text.SpannableStringBuilder.SPAN_INCLUSIVE_INCLUSIVE
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -38,19 +23,13 @@ import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
 import com.ttop.audiodeck.extensions.resources.accentColor
-import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.service.queue.QueueManager
-import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
-import org.koin.android.ext.android.inject
-import kotlin.getValue
+import com.ttop.audiodeck.ui.screen.MainActivity
 
 /**
  * @author Christians M. A. (mardous)
  */
 class PermissionsActivity : AbsBaseActivity() {
-
-    private val queueManager by inject<QueueManager>()
 
     private var _binding: ActivityPermissionBinding? = null
     private val binding get() = _binding!!
@@ -75,13 +54,13 @@ class PermissionsActivity : AbsBaseActivity() {
         if (binding.nearbyDevices.isVisible) {
             binding.nearbyDevices.setButtonOnClickListener {
                 if (!binding.nearbyDevices.isGranted()) {
-                    ActivityCompat.requestPermissions(this, arrayOf(BLUETOOTH_CONNECT), BLUETOOTH_PERMISSION_REQUEST)
+                    ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), BLUETOOTH_PERMISSION_REQUEST)
                 }
             }
         }
         if (binding.scheduleExactAlarms.isVisible) {
             binding.scheduleExactAlarms.setButtonOnClickListener {
-                if (!binding.scheduleExactAlarms.isGranted()) {
+                if (!binding.scheduleExactAlarms.isGranted() ) {
                     val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                     startActivity(intent)
                 }
@@ -100,7 +79,6 @@ class PermissionsActivity : AbsBaseActivity() {
                     Intent(this, MainActivity::class.java)
                         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 )
-                queueManager.setShuffleMode(Playback.ShuffleMode.On)
                 finish()
             }
         }
@@ -141,9 +119,11 @@ class PermissionsActivity : AbsBaseActivity() {
         return hasPermissions()
     }
 
+    @RequiresApi(Build.VERSION_CODES.S)
     private fun hasNearbyDevicesPermission(): Boolean =
-        checkSelfPermission(BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
+    @RequiresApi(Build.VERSION_CODES.S)
     private fun canScheduleExactAlarms(): Boolean =
         getSystemService<AlarmManager>()?.canScheduleExactAlarms() == true
 

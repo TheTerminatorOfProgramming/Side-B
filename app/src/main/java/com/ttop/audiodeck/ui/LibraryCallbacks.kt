@@ -22,12 +22,7 @@ import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.data.model.ReleaseYear
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.model.Suggestion
+import com.ttop.audiodeck.data.model.*
 
 interface ISongCallback {
     fun songMenuItemClick(song: Song, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>?): Boolean

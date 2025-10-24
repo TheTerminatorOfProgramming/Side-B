@@ -18,8 +18,8 @@
 package com.ttop.audiodeck.data.model.search
 
 import android.os.Parcelable
+import com.ttop.audiodeck.data.model.search.SearchQuery.FilterMode
 import kotlinx.parcelize.Parcelize
-import com.ttop.audiodeck.data.model.search.SearchQuery.*
 
 @Parcelize
 class FilterSelection(

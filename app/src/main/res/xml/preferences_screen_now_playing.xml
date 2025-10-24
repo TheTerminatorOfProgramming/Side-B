@@ -26,13 +26,6 @@
             app:layout="@layout/list_item_view_switch"
             app:key="open_on_play" />
 
-        <!--<SwitchPreferenceCompat
-            app:title="@string/show_stroke_title"
-            app:summary="@string/show_stroke_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="show_divider" /> -->
-
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -61,23 +54,9 @@
 
         <com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
             app:iconSpaceReserved="true"
-            app:title="@string/single_tap_on_album_cover_title"
-            app:layout="@layout/list_item_view"
-            app:key="cover_single_tap_action"
-            app:isPreferenceVisible="false"/>
-
-        <com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
-            app:iconSpaceReserved="true"
             app:title="@string/double_tap_on_album_cover_title"
             app:layout="@layout/list_item_view"
             app:key="cover_double_tap_action" />
-
-        <com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
-            app:iconSpaceReserved="true"
-            app:isPreferenceVisible="false"
-            app:title="@string/long_press_on_album_cover_title"
-            app:layout="@layout/list_item_view"
-            app:key="cover_long_press_action" />
 
     </PreferenceCategory>
 

@@ -27,7 +27,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 
 abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
-    private val activity: FragmentActivity, @param:MenuRes protected var menuRes: Int
+    private val activity: FragmentActivity, @MenuRes protected var menuRes: Int
 ) : RecyclerView.Adapter<VH>(), ActionMode.Callback {
 
     var actionMode: ActionMode? = null

@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.component.base
 
-import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -31,33 +30,25 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.Fragment
+import androidx.media3.common.Player
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.getShapeAppearanceModel
+import com.ttop.audiodeck.core.model.action.NowPlayingAction
+import com.ttop.audiodeck.core.model.player.ProgressState
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.applyColor
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.core.model.action.NowPlayingAction
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
-import com.ttop.audiodeck.util.DISPLAY_ALBUM_TITLE
-import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
-import com.ttop.audiodeck.util.EXTRA_INFO
-import com.ttop.audiodeck.util.PREFER_ALBUM_ARTIST_NAME
-import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.extensions.resources.setMarquee
+import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.ui.component.views.SquigglyProgress
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
-import kotlinx.coroutines.Job
+import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
@@ -76,8 +67,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     val playerViewModel: PlayerViewModel by activityViewModel()
 
     protected var playerFragment: AbsPlayerFragment? = null
-
-    protected open val playPauseFab: FloatingActionButton? = null
     protected open val progressSlider: Slider? = null
     protected open val seekBar: SeekBar? = null
     protected open val repeatButton: MaterialButton? = null
@@ -87,22 +76,17 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     protected open val songTitleView: TextView? = null
     protected open val songArtistView: TextView? = null
     protected open val songInfoView: TextView? = null
-    protected open val queueInfo: TextView? = null
 
     protected val isShuffleModeOn: Boolean
-        get() = playerViewModel.shuffleMode.isOn
+        get() = playerViewModel.shuffleModeEnabled
 
     protected val isRepeatModeOn: Boolean
-        get() = playerViewModel.repeatMode.isOn
+        get() = playerViewModel.repeatMode != Player.REPEAT_MODE_OFF
 
     private var lastPlaybackControlsColor: Int = 0
     private var lastDisabledPlaybackControlsColor: Int = 0
 
-    private var isSeeking = false
-    private var progressAnimator: ObjectAnimator? = null
-
     private var isShown = false
-    private var extraInfoJob: Job? = null
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -117,6 +101,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.layoutDirection = View.LAYOUT_DIRECTION_LTR
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
                 lastPlaybackControlsColor = scheme.primaryControlColor
@@ -124,8 +109,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.currentSongFlow.collect {
-                onSongInfoChanged(it)
+            combine(playerViewModel.currentSongFlow, playerViewModel.nextSongFlow)
+            { currentSong, nextSong -> Pair(currentSong, nextSong) }.collect { (current, next) ->
+                onSongInfoChanged(current, next)
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -151,9 +137,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(
-                playerViewModel.currentProgressFlow,
-                playerViewModel.totalDurationFlow
-            ) { progress, duration -> ProgressState(progress.toLong(), duration.toLong()) }
+                playerViewModel.progressFlow,
+                playerViewModel.durationFlow
+            ) { progress, duration -> ProgressState(progress, duration) }
                 .filter { progress -> progress.mayUpdateUI }
                 .collectLatest { progress ->
                     onUpdateSlider(progress.progress, progress.total)
@@ -164,42 +150,49 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onStart() {
         super.onStart()
-        playPauseFab?.shapeAppearanceModel = requireContext().getShapeAppearanceModel(
-            com.google.android.material.R.style.ShapeAppearance_Material3_Corner_Large,
-            R.style.CircularShapeAppearance
-        )
         songTotalTime?.setOnClickListener(this)
+        songInfoView?.setOnLongClickListener(this)
         setUpProgressSlider()
     }
 
     override fun onResume() {
         super.onResume()
-        if (isShown) {
+        val isShown = (activity as? MainActivity)?.panelState == STATE_EXPANDED
+        if (isShown ) {
             onShow()
         } else {
             onHide()
         }
     }
 
+    override fun onClick(view: View) {
+        when (view) {
+            songTotalTime -> {
+                val preferRemainingTime = Preferences.preferRemainingTime
+                Preferences.preferRemainingTime = !preferRemainingTime
+            }
+        }
+    }
+
     override fun onLongClick(view: View): Boolean {
+        if (view.id == R.id.songInfo) {
+            NowPlayingExtraInfoPreferenceDialog().show(childFragmentManager, "NOW_PLAYING_EXTRA_INFO")
+            return true
+        }
         return false
     }
 
     override fun onSkipButtonHold(direction: Int) {
         when (direction) {
-            SkipButtonTouchHandler.DIRECTION_NEXT -> {
-                playerViewModel.fastForward()
-            }
-            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> {
-                playerViewModel.rewind()
-            }
+            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.seekForward()
+            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.seekBack()
         }
     }
 
     override fun onSkipButtonTap(direction: Int) {
         when (direction) {
-            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.playNext()
-            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.back()
+            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.seekToNext()
+            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.seekToPrevious()
         }
     }
 
@@ -210,7 +203,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     private fun setUpProgressSlider() {
         progressSlider?.addOnChangeListener { _, progress: Float, fromUser: Boolean ->
             if (fromUser) {
-                onUpdateSlider(progress.toLong(), playerViewModel.totalDuration.toLong())
+                onUpdateSlider(progress.toLong(), playerViewModel.duration)
             }
         }
         progressSlider?.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
@@ -224,7 +217,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         seekBar?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
-                    onUpdateSlider(progress.toLong(), playerViewModel.totalDuration.toLong())
+                    onUpdateSlider(progress.toLong(), playerViewModel.duration)
                 }
             }
 
@@ -252,31 +245,29 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         }
     }
 
-    protected abstract fun onSongInfoChanged(song: Song)
+    protected abstract fun onSongInfoChanged(currentSong: Song, nextSong: Song)
 
     protected abstract fun onExtraInfoChanged(extraInfo: String?)
 
-    abstract fun onQueueInfoChanged(newInfo: String?)
-
     protected abstract fun onUpdatePlayPause(isPlaying: Boolean)
 
-    open fun onUpdateRepeatMode(repeatMode: Playback.RepeatMode) {
+    open fun onUpdateRepeatMode(repeatMode: Int) {
         val iconResource = when (repeatMode) {
-            Playback.RepeatMode.One -> R.drawable.ic_repeat_one_24dp
+            Player.REPEAT_MODE_ONE -> R.drawable.ic_repeat_one_24dp
             else -> R.drawable.ic_repeat_24dp
         }
         repeatButton?.let {
             it.setIconResource(iconResource)
             it.applyColor(
-                getPlaybackControlsColor(repeatMode != Playback.RepeatMode.Off),
+                getPlaybackControlsColor(repeatMode != Player.REPEAT_MODE_OFF),
                 isIconButton = true
             )
         }
     }
 
-    open fun onUpdateShuffleMode(shuffleMode: Playback.ShuffleMode) {
+    open fun onUpdateShuffleMode(shuffleModeEnabled: Boolean) {
         shuffleButton?.applyColor(
-            getPlaybackControlsColor(shuffleMode == Playback.ShuffleMode.On),
+            getPlaybackControlsColor(shuffleModeEnabled),
             isIconButton = true
         )
     }
@@ -292,7 +283,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
      */
     internal open fun onShow() {
         isShown = true
-        setMarquee(songTitleView, songArtistView, songInfoView,queueInfo, marquee = Preferences.enableScrollingText)
+        setMarquee(songTitleView, songArtistView, songInfoView, marquee = Preferences.enableScrollingText)
     }
 
     /**
@@ -300,7 +291,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
      */
     internal open fun onHide() {
         isShown = false
-        setMarquee(songTitleView, songArtistView, songInfoView,queueInfo, marquee = false)
+        setMarquee(songTitleView, songArtistView, songInfoView, marquee = false)
     }
 
     abstract fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget>
@@ -310,6 +301,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     protected fun getSongArtist(song: Song) =
         playerFragment?.getSongArtist(song)
+
+    protected fun getNextSongInfo(nextSong: Song) =
+        playerFragment?.getNextSongInfo(nextSong)
 
     protected fun isExtraInfoEnabled() =
         playerFragment?.isExtraInfoEnabled() ?: false
@@ -324,15 +318,12 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         when (key) {
             ENABLE_SCROLLING_TEXT -> {
                 val marquee = sharedPreferences.getBoolean(key, false)
-                setMarquee(songTitleView, songArtistView, songInfoView,queueInfo, marquee = marquee)
+                setMarquee(songTitleView, songArtistView, songInfoView, marquee = marquee)
             }
             DISPLAY_ALBUM_TITLE,
-            PREFER_ALBUM_ARTIST_NAME -> onSongInfoChanged(playerViewModel.currentSong)
+            PREFER_ALBUM_ARTIST_NAME -> onSongInfoChanged(playerViewModel.currentSong, playerViewModel.nextSong)
             DISPLAY_EXTRA_INFO,
-            EXTRA_INFO -> {
-                extraInfoJob?.cancel()
-                extraInfoJob = playerViewModel.requestExtraInfo()
-            }
+            EXTRA_INFO -> playerViewModel.generateExtraInfo()
         }
     }
 
@@ -361,7 +352,6 @@ class SkipButtonTouchHandler(
             val view = touchedViewRef?.get()
             if (view != null && view.isEnabled) {
                 isHolding = true
-                view.performHapticFeedback()
                 callback.onSkipButtonHold(direction)
                 handler.postDelayed(this, SKIP_TRIGGER_NORMAL_INTERVAL_MILLIS)
             } else {

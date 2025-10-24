@@ -20,19 +20,15 @@ package com.ttop.audiodeck.ui.adapters.song
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentActivity
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
-import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.extensions.media.durationStr
-import com.ttop.audiodeck.extensions.media.trackNumber
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.extensions.media.asReadableDuration
+import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
+import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.ISongCallback
+
 class SimpleSongAdapter(
     context: FragmentActivity,
     songs: List<Song>,
@@ -47,24 +43,10 @@ class SimpleSongAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         super.onBindViewHolder(holder, position)
-        val fixedTrackNumber = dataSet[position].trackNumber.trackNumber()
+        val fixedTrackNumber = dataSet[position].trackNumber.asReadableTrackNumber()
 
         holder.imageText?.text = if (fixedTrackNumber > 0) fixedTrackNumber.toString() else "-"
-        holder.time?.text = dataSet[position].duration.durationStr()
-
-        holder.time?.setTextColor(activity.primaryColor())
-    }
-
-    override fun loadAlbumCover(song: Song, holder: ViewHolder) {
-        if (holder.image != null) {
-            // actually we don't need color extraction here
-            Glide.with(holder.image)
-                .asBitmap()
-                .load(song.getSongGlideModel())
-                .transition(getDefaultGlideTransition())
-                .songOptions(song)
-                .into(holder.image)
-        }
+        holder.time?.text = dataSet[position].duration.asReadableDuration()
     }
 
     override fun getSongText(song: Song): String {
@@ -81,7 +63,7 @@ class SimpleSongAdapter(
     }
 
     private fun getTrackNumberString(song: Song) =
-        song.trackNumber.takeIf { it > 0 }?.trackNumber()?.toString() ?: "-"
+        song.trackNumber.takeIf { it > 0 }?.asReadableTrackNumber()?.toString() ?: "-"
 
     override fun getItemCount(): Int {
         return dataSet.size

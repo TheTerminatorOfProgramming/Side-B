@@ -17,29 +17,20 @@
 
 package com.ttop.audiodeck.ui.adapters
 
-import android.content.res.ColorStateList
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
+import android.view.*
 import androidx.annotation.LayoutRes
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isGone
-import androidx.fragment.app.FragmentActivity
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
-import com.ttop.audiodeck.extensions.isValidPosition
+import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.playlistOptions
+import com.ttop.audiodeck.extensions.isValidPosition
+import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.media.isFavorites
-import com.ttop.audiodeck.extensions.media.songsStr
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.ui.IPlaylistCallback
-import com.ttop.audiodeck.ui.component.menu.OnClickMenu
+import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -48,9 +39,9 @@ import kotlin.reflect.KProperty
  * @author Christians M. A. (mardous)
  */
 class PlaylistAdapter(
-    protected val activity: FragmentActivity,
+    activity: AppCompatActivity,
     dataSet: List<PlaylistWithSongs>,
-    @param:LayoutRes
+    @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IPlaylistCallback? = null
 ) : AbsMultiSelectAdapter<PlaylistAdapter.ViewHolder, PlaylistWithSongs>(activity, R.menu.menu_playlists_selection) {
@@ -80,28 +71,14 @@ class PlaylistAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = playlist.playlistEntity.playlistName
         if (holder.text != null) {
-            holder.text.text = playlist.songCount.songsStr(holder.itemView.context)
-
-            holder.text.setTextColor(activity.primaryColor())
+            holder.text.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
         }
-
-        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
-
-        holder.title?.setTextColor(activity.primaryColor())
-
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = playlist.playlistEntity.playlistName
         } else {
             holder.image?.transitionName = playlist.playlistEntity.playlistName
         }
-        if (holder.image != null) {
-            Glide.with(holder.image)
-                .asBitmap()
-                .load(PlaylistPreview(playlist))
-                .playlistOptions()
-                .transition(getDefaultGlideTransition())
-                .into(holder.image)
-        }
+        holder.image?.playlistImage(playlist)
     }
 
     override fun getItemId(position: Int): Long {

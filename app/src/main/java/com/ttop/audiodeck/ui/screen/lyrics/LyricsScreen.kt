@@ -1,22 +1,15 @@
 package com.ttop.audiodeck.ui.screen.lyrics
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
@@ -25,23 +18,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.SingletonImageLoader
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.extensions.isPowerSaveMode
-import com.ttop.audiodeck.ui.component.compose.color.extractGradientColors
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.PlayerTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.ttop.audiodeck.R
 
 @Composable
 fun CoverLyricsScreen(
@@ -53,11 +37,12 @@ fun CoverLyricsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isPowerSaveMode = remember { context.isPowerSaveMode() }
+    val isPowerSaveMode = context.isPowerSaveMode()
+
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
 
     val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
-    val songProgress by playerViewModel.currentProgressFlow.collectAsStateWithLifecycle(
+    val songProgress by playerViewModel.progressFlow.collectAsStateWithLifecycle(
         initialValue = 0,
         minActiveState = Lifecycle.State.RESUMED
     )
@@ -66,7 +51,7 @@ fun CoverLyricsScreen(
     }
 
     LaunchedEffect(songProgress) {
-        lyricsViewState.updatePosition(songProgress.toLong())
+        lyricsViewState.updatePosition(songProgress)
     }
 
     val plainScrollState = rememberScrollState()
@@ -84,11 +69,12 @@ fun CoverLyricsScreen(
                 result = lyricsResult,
                 state = lyricsViewState,
                 settings = lyricsViewSettings,
-                contentColor = Color(playerColorScheme.primaryTextColor),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
                 isPowerSaveMode = isPowerSaveMode,
+                hasGradientBackground = false
             ) { playerViewModel.seekTo(it.startAt) }
 
             FilledIconButton(
@@ -155,13 +141,14 @@ private fun LyricsSurface(
     scrollState: ScrollState,
     textAlign: TextAlign?,
     isPowerSaveMode: Boolean,
+    hasGradientBackground: Boolean,
     modifier: Modifier = Modifier,
     onSeekToLine: (Lyrics.Line) -> Unit
 ) {
     CompositionLocalProvider(
         LocalContentColor provides contentColor
     ) {
-        Box(modifier.keepScreenOn()) {
+        Box(modifier) {
             if (result.loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center)
@@ -173,6 +160,8 @@ private fun LyricsSurface(
                             state = state,
                             settings = settings,
                             fadingEdges = fadingEdges,
+                            isPowerSaveMode = isPowerSaveMode,
+                            hasGradientBackground = hasGradientBackground
                         ) { onSeekToLine(it) }
                     }
 

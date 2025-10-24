@@ -11,50 +11,40 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
+import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.local.repository.LyricsRepository
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.service.queue.QueueManager
-import com.ttop.audiodeck.service.queue.QueueObserver
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import com.ttop.audiodeck.core.model.task.Result
 
 /**
  * @author Christians M. A. (mardous)
  */
 class LyricsViewModel(
     private val preferences: SharedPreferences,
-    private val queueManager: QueueManager,
     private val lyricsRepository: LyricsRepository
-) : ViewModel(), QueueObserver, OnSharedPreferenceChangeListener {
+) : ViewModel(), OnSharedPreferenceChangeListener {
 
-    private var lyricsJob: Job? = null
+    private val silentHandler = CoroutineExceptionHandler { _, _ -> }
+
     private val _lyricsResult = MutableStateFlow(LyricsResult.Empty)
     val lyricsResult = _lyricsResult.asStateFlow()
 
     private val _playerLyricsViewSettings = MutableStateFlow(createViewSettings())
     val playerLyricsViewSettings = _playerLyricsViewSettings.asStateFlow()
 
-    private val silentHandler = CoroutineExceptionHandler { _, _ -> }
+    private var lyricsJob: Job? = null
 
     init {
-        queueManager.addObserver(this)
         preferences.registerOnSharedPreferenceChangeListener(this)
-        if (lyricsResult.value == LyricsResult.Empty) {
-            updateSong(queueManager.currentSong)
-        }
     }
 
     override fun onCleared() {
         lyricsJob?.cancel()
-        queueManager.removeObserver(this)
         preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onCleared()
-    }
-
-    override fun songChanged(currentSong: Song, nextSong: Song) {
-        updateSong(currentSong)
     }
 
     fun getOnlineLyrics(song: Song, title: String, artist: String) = liveData(Dispatchers.IO) {
@@ -102,7 +92,7 @@ class LyricsViewModel(
         lyricsRepository.deleteAllLyrics()
     }
 
-    private fun updateSong(song: Song) {
+    fun updateSong(song: Song) {
         lyricsJob?.cancel()
         lyricsJob = viewModelScope.launch {
             if (song == Song.emptySong) {
@@ -120,25 +110,23 @@ class LyricsViewModel(
     }
 
     private fun createViewSettings(): LyricsViewSettings {
-        val enableSyllableLyrics = preferences.getBoolean(Key.ENABLE_SYLLABLE_LYRICS, false)
         val progressiveColoring = preferences.getBoolean(Key.PROGRESSIVE_COLORING, false)
         val lineSpacing = preferences.getInt(Key.LINE_SPACING, 40)
-        val syncedFontSize =  preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
-        val unsyncedFontSize =     preferences.getInt(Key.UNSYNCED_FONT_SIZE, 16)
+        val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
+        val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 16)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
-            fontWeight =FontWeight.Normal,
+            fontWeight = FontWeight.Normal,
             lineHeight = (1f + (lineSpacing / 100f)).em
         )
         val unsyncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = unsyncedFontSize.sp,
-            fontWeight =FontWeight.Normal,
+            fontWeight = FontWeight.Normal,
             lineHeight = (1f + (lineSpacing / 100f)).em
         )
         return LyricsViewSettings(
-            enableSyllableLyrics = enableSyllableLyrics,
             progressiveColoring = progressiveColoring,
             syncedStyle = syncedStyle,
             unsyncedStyle = unsyncedStyle
@@ -147,12 +135,8 @@ class LyricsViewModel(
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
-           Key.ENABLE_SYLLABLE_LYRICS,
             Key.LINE_SPACING,
-            Key.PROGRESSIVE_COLORING -> {
-                _playerLyricsViewSettings.value = createViewSettings()
-            }
-
+            Key.PROGRESSIVE_COLORING,
             Key.SYNCED_FONT_SIZE,
             Key.UNSYNCED_FONT_SIZE -> {
                 _playerLyricsViewSettings.value = createViewSettings()

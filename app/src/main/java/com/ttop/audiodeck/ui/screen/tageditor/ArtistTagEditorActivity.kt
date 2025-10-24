@@ -18,23 +18,22 @@
 package com.ttop.audiodeck.ui.screen.tageditor
 
 import android.content.DialogInterface
-import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import com.bumptech.glide.Glide
-import com.bumptech.glide.request.transition.Transition
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.toBitmap
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.TagEditorArtistFieldBinding
-import com.ttop.audiodeck.extensions.glide.*
-import com.ttop.audiodeck.extensions.resources.getDrawableCompat
-import com.ttop.audiodeck.extensions.webSearch
-import com.ttop.audiodeck.glide.AudioDeckSimpleTarget
+import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.databinding.TagEditorArtistFieldBinding
+import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
+import com.ttop.audiodeck.ui.component.views.getPlaceholderDrawable
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -47,6 +46,10 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
         parametersOf(getEditTarget())
     }
 
+    override val placeholderDrawable: Drawable by lazy {
+        getPlaceholderDrawable(DEFAULT_ARTIST_IMAGE)
+    }
+
     private lateinit var artistBinding: TagEditorArtistFieldBinding
 
     private var albumArtistName: String? = null
@@ -54,7 +57,7 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setupImageView()
+        binding.image.setImageDrawable(placeholderDrawable)
         viewModel.tagResult.observe(this) {
             artistName = it.artist
             albumArtistName = it.albumArtist
@@ -63,21 +66,7 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
             artistBinding.discTotal.setText(it.discTotal)
         }
         viewModel.loadContent()
-        viewModel.requestArtist().observe(this) { artist ->
-            Glide.with(this)
-                .asBitmap()
-                .load(artist.getArtistGlideModel())
-                .artistOptions(artist)
-                .into(object : AudioDeckSimpleTarget<Bitmap?>() {
-                    override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap?>?) {
-                        setImageBitmap(resource)
-                    }
-                })
-        }
-    }
-
-    private fun setupImageView() {
-        binding.image.setImageDrawable(getDefaultPlaceholder())
+        loadCurrentArtistImage()
     }
 
     override fun onWrapFieldViews(inflater: LayoutInflater, parent: ViewGroup) {
@@ -94,8 +83,6 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
             artistBinding.genre.setText(String.format("%s;%s", genreContent, genre))
         } else artistBinding.genre.setText(genre)
     }
-
-    override fun getDefaultPlaceholder(): Drawable = getDrawableCompat(DEFAULT_ARTIST_IMAGE)!!
 
     override fun selectImage() {
         val items = arrayOf(
@@ -115,7 +102,7 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
             .show()
     }
 
-    override fun searchLastFMImage() {}
+    override fun downloadOnlineImage() {}
 
     override fun searchOnlineImage() {
         webSearch(artistName)
@@ -124,16 +111,35 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
     override fun restoreImage() {}
 
     override fun deleteImage() {
-        super.deleteImage()
+        viewModel.resetArtistImage().observe(this) { isSuccess ->
+            if (isSuccess) {
+                loadCurrentArtistImage()
+            }
+        }
+    }
+
+    private fun loadCurrentArtistImage() {
         viewModel.requestArtist().observe(this) { artist ->
-            artist.resetCustomImage()
+            SingletonImageLoader.get(this)
+                .enqueue(
+                    ImageRequest.Builder(this)
+                        .data(artist)
+                        .listener(
+                            onError = { _, _ ->
+                                setImageBitmap(null)
+                            },
+                            onSuccess = { _, result ->
+                                setImageBitmap(result.image.toBitmap())
+                            }
+                        )
+                        .build()
+                )
         }
     }
 
     override fun loadImageFromFile(selectedFileUri: Uri) {
-        super.loadImageFromFile(selectedFileUri)
-        viewModel.requestArtist().observe(this) { artist ->
-            artist.setCustomImage(selectedFileUri)
+        viewModel.setArtistImage(selectedFileUri).observe(this) {
+            loadCurrentArtistImage()
         }
     }
 

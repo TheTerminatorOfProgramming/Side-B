@@ -6,16 +6,15 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.*
 import com.kyant.taglib.Picture
+import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.MetadataWriter
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack
-import com.ttop.audiodeck.service.queue.QueueManager
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,7 +24,7 @@ import kotlinx.coroutines.launch
  */
 class TagEditorViewModel(
     private val repository: Repository,
-    private val queueManager: QueueManager,
+    private val customArtistImageManager: CustomArtistImageManager,
     private val target: EditTarget
 ) : ViewModel() {
 
@@ -60,18 +59,10 @@ class TagEditorViewModel(
         }
         if (result.isSuccess) {
             val writeResult = result.getOrThrow()
-            if (writeResult.isSuccess) {
-                for (content in writeResult.contents) {
-                    val song = repository.songById(content.id)
-                    if (song != Song.emptySong) {
-                        queueManager.updateSong(content.id, song)
-                    }
-                }
-            }
             emit(
                 SaveTagsResult(
                     isLoading = false,
-                    isSuccess = true,
+                    isSuccess = writeResult.isSuccess,
                     scanned = writeResult.scanned,
                     failed = writeResult.failed
                 )
@@ -120,6 +111,26 @@ class TagEditorViewModel(
         }
     }
 
+    fun setArtistImage(uri: Uri) = liveData(Dispatchers.IO) {
+        val artist = fetchArtist()
+        if (artist != Artist.empty) {
+            customArtistImageManager.setCustomImage(artist, uri)
+            emit(true)
+        } else {
+            emit(false)
+        }
+    }
+
+    fun resetArtistImage() = liveData(Dispatchers.IO) {
+        val artist = fetchArtist()
+        if (artist != Artist.empty) {
+            customArtistImageManager.removeCustomImage(artist)
+            emit(true)
+        } else {
+            emit(false)
+        }
+    }
+
     fun getAlbumInfo(artistName: String, albumName: String): LiveData<Result<DeezerAlbum>> =
         liveData(Dispatchers.IO) {
             emit(repository.deezerAlbum(artistName, albumName))
@@ -131,14 +142,21 @@ class TagEditorViewModel(
         }
 
     fun requestArtist(): LiveData<Artist> = liveData(Dispatchers.IO) {
-        val artist = if (target.type == EditTarget.Type.AlbumArtist) {
-            repository.albumArtistByName(target.name)
-        } else {
-            repository.artistById(target.id)
-        }
-        if (artist != Artist.Companion.empty) {
+        val artist = fetchArtist()
+        if (artist != Artist.empty) {
             emit(artist)
         }
+    }
+
+    private fun fetchArtist(): Artist {
+        if (artist == null) {
+            artist = if (target.type == EditTarget.Type.AlbumArtist) {
+                repository.albumArtistByName(target.name)
+            } else {
+                repository.artistById(target.id)
+            }
+        }
+        return artist!!
     }
 
     companion object {

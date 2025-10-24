@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.library.years
 
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -25,42 +24,34 @@ import android.view.MenuItem
 import android.view.View
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
-import com.bumptech.glide.RequestManager
-import com.google.android.material.appbar.AppBarLayout.LayoutParams
-import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
-import com.ttop.audiodeck.extensions.isNullOrEmpty
-import com.ttop.audiodeck.ui.adapters.song.SongAdapter
+import com.ttop.audiodeck.data.model.ReleaseYear
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentDetailListBinding
-import com.ttop.audiodeck.extensions.applyScrollableContentInsets
-import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
+import com.ttop.audiodeck.extensions.isNullOrEmpty
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.adapters.song.SongAdapter
+import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.data.model.ReleaseYear
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.ui.ISongCallback
-import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-
+import com.ttop.audiodeck.ui.component.views.BaselineGridTextView
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -74,10 +65,7 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     private var _binding: FragmentDetailListBinding? = null
     private val binding get() = _binding!!
 
-    private var windowInsets: WindowInsetsCompat? = null
-
     private lateinit var songAdapter: SongAdapter
-    private lateinit var requestManager: RequestManager
 
     private val year: ReleaseYear
         get() = detailViewModel.getYear().value ?: ReleaseYear.Empty
@@ -85,16 +73,13 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDetailListBinding.bind(view)
-        requestManager = Glide.with(this)
 
         setSupportActionBar(binding.toolbar)
         materialSharedAxis(view)
-        view.applyScrollableContentInsets(binding.recyclerView) { _, insets ->
-            this.windowInsets = insets
-        }
+        view.applyHorizontalWindowInsets()
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it + windowInsets.getBottomInsets())
+            binding.recyclerView.updatePadding(bottom = it.getWithSpace())
         }
 
         setupButtons()
@@ -104,34 +89,14 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             binding.title.text = year.name
             songs(year.songs)
         }
-
-        binding.collapsingAppBarLayout.updateLayoutParams<LayoutParams> {
-            scrollFlags = SCROLL_FLAG_NO_SCROLL
-        }
-
-        binding.toolbar.setNavigationIconTint(primaryColor())
-
-        binding.title.setTextColor(primaryColor())
-
-        binding.subtitle.setTextColor(primaryColor())
-
-        binding.playAction.setTextColor(surfaceColor())
-
-        binding.playAction.backgroundTintList = ColorStateList.valueOf(primaryColor())
-
-        binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
-
-        binding.shuffleAction.backgroundTintList = ColorStateList.valueOf(primaryColor())
-
-        binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
     }
 
     private fun setupButtons() {
         binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(songAdapter.dataSet, shuffleMode = Playback.ShuffleMode.Off)
+            playerViewModel.openQueue(songAdapter.dataSet, shuffleMode = OpenShuffleMode.Off)
         }
         binding.shuffleAction.setOnClickListener {
-            playerViewModel.openQueue(songAdapter.dataSet, shuffleMode = Playback.ShuffleMode.On)
+            playerViewModel.openAndShuffleQueue(songAdapter.dataSet)
         }
     }
 
@@ -152,7 +117,8 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
     fun songs(songs: List<Song>) {
         binding.progressIndicator.hide()
-        binding.subtitle.text = buildInfoString(songs.songCountStr(requireContext()), songs.songsDurationStr())
+        val subtitle = binding.subtitle as BaselineGridTextView
+        subtitle.text  = buildInfoString(songs.songCountStr(requireContext()), songs.songsDurationStr())
         songAdapter.dataSet = songs
     }
 
@@ -179,14 +145,14 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
     override fun onPrepareMenu(menu: Menu) {
         binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-          primaryColor(),
+            primaryColor(),
             SRC_IN
         )
 
         val yourdrawable = menu.findItem(R.id.action_search).icon // change 0 with 1,2 ...
         yourdrawable!!.mutate()
         yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-           primaryColor(),
+            primaryColor(),
             SRC_IN
         )
     }

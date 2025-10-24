@@ -32,7 +32,6 @@ fun hasVanillaIceCream() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_
 
 fun hasBaklava() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
 
-
 fun PackageManager.packageInfo(packageName: String = appContext().packageName) =
     runCatching {
         getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))

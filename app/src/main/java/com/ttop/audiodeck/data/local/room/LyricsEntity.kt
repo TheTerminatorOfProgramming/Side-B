@@ -21,8 +21,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.media.albumArtistName
 import kotlinx.serialization.Serializable
 
 @Serializable

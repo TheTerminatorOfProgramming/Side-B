@@ -27,8 +27,6 @@ import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.util.COVER_DOUBLE_TAP_ACTION
-import com.ttop.audiodeck.util.COVER_LONG_PRESS_ACTION
-import com.ttop.audiodeck.util.COVER_SINGLE_TAP_ACTION
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.get
 
@@ -39,14 +37,13 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val prefKey = requireArguments().getString(EXTRA_KEY)
-        val current = getCurrentAction(prefKey)
 
         val actions = NowPlayingAction.entries.toMutableList()
         makeCleanActions(prefKey, actions)
 
         val dialogTitle = arguments?.getCharSequence(EXTRA_TITLE)
         val actionNames = actions.map { getString(it.titleRes) }
-        var selectedIndex = actions.indexOf(current).coerceAtLeast(0)
+        var selectedIndex = actions.indexOf(getCurrentAction()).coerceAtLeast(0)
 
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle(dialogTitle)
@@ -64,18 +61,8 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
 
     private fun makeCleanActions(prefKey: String?, actions: MutableList<NowPlayingAction>) {
         if (COVER_DOUBLE_TAP_ACTION == prefKey) {
-            actions.remove(Preferences.coverLongPressAction)
-            actions.remove(Preferences.coverSingleTapAction)
-        }
-
-        if (COVER_LONG_PRESS_ACTION == prefKey) {
-            actions.remove(Preferences.coverDoubleTapAction)
-            actions.remove(Preferences.coverSingleTapAction)
-        }
-
-        if (COVER_SINGLE_TAP_ACTION == prefKey) {
-            actions.remove(Preferences.coverDoubleTapAction)
-            actions.remove(Preferences.coverLongPressAction)
+            actions.remove(NowPlayingAction.TogglePlayState)
+            actions.remove(NowPlayingAction.Lyrics)
         }
 
         if (!actions.contains(NowPlayingAction.Nothing)) {
@@ -85,14 +72,8 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
         }
     }
 
-    private fun getCurrentAction(prefKey: String?): NowPlayingAction {
-        return if (COVER_DOUBLE_TAP_ACTION == prefKey) {
-            Preferences.coverDoubleTapAction
-        }else if (COVER_LONG_PRESS_ACTION == prefKey) {
-            Preferences.coverLongPressAction
-        }else {
-            Preferences.coverSingleTapAction
-        }
+    private fun getCurrentAction(): NowPlayingAction {
+        return  Preferences.coverDoubleTapAction
     }
 
     companion object {

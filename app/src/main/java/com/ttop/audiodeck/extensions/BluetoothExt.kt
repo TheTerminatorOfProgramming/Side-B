@@ -23,6 +23,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.media.AudioManager
 import androidx.core.content.getSystemService
 
 fun Context.isBluetoothA2dpConnected(): Boolean {
@@ -40,3 +41,6 @@ private fun Context.isBluetoothProfileInState(profile: Int, state: Int): Boolean
     }
     return false
 }
+
+@Suppress("DEPRECATION")
+private fun Context.isBluetoothA2dpOn() = getSystemService<AudioManager>()?.isBluetoothA2dpOn == true

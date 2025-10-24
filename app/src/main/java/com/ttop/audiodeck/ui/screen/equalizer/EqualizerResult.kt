@@ -23,7 +23,7 @@ import com.ttop.audiodeck.core.model.equalizer.EQPreset
 
 open class PresetOpResult(
     val success: Boolean,
-    @param:StringRes val messageRes: Int = 0,
+    @StringRes val messageRes: Int = 0,
     val canDismiss: Boolean = true
 )
 

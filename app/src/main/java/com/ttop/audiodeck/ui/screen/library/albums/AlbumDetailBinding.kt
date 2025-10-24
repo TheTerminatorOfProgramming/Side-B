@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.screen.library.albums
 
 import com.ttop.audiodeck.databinding.FragmentAlbumDetailBinding
+import com.ttop.audiodeck.ui.component.views.BaselineGridTextView
 
 /**
  * @author Christians M. A. (mardous)
@@ -27,7 +28,7 @@ class AlbumDetailBinding(binding: FragmentAlbumDetailBinding) {
     val toolbar = binding.toolbar
     val image = binding.image
     val albumTitle = binding.albumTitle
-    val albumText = binding.albumText
+    val albumText = binding.albumText as BaselineGridTextView
     val playAction = binding.playAction
     val shuffleAction = binding.shuffleAction
     val searchAction = binding.searchAction

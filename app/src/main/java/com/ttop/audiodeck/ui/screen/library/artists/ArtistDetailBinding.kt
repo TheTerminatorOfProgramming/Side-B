@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.screen.library.artists
 
 import com.ttop.audiodeck.databinding.FragmentArtistDetailBinding
+import com.ttop.audiodeck.ui.component.views.BaselineGridTextView
 
 /**
  * @author Christians M. A. (mardous)
@@ -27,7 +28,7 @@ class ArtistDetailBinding(binding: FragmentArtistDetailBinding) {
     val toolbar = binding.toolbar
     val image = binding.image
     val artistTitle = binding.artistTitle
-    val artistText = binding.artistText
+    val artistText = binding.artistText as BaselineGridTextView
     val playAction = binding.playAction
     val shuffleAction = binding.shuffleAction
     val searchAction = binding.searchAction

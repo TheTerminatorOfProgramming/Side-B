@@ -45,23 +45,6 @@ fun ContentResolver.deleteAlbumArt(albumId: Long) {
     notifyChange(localUri, null)
 }
 
-/**
- * iTunes uses for example 1002 for track 2 CD1 or 3011 for track 11 CD3.
- * this method converts those values to normal track numbers
- */
-fun Int.trackNumber(): Int = this % 1000
-
-fun Int.songsStr(context: Context): String = context.plurals(R.plurals.x_songs, this)
-
-fun Int.timesStr(context: Context): String {
-    return if (this <= 0) {
-        context.getString(R.string.label_never)
-    } else context.plurals(R.plurals.x_times, this)
-}
-
-fun Long.albumCoverUri(): Uri =
-    ContentUris.withAppendedId("content://media/external/audio/albumart".toUri(), this)
-
 fun Long.durationStr(readableFormat: Boolean = false): String {
     val totalSeconds = this / 1000
     val hours = totalSeconds / 3600
@@ -83,7 +66,45 @@ fun Long.durationStr(readableFormat: Boolean = false): String {
     }
 }
 
-fun String?.sectionName(): String {
+/**
+ * iTunes uses for example 1002 for track 2 CD1 or 3011 for track 11 CD3.
+ * this method converts those values to normal track numbers
+ */
+fun Int.asReadableTrackNumber(): Int = this % 1000
+
+fun Int.asNumberOfSongs(context: Context): String = context.plurals(R.plurals.x_songs, this)
+
+fun Int.asNumberOfTimes(context: Context): String {
+    return if (this <= 0) {
+        context.getString(R.string.label_never)
+    } else context.plurals(R.plurals.x_times, this)
+}
+
+fun Long.asAlbumCoverUri(): Uri =
+    ContentUris.withAppendedId("content://media/external/audio/albumart".toUri(), this)
+
+fun Long.asReadableDuration(readableFormat: Boolean = false): String {
+    val totalSeconds = this / 1000
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+
+    return if (hours > 0) {
+        if (readableFormat) {
+            "%d h %d m %d s".format(hours, minutes, seconds)
+        } else {
+            "%d:%02d:%02d".format(hours, minutes, seconds)
+        }
+    } else {
+        if (readableFormat) {
+            "%d m %d s".format(minutes, seconds)
+        } else {
+            "%d:%02d".format(minutes, seconds)
+        }
+    }
+}
+
+fun String?.asSectionName(): String {
     if (this.isNullOrEmpty())
         return ""
 

@@ -37,8 +37,8 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.transition.Fade
 import com.google.android.material.transition.MaterialSharedAxis
 import com.ttop.audiodeck.R
-import com.skydoves.balloon.Balloon
 import com.ttop.audiodeck.extensions.resources.createAudioDeckBalloon
+import com.skydoves.balloon.Balloon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -113,6 +113,10 @@ fun FragmentActivity.currentFragment(navHostId: Int): Fragment? {
 @Suppress("UNCHECKED_CAST")
 fun <T : Fragment> FragmentActivity.whichFragment(@IdRes id: Int): T {
     return supportFragmentManager.findFragmentById(id) as T
+}
+
+fun Fragment.currentFragment(navHostId: Int): Fragment? {
+    return activity?.currentFragment(navHostId)
 }
 
 @Suppress("UNCHECKED_CAST")

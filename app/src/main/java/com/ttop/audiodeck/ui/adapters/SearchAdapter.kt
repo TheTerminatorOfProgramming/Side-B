@@ -27,23 +27,17 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.albumImage
+import com.ttop.audiodeck.coil.artistImage
+import com.ttop.audiodeck.coil.playlistImage
+import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.glide.albumOptions
-import com.ttop.audiodeck.extensions.glide.artistOptions
-import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
-import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.playlistOptions
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.media.*
-import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.ui.ISearchCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
@@ -51,7 +45,7 @@ import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
 class SearchAdapter(
-    private val activity: FragmentActivity,
+    activity: FragmentActivity,
     dataSet: List<Any>,
     private val callback: ISearchCallback? = null
 ) : AbsMultiSelectAdapter<SearchAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection) {
@@ -62,7 +56,7 @@ class SearchAdapter(
 
     override fun getIdentifier(position: Int): Song? {
         val item = dataSet[position]
-        return if (item is Song) item else null
+        return item as? Song
     }
 
     override fun getName(item: Song): String {
@@ -98,12 +92,7 @@ class SearchAdapter(
                 holder.text?.text = album.albumInfo()
                 holder.image?.let {
                     it.transitionName = album.id.toString()
-                    Glide.with(it)
-                        .asDrawable()
-                        .load(album.getAlbumGlideModel())
-                        .transition(getDefaultGlideTransition())
-                        .albumOptions(album)
-                        .into(it)
+                    it.albumImage(album)
                 }
             }
 
@@ -113,12 +102,7 @@ class SearchAdapter(
                 holder.text?.text = artist.artistInfo(holder.itemView.context)
                 holder.image?.let {
                     it.transitionName = if (artist.isAlbumArtist) artist.name else artist.id.toString()
-                    Glide.with(it)
-                        .asBitmap()
-                        .load(artist.getArtistGlideModel())
-                        .transition(getDefaultGlideTransition())
-                        .artistOptions(artist)
-                        .into(it)
+                    it.artistImage(artist)
                 }
             }
 
@@ -129,34 +113,20 @@ class SearchAdapter(
                 holder.menu?.isGone = isChecked
                 holder.title?.text = song.title
                 holder.text?.text = song.songInfo()
-                holder.image?.let {
-                    Glide.with(it)
-                        .asBitmap()
-                        .load(song.getSongGlideModel())
-                        .transition(getDefaultGlideTransition())
-                        .songOptions(song)
-                        .into(it)
-                }
+                holder.image?.songImage(song)
             }
 
             PLAYLIST -> {
                 val playlist = dataSet[position] as PlaylistWithSongs
                 holder.title?.text = playlist.playlistEntity.playlistName
-                holder.text?.text = playlist.songCount.songsStr(holder.itemView.context)
-                holder.image?.let {
-                    Glide.with(it)
-                        .asBitmap()
-                        .load(PlaylistPreview(playlist))
-                        .transition(getDefaultGlideTransition())
-                        .playlistOptions()
-                        .into(it)
-                }
+                holder.text?.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
+                holder.image?.playlistImage(playlist)
             }
 
             GENRE -> {
                 val genre = dataSet[position] as Genre
                 holder.title?.text = genre.name
-                holder.text?.text = genre.songCount.songsStr(holder.itemView.context)
+                holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
             }
 
             else -> holder.title?.text = dataSet[position].toString()
@@ -169,7 +139,7 @@ class SearchAdapter(
 
     inner class ViewHolder(itemView: View, private val itemViewType: Int) :
         RecyclerView.ViewHolder(itemView), View.OnClickListener, View.OnLongClickListener {
-
+        
         val image: ImageView? = itemView.findViewById(R.id.image)
         val title: TextView? = itemView.findViewById(R.id.title)
         val text: TextView? = itemView.findViewById(R.id.text)
@@ -197,9 +167,12 @@ class SearchAdapter(
                 ALBUM -> callback?.albumClick(item as Album, sharedElements)
                 ARTIST -> callback?.artistClick(item as Artist, sharedElements)
                 SONG -> {
-                    // Force toggle checked for songs
-                    val result = toggleChecked(layoutPosition)
-                    true // Always return true to consume the long click
+                    val song = item as Song
+                    if (isInQuickSelectMode) {
+                        toggleChecked(layoutPosition)
+                    } else {
+                        callback?.songClick(song, dataSet)
+                    }
                 }
                 GENRE -> callback?.genreClick(item as Genre)
                 PLAYLIST -> callback?.playlistClick(item as PlaylistWithSongs)

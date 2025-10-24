@@ -48,6 +48,12 @@ sealed class KeySortItem(id: Int, title: Int, val key: SortKey)
         R.string.sort_order_number_of_albums,
         SortKey.AlbumCount
     )
+
+    object FileName : KeySortItem(
+        R.id.action_sort_order_file_name,
+        R.string.sort_order_file_name,
+        SortKey.FileName
+    )
 }
 
 object DescendingItem : SortItem(

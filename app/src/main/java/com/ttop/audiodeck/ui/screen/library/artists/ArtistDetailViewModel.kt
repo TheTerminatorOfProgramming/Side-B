@@ -2,8 +2,8 @@ package com.ttop.audiodeck.ui.screen.library.artists
 
 import androidx.lifecycle.*
 import com.ttop.audiodeck.core.model.task.Result
-import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

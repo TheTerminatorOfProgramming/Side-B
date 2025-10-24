@@ -66,7 +66,6 @@ data class Lyrics(
         val rawContent: String?,
         val words: List<Word>
     ) {
-
         val isEmpty = content.isBlank()
 
         val mainVocals = words.filterNot { it.isBackground }

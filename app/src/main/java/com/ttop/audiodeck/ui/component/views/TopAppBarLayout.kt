@@ -20,15 +20,12 @@ package com.ttop.audiodeck.ui.component.views
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import androidx.compose.ui.text.toUpperCase
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.shape.MaterialShapeDrawable
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.SimpleAppbarLayoutBinding
-import java.util.Locale
 
 class TopAppBarLayout @JvmOverloads constructor(
     context: Context,
@@ -41,6 +38,11 @@ class TopAppBarLayout @JvmOverloads constructor(
         simpleAppbarBinding =
             SimpleAppbarLayoutBinding.inflate(LayoutInflater.from(context), this, true)
         statusBarForeground = MaterialShapeDrawable.createWithElevationOverlay(context)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        simpleAppbarBinding = null
     }
 
     fun pinWhenScrolled() {

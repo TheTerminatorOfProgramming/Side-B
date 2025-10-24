@@ -17,56 +17,45 @@
 
 package com.ttop.audiodeck.ui.screen.library.playlists
 
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
 import com.h6ah4i.android.widget.advrecyclerview.animator.RefactoredDefaultItemAnimator
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.WrapperAdapterUtils
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.isNullOrEmpty
-import com.ttop.audiodeck.ui.adapters.song.PlaylistSongAdapter
+import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.mapper.toSongsEntity
-import com.ttop.audiodeck.databinding.FragmentDetailListPlaylistBinding
-import com.ttop.audiodeck.ui.dialogs.playlists.RemoveFromPlaylistDialog
-import com.ttop.audiodeck.extensions.applyScrollableContentInsets
-import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.databinding.FragmentPlaylistDetailBinding
+import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.media.playlistInfo
 import com.ttop.audiodeck.extensions.navigation.searchArgs
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.setSupportActionBar
-import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.adapters.song.PlaylistSongAdapter
+import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.glide.playlistOptions
-import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
-import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.ui.ISongCallback
-import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.dialogs.playlists.RemoveFromPlaylistDialog
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
@@ -74,7 +63,7 @@ import org.koin.core.parameter.parametersOf
 /**
  * @author Christians M. A. (mardous)
  */
-class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list_playlist),
+class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlist_detail),
     ISongCallback {
 
     private val arguments by navArgs<PlaylistDetailFragmentArgs>()
@@ -82,9 +71,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
         parametersOf(arguments.playlistId)
     }
 
-    private var windowInsets: WindowInsetsCompat? = null
-
-    private var _binding: FragmentDetailListPlaylistBinding? = null
+    private var _binding: FragmentPlaylistDetailBinding? = null
     private val binding get() = _binding!!
 
     private var playlist: PlaylistWithSongs = PlaylistWithSongs.Empty
@@ -105,20 +92,19 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentDetailListPlaylistBinding.bind(view)
+        _binding = FragmentPlaylistDetailBinding.bind(view)
 
         setupButtons()
         setupRecyclerView()
 
         materialSharedAxis(view)
-        view.applyScrollableContentInsets(binding.recyclerView) { _, insets ->
-            this.windowInsets = insets
-        }
+        view.applyHorizontalWindowInsets()
 
         setSupportActionBar(binding.toolbar)
+        //binding.collapsingAppBarLayout.setupStatusBarScrim(requireContext())
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it + windowInsets.getBottomInsets())
+            binding.recyclerView.updatePadding(bottom = it.getWithSpace())
         }
 
         detailViewModel.getPlaylist().observe(viewLifecycleOwner) { playlistWithSongs ->
@@ -133,13 +119,8 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
                 binding.description.isVisible = false
             }
             binding.subtitle.text = playlist.songs.toSongs().playlistInfo(requireContext())
-            binding.image.let { image ->
-                Glide.with(this)
-                    .asBitmap()
-                    .load(PlaylistPreview(playlistWithSongs))
-                    .playlistOptions()
-                    .into(image)
-            }
+            binding.collapsingAppBarLayout.title = playlist.playlistEntity.playlistName
+            binding.image.playlistImage(playlist)
         }
         detailViewModel.getSongs().observe(viewLifecycleOwner) {
             binding.progressIndicator.hide()
@@ -150,20 +131,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
                 findNavController().navigateUp()
             }
         }
-        binding.toolbar.setNavigationIconTint(requireContext().primaryColor())
-
-        binding.title.setTextColor(requireContext().primaryColor())
-        binding.subtitle.setTextColor(requireContext().primaryColor())
-
-        binding.playAction.setTextColor(surfaceColor())
-
-        binding.playAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
-
-        binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
-
-        binding.shuffleAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
-
-        binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
     }
 
     private fun checkIsEmpty() {
@@ -173,13 +140,19 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
     private fun setupButtons() {
         binding.playAction.setOnClickListener {
             playlistSongAdapter?.dataSet?.let {
-                playerViewModel.openQueue(it, shuffleMode = Playback.ShuffleMode.Off)
+                playerViewModel.openQueue(it, shuffleMode = OpenShuffleMode.Off)
             }
         }
         binding.shuffleAction.setOnClickListener {
             playlistSongAdapter?.dataSet?.let {
-                playerViewModel.openQueue(it, shuffleMode = Playback.ShuffleMode.On)
+                playerViewModel.openAndShuffleQueue(it)
             }
+        }
+        binding.searchAction?.setOnClickListener {
+            findNavController().navigate(
+                R.id.nav_search,
+                searchArgs(playlist.playlistEntity.searchFilter(requireContext()))
+            )
         }
     }
 
@@ -218,7 +191,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
                 menu.removeItem(R.id.action_delete_playlist)
             }
         }
-
         if (playlistSongAdapter?.isLockDrag == true) {
             menu.findItem(R.id.action_lock)
                 ?.setIcon(R.drawable.ic_lock_24dp)
@@ -226,7 +198,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
             menu.findItem(R.id.action_lock)
                 ?.setIcon(R.drawable.ic_lock_open_24dp)
         }
-
         if (!isLandscape()) {
             menu.removeItem(R.id.action_search)
         }
@@ -310,6 +281,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_
         WrapperAdapterUtils.releaseAll(wrappedAdapter)
         wrappedAdapter = null
         super.onDestroyView()
+        _binding = null
     }
 
     companion object {

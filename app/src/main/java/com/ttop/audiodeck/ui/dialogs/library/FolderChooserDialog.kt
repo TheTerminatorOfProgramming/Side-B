@@ -30,10 +30,10 @@ import androidx.core.app.ActivityCompat.checkSelfPermission
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.SimpleItemAdapter
 import com.ttop.audiodeck.databinding.DialogRecyclerViewBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.resources.useLinearLayout
+import com.ttop.audiodeck.ui.adapters.SimpleItemAdapter
 import com.ttop.audiodeck.util.StorageUtil
 import java.io.File
 import java.io.IOException

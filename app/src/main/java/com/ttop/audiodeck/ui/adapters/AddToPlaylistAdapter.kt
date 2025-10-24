@@ -25,17 +25,14 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.playlistOptions
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.show
-import com.ttop.audiodeck.glide.playlistPreview.PlaylistPreview
 import com.ttop.audiodeck.ui.IPlaylistCallback
+import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 
 /**
  * @author Christians M. A. (mardous)
@@ -77,14 +74,7 @@ class AddToPlaylistAdapter(
         if (getItemViewType(position) == TYPE_PLAYLIST) {
             val playlist = dataSet[position - 1]
             holder.title?.text = playlist.playlistEntity.playlistName
-            if (holder.image != null) {
-                Glide.with(holder.image)
-                    .asBitmap()
-                    .load(PlaylistPreview(playlist))
-                    .playlistOptions()
-                    .transition(getDefaultGlideTransition())
-                    .into(holder.image)
-            }
+            holder.image?.playlistImage(playlist)
             if (playlist.playlistEntity.playListId == addingToPlaylistId)
                 holder.progressLayout.show(true)
             else holder.progressLayout.hide(true)

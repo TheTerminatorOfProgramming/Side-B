@@ -8,8 +8,7 @@
     <color name="fifty_percent_black_overlay">#88000000</color>
     <color name="md_theme_surface">@android:color/white</color>
 
-    <color name="app_shortcut_default_foreground">#2D276A</color>
-    <color name="app_shortcut_default_background">@color/ic_launcher_background</color>
+    <color name="app_shortcut_default_foreground">@color/ic_launcher_background</color>
 
     <color name="m3_accent_color">@android:color/system_accent1_600</color>
     <color name="m3_widget_background">@android:color/system_accent2_50</color>

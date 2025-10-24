@@ -18,13 +18,13 @@
 package com.ttop.audiodeck.data.remote.lyrics
 
 import android.util.Log
-import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.lyrics.api.applemusic.AppleMusicLyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.lrclib.LrcLibApi
 import com.ttop.audiodeck.data.remote.lyrics.api.spotify.SpotifyLyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
 import com.ttop.audiodeck.data.remote.lyrics.model.toDownloadedLyrics
+import com.ttop.audiodeck.extensions.media.albumArtistName
 import io.ktor.client.HttpClient
 import java.io.IOException
 

@@ -20,11 +20,7 @@ package com.ttop.audiodeck.data.remote.lyrics.api.spotify
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.SpotifySource
-import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
-import com.ttop.audiodeck.data.remote.lyrics.model.LyricsSearchResponse
-import com.ttop.audiodeck.data.remote.lyrics.model.SpotifyLyricsResponse
-import com.ttop.audiodeck.data.remote.lyrics.model.toDownloadedLyrics
-import com.ttop.audiodeck.data.remote.lyrics.model.toLrcTimestamp
+import com.ttop.audiodeck.data.remote.lyrics.model.*
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get

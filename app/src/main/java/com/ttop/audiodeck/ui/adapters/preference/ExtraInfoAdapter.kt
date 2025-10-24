@@ -17,8 +17,8 @@
 
 package com.ttop.audiodeck.ui.adapters.preference
 
-import com.ttop.audiodeck.ui.adapters.DraggableItemAdapter
 import com.ttop.audiodeck.core.model.player.NowPlayingInfo
+import com.ttop.audiodeck.ui.adapters.DraggableItemAdapter
 
 /**
  * @author Christians M. A. (mardous)

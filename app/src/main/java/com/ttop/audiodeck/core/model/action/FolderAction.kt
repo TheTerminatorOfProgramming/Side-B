@@ -20,7 +20,7 @@ package com.ttop.audiodeck.core.model.action
 import androidx.annotation.IdRes
 import com.ttop.audiodeck.R
 
-enum class FolderAction(@param:IdRes val id: Int, val preferenceValue: String) {
+enum class FolderAction(@IdRes val id: Int, val preferenceValue: String) {
     Play(R.id.action_play, "play"),
     ShufflePlay(R.id.action_shuffle_play, "shuffle_play"),
     QueueNext(R.id.action_play_next, "queue_next"),

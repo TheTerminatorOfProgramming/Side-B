@@ -20,7 +20,7 @@ package com.ttop.audiodeck.data.model
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
 
-enum class ContentType(@param:StringRes internal val titleRes: Int) {
+enum class ContentType(@StringRes internal val titleRes: Int) {
     TopArtists(R.string.top_artists),
     RecentArtists(R.string.recent_artists),
     TopAlbums(R.string.top_albums),
@@ -31,8 +31,8 @@ enum class ContentType(@param:StringRes internal val titleRes: Int) {
     Favorites(R.string.favorites_label),
     NotRecentlyPlayed(R.string.not_recently_played);
 
-    val isPlayableContent: Boolean
-        get() = this == Favorites || this == History || this == TopTracks || this == RecentSongs || this == NotRecentlyPlayed
+    val isObservableContent: Boolean
+        get() = this == Favorites || this == History || this == TopTracks
 
     val isHistoryContent: Boolean
         get() = this == History

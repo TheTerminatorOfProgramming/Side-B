@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.library.artists
 
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
@@ -27,7 +26,6 @@ import android.view.View
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -39,44 +37,10 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil3.request.crossfade
-import com.bumptech.glide.Glide
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
-import com.ttop.audiodeck.ui.adapters.album.SimpleAlbumAdapter
-import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
-import com.ttop.audiodeck.ui.adapters.song.SimpleSongAdapter
-import com.ttop.audiodeck.databinding.FragmentArtistDetailBinding
-import com.ttop.audiodeck.extensions.applyScrollableContentInsets
-import com.ttop.audiodeck.extensions.defaultGridColumns
-import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.dp
-import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
-import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.materialSharedAxis
-import com.ttop.audiodeck.extensions.media.artistInfo
-import com.ttop.audiodeck.extensions.media.displayName
-import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
-import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
-import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
-import com.ttop.audiodeck.extensions.navigation.playInfoArgs
-import com.ttop.audiodeck.extensions.navigation.searchArgs
-import com.ttop.audiodeck.extensions.plurals
-import com.ttop.audiodeck.extensions.resources.destroyOnDetach
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.safeUpdateWithRetry
-import com.ttop.audiodeck.extensions.resources.setMarkdownText
-import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
-import com.ttop.audiodeck.extensions.resources.show
-import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.setSupportActionBar
-import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
-import com.ttop.audiodeck.ui.component.menu.onArtistMenu
-import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
-import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.coil.artistImage
 import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.ArtistSortMode
@@ -87,15 +51,23 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
-import com.ttop.audiodeck.extensions.glide.artistOptions
-import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
-import com.ttop.audiodeck.service.playback.Playback
+import com.ttop.audiodeck.databinding.FragmentArtistDetailBinding
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.media.artistInfo
+import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.navigation.*
+import com.ttop.audiodeck.extensions.resources.*
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
+import com.ttop.audiodeck.ui.adapters.album.SimpleAlbumAdapter
+import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
+import com.ttop.audiodeck.ui.adapters.song.SimpleSongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.menu.*
 import com.ttop.audiodeck.util.Preferences
-
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import java.util.Locale
@@ -111,7 +83,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         parametersOf(arguments.artistId, arguments.artistName)
     }
 
-    private var insets: WindowInsetsCompat? = null
     private var _binding: ArtistDetailBinding? = null
     private val binding get() = _binding!!
 
@@ -138,17 +109,11 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         super.onViewCreated(view, savedInstanceState)
         _binding = ArtistDetailBinding(FragmentArtistDetailBinding.bind(view))
         setSupportActionBar(binding.toolbar, "")
-
-        view.applyScrollableContentInsets(binding.container) { _, insets ->
-            this.insets = insets
-        }
         materialSharedAxis(view, prepareTransition = false)
 
+        view.applyHorizontalWindowInsets()
+
         binding.appBarLayout.setupStatusBarForeground()
-        binding.appBarLayout.setBackgroundColor(surfaceColor())
-
-        binding.toolbar.setNavigationIconTint(requireContext().primaryColor())
-
         binding.image.transitionName = if (isAlbumArtist) arguments.artistName
         else arguments.artistId.toString()
 
@@ -161,17 +126,17 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         }
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.container.updatePadding(bottom = it + insets.getBottomInsets() + 16.dp(resources))
+            binding.container.updatePadding(bottom = it.getWithSpace(16.dp(resources)))
         }
 
         setupRecyclerView()
         setupSortOrder()
 
         binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(getArtist().sortedSongs, shuffleMode = Playback.ShuffleMode.Off)
+            playerViewModel.openQueue(getArtist().sortedSongs, shuffleMode = OpenShuffleMode.Off)
         }
         binding.shuffleAction.setOnClickListener {
-            playerViewModel.openQueue(getArtist().sortedSongs, shuffleMode = Playback.ShuffleMode.On)
+            playerViewModel.openAndShuffleQueue(getArtist().sortedSongs)
         }
         binding.searchAction?.setOnClickListener {
             goToSearch()
@@ -182,18 +147,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 maxLines = (if (maxLines == 4) Integer.MAX_VALUE else 4)
             }
         }
-
-        binding.playAction.setTextColor(surfaceColor())
-
-        binding.playAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
-
-        binding.playAction.iconTint = ColorStateList.valueOf(surfaceColor())
-
-        binding.shuffleAction.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
-
-        binding.shuffleAction.iconTint = ColorStateList.valueOf(surfaceColor())
-
-        binding.searchAction?.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
 
         detailViewModel.loadArtistDetail()
 
@@ -211,7 +164,11 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private fun getArtist() = detailViewModel.getArtist()
 
     private fun createSongAdapter() {
-        val itemLayoutRes = R.layout.item_song_detailed
+        val itemLayoutRes = if (Preferences.compactArtistSongView) {
+            R.layout.item_song
+        } else {
+            R.layout.item_song_detailed
+        }
         songAdapter = SimpleSongAdapter(
             context = requireActivity(),
             songs = getArtist().sortedSongs,
@@ -251,7 +208,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 } else false
             }
         }
-          view.setOnClickListener { popupMenu.show() }
+        view.setOnClickListener { popupMenu.show() }
     }
 
     private fun setupAlbumGrid() {
@@ -292,30 +249,18 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             return
         }
 
-        loadArtistImage(artist)
+        binding.image.artistImage(artist) { crossfade(false) }
+
         if (requireContext().isAllowedToDownloadMetadata()) {
             loadBiography(artist.name)
         }
         binding.artistTitle.text = artist.displayName()
         binding.artistText.text = artist.artistInfo(requireContext())
 
-        binding.artistTitle.setTextColor(requireContext().primaryColor())
-
-        binding.artistText.setTextColor(requireContext().primaryColor())
-
         val songText = plurals(R.plurals.songs, artist.songCount)
         val albumText = plurals(R.plurals.albums, artist.albumCount)
         binding.songTitle.text = songText
         binding.albumTitle.text = albumText
-
-        binding.songTitle.setTextColor(requireContext().primaryColor())
-
-        binding.albumTitle.setTextColor(requireContext().primaryColor())
-
-        binding.songSortOrder.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
-
-        binding.albumSortOrder.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
-
         songAdapter.dataSet = artist.sortedSongs
 
         val albums = artist.sortedAlbums
@@ -350,9 +295,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 biographyView.setMarkdownText(bioContent)
                 val biographyTitleView = binding.biographyTitle
                 biographyTitleView.text = getString(R.string.about_x_title, getArtist().name)
-                biographyTitleView.setTextColor(requireContext().primaryColor())
                 biographyTitleView.show()
-                binding.biography.setTextColor(requireContext().primaryColor())
             }
         }
 
@@ -360,14 +303,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         if (biography == null && lang != null) {
             loadBiography(getArtist().name, null)
         }
-    }
-
-    private fun loadArtistImage(artist: Artist) {
-        Glide.with(this)
-            .asBitmap()
-            .load(artist.getArtistGlideModel())
-            .artistOptions(artist)
-            .into(binding.image)
     }
 
     private fun loadSimilarArtists(artist: Artist) {
@@ -379,7 +314,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private fun similarArtists(artists: List<Artist>) {
         if (artists.isNotEmpty()) {
             binding.similarArtistTitle.isVisible = true
-            binding.similarArtistTitle.setTextColor(requireContext().primaryColor())
             binding.similarArtistRecyclerView.apply {
                 isVisible = true
                 layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
@@ -457,6 +391,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         }
         menu.findItem(R.id.action_horizontal_albums)?.isChecked = Preferences.horizontalArtistAlbums
         menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
+        menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked = Preferences.compactArtistSongView
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -489,6 +424,14 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 Preferences.ignoreSingles = isChecked
                 menuItem.isChecked = isChecked
                 detailViewModel.loadArtistDetail()
+                true
+            }
+
+            R.id.action_toggle_compact_song_view -> {
+                val isChecked = !menuItem.isChecked
+                Preferences.compactArtistSongView = isChecked
+                menuItem.isChecked = isChecked
+                createSongAdapter()
                 true
             }
 

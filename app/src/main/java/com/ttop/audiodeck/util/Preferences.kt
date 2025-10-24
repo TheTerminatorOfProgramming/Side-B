@@ -24,28 +24,17 @@ import androidx.core.content.edit
 import androidx.viewpager.widget.ViewPager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
-import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
-import com.ttop.audiodeck.extensions.intRes
-import com.ttop.audiodeck.extensions.utilities.calendarSingleton
-import com.ttop.audiodeck.extensions.utilities.deserialize
-import com.ttop.audiodeck.extensions.utilities.getCutoffTimeMillis
-import com.ttop.audiodeck.extensions.utilities.serialize
-import com.ttop.audiodeck.extensions.utilities.toEnum
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.player.NowPlayingInfo
-import com.ttop.audiodeck.core.model.action.QueueQuickAction
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
-import com.ttop.audiodeck.ui.component.transform.CascadingPageTransformer
-import com.ttop.audiodeck.ui.component.transform.DepthTransformation
-import com.ttop.audiodeck.ui.component.transform.HingeTransformation
-import com.ttop.audiodeck.ui.component.transform.HorizontalFlipTransformation
-import com.ttop.audiodeck.ui.component.transform.VerticalFlipTransformation
-import com.ttop.audiodeck.ui.component.transform.VerticalStackTransformer
-import com.ttop.audiodeck.ui.component.transform.ZoomOutPageTransformer
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
+import com.ttop.audiodeck.extensions.intRes
+import com.ttop.audiodeck.extensions.utilities.*
+import com.ttop.audiodeck.ui.component.transform.*
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -96,16 +85,17 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(HORIZONTAL_ARTIST_ALBUMS, true)
         set(value) = preferences.edit { putBoolean(HORIZONTAL_ARTIST_ALBUMS, value) }
 
-    var queueQuickAction: QueueQuickAction
-        get() = preferences.enumValue(QUEUE_QUICK_ACTION, QueueQuickAction.Save)
-        set(value) = preferences.edit { putString(QUEUE_QUICK_ACTION, value.name) }
+    var compactAlbumSongView: Boolean
+        get() = preferences.getBoolean(COMPACT_ALBUM_SONG_VIEW, false)
+        set(value) = preferences.edit { putBoolean(COMPACT_ALBUM_SONG_VIEW, value) }
+
+    var compactArtistSongView: Boolean
+        get() = preferences.getBoolean(COMPACT_ARTIST_SONG_VIEW, false)
+        set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
 
     var nowPlayingScreen: NowPlayingScreen
         get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Default)
         set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
-
-    val openOnPlay: Boolean
-        get() = preferences.getBoolean(OPEN_ON_PLAY, false)
 
     val extraControls: Boolean
         get() = preferences.getBoolean(ADD_EXTRA_CONTROLS, false)
@@ -116,6 +106,30 @@ object Preferences : KoinComponent {
     var showLyricsOnCover: Boolean
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
+
+    var isIndexVisible: Boolean
+        get() = preferences.getBoolean(INDEX_VISIBLE, true)
+        set(value) = preferences.edit { putBoolean(INDEX_VISIBLE, value) }
+
+    var isQueueLocked: Boolean
+        get() = preferences.getBoolean(LOCKED_QUEUE, false)
+        set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
+
+    var preventReplay: Boolean
+        get() = preferences.getBoolean(PREVENT_ACCIDENTAL_REPLAY, true)
+        set(value) = preferences.edit { putBoolean(PREVENT_ACCIDENTAL_REPLAY, value) }
+
+    var isAutoRotate
+        get() = preferences.getBoolean(AUTO_ROTATE, false)
+        set(value) = preferences.edit { putBoolean(AUTO_ROTATE, value) }
+
+    var isIndexPreviewShown
+        get() = preferences.getBoolean(INDEX_PREVIEW, false)
+        set(value) = preferences.edit { putBoolean(INDEX_PREVIEW, value) }
+
+    var showDivider
+        get() = preferences.getBoolean(SHOW_DIVIDER, true)
+        set(value) = preferences.edit { putBoolean(SHOW_DIVIDER, value) }
 
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen) =
         "player_${nps.name.lowercase()}_color_scheme"
@@ -154,14 +168,8 @@ object Preferences : KoinComponent {
             else -> null
         }
 
-    val coverSingleTapAction: NowPlayingAction
-        get() = preferences.enumValue(COVER_SINGLE_TAP_ACTION, NowPlayingAction.TogglePlayState)
-
     val coverDoubleTapAction: NowPlayingAction
         get() = preferences.enumValue(COVER_DOUBLE_TAP_ACTION, NowPlayingAction.Nothing)
-
-    val coverLongPressAction: NowPlayingAction
-        get() = preferences.enumValue(COVER_LONG_PRESS_ACTION, NowPlayingAction.Lyrics)
 
     val enableScrollingText: Boolean
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
@@ -170,7 +178,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(DISPLAY_ALBUM_TITLE, true)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, true)
+        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
 
     var nowPlayingExtraInfoList: List<NowPlayingInfo>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -178,7 +186,10 @@ object Preferences : KoinComponent {
 
     fun getDefaultNowPlayingInfo(): List<NowPlayingInfo> =
         NowPlayingInfo.Info.entries.map { tag ->
-            NowPlayingInfo(tag, tag == NowPlayingInfo.Info.Format || tag == NowPlayingInfo.Info.Bitrate || tag == NowPlayingInfo.Info.SampleRate)
+            NowPlayingInfo(
+                tag,
+                tag == NowPlayingInfo.Info.Format || tag == NowPlayingInfo.Info.Bitrate || tag == NowPlayingInfo.Info.SampleRate
+            )
         }
 
     var preferRemainingTime: Boolean
@@ -189,35 +200,8 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(PREFER_ALBUM_ARTIST_NAME, false)
         set(value) = preferences.edit { putBoolean(PREFER_ALBUM_ARTIST_NAME, value) }
 
-    val gaplessPlayback: Boolean
-        get() = preferences.getBoolean(GAPLESS_PLAYBACK, false)
-
-    val replayGainSourceMode: Byte
-        get() = when (preferences.getString(REPLAYGAIN_SOURCE_MODE, "")) {
-            ReplayGainSourceMode.TRACK -> ReplayGainSourceMode.MODE_TRACK
-            ReplayGainSourceMode.ALBUM -> ReplayGainSourceMode.MODE_ALBUM
-            else -> ReplayGainSourceMode.MODE_NONE
-        }
-
-    fun getReplayGainValue(withTag: Boolean): Float = when {
-        withTag -> preferences.getFloat(REPLAYGAIN_PREAMP_WITH_TAG, 0f)
-        else -> preferences.getFloat(REPLAYGAIN_PREAMP_WITHOUT_TAG, 0f)
-    }
-
-    val pauseOnTransientFocusLoss: Boolean
-        get() = preferences.getBoolean(PAUSE_ON_TRANSIENT_FOCUS_LOSS, true)
-
-    val ignoreAudioFocus: Boolean
-        get() = preferences.getBoolean(IGNORE_AUDIO_FOCUS, false)
-
-    val queueNextSequentially: Boolean
-        get() = preferences.requireString(QUEUE_NEXT_MODE, "1") == "1"
-
     val searchAutoQueue: Boolean
         get() = preferences.getBoolean(SEARCH_AUTO_QUEUE, false)
-
-    val rememberShuffleMode: Boolean
-        get() = preferences.getBoolean(REMEMBER_SHUFFLE_MODE, true)
 
     val albumShuffleMode: GroupShuffleMode
         get() = getGroupShuffleMode(ALBUM_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_ALBUMS)
@@ -241,18 +225,6 @@ object Preferences : KoinComponent {
     val autoDownloadMetadataPolicy: String
         get() = preferences.requireString(AUTO_DOWNLOAD_METADATA_POLICY, "only_wifi")
 
-    val ignoreMediaStore: Boolean
-        get() = preferences.getBoolean(IGNORE_MEDIA_STORE, false)
-
-    val useFolderImages: Boolean
-        get() = preferences.getBoolean(USE_FOLDER_ART, true)
-
-    val downloadArtistImages: Boolean
-        get() = preferences.getBoolean(ALLOW_ONLINE_ARTIST_IMAGES, true)
-
-    val preferredArtistImageSize: String
-        get() = preferences.requireString(PREFERRED_ARTIST_IMAGE_SIZE, ImageSize.MEDIUM)
-
     var onlyAlbumArtists: Boolean
         get() = preferences.getBoolean(ONLY_ALBUM_ARTISTS, true)
         set(value) = preferences.edit { putBoolean(ONLY_ALBUM_ARTISTS, value) }
@@ -269,9 +241,6 @@ object Preferences : KoinComponent {
                 }
             return notNullSet
         }
-
-    val historyEnabled: Boolean
-        get() = preferences.getBoolean(ENABLE_HISTORY, true)
 
     fun getLastAddedCutoff(context: Context = appContext()): Cutoff =
         getCutoff(context, LAST_ADDED_CUTOFF, true)
@@ -303,6 +272,10 @@ object Preferences : KoinComponent {
     var ignoreSingles: Boolean
         get() = preferences.getBoolean(IGNORE_SINGLES, false)
         set(value) = preferences.edit { putBoolean(IGNORE_SINGLES, value) }
+
+    var showAlbumDuration: Boolean
+        get() = preferences.getBoolean(SHOW_TOTAL_DURATION, false)
+        set(value) = preferences.edit { putBoolean(SHOW_TOTAL_DURATION, value) }
 
     val whitelistEnabled: Boolean
         get() = preferences.getBoolean(WHITELIST_ENABLED, true)
@@ -348,39 +321,15 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SLEEP_TIMER_FINISH_SONG, false)
         set(value) = preferences.edit { putBoolean(SLEEP_TIMER_FINISH_SONG, value) }
 
-    var isIndexVisible: Boolean
-        get() = preferences.getBoolean(INDEX_VISIBLE, true)
-        set(value) = preferences.edit { putBoolean(INDEX_VISIBLE, value) }
-
-    var isQueueLocked: Boolean
-        get() = preferences.getBoolean(LOCKED_QUEUE, false)
-        set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
-
-    var preventReplay: Boolean
-        get() = preferences.getBoolean(PREVENT_ACCIDENTAL_REPLAY, true)
-        set(value) = preferences.edit { putBoolean(PREVENT_ACCIDENTAL_REPLAY, value) }
-
-    var isAutoRotate
-        get() = preferences.getBoolean(AUTO_ROTATE, false)
-        set(value) = preferences.edit { putBoolean(AUTO_ROTATE, value) }
-
-    var isIndexPreviewShown
-        get() = preferences.getBoolean(INDEX_PREVIEW, false)
-        set(value) = preferences.edit { putBoolean(INDEX_PREVIEW, value) }
-
-    var showDivider
-        get() = preferences.getBoolean(SHOW_DIVIDER, true)
-        set(value) = preferences.edit { putBoolean(SHOW_DIVIDER, value) }
-
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
         requireNotNull(getString(key, defaultValue))
 
-    private inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
+    inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
 
-    private fun appBool(resid: Int): Boolean = appContext().resources.getBoolean(resid)
+    private fun appStr(resid: Int): String = appContext().getString(resid)
 }
 
 interface GeneralTheme {
@@ -401,17 +350,6 @@ interface CoverSwipingEffect {
         const val VERTICAL_FLIP = "vertical_flip"
         const val STACK = "stack"
         const val ZOOM_OUT = "zoom-out"
-    }
-}
-
-interface ReplayGainSourceMode {
-    companion object {
-        const val NONE = "none"
-        const val MODE_NONE: Byte = 0
-        const val TRACK = "track"
-        const val MODE_TRACK: Byte = 1
-        const val ALBUM = "album"
-        const val MODE_ALBUM: Byte = 2
     }
 }
 
@@ -457,7 +395,8 @@ const val LIBRARY_CATEGORIES = "library_categories"
 const val HOLD_TAB_TO_SEARCH = "hold_tab_to_search"
 const val LAST_PAGE = "last_page"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
-const val QUEUE_QUICK_ACTION = "play_queue_action"
+const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
+const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val OPEN_ON_PLAY = "open_on_play"
 const val ADD_EXTRA_CONTROLS = "add_extra_controls"
@@ -465,9 +404,7 @@ const val SWIPE_TO_DISMISS = "swipe_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val COVER_SWIPING_EFFECT = "cover_swiping_effect"
-const val COVER_SINGLE_TAP_ACTION = "cover_single_tap_action"
 const val COVER_DOUBLE_TAP_ACTION = "cover_double_tap_action"
-const val COVER_LONG_PRESS_ACTION = "cover_long_press_action"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_ALBUM_TITLE = "display_album_title"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
@@ -476,11 +413,6 @@ const val PREFER_REMAINING_TIME = "prefer_remaining_time"
 const val PREFER_ALBUM_ARTIST_NAME = "prefer_album_artist_name_on_np"
 const val PLAYBACK_SPEED = "playback_speed"
 const val PLAYBACK_PITCH = "playback_pitch"
-const val GAPLESS_PLAYBACK = "gapless_playback"
-const val REPLAYGAIN_SOURCE_MODE = "replaygain_source_mode"
-const val REPLAYGAIN_PREAMP = "replaygain_preamp"
-const val REPLAYGAIN_PREAMP_WITH_TAG = "replaygain_preamp_with_tag"
-const val REPLAYGAIN_PREAMP_WITHOUT_TAG = "replaygain_preamp_without_tag"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
 const val SEARCH_AUTO_QUEUE = "search_auto_queue"
 const val REMEMBER_SHUFFLE_MODE = "remember_shuffle_mode"
@@ -489,7 +421,6 @@ const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val RESUME_ON_CONNECT = "resume_on_connect"
 const val RESUME_ON_BLUETOOTH_CONNECT = "resume_on_bluetooth_connect"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
-const val PAUSE_ON_TRANSIENT_FOCUS_LOSS = "pause_on_transient_focus_loss"
 const val AUTO_DOWNLOAD_METADATA_POLICY = "auto_download_metadata_policy"
 const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
@@ -502,6 +433,7 @@ const val ENABLE_HISTORY = "enable_history_playlist"
 const val HISTORY_CUTOFF = "history_interval"
 const val LAST_ADDED_CUTOFF = "last_added_interval"
 const val IGNORE_SINGLES = "ignore_singles"
+const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ARTIST_MINIMUM_SONGS = "artist_minimum_songs"
@@ -509,6 +441,7 @@ const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
 const val MINIMUM_SONG_DURATION = "minimum_song_duration"
 const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
+const val EXPERIMENTAL_UPDATES = "experimental_updates"
 const val START_DIRECTORY = "start_directory"
 const val SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN = "saved_artwork_copyright_notice_shown"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"

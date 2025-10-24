@@ -33,6 +33,7 @@ import androidx.appcompat.view.menu.ActionMenuItemView
 import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat.setTint
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
@@ -42,12 +43,55 @@ import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resolveColor
+import kotlin.math.abs
 
 val Int.isColorLight: Boolean
     get() = (1 - (0.299 * Color.red(this) + 0.587 * Color.green(this) + 0.114 * Color.blue(this)) / 255) < 0.4
 
 val Int.darkenColor: Int
     get() = shiftColor(0.9f)
+
+/**
+ * Ensures that the color has enough contrast against a given background.
+ */
+@ColorInt
+fun Int.ensureContrastAgainst(@ColorInt background: Int, minContrastRatio: Double = 2.0): Int {
+    return if (ColorUtils.calculateContrast(this, background) < minContrastRatio) {
+        if (ColorUtils.calculateLuminance(background) > 0.5)
+            ColorUtils.blendARGB(this, 0xFF000000.toInt(), 0.3f)
+        else
+            ColorUtils.blendARGB(this, 0xFFFFFFFF.toInt(), 0.3f)
+    } else {
+        this
+    }
+}
+
+/**
+ * Desaturates the color if it's too dark compared to the reference background.
+ */
+@ColorInt
+fun Int.desaturateIfTooDarkComparedTo(@ColorInt background: Int): Int {
+    val luminanceDiff = ColorUtils.calculateLuminance(background) - ColorUtils.calculateLuminance(this)
+    return if (luminanceDiff > 0.3) ColorUtils.blendARGB(this, background, 0.3f) else this
+}
+
+fun Int.adjustSaturationIfTooHigh(surfaceColor: Int, isNightMode: Boolean): Int {
+    if (isNightMode) return this
+
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(this, hsl)
+
+    val backgroundLuminance = ColorUtils.calculateLuminance(surfaceColor)
+    val colorLuminance = ColorUtils.calculateLuminance(this)
+
+    val delta = abs(colorLuminance - backgroundLuminance)
+
+    if (hsl[1] > 0.5f && delta < 0.3f) {
+        hsl[1] = 0.4f + (hsl[1] - 0.5f) * 0.5f
+    }
+
+    return ColorUtils.HSLToColor(hsl)
+}
 
 fun Int.shiftColor(by: Float): Int {
     if (by == 1f) return this
@@ -78,7 +122,6 @@ fun Fragment.surfaceColor() = requireContext().surfaceColor()
 @ColorInt
 fun Context.surfaceColor() = resolveColor(com.google.android.material.R.attr.colorSurface)
 
-@ColorInt
 fun Fragment.accentColor() = requireContext().accentColor()
 
 @ColorInt
@@ -95,9 +138,6 @@ fun Fragment.secondaryColor() = requireContext().secondaryColor()
 
 @ColorInt
 fun Context.secondaryColor() = resolveColor(com.google.android.material.R.attr.colorSecondary)
-
-@ColorInt
-fun Fragment.controlColorNormal() = requireContext().controlColorNormal()
 
 @ColorInt
 fun Context.controlColorNormal() = resolveColor(androidx.appcompat.R.attr.colorControlNormal)
@@ -194,10 +234,6 @@ fun getPrimaryTextColor(context: Context, isDark: Boolean = !context.isNightMode
         if (isDisabled) R.color.primary_text_disabled_dark else R.color.primary_text_dark
     }
     return context.getColorCompat(resolveColor)
-}
-
-fun @receiver:ColorInt Int.addAlpha(alpha: Float): Int {
-    return withAlpha(alpha)
 }
 
 fun FloatingActionButton.iconTint(color: Int) = setTint(drawable, color)

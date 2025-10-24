@@ -20,16 +20,13 @@ package com.ttop.audiodeck.data.model.search
 import androidx.annotation.IdRes
 import com.ttop.audiodeck.R
 
-/**
- * @author Christians M. A. (mardous)
- */
 data class SearchQuery(
     val filterMode: FilterMode? = null,
     val searched: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 ) {
 
-    enum class FilterMode(@param:IdRes val chipId: Int) {
+    enum class FilterMode(@IdRes val chipId: Int) {
         Songs(R.id.chip_songs),
         Albums(R.id.chip_albums),
         Artists(R.id.chip_artists),

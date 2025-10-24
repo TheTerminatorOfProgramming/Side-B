@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.adapters.album
 
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
@@ -26,40 +25,33 @@ import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
-import coil3.request.placeholder
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.AlbumSortMode
-import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.extensions.isActivated
+import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.albumInfo
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songCountStr
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.extensions.glide.albumOptions
-import com.ttop.audiodeck.extensions.glide.asBitmapPalette
-import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.setColors
 import com.ttop.audiodeck.extensions.utilities.normalize
-import com.ttop.audiodeck.glide.AudioDeckColoredTarget
+import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.IAlbumCallback
+import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
+import kotlin.toString
 
 open class AlbumAdapter(
-    protected val activity: FragmentActivity,
+    activity: FragmentActivity,
     dataSet: List<Album>,
-    @param:LayoutRes
+    @LayoutRes
     protected val itemLayoutRes: Int,
     protected val sortMode: AlbumSortMode? = null,
     protected val callback: IAlbumCallback? = null,
@@ -89,13 +81,6 @@ open class AlbumAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getAlbumTitle(album)
         holder.text?.text = getAlbumText(holder, album)
-
-        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
-
-        holder.title?.setTextColor(activity.primaryColor())
-
-        holder.text?.setTextColor(activity.primaryColor())
-
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
@@ -103,22 +88,7 @@ open class AlbumAdapter(
         } else {
             holder.image?.transitionName = album.id.toString()
         }
-        loadAlbumCover(album, holder)
-    }
-
-    protected open fun loadAlbumCover(album: Album, holder: ViewHolder) {
-        if (holder.image != null) {
-            Glide.with(holder.image)
-                .asBitmapPalette()
-                .load(album.getAlbumGlideModel())
-                .transition(getDefaultGlideTransition())
-                .albumOptions(album)
-                .into(object : AudioDeckColoredTarget(holder.image) {
-                    override fun onColorReady(colors: MediaNotificationProcessor) {
-                        holder.setColors(colors)
-                    }
-                })
-        }
+        holder.loadPaletteImage(album, DEFAULT_ALBUM_IMAGE)
     }
 
     private fun getAlbumTitle(album: Album): String {

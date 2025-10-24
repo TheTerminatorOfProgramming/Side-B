@@ -24,9 +24,6 @@ import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.os.Build
-import android.provider.Settings
-import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.media.AudioManagerCompat.getStreamMaxVolume
@@ -38,16 +35,11 @@ import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.audiodevice.getDeviceType
 import com.ttop.audiodeck.core.model.audiodevice.getMediaRouteType
 import com.ttop.audiodeck.core.model.equalizer.VolumeState
-import com.ttop.audiodeck.extensions.resolveActivity
-import com.ttop.audiodeck.extensions.tryStartActivity
-import com.ttop.audiodeck.service.playback.PlaybackManager
+import com.ttop.audiodeck.util.oem.SystemMediaControlResolver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class AudioOutputObserver(
-    private val context: Context,
-    private val playbackManager: PlaybackManager
-) : BroadcastReceiver() {
+class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
 
     private val _volumeStateFlow = MutableStateFlow(VolumeState.Unspecified)
     val volumeStateFlow = _volumeStateFlow.asStateFlow()
@@ -94,45 +86,18 @@ class AudioOutputObserver(
     }
 
     fun showOutputDeviceSelector(context: Context) {
-        val intents = listOf(
-            Intent("android.settings.MEDIA_OUTPUT"),
-            Intent("com.android.settings.panel.MediaOutputPanel"),
-            Intent("android.settings.panel.MediaOutputPanel"),
-            Intent("android.settings.MEDIA_OUTPUT_SETTINGS"),
-            Intent("android.settings.SOUND_SETTINGS"),
-            Intent(Settings.ACTION_SOUND_SETTINGS)
-        )
-        val packageManager = context.packageManager
-        for (intent in intents) {
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            if (packageManager.resolveActivity(intent) != null) {
-                context.tryStartActivity(intent) { t ->
-                    Log.e("AudioOutputObserver", "Error showing output device selector intent ${intent.action}", t)
-                }
-                break
-            }
-        }
+        SystemMediaControlResolver.openMediaOutputSwitcher(context)
     }
 
     private fun getCurrentAudioDevice(): AudioDevice {
         var audioDevice: AudioDevice? = null
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            audioDevice = playbackManager.getRoutedDevice()?.let { deviceInfo ->
-                AudioDevice(
-                    type = deviceInfo.getDeviceType(),
-                    productName = deviceInfo.productName
-                )
-            }
-        }
-        if (audioDevice == null) {
-            val route = mediaRouter.selectedRoute
-            val isConnected = route.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
-            if (isConnected && route.isEnabled && route.supportsControlCategory(MediaControlIntent.CATEGORY_LIVE_AUDIO)) {
-                audioDevice = AudioDevice(
-                    type = route.getMediaRouteType(),
-                    productName = route.name
-                )
-            }
+        val route = mediaRouter.selectedRoute
+        val isConnected = route.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
+        if (isConnected && route.isEnabled && route.supportsControlCategory(MediaControlIntent.CATEGORY_LIVE_AUDIO)) {
+            audioDevice = AudioDevice(
+                type = route.getMediaRouteType(),
+                productName = route.name
+            )
         }
         return audioDevice ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             ?.minByOrNull { info ->

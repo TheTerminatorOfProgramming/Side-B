@@ -7,8 +7,8 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
-import com.ttop.audiodeck.extensions.resources.toJPG
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.resources.toJPG
 import com.ttop.audiodeck.util.FileUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,7 +35,7 @@ class AlbumCoverSaver(
     }
 
     private fun extractBitmap(song: Song): Bitmap? {
-        if (song.id == Song.emptySong.id)
+        if (song.id == Song.Companion.emptySong.id)
             return null
 
         val retriever = MediaMetadataRetriever()
@@ -60,7 +60,7 @@ class AlbumCoverSaver(
     private fun saveBitmap(bitmap: Bitmap): Uri? {
         val request = MediaStoreWriter.Request.forImage(
             displayName = artworkFileName,
-            subFolder = FileUtil.AUDIODECK_ARTWORK_DIRECTORY_NAME,
+            subFolder = FileUtil.BOOMING_ARTWORK_DIRECTORY_NAME,
             imageMimeType = ARTWORK_MIME_TYPE
         )
         val result = mediaStoreWriter.toMediaStore(
@@ -77,7 +77,7 @@ class AlbumCoverSaver(
 
     private fun saveBitmapAsFile(bitmap: Bitmap): File? {
         return mediaStoreWriter.toFile(
-            directory = FileUtil.imagesDirectory(FileUtil.AUDIODECK_ARTWORK_DIRECTORY_NAME),
+            directory = FileUtil.imagesDirectory(FileUtil.BOOMING_ARTWORK_DIRECTORY_NAME),
             fileName = artworkFileName
         ) { outputStream ->
             bitmap.toJPG(stream = outputStream)
@@ -85,7 +85,7 @@ class AlbumCoverSaver(
     }
 
     companion object {
-        private const val TAG = "SaveCoverWorker"
+        private const val TAG = "AlbumCoverSaver"
         private const val ARTWORK_MIME_TYPE = "image/jpeg"
     }
 }

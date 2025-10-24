@@ -22,12 +22,11 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
 import com.ttop.audiodeck.databinding.TagEditorSongFieldBinding
-import com.ttop.audiodeck.extensions.glide.DEFAULT_SONG_IMAGE
-import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
@@ -45,14 +44,15 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
         parametersOf(getEditTarget())
     }
 
-    override fun getDefaultPlaceholder(): Drawable = getDrawableCompat(DEFAULT_SONG_IMAGE)!!
+    override val placeholderDrawable: Drawable by lazy {
+        getPlaceholderDrawable(DEFAULT_SONG_IMAGE)
+    }
 
     private var _songBinding: TagEditorSongFieldBinding? = null
     private val songBinding get() = _songBinding!!
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         viewModel.artworkResult.observe(this) { picture ->
             setImageBitmap(picture?.toBitmap()?.getResized(1080))
         }
@@ -92,7 +92,7 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
         } else songBinding.genre.setText(genre)
     }
 
-    override fun searchLastFMImage() {
+    override fun downloadOnlineImage() {
         val songTitleStr = songBinding.title.text?.toString()
         var albumArtistNameStr = songBinding.albumArtist.text?.toString()
         if (albumArtistNameStr.isNullOrBlank()) {

@@ -10,12 +10,12 @@ import android.os.Parcelable
 import android.util.Log
 import com.kyant.taglib.Picture
 import com.kyant.taglib.TagLib
-import com.ttop.audiodeck.extensions.media.createAlbumArtThumbFile
-import com.ttop.audiodeck.extensions.media.deleteAlbumArt
-import com.ttop.audiodeck.extensions.media.insertAlbumArt
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.media.createAlbumArtThumbFile
+import com.ttop.audiodeck.extensions.media.deleteAlbumArt
+import com.ttop.audiodeck.extensions.media.insertAlbumArt
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -113,7 +113,7 @@ class MetadataWriter : KoinComponent {
         }
         return Picture(
             data = byteArray,
-            description = "Embedded Front Cover - AudioDeck",
+            description = "Embedded Front Cover - Booming Music",
             pictureType = "Front Cover",
             mimeType = "image/jpeg"
         )
@@ -157,7 +157,7 @@ class MetadataWriter : KoinComponent {
 
     private fun writePropertyMap(fd: ParcelFileDescriptor): Result {
         val currentProperties = TagLib.getMetadata(fd.dup().detachFd(), false)
-            ?.propertyMap ?: hashMapOf()
+                ?.propertyMap ?: hashMapOf()
 
         for ((key, newValueRaw) in properties) {
             val newValue = if (newValueRaw.isNullOrBlank()) {

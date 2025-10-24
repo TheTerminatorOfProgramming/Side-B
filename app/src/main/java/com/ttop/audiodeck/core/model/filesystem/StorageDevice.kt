@@ -17,10 +17,7 @@
 
 package com.ttop.audiodeck.core.model.filesystem
 
-import android.content.Context
-import android.graphics.drawable.Drawable
 import android.os.Parcelable
-import androidx.appcompat.content.res.AppCompatResources
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import java.io.File

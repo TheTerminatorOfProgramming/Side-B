@@ -21,16 +21,16 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.local.room.LyricsDao
 import com.ttop.audiodeck.data.local.room.LyricsEntity
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
+import com.ttop.audiodeck.data.mapper.toSongEntity
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.zipOutputStream
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.util.m3u.M3UWriter
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.local.repository.Repository
-import com.ttop.audiodeck.data.mapper.toSongEntity
-import com.ttop.audiodeck.service.equalizer.EqualizerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -176,9 +176,7 @@ object BackupHelper : KoinComponent {
                                 restorePreferences(context, it, entry)
                             } else if (entry.isLyricsEntry() && contents.contains(BackupContent.Lyrics)) {
                                 restoreLyrics(it)
-                            } else if (entry.isCustomArtistEntry() && contents.contains(
-                                    BackupContent.ArtistImages
-                                )) {
+                            } else if (entry.isCustomArtistEntry() && contents.contains(BackupContent.ArtistImages)) {
                                 if (entry.isCustomArtistPrefEntry()) {
                                     restoreCustomArtistPrefs(context, it, entry)
                                 } else if (entry.isCustomArtistImageEntry()) {
@@ -318,7 +316,7 @@ fun String.child(child: String): String {
     return this + File.separator + child
 }
 
-enum class BackupContent(@param:StringRes val titleRes: Int) {
+enum class BackupContent(@StringRes val titleRes: Int) {
     Settings(R.string.backup_settings),
     Lyrics(R.string.backup_synced_lyrics),
     ArtistImages(R.string.backup_artist_images),

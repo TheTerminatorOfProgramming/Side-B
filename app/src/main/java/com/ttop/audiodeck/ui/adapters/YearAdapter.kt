@@ -22,25 +22,16 @@ import android.view.*
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isGone
-import androidx.core.widget.TextViewCompat
-import coil3.request.placeholder
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_YEAR_IMAGE
+import com.ttop.audiodeck.data.model.ReleaseYear
+import com.ttop.audiodeck.extensions.isActivated
+import com.ttop.audiodeck.extensions.loadPaletteImage
+import com.ttop.audiodeck.extensions.media.asNumberOfSongs
+import com.ttop.audiodeck.ui.IYearCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
-import com.ttop.audiodeck.extensions.isActivated
-import com.ttop.audiodeck.extensions.media.songsStr
-import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.data.model.ReleaseYear
-import com.ttop.audiodeck.extensions.glide.asBitmapPalette
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
-import com.ttop.audiodeck.extensions.resources.toColorStateList
-import com.ttop.audiodeck.extensions.setColors
-import com.ttop.audiodeck.glide.AudioDeckColoredTarget
-import com.ttop.audiodeck.ui.IYearCallback
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -48,7 +39,7 @@ import kotlin.reflect.KProperty
 class YearAdapter(
     activity: AppCompatActivity,
     dataSet: List<ReleaseYear>,
-    @param:LayoutRes
+    @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IYearCallback?,
 ) : AbsMultiSelectAdapter<YearAdapter.ViewHolder, ReleaseYear>(activity, R.menu.menu_media_selection) {
@@ -70,34 +61,12 @@ class YearAdapter(
         val year = dataSet[position]
         val isChecked = isChecked(year)
         holder.isActivated = isChecked
+
         holder.menu?.isGone = isChecked
         holder.title?.text = year.name
-        if (itemLayoutRes == R.layout.item_grid_gradient) {
-            holder.text?.text = year.songCount.toString()
-            loadImage(holder, year)
-        } else {
-            holder.text?.text = year.songCount.songsStr(holder.itemView.context)
-            holder.image?.setImageResource(R.drawable.ic_event_24dp)
-        }
-    }
+        holder.text?.text = year.songCount.asNumberOfSongs(holder.itemView.context)
 
-    private fun loadImage(holder: ViewHolder, year: ReleaseYear) {
-        if (holder.image != null) {
-            Glide.with(holder.image)
-                .asBitmapPalette()
-                .load(year.safeGetFirstSong().getSongGlideModel())
-                .songOptions(year.safeGetFirstSong())
-                .into(object : AudioDeckColoredTarget(holder.image) {
-                    override fun onColorReady(colors: MediaNotificationProcessor) {
-                        holder.setColors(colors)
-                        if (holder.text != null) {
-                            TextViewCompat.setCompoundDrawableTintList(
-                                holder.text, colors.secondaryTextColor.toColorStateList()
-                            )
-                        }
-                    }
-                })
-        }
+        holder.loadPaletteImage(year, DEFAULT_YEAR_IMAGE)
     }
 
     override fun getItemCount(): Int = dataSet.size
@@ -137,10 +106,6 @@ class YearAdapter(
         }
 
         init {
-            if (itemLayoutRes == R.layout.item_list) {
-                image?.useAsIcon()
-            }
-
             // We could create a new menu for this, but I prefer to reuse the
             // Artist model menu, which includes the basic elements needed for
             // this case. We just need to remove the action_tag_editor item.

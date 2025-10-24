@@ -23,16 +23,15 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.BaseColumns
 import android.provider.MediaStore
-import android.provider.MediaStore.Audio.AudioColumns
 import android.provider.MediaStore.Audio.Genres
 import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
+import com.ttop.audiodeck.data.model.Genre
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.utilities.getLongSafe
 import com.ttop.audiodeck.extensions.utilities.getStringSafe
 import com.ttop.audiodeck.extensions.utilities.mapIfValid
 import com.ttop.audiodeck.extensions.utilities.takeOrDefault
-import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.data.model.Song
 
 interface GenreRepository {
     suspend fun genres(query: String): List<Genre>

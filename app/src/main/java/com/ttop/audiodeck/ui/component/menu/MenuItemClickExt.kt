@@ -23,29 +23,30 @@ import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
-import com.ttop.audiodeck.ui.screen.tageditor.AlbumTagEditorActivity
-import com.ttop.audiodeck.ui.screen.tageditor.ArtistTagEditorActivity
-import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
-import com.ttop.audiodeck.ui.dialogs.playlists.DeletePlaylistDialog
-import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
-import com.ttop.audiodeck.ui.dialogs.songs.SetRingtoneDialog
+import com.ttop.audiodeck.data.mapper.toSongs
+import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.getShareSongIntent
 import com.ttop.audiodeck.extensions.getShareSongsIntent
 import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.toChooser
-import com.ttop.audiodeck.util.m3u.M3UWriter
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.data.local.EditTarget
-import com.ttop.audiodeck.data.mapper.toSongs
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
+import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
+import com.ttop.audiodeck.ui.dialogs.playlists.DeletePlaylistDialog
+import com.ttop.audiodeck.ui.dialogs.playlists.EditPlaylistDialog
+import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
+import com.ttop.audiodeck.ui.dialogs.songs.SetRingtoneDialog
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.tageditor.AlbumTagEditorActivity
+import com.ttop.audiodeck.ui.screen.tageditor.ArtistTagEditorActivity
+import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.util.m3u.M3UWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,17 +63,15 @@ fun Song.onSongMenu(
     return when (menuItem.itemId) {
         R.id.action_play_next -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.queueNext(this).observe(fragment.viewLifecycleOwner) {
-                fragment.showToast(R.string.added_title_to_playing_queue)
-            }
+            playerViewModel.queueNext(this)
+            fragment.showToast(R.string.added_title_to_playing_queue)
             true
         }
 
         R.id.action_add_to_playing_queue -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.enqueue(this).observe(fragment.viewLifecycleOwner) {
-                fragment.showToast(R.string.added_title_to_playing_queue)
-            }
+            playerViewModel.enqueue(this)
+            fragment.showToast(R.string.added_title_to_playing_queue)
             true
         }
 
@@ -147,36 +146,34 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     return when (menuItem.itemId) {
         R.id.action_play -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.openQueue(this, shuffleMode = Playback.ShuffleMode.Off)
+            playerViewModel.openQueue(this, shuffleMode = OpenShuffleMode.Off)
             true
         }
 
         R.id.action_shuffle_play -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.openQueue(this, shuffleMode = Playback.ShuffleMode.On)
+            playerViewModel.openAndShuffleQueue(this)
             true
         }
 
         R.id.action_play_next -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.queueNext(this).observe(fragment.viewLifecycleOwner) { added ->
-                if (added == 1) {
-                    fragment.showToast(R.string.added_title_to_playing_queue)
-                } else {
-                    fragment.showToast(fragment.getString(R.string.added_x_titles_to_playing_queue, added))
-                }
+            playerViewModel.queueNext(this)
+            if (size == 1) {
+                fragment.showToast(R.string.added_title_to_playing_queue)
+            } else {
+                fragment.showToast(fragment.getString(R.string.added_x_titles_to_playing_queue, size))
             }
             true
         }
 
         R.id.action_add_to_playing_queue -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.enqueue(this).observe(fragment.viewLifecycleOwner) { added ->
-                if (added == 1) {
-                    fragment.showToast(R.string.added_title_to_playing_queue)
-                } else {
-                    fragment.showToast(fragment.getString(R.string.added_x_titles_to_playing_queue, added))
-                }
+            playerViewModel.enqueue(this)
+            if (size == 1) {
+                fragment.showToast(R.string.added_title_to_playing_queue)
+            } else {
+                fragment.showToast(fragment.getString(R.string.added_x_titles_to_playing_queue, size))
             }
             true
         }

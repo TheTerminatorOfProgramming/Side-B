@@ -23,15 +23,10 @@ import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.resources.controlColorNormal
-import com.ttop.audiodeck.extensions.resources.isColorLight
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.resources.textColorPrimary
-import com.ttop.audiodeck.extensions.resources.withAlpha
+import com.ttop.audiodeck.extensions.resources.*
 import com.ttop.audiodeck.ui.component.compose.color.onThis
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
 
@@ -125,10 +120,10 @@ data class PlayerColorScheme(
         /**
          * Creates a color scheme using the raw colors extracted from media (album art, etc).
          *
-         * @param color A [MediaNotificationProcessor] with extracted media colors.
+         * @param color A [PaletteColor] with extracted media colors.
          * @return A raw [PlayerColorScheme] using unmodified colors.
          */
-        fun vibrantColorScheme(color: MediaNotificationProcessor): PlayerColorScheme {
+        fun vibrantColorScheme(color: PaletteColor): PlayerColorScheme {
             return PlayerColorScheme(
                 mode = Mode.VibrantColor,
                 isDark = !color.backgroundColor.isColorLight,
@@ -140,16 +135,16 @@ data class PlayerColorScheme(
             )
         }
 
-        fun autoColorScheme(
+         fun autoColorScheme(
             context: Context,
-            mediaColor: MediaNotificationProcessor,
-            schemeMode: PlayerColorSchemeMode
+            color: PaletteColor,
+            mode: PlayerColorSchemeMode
         ): PlayerColorScheme {
-            val colorScheme = when (schemeMode) {
+            val colorScheme = when (mode) {
                 Mode.AppTheme -> themeColorScheme(context)
-                Mode.VibrantColor -> vibrantColorScheme(mediaColor)
+                Mode.VibrantColor -> vibrantColorScheme(color)
             }
-            check(schemeMode == colorScheme.mode)
+            check(mode == colorScheme.mode)
             return colorScheme
         }
     }

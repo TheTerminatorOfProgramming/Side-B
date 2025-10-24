@@ -26,11 +26,7 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Bundle
-import android.view.GestureDetector
-import android.view.Menu
-import android.view.MenuItem
-import android.view.MotionEvent
-import android.view.View
+import android.view.*
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.appcompat.content.res.AppCompatResources
@@ -44,11 +40,13 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.dialogs.LyricsDialog
-import com.ttop.audiodeck.ui.dialogs.SleepTimerDialog
-import com.ttop.audiodeck.ui.dialogs.WebSearchDialog
-import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
-import com.ttop.audiodeck.ui.dialogs.songs.ShareSongDialog
+import com.ttop.audiodeck.core.model.MediaEvent
+import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.action.NowPlayingAction
+import com.ttop.audiodeck.core.model.player.GestureOnCover
+import com.ttop.audiodeck.data.local.EditTarget
+import com.ttop.audiodeck.data.model.Genre
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.albumArtistName
@@ -61,29 +59,25 @@ import com.ttop.audiodeck.extensions.requestView
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.core.model.player.GestureOnCover
-import com.ttop.audiodeck.core.model.action.NowPlayingAction
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.local.EditTarget
+import com.ttop.audiodeck.ui.dialogs.LyricsDialog
+import com.ttop.audiodeck.ui.dialogs.SleepTimerDialog
+import com.ttop.audiodeck.ui.dialogs.WebSearchDialog
+import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
+import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
+import com.ttop.audiodeck.ui.dialogs.songs.ShareSongDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
-import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
-import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.core.model.MediaEvent
-import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
+import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
+import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.math.abs
@@ -121,11 +115,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect {
                 updateIsFavorite(withAnim = false)
-            }
-        }
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.nextSongFlow.collect {
-                playerControlsFragment.onQueueInfoChanged(getNextSongInfo())
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -174,7 +163,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     @CallSuper
     protected open fun onMenuInflated(menu: Menu) {}
 
-    protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_ALWAYS) {
+    protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM) {
         findItem(itemId)?.setShowAsAction(mode)
     }
 
@@ -248,8 +237,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         }
     }
 
-    override fun onColorChanged(color: MediaNotificationProcessor) {
-        playerViewModel.loadColorScheme(requireContext(), colorSchemeMode, color)
+    override fun onColorChanged(color: PaletteColor) {
+        playerViewModel.generatePlayerScheme(requireContext(), colorSchemeMode, color)
     }
 
     protected abstract fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget>
@@ -276,18 +265,9 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
     override fun onGestureDetected(gestureOnCover: GestureOnCover): Boolean {
         return when (gestureOnCover) {
-            GestureOnCover.Tap -> {
-                view?.performHapticFeedback()
-                onQuickActionEvent(Preferences.coverSingleTapAction)
-            }
-            GestureOnCover.DoubleTap -> {
-                view?.performHapticFeedback()
-                onQuickActionEvent(Preferences.coverDoubleTapAction)
-            }
-            GestureOnCover.LongPress -> {
-                view?.performHapticFeedback()
-                onQuickActionEvent(Preferences.coverLongPressAction)
-            }
+            GestureOnCover.Tap -> onQuickActionEvent(NowPlayingAction.TogglePlayState)
+            GestureOnCover.DoubleTap -> onQuickActionEvent(Preferences.coverDoubleTapAction)
+            GestureOnCover.LongPress -> onQuickActionEvent(NowPlayingAction.Lyrics)
         }
     }
 
@@ -344,11 +324,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
             NowPlayingAction.SaveAlbumCover -> {
                 requestSaveCover()
-                true
-            }
-
-            NowPlayingAction.ShufflePlayQueue -> {
-                playerViewModel.shuffleQueue()
                 true
             }
 
@@ -462,11 +437,11 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
         view.setOnClickListener { onQuickActionEvent(action) }
     }
 
-    fun getSongArtist(song: Song): String {
+    fun getSongArtist(song: Song): CharSequence {
         val artistName = if (Preferences.preferAlbumArtistName)
-            song.albumArtistName() else song.artistName
+            song.albumArtistName().displayArtistName() else song.displayArtistName()
         if (Preferences.displayAlbumTitle) {
-            return buildInfoString(artistName, song.albumName)
+            return "$artistName - ${song.albumName}"
         }
         return artistName
     }
@@ -474,12 +449,15 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     fun isExtraInfoEnabled(): Boolean =
         Preferences.displayExtraInfo && Preferences.nowPlayingExtraInfoList.any { it.isEnabled }
 
-    fun getNextSongInfo(): String {
-        val nextSong = playerViewModel.nextSong
-        return if (!nextSong.isArtistNameUnknown()) {
-            getString(R.string.next_song_x_by_artist_x, nextSong.title, nextSong.displayArtistName())
+    fun getNextSongInfo(nextSong: Song): String {
+        return if (nextSong != Song.emptySong) {
+            if (!nextSong.isArtistNameUnknown()) {
+                getString(R.string.next_song_x_by_artist_x, nextSong.title, nextSong.displayArtistName())
+            } else {
+                getString(R.string.next_song_x, nextSong.title)
+            }
         } else {
-            getString(R.string.next_song_x, nextSong.title)
+            getString(R.string.list_end)
         }
     }
 
@@ -535,10 +513,10 @@ class FlingPlayBackController(context: Context, playerViewModel: PlayerViewModel
             ): Boolean {
                 if (abs(velocityX) > abs(velocityY)) {
                     if (velocityX < 0) {
-                        playerViewModel.playNext()
+                        playerViewModel.seekToNext()
                         return true
                     } else if (velocityX > 0) {
-                        playerViewModel.playPrevious()
+                        playerViewModel.seekToPrevious()
                         return true
                     }
                 }

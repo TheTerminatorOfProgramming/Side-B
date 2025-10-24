@@ -39,34 +39,30 @@ import androidx.core.animation.doOnEnd
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
-import androidx.core.view.drawToBitmap
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
-import androidx.core.view.updatePaddingRelative
+import androidx.core.view.*
 import androidx.core.widget.ImageViewCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationBarView
+import com.google.android.material.navigationrail.NavigationRailView
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.slider.Slider
-import com.skydoves.balloon.*
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
+import com.ttop.audiodeck.R
+import com.skydoves.balloon.*
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.html.HtmlPlugin
-import io.noties.markwon.image.glide.GlideImagesPlugin
 
-const val AUDIODECK_ANIM_TIME = 350L
+const val BOOMING_ANIM_TIME = 350L
 
 val View.backgroundColor: Int
     get() = (background as? ColorDrawable)?.color
@@ -110,7 +106,7 @@ fun View.show(animate: Boolean = false, onCompleted: AnimationCompleted? = null)
         }
         this.animate()
             .alpha(1f)
-            .setDuration(AUDIODECK_ANIM_TIME)
+            .setDuration(BOOMING_ANIM_TIME)
             .withStartAction {
                 setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 isVisible = true
@@ -134,7 +130,7 @@ fun View.hide(animate: Boolean = false, onCompleted: AnimationCompleted? = null)
         }
         this.animate()
             .alpha(0f)
-            .setDuration(AUDIODECK_ANIM_TIME)
+            .setDuration(BOOMING_ANIM_TIME)
             .withStartAction {
                 setLayerType(View.LAYER_TYPE_HARDWARE, null)
             }
@@ -288,7 +284,6 @@ fun TextView.setMarquee(marquee: Boolean) {
 
 fun TextView.setMarkdownText(str: String) {
     val markwon = Markwon.builder(context)
-        .usePlugin(GlideImagesPlugin.create(context)) // image loader
         .usePlugin(HtmlPlugin.create()) // basic Html tags
         .usePlugin(object : AbstractMarkwonPlugin() {
             override fun configureTheme(builder: MarkwonTheme.Builder) {
@@ -354,7 +349,6 @@ fun RecyclerView.destroyOnDetach() {
 
 fun RecyclerView.onVerticalScroll(
     lifecycleOwner: LifecycleOwner,
-    stopOnEvent: Lifecycle.Event = Lifecycle.Event.ON_STOP,
     onScrollUp: () -> Unit = {},
     onScrollDown: () -> Unit = {}
 ) {
@@ -367,20 +361,16 @@ fun RecyclerView.onVerticalScroll(
             }
         }
     }
-
     addOnScrollListener(scrollListener)
-
-    lifecycleOwner.lifecycle.addObserver(object : LifecycleEventObserver {
-        override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
-            if (event == stopOnEvent) {
-                removeOnScrollListener(scrollListener)
-            }
+    lifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+        override fun onStop(owner: LifecycleOwner) {
+            removeOnScrollListener(scrollListener)
         }
     })
 }
 
 /**
- * Potentially animate showing a [TintedBottomNavigationView].
+ * Potentially animate showing a [BottomNavigationView].
  *
  * Abruptly changing the visibility leads to a re-layout of main content, animating
  * `translationY` leaves a gap where the view was that content does not fill.
@@ -389,7 +379,7 @@ fun RecyclerView.onVerticalScroll(
  * thus layout) when the animation completes.
  */
 fun NavigationBarView.show() {
-    if (this is TintedNavigationRailView) return
+    if (this is NavigationRailView) return
     if (isVisible) return
 
     val parent = parent as ViewGroup
@@ -407,7 +397,7 @@ fun NavigationBarView.show() {
     drawable.setBounds(left, parent.height, right, parent.height + height)
     parent.overlay.add(drawable)
     ValueAnimator.ofInt(parent.height, top).apply {
-        duration = AUDIODECK_ANIM_TIME
+        duration = BOOMING_ANIM_TIME
         interpolator = AnimationUtils.loadInterpolator(context, android.R.interpolator.accelerate_decelerate)
         addUpdateListener {
             val newTop = it.animatedValue as Int
@@ -422,7 +412,7 @@ fun NavigationBarView.show() {
 }
 
 /**
- * Potentially animate hiding a [TintedBottomNavigationView].
+ * Potentially animate hiding a [BottomNavigationView].
  *
  * Abruptly changing the visibility leads to a re-layout of main content, animating
  * `translationY` leaves a gap where the view was that content does not fill.
@@ -431,7 +421,7 @@ fun NavigationBarView.show() {
  * out the snapshot.
  */
 fun NavigationBarView.hide() {
-    if (this is TintedNavigationRailView) return
+    if (this is NavigationRailView) return
     if (isGone) return
 
     if (!isLaidOut) {
@@ -445,7 +435,7 @@ fun NavigationBarView.hide() {
     parent.overlay.add(drawable)
     isGone = true
     ValueAnimator.ofInt(top, parent.height).apply {
-        duration = AUDIODECK_ANIM_TIME
+        duration = BOOMING_ANIM_TIME
         interpolator = AnimationUtils.loadInterpolator(context, android.R.interpolator.accelerate_decelerate)
         addUpdateListener {
             val newTop = it.animatedValue as Int
@@ -503,7 +493,7 @@ inline fun Context.createAudioDeckBalloon(
 
 fun BottomSheetBehavior<*>.peekHeightAnimate(value: Int): Animator {
     return ObjectAnimator.ofInt(this, "peekHeight", value).apply {
-        duration = AUDIODECK_ANIM_TIME
+        duration = BOOMING_ANIM_TIME
         start()
     }
 }

@@ -1,39 +1,48 @@
 <div align="center">
 
-<img src="app\src\main\res\mipmap-xxxhdpi\ic_launcher_round.webp"  width=160 height=160  align="center">
+<img src="app\src\main\res\mipmap-xxxhdpi\ic_launcher_round.webp"  width=160 height=160  align="center" alt="AudioDeck icon">
 
-# AudioDeck
+# 🎵 AudioDeck
 
 ### A modern, Material 3 local music player built for smooth offline listening
 
 [![Platform](https://img.shields.io/badge/Platform-Android-green.svg?logo=android)](https://android.com/)
 [![API](https://img.shields.io/badge/API-34%2B-green.svg?style=flat&logo=android)]()
 [![License: GPL v3](https://img.shields.io/github/license/mardous/BoomingMusic?color=orange&label=License&logo=gnu)](LICENSE.txt)
-
 </div>
 
-## 🎶 Key Features
-- **Automatic Lyrics Download & Editing**: Automatically download and sync lyrics with your music, and edit them to your preference.
-- **Gapless Playback**: Enjoy uninterrupted transitions between tracks for a seamless listening experience.
-- **Built-in Equalizer**: Fine-tune your audio with a built-in equalizer, and customize or share your settings.
-- **Smart Playlists**: Automatically create playlists like Recently Played, Most Played, and History.
-- **Bluetooth & Headset Support**: Control your music seamlessly via Bluetooth or wired headsets.
-- **Word-by-word Synced lyrics**: Enhanced lyrics disaplay.
-- **Android Auto Support**: Fully integrated with Android Auto for hands-free listening on the go.
-- **Material You Design**: Support for Android's Material You design system, offering dynamic theming and a modern look.
-- **Folder-based Browsing**: Play your music from any folder on your device.
-- **Sleep Timer**: Set a sleep timer to automatically stop playback after a set time.
+## 🗂️ Table of Contents
 
-## ⚙️ Additional Features
-- Monet-themed icons (Android 13+)
-- Browse and organize music by songs, albums, artists, playlists, genres, and year
-- Tag editor for editing song metadata
-- Smart auto playlists (Recently Played, Most Played, History)
-- ReplayGain support
-- Automatic download of artist images
-- Blacklist and whitelist support
+- [✨ Key Features](#-key-features)
+- [📸 Screenshots](#-screenshots)
+- [💻 Tech Stack](#-tech-stack)
+- [🧩 Roadmap](#-roadmap)
+- [🎧 Supported Formats](#-supported-formats)
+- [🔐 Permissions](#-permissions)
+- [🚘 Android Auto Setup](#-android-auto-setup)
+- [🙌 Credits](#-credits)
+- [⚖️ License](#-license)
 
-## 📱 Screenshots
+## ✨ Key Features
+
+- 🎼 **Automatic Lyrics Download & Editing** – Automatically fetch, sync, and edit lyrics with ease.
+- 💬 **Word-by-Word Synced Lyrics** – Enjoy immersive real-time lyric playback with word-level timing.
+- 🌍 **Translated Lyrics Support** – Display dual-language lyrics via TTML or LRC with translations.
+- 🔊 **Built-in Equalizer** – Fine-tune your sound, customize your presets, and share them.
+- 🔄 **Gapless Playback** – Smooth transitions between songs with zero interruption.
+- 🧠 **Smart Playlists** – Auto-generated lists like *Recently Played*, *Most Played*, and *History*.
+- 🎧 **Bluetooth & Headset Controls** – Manage playback easily via connected devices.
+- 🚗 **Android Auto Integration** – Full hands-free experience on the road.
+- 🎨 **Material You Design** – Dynamic theming for a modern and personal interface.
+- 📂 **Folder Browsing** – Play songs directly from any folder.
+- ⏰ **Sleep Timer** – Automatically stop playback after a set time.
+- 🔖 **Tag Editor** – Edit song metadata such as title, artist, and album info.
+- 🔉 **ReplayGain Support** – Maintain consistent volume across all tracks.
+- 🖼️ **Automatic Artist Images** – Download artist artwork for a polished library look.
+- 🚫 **Library Filtering** – Easily exclude or include folders with blacklist/whitelist options.
+- 🚫 **Monochrome Icon** – Monet-themed icon using Material 3.
+
+## 📸 Screenshots
 
 ### Phone
 <div align="center">
@@ -57,36 +66,52 @@
 <img src="images\tablet\original\tabletScreenshot (7).jpg" width="30%" />
 </div>
 
+### 💻 Tech Stack
 
-## ✅ Planned
-- [ ] 📦 Custom music library scanner (fully independent from MediaStore)
-- [ ] 🎨 Multiple artist support (splitting and indexing songs with multiple artists)
-- [ ] 🎵 Improved genre handling (same logic as multiple artists)
-- [ ] 🔁 Last.fm integration (import most played songs, possibly export support too)
-- [ ] 💿 Artist page improvements (differentiate albums and singles visually)
+| Layer                   | Technology                                                     |
+|:------------------------|:---------------------------------------------------------------|
+| 🎧 Audio Engine         | [Media3 ExoPlayer](https://developer.android.com/media/media3) |
+| 🧱 Architecture         | MVVM + Repository Pattern                                      |
+| 💾 Persistence          | Room Database                                                  |
+| ⚙️ Dependency Injection | [Koin](https://insert-koin.io/)                                |
+| 🧵 Async                | Kotlin Coroutines & Flow                                       |
+| 🧩 UI                   | Android Views + Jetpack Compose (hybrid)                       |
+| 🖼️ Image Loading        | [Coil](https://coil-kt.github.io/coil/)                        |
+| 🎨 Design               | Material 3 / Material You                                      |
+| 🗣️ Language            | Kotlin                                                         |
 
-## 💿 Supported formats
-AudioDeck relies on native [MediaPlayer API](https://developer.android.com/guide/topics/media/mediaplayer) for audio files reproduction.
-You can visit [this page](https://developer.android.com/guide/topics/media/media-formats) for detailed
-information about MediaPlayer API file and format support.
+## 🧩 Roadmap
 
-## 🔒 Requested permissions
-Our app requires only the necessary permissions for its operation, therefore, you can read [this document](PERMISSIONS.md)
-to obtain more details about each permission and why it is required.
+- [ ] 📦 Independent library scanner (no MediaStore dependency)
+- [ ] 🎨 Multi-artist support (split & index properly)
+- [ ] 🎵 Improved genre handling
+- [ ] 🔁 Last.fm integration (import/export playback data)
+- [ ] 💿 Enhanced artist pages (separate albums and singles visually)
+- [ ] 📺 Experimental Android TV support (if enough demand!)
 
-## 📌 Android Auto users
-If AudioDeck does not appear in Android Auto, follow these steps to enable it:
+## 🎧 Supported Formats
 
-1. Open Android Auto settings.
-2. Scroll to the bottom and tap on the version several times to enable developer settings.
-3. Tap the three-dot menu in the top-right corner and select "Developer settings".
-4. Enable "Unknown sources".
+AudioDeck uses [Media3](https://developer.android.com/media/media3) for audio playback.
+See [ExoPlayer’s supported formats](https://developer.android.com/media/media3/exoplayer/supported-formats) for complete details.
 
-## 👏 Credits
-AudioDeck is built upon the open-source project [Booming Music](https://github.com/mardous/BoomingMusic),
-which served as a starting point for many features and functionality in this app.
+## 🔐 Permissions
 
-It is also important to mention:
+We request only what’s essential.
+Read [PERMISSIONS.md](PERMISSIONS.md) for details on why each permission is required.
+
+## 🚘 Android Auto Setup
+
+If AudioDeck doesn’t appear in Android Auto:
+
+1. Open **Android Auto settings**.
+2. Scroll down and tap the **version number** several times to enable developer mode.
+3. Open **Developer settings** from the top-right menu.
+4. Enable **Unknown sources**.
+
+## 🙌 Credits
+
+Inspired by [Booming Music](https://github.com/mardous/BoomingMusic).
+Also thanks to:
 
 - [AMLV](https://github.com/dokar3/amlv)
 - [LRCLib](https://lrclib.net/)
@@ -94,4 +119,26 @@ It is also important to mention:
 - [Alex](https://github.com/Paxsenix0)
 
 ## ⚖️ License
-AudioDeck is released under the GNU General Public License, which can be found [here](LICENSE.txt).
+
+```
+GNU General Public License - Version 3
+
+Copyright (C) 2025 Christians Martínez Alvarado
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+```
+
+---
+
+<p align="center"><a href="#readme">⬆️ Back to top</a></p>

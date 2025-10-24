@@ -22,28 +22,28 @@ import android.app.Dialog
 import android.app.PendingIntent
 import android.content.DialogInterface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.DialogDeleteSongsBinding
-import com.ttop.audiodeck.ui.dialogs.SAFDialog
-import com.ttop.audiodeck.extensions.EXTRA_SONGS
-import com.ttop.audiodeck.extensions.requestContext
-import com.ttop.audiodeck.extensions.requireAlertDialog
-import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.databinding.DialogDeleteSongsBinding
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.files.isSAFAccessGranted
+import com.ttop.audiodeck.extensions.files.isSAFRequiredForSongs
+import com.ttop.audiodeck.ui.dialogs.SAFDialog
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.util.MusicUtil
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,7 +59,6 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
     private lateinit var songs: MutableList<Song>
 
     private var binding: DialogDeleteSongsBinding? = null
-
     private var songsToDelete: List<Song>? = null
 
     override fun onSAFResult(treeUri: Uri?) {
@@ -68,6 +67,7 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.R)
     private fun createDeleteRequest(uris: List<Uri>): PendingIntent {
         return if (Preferences.trashMusicFiles) {
             MediaStore.createTrashRequest(requireActivity().contentResolver, uris, true)
@@ -96,6 +96,19 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         return MaterialAlertDialogBuilder(requireContext())
             .setView(R.layout.dialog_deleting_songs)
             .create()
+    }
+
+    private fun onStartDeletion(songsToDelete: List<Song>) {
+        this.songsToDelete = ArrayList(songsToDelete)
+        if (!songsToDelete.isSAFRequiredForSongs()) {
+            onDeleteSongs(songsToDelete)
+        } else {
+            if (requireContext().isSAFAccessGranted()) {
+                onDeleteSongs(songsToDelete)
+            } else {
+                SAFDialog.show(this)
+            }
+        }
     }
 
     private fun onDeleteSongs(songs: List<Song>?) {

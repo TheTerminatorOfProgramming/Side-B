@@ -13,7 +13,7 @@ import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.extensions.media.albumArtistName
-import com.ttop.audiodeck.extensions.media.trackNumber
+import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.text.Collator
@@ -97,9 +97,9 @@ sealed class SortMode(
         }
     }
 
-    protected fun String.normalize(): String {
+    protected fun String.normalize(language: String = Locale.getDefault().language): String {
         return if (get<SharedPreferences>().getBoolean("ignore_articles_when_sorting", false)) {
-            val articles = listOf("the", "a", "an")
+            val articles = ARTICLES_BY_LANGUAGE[language] ?: return this
             val regex = Regex("^(${articles.joinToString("|")})\\s+", RegexOption.IGNORE_CASE)
             return trim().replace(regex, "")
         } else {
@@ -110,6 +110,18 @@ sealed class SortMode(
     private fun SharedPreferences.getSortKey(key: String, default: SortKey): SortKey {
         val value = getString(key, null)
         return SortKey.entries.firstOrNull { it.value == value } ?: default
+    }
+
+    companion object {
+        private val ARTICLES_BY_LANGUAGE = mapOf(
+            "en" to listOf("the", "a", "an"),
+            "es" to listOf("el", "la", "los", "las", "un", "una"),
+            "fr" to listOf("le", "la", "les", "un", "une"),
+            "de" to listOf("der", "die", "das", "ein", "eine"),
+            "it" to listOf("il", "lo", "la", "l’", "i", "gli", "un", "una"),
+            "pt" to listOf("o", "a", "os", "as", "um", "uma"),
+            "nl" to listOf("de", "het", "een")
+        )
     }
 }
 
@@ -127,6 +139,7 @@ sealed class SongSortMode(
             KeySortItem.Artist,
             KeySortItem.Album,
             KeySortItem.Year,
+            KeySortItem.FileName,
             DescendingItem
         )
     )
@@ -181,6 +194,7 @@ sealed class SongSortMode(
             KeySortItem.Title,
             KeySortItem.Artist,
             KeySortItem.Album,
+            KeySortItem.FileName,
             DescendingItem
         )
     )
@@ -408,6 +422,7 @@ sealed class FileSortMode(
         items = listOf(
             KeySortItem.Title,
             KeySortItem.Track,
+            KeySortItem.FileName,
             DescendingItem
         )
     )
@@ -427,7 +442,7 @@ sealed class FileSortMode(
             when (selectedKey) {
                 SortKey.AZ -> songs.sortedWith(compareBy { it.title })
                 SortKey.Track -> songs.sortedWith(compareBy {
-                    if (it.trackNumber > 0) it.trackNumber.trackNumber() else it.fileName
+                    if (it.trackNumber > 0) it.trackNumber.asReadableTrackNumber() else it.fileName
                 })
                 SortKey.FileName -> songs.sortedWith(compareBy { it.fileName })
                 else -> songs

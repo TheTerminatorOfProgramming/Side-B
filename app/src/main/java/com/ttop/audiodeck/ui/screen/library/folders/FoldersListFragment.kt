@@ -27,25 +27,24 @@ import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.FileAdapter
+import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.model.action.isPresent
+import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
+import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
+import com.ttop.audiodeck.core.sort.FileSortMode
+import com.ttop.audiodeck.data.model.Folder
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.navigation.folderDetailArgs
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.IBackConsumer
+import com.ttop.audiodeck.ui.IFileCallback
+import com.ttop.audiodeck.ui.adapters.FileAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.data.model.Folder
-import com.ttop.audiodeck.core.model.GridViewType
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
-import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
-import com.ttop.audiodeck.core.model.action.isPresent
-import com.ttop.audiodeck.core.sort.FileSortMode
-import com.ttop.audiodeck.ui.IBackConsumer
-import com.ttop.audiodeck.ui.IFileCallback
-import com.ttop.audiodeck.util.Preferences
-
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.util.Preferences
 import java.io.File
 
 class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, GridLayoutManager>(),

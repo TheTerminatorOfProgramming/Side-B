@@ -17,9 +17,6 @@
 
 package com.ttop.audiodeck.core.model.player
 
-/**
- * @author Christians M. A. (mardous)
- */
 enum class GestureOnCover {
     Tap, DoubleTap, LongPress
 }

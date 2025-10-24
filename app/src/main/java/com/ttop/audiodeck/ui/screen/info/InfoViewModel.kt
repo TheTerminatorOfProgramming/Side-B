@@ -5,21 +5,21 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.mapper.toPlayCount
+import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.asReadableFileSize
 import com.ttop.audiodeck.extensions.files.getHumanReadableSize
 import com.ttop.audiodeck.extensions.files.getPrettyAbsolutePath
 import com.ttop.audiodeck.extensions.files.toAudioFile
+import com.ttop.audiodeck.extensions.media.asNumberOfTimes
 import com.ttop.audiodeck.extensions.media.replayGainStr
 import com.ttop.audiodeck.extensions.media.songDurationStr
-import com.ttop.audiodeck.extensions.media.timesStr
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.extensions.utilities.format
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.local.repository.Repository
-import com.ttop.audiodeck.data.local.MetadataReader
-import com.ttop.audiodeck.data.mapper.toPlayCount
 import kotlinx.coroutines.Dispatchers
 import org.jaudiotagger.audio.AudioHeader
 import java.io.File
@@ -45,8 +45,7 @@ class InfoViewModel(private val repository: Repository) : ViewModel() {
     }
 
     fun playInfo(songs: List<Song>): LiveData<PlayInfoResult> = liveData(Dispatchers.IO) {
-        val playCountEntities =
-            repository.playCountSongsFrom(songs).sortedByDescending { it.playCount }
+        val playCountEntities = repository.findSongsInPlayCount(songs).sortedByDescending { it.playCount }
         val totalPlayCount = playCountEntities.sumOf { it.playCount }
         val totalSkipCount = playCountEntities.sumOf { it.skipCount }
         val lastPlayDate = playCountEntities.maxOf { it.timePlayed }
@@ -58,11 +57,11 @@ class InfoViewModel(private val repository: Repository) : ViewModel() {
             // Play count
             val result = runCatching {
                 val playCountEntity = repository.findSongInPlayCount(song.id) ?: song.toPlayCount()
-                val playCount = playCountEntity.playCount.timesStr(context)
-                val skipCount = playCountEntity.skipCount.timesStr(context)
+                val playCount = playCountEntity.playCount.asNumberOfTimes(context)
+                val skipCount = playCountEntity.skipCount.asNumberOfTimes(context)
                 val lastPlayed = context.dateStr(playCountEntity.timePlayed)
 
-                val dateModified = song.getModifiedDate().format(context)
+                val dateModified = song.dateModified.format(context)
                 val year = if (song.year > 0) song.year.toString() else null
                 val trackLength = song.songDurationStr()
                 val replayGain = song.replayGainStr(context)

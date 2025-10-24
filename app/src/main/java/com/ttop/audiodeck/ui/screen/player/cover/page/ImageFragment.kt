@@ -13,25 +13,19 @@ import coil3.dispose
 import coil3.request.Disposable
 import coil3.request.crossfade
 import coil3.toBitmap
-import com.bumptech.glide.Glide
-import com.google.android.material.card.MaterialCardView
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.songImage
+import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.core.palette.PaletteProcessor
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONG
-import com.ttop.audiodeck.extensions.glide.asBitmapPalette
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.requestContext
-import com.ttop.audiodeck.extensions.requestView
 import com.ttop.audiodeck.extensions.withArgs
-import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
-import com.bumptech.glide.request.target.Target
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -40,12 +34,12 @@ import kotlinx.coroutines.withContext
 class ImageFragment : Fragment() {
 
     private var isColorReady = false
-    private lateinit var color: MediaNotificationProcessor
+    private lateinit var color: PaletteColor
     private lateinit var song: Song
     private var colorReceiver: ColorReceiver? = null
     private var request = 0
 
-    private var target: Target<*>? = null
+    private var disposable: Disposable? = null
     private var albumCover: ImageView? = null
 
     private val nowPlayingScreen: NowPlayingScreen
@@ -73,7 +67,7 @@ class ImageFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        Glide.with(this).clear(target)
+        albumCover?.dispose()
         colorReceiver = null
     }
 
@@ -94,23 +88,32 @@ class ImageFragment : Fragment() {
     }
 
     private fun loadAlbumCover() {
-        Glide.with(this).clear(target)
-
-        if (albumCover != null) {
-            target = Glide.with(this)
-                .asBitmapPalette()
-                .load(song.getSongGlideModel())
-                .songOptions(song)
-                .dontAnimate()
-                .into(object : AudioDeckColoredTarget(albumCover!!) {
-                    override fun onColorReady(colors: MediaNotificationProcessor) {
-                        setPalette(colors)
+        disposable?.dispose()
+        disposable = albumCover?.songImage(song) {
+            crossfade(false)
+            listener(
+                onError = { request, result ->
+                    context?.let {
+                        setPalette(PaletteColor.errorColor(it))
+                    }
+                },
+                onSuccess = { request, result ->
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val color = withContext(Dispatchers.Default) {
+                            context?.let { fragmentCtx ->
+                                PaletteProcessor.getPaletteColor(fragmentCtx, result.image.toBitmap())
+                            }
                         }
-                })
+                        if (isActive && color != null) {
+                            setPalette(color)
+                        }
+                    }
+                }
+            )
         }
     }
 
-    private fun setPalette(color: MediaNotificationProcessor) {
+    private fun setPalette(color: PaletteColor) {
         this.color = color
         isColorReady = true
         if (colorReceiver != null) {
@@ -129,7 +132,7 @@ class ImageFragment : Fragment() {
     }
 
     interface ColorReceiver {
-        fun onColorReady(color: MediaNotificationProcessor, request: Int)
+        fun onColorReady(color: PaletteColor, request: Int)
     }
 
     companion object {

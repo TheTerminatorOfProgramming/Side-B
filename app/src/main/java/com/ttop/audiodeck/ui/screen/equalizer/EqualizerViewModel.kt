@@ -8,14 +8,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
-import com.ttop.audiodeck.extensions.files.getContentUri
-import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.core.model.equalizer.EQPreset
 import com.ttop.audiodeck.core.model.equalizer.EqEffectUpdate
 import com.ttop.audiodeck.core.model.equalizer.EqUpdate
 import com.ttop.audiodeck.data.local.MediaStoreWriter
-import com.ttop.audiodeck.service.equalizer.EqualizerManager
+import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
+import com.ttop.audiodeck.extensions.files.getContentUri
+import com.ttop.audiodeck.extensions.files.readString
+import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -24,9 +24,10 @@ import java.io.File
 class EqualizerViewModel(
     private val contentResolver: ContentResolver,
     private val equalizerManager: EqualizerManager,
-    private val mediaStoreWriter: MediaStoreWriter,
-    private val audioSessionId: Int
+    private val mediaStoreWriter: MediaStoreWriter
 ) : ViewModel() {
+
+    val audioSessionId get() = equalizerManager.audioSessionId
 
     val eqStateFlow get() = equalizerManager.eqStateFlow
     val currentPresetFlow get() = equalizerManager.currentPresetFlow
@@ -41,6 +42,7 @@ class EqualizerViewModel(
     val virtualizerState get() = equalizerManager.virtualizerState
     val loudnessGainState get() = equalizerManager.loudnessGainState
     val presetReverbState get() = equalizerManager.presetReverbState
+    val currentPreset get() = equalizerManager.currentPreset
 
     val numberOfBands: Int get() = equalizerManager.numberOfBands
     val bandLevelRange: IntArray get() = equalizerManager.bandLevelRange
@@ -48,13 +50,7 @@ class EqualizerViewModel(
 
     private var exportContent: String? = null
 
-    fun isCustomPresetSelected() = equalizerManager.currentPreset.isCustom
-
     fun setEqualizerState(isEnabled: Boolean, apply: Boolean = true) {
-        // update equalizer session
-        equalizerManager.closeAudioEffectSession(audioSessionId, !isEnabled)
-        equalizerManager.openAudioEffectSession(audioSessionId, isEnabled)
-
         // set parameter and state
         viewModelScope.launch(Dispatchers.Default) {
             equalizerManager.setEqualizerState(EqUpdate(eqState, isEnabled), apply)

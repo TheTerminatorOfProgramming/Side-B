@@ -24,18 +24,16 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
-import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.YearAdapter
-import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.YearSortMode
 import com.ttop.audiodeck.data.model.ReleaseYear
 import com.ttop.audiodeck.ui.IYearCallback
+import com.ttop.audiodeck.ui.adapters.YearAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
-
+import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, GridLayoutManager>(),
@@ -44,21 +42,11 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     override val titleRes: Int = R.string.release_years_label
     override val isShuffleVisible: Boolean = false
 
-    override val maxGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.max_genre_columns_land)
-        else resources.getInteger(R.integer.max_genre_columns)
-
-    override val itemLayoutRes: Int
-        get() = if (isGridMode) R.layout.item_grid_gradient
-        else R.layout.item_list
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getYears().observe(viewLifecycleOwner) { releaseYears ->
             adapter?.dataSet = releaseYears
         }
-
-        recyclerView.updatePadding(right = 0)
     }
 
     override fun onResume() {
@@ -97,7 +85,6 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
-        menu.removeItem(R.id.action_view_type)
         YearSortMode.AllYears.createMenu(menu)
     }
 
@@ -120,18 +107,21 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     }
 
     override fun getSavedViewType(): GridViewType {
-        // this value is actually ignored by the implementation
-        return GridViewType.Normal
+        return GridViewType.entries.firstOrNull {
+            it.name == sharedPreferences.getString(VIEW_TYPE, null)
+        } ?: GridViewType.Normal
     }
 
-    override fun saveViewType(viewType: GridViewType) {}
+    override fun saveViewType(viewType: GridViewType) {
+        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+    }
 
     override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(YEAR_GRID_SIZE_KEY, defaultGridSize)
+        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
     }
 
     override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit { putInt(YEAR_GRID_SIZE_KEY, newGridSize) }
+        sharedPreferences.edit { putInt(GRID_SIZE, newGridSize) }
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -141,6 +131,7 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     }
 
     companion object {
-        private const val YEAR_GRID_SIZE_KEY = "years_grid_size"
+        private const val VIEW_TYPE = "years_view_type"
+        private const val GRID_SIZE = "years_grid_size"
     }
 }

@@ -1,97 +1,112 @@
 package com.ttop.audiodeck.ui.screen.player
 
 import android.content.Context
-import android.support.v4.media.session.PlaybackStateCompat
+import android.content.SharedPreferences
+import android.os.Bundle
 import android.util.Log
 import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
-import com.ttop.audiodeck.extensions.media.durationStr
-import com.ttop.audiodeck.extensions.media.extraInfo
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.service.MusicServiceConnection
-import com.ttop.audiodeck.service.constants.SessionCommand
-import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.service.playback.PlaybackManager
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.Player.REPEAT_MODE_OFF
+import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
+import com.ttop.audiodeck.core.model.MediaEvent
+import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
-import com.ttop.audiodeck.service.queue.NO_POSITION
-import com.ttop.audiodeck.service.queue.QueueChangeReason
-import com.ttop.audiodeck.service.queue.QueueManager
-import com.ttop.audiodeck.service.queue.QueueObserver
-import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
-import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
+import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.core.sort.SongSortMode
+import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
-import kotlinx.coroutines.Dispatchers
+import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.model.QueuePosition
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.files.toAudioFile
+import com.ttop.audiodeck.extensions.isNightMode
+import com.ttop.audiodeck.extensions.utilities.DEFAULT_INFO_DELIMITER
+import com.ttop.audiodeck.playback.Playback
+import com.ttop.audiodeck.playback.getQueueItems
+import com.ttop.audiodeck.playback.progress.ProgressObserver
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.playback.shuffle.ShuffleManager
+import com.ttop.audiodeck.playback.toMediaItems
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.REMEMBER_SHUFFLE_MODE
+import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.random.Random
 
 @OptIn(FlowPreview::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 class PlayerViewModel(
-    private val serviceConnection: MusicServiceConnection,
-    private val queueManager: QueueManager,
-    private val playbackManager: PlaybackManager,
-    private val saveCoverWorker: AlbumCoverSaver
-) : ViewModel(), QueueObserver {
+    private val preferences: SharedPreferences,
+    private val repository: Repository,
+    private val albumCoverSaver: AlbumCoverSaver
+) : ViewModel(), Player.Listener {
 
-    private val transportControls get() = serviceConnection.transportControls
-    val mediaEvent = serviceConnection.mediaSessionEvent
-    val isConnected = serviceConnection.isConnected
+    private val queueMutex = Mutex()
+    private val progressObserver = ProgressObserver()
+    private val shuffleManager = ShuffleManager()
+    private var mediaController: MediaController? = null
 
-    // Prevent concurrent shuffle actions
-    private val shuffleMutex = Mutex()
-
-    val isPlayingFlow = serviceConnection.playbackState.map { stateCompat ->
-        stateCompat.state == PlaybackStateCompat.STATE_PLAYING
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = serviceConnection.currentPlaybackState == PlaybackStateCompat.STATE_PLAYING
+    private val _mediaEvent = MutableSharedFlow<MediaEvent>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-    val isPlaying get() = isPlayingFlow.value
+    val mediaEvent = _mediaEvent.asSharedFlow()
 
-    private val _repeatModeFlow = MutableStateFlow(queueManager.repeatMode)
+    private val _isPlayingFlow = MutableStateFlow(false)
+    val isPlayingFlow = _isPlayingFlow.asStateFlow()
+    val isPlaying get() = _isPlayingFlow.value
+
+    private val _progressFlow = MutableStateFlow(C.TIME_UNSET)
+    val progressFlow = _progressFlow.asStateFlow()
+    val progress get() = progressFlow.value
+
+    private val _durationFlow = MutableStateFlow(C.TIME_UNSET)
+    val durationFlow = _durationFlow.asStateFlow()
+    val duration get() = durationFlow.value
+
+    private val _repeatModeFlow = MutableStateFlow(REPEAT_MODE_OFF)
     val repeatModeFlow = _repeatModeFlow.asStateFlow()
     val repeatMode get() = repeatModeFlow.value
 
-    private val _shuffleModeFlow = MutableStateFlow(queueManager.shuffleMode)
+    private val _shuffleModeFlow = MutableStateFlow(false)
     val shuffleModeFlow = _shuffleModeFlow.asStateFlow()
-    val shuffleMode get() = shuffleModeFlow.value
+    val shuffleModeEnabled get() = shuffleModeFlow.value
 
-    private val _currentPositionFlow = MutableStateFlow(queueManager.position)
-    val currentPositionFlow = _currentPositionFlow.asStateFlow()
-    val currentPosition get() = currentPositionFlow.value
+    private val _queueFlow = MutableStateFlow(emptyList<Song>())
+    val queueFlow = _queueFlow.asStateFlow()
+    val queue get() = queueFlow.value
 
-    private val _currentSongFlow = MutableStateFlow(queueManager.currentSong)
+    private val _positionFlow = MutableStateFlow(QueuePosition.Undefined)
+    val positionFlow = _positionFlow.asStateFlow()
+    val position get() = positionFlow.value
+
+    private val _currentSongFlow = MutableStateFlow(Song.emptySong)
     val currentSongFlow = _currentSongFlow.asStateFlow()
     val currentSong get() = currentSongFlow.value
 
-    private val _nextSongFlow = MutableStateFlow(queueManager.nextSong)
+    private val _nextSongFlow = MutableStateFlow(Song.emptySong)
     val nextSongFlow = _nextSongFlow.asStateFlow()
     val nextSong get() = nextSongFlow.value
-
-    private val _playingQueueFlow = MutableStateFlow(queueManager.playingQueue)
-    val playingQueueFlow = _playingQueueFlow.asStateFlow()
-    val playingQueue get() = playingQueueFlow.value
 
     private val _colorScheme = MutableStateFlow(PlayerColorScheme.Unspecified)
     val colorSchemeFlow = _colorScheme.asStateFlow()
@@ -103,147 +118,296 @@ class PlayerViewModel(
     private val _extraInfoFlow = MutableStateFlow<String?>(null)
     val extraInfoFlow = _extraInfoFlow.asStateFlow()
 
-    val queueDuration get() = queueManager.getDuration(currentPosition)
-    val queueDurationAsString get() = queueDuration.durationStr()
+    private val internalJobs = mutableListOf<Job>()
 
-    val currentProgressFlow = playbackManager.progressFlow
-    val currentProgress get() = currentProgressFlow.value
+    override fun onCleared() {
+        progressObserver.stop()
+        cancelInternalJobs()
+        super.onCleared()
+    }
 
-    val totalDurationFlow = playbackManager.durationFlow
-    val totalDuration get() = totalDurationFlow.value
+    fun setMediaController(mediaController: MediaController?) {
+        if (this.mediaController == mediaController) return
 
-    val audioSessionId get() = playbackManager.getAudioSessionId()
+        this.mediaController = mediaController
+        cancelInternalJobs()
 
-    var pendingQuit: Boolean
-        get() = playbackManager.pendingQuit
-        set(value) { playbackManager.pendingQuit = value }
+        if (mediaController != null) {
+            _isPlayingFlow.value = mediaController.isPlaying
+            _repeatModeFlow.value = mediaController.repeatMode
+            _shuffleModeFlow.value = mediaController.shuffleModeEnabled
 
-    init {
-        currentSongFlow.debounce(500)
-            .distinctUntilChangedBy { it.id }
-            .onEach { song ->
-                _extraInfoFlow.value = song.extraInfo(Preferences.nowPlayingExtraInfoList)
+            if (progress == C.TIME_UNSET || duration == C.TIME_UNSET) {
+                _progressFlow.value = mediaController.contentPosition
+                _durationFlow.value = mediaController.contentDuration
             }
-            .flowOn(IO)
-            .launchIn(viewModelScope)
 
-        queueManager.addObserver(this)
+            onGenerateQueue(mediaController)
+
+            internalJobs += mediaEvent
+                .filter { it == MediaEvent.MediaContentChanged }
+                .debounce(500)
+                .onEach { event -> onGenerateQueue(mediaController) }
+                .launchIn(viewModelScope)
+
+            internalJobs += combine(queueFlow, positionFlow)
+            { queue, position -> Pair(queue, position) }
+                .debounce(100)
+                .onEach { (queue, position) ->
+                    _currentSongFlow.value = queue.getOrElse(position.current) { Song.emptySong }
+                    _nextSongFlow.value = queue.getOrElse(position.next) { Song.emptySong }
+                }
+                .launchIn(viewModelScope)
+
+            internalJobs += currentSongFlow
+                .debounce(500)
+                .distinctUntilChangedBy { it.id }
+                .onEach { song -> onGenerateExtraInfo(song) }
+                .launchIn(viewModelScope)
+
+            internalJobs += isPlayingFlow
+                .onEach { isPlaying -> onSetIsPlaying(isPlaying) }
+                .launchIn(viewModelScope)
+        }
     }
 
-    override fun queueChanged(queue: List<Song>, reason: QueueChangeReason) {
-        _playingQueueFlow.value = queue
+    fun submitEvent(mediaEvent: MediaEvent) {
+        _mediaEvent.tryEmit(mediaEvent)
     }
 
-    override fun queuePositionChanged(position: Int, rePosition: Boolean) {
-        _currentPositionFlow.value = position
+    private fun cancelInternalJobs() {
+        internalJobs.forEach { it.cancel() }
+        internalJobs.clear()
     }
 
-    override fun repeatModeChanged(repeatMode: Playback.RepeatMode) {
-        _repeatModeFlow.value = repeatMode
+    private fun onSetIsPlaying(isPlaying: Boolean) {
+        if (isPlaying) {
+            progressObserver.start {
+                mediaController?.let { controller ->
+                    _progressFlow.value = controller.contentPosition
+                    _durationFlow.value = controller.contentDuration
+                }
+            }
+        } else {
+            progressObserver.stop()
+        }
     }
 
-    override fun shuffleModeChanged(shuffleMode: Playback.ShuffleMode) {
-        _shuffleModeFlow.value = shuffleMode
+    private fun onGenerateQueue(
+        player: Player,
+        timeline: Timeline = player.currentTimeline
+    ) = viewModelScope.launch {
+        queueMutex.withLock {
+            // If the timeline is empty, reset the queue and exit early.
+            if (timeline.isEmpty) {
+                _queueFlow.value = emptyList()
+                return@launch
+            }
+
+            // Capture the player's current state.
+            val shuffle = player.shuffleModeEnabled
+            val playerIndex = player.currentMediaItemIndex
+
+            val queueItems = player.getQueueItems(shuffle)
+            val indicesInTimeline = queueItems.map { it.indexInTimeline }.toIntArray()
+            val queuePosition = QueuePosition(
+                current = indicesInTimeline.indexOf(playerIndex),
+                indicesInTimeline = indicesInTimeline
+            )
+
+            // Retrieve existing songs for the given MediaItems and detect missing ones.
+            val (songs, missingMediaItems) = withContext(IO) {
+                repository.songsByMediaItems(queueItems.map { it.mediaItem })
+            }
+
+            // Build a set of IDs representing missing (deleted) MediaItems.
+            val missingIds = missingMediaItems.mapTo(HashSet()) { it.mediaId }
+
+            if (missingIds.isNotEmpty()) {
+                // Identify contiguous ranges of missing items to remove them in grouped batches.
+                val ranges = mutableListOf<IntRange>()
+                var start = -1
+
+                for (i in queueItems.indices) {
+                    val missing = queueItems[i].mediaItem.mediaId in missingIds
+                    if (missing && start == -1) {
+                        // Beginning of a new missing range.
+                        start = i
+                    } else if (!missing && start != -1) {
+                        // End of the current missing range.
+                        ranges += (start until i)
+                        start = -1
+                    }
+                }
+
+                // If the last range extends to the end of the list, close it.
+                if (start != -1) ranges += (start until queueItems.size)
+
+                // Remove ranges in reverse order to avoid index shifting issues.
+                for (range in ranges.asReversed()) {
+                    player.removeMediaItems(range.first, range.last + 1)
+                }
+            }
+
+            // Update the queue with the valid songs and current positions.
+            _queueFlow.value = songs
+            _positionFlow.value = queuePosition
+        }
     }
 
-    override fun songChanged(currentSong: Song, nextSong: Song) {
-        _currentSongFlow.value = currentSong
-        _nextSongFlow.value = nextSong
+    private fun onGenerateExtraInfo(song: Song) = viewModelScope.launch(IO) {
+        val metadataReader = MetadataReader(song.uri)
+        val audioFile = File(song.data).toAudioFile()
+        _extraInfoFlow.value = if (Preferences.displayExtraInfo) {
+            Preferences.nowPlayingExtraInfoList
+                .filter { it.isEnabled }
+                .mapNotNull {
+                    it.info.toReadableFormat(metadataReader, audioFile?.audioHeader)
+                }
+                .joinToString(separator = DEFAULT_INFO_DELIMITER)
+        } else null
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        val isPlayStateEvent = events.containsAny(
+            Player.EVENT_PLAYBACK_STATE_CHANGED,
+            Player.EVENT_IS_PLAYING_CHANGED,
+            Player.EVENT_PLAY_WHEN_READY_CHANGED
+        )
+        if (isPlayStateEvent) {
+            _isPlayingFlow.value = player.playWhenReady && player.isPlaying
+            if (player.playbackState == Player.STATE_READY && !player.playWhenReady) {
+                _progressFlow.value = player.contentPosition
+                _durationFlow.value = player.contentDuration
+            }
+        }
+        if (events.contains(Player.EVENT_REPEAT_MODE_CHANGED)) {
+            _repeatModeFlow.value = player.repeatMode
+        }
+        if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
+            if (!events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+                onGenerateQueue(player)
+            }
+            _shuffleModeFlow.value = player.shuffleModeEnabled
+        }
+        if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) {
+            if (!events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+                _positionFlow.value = position.setCurrentIndex(player.currentMediaItemIndex)
+            }
+            if (!player.playWhenReady) {
+                _progressFlow.value = player.contentPosition
+                _durationFlow.value = player.contentDuration
+            }
+        }
+        if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            if (!events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+                _positionFlow.value = position.setCurrentIndex(player.currentMediaItemIndex)
+            }
+        }
+        if (events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+            onGenerateQueue(player)
+        }
     }
 
     fun toggleFavorite() {
-        transportControls?.sendCustomAction(SessionCommand.TOGGLE_FAVORITE, null)
+        mediaController?.sendCustomCommand(SessionCommand(Playback.TOGGLE_FAVORITE, Bundle.EMPTY), Bundle.EMPTY)
     }
 
     fun cycleRepeatMode() {
-        transportControls?.sendCustomAction(SessionCommand.CYCLE_REPEAT, null)
+        mediaController?.sendCustomCommand(SessionCommand(Playback.CYCLE_REPEAT, Bundle.EMPTY), Bundle.EMPTY)
     }
 
     fun toggleShuffleMode() {
-        transportControls?.sendCustomAction(SessionCommand.TOGGLE_SHUFFLE, null)
+        mediaController?.sendCustomCommand(SessionCommand(Playback.TOGGLE_SHUFFLE, Bundle.EMPTY), Bundle.EMPTY)
     }
 
     fun togglePlayPause() {
         if (isPlaying) {
-            transportControls?.pause()
+            mediaController?.pause()
         } else {
-            transportControls?.play()
+            mediaController?.play()
         }
     }
 
-    fun playNext() {
-        transportControls?.sendCustomAction(SessionCommand.NEXT_SONG, null)
+    fun seekToNext() {
+        mediaController?.seekToNext()
     }
 
-    fun playPrevious() {
-        transportControls?.sendCustomAction(SessionCommand.PREVIOUS_SONG, null)
+    fun seekToPrevious() {
+        mediaController?.seekToPrevious()
     }
 
-    fun back() {
-        transportControls?.sendCustomAction(SessionCommand.BACK, null)
+    fun seekForward() {
+        mediaController?.seekForward()
     }
 
-    fun fastForward() {
-        transportControls?.fastForward()
-    }
-
-    fun rewind() {
-        transportControls?.rewind()
+    fun seekBack() {
+        mediaController?.seekBack()
     }
 
     fun seekTo(positionMillis: Long) {
-        transportControls?.seekTo(positionMillis)
+        mediaController?.seekTo(positionMillis)
     }
 
-    fun requestExtraInfo() = viewModelScope.launch(IO) {
-        _extraInfoFlow.value = currentSong.extraInfo(Preferences.nowPlayingExtraInfoList)
+    fun generateExtraInfo() {
+        onGenerateExtraInfo(currentSong)
     }
 
-    fun isPlayingSong(song: Song) = song.id == currentSong.id
+    fun playSongAt(newPosition: Int) {
+        mediaController?.let { controller ->
+            if (controller.playbackState == Player.STATE_READY) {
+                if (!controller.currentTimeline.isEmpty) {
+                    controller.seekToDefaultPosition(position.getIndexForPosition(newPosition))
+                }
+            }
+        }
+    }
 
-    fun playSongAt(position: Int, newPlayback: Boolean = false) {
-        if (queueManager.isEmpty) return
-        transportControls?.sendCustomAction(SessionCommand.PLAY_SONG_AT, bundleOf(
-            SessionCommand.Extras.POSITION to position,
-            SessionCommand.Extras.IS_NEW_PLAYBACK to newPlayback
-        ))
+    fun playMediaId(mediaId: String, shuffleMode: Boolean = false) {
+        mediaController?.let { controller ->
+            controller.setMediaItem(
+                MediaItem.Builder()
+                    .setMediaId(mediaId)
+                    .build(),
+                true
+            )
+            controller.prepare()
+            controller.play()
+        }
     }
 
     fun openQueue(
         queue: List<Song>,
         position: Int = 0,
         startPlaying: Boolean = true,
-        shuffleMode: Playback.ShuffleMode? = null
-    ) = viewModelScope.launch(IO) {
-        if (shuffleMode == Playback.ShuffleMode.On) {
-            openAndShuffleQueue(queue, startPlaying = true)
-        } else {
-            val result = queueManager.open(queue, position, shuffleMode)
-            when (result) {
-                QueueManager.SUCCESS -> if (startPlaying) {
-                    playSongAt(queueManager.position, newPlayback = true)
-                }
-                QueueManager.HANDLED_SOURCE -> {
-                    playSongAt(position, newPlayback = true)
-                }
+        shuffleMode: OpenShuffleMode = OpenShuffleMode.Remember
+    ) = viewModelScope.launch {
+        mediaController?.let { controller ->
+            var shuffleModeEnabled = controller.shuffleModeEnabled
+            if (!preferences.getBoolean(REMEMBER_SHUFFLE_MODE, true)) {
+                shuffleModeEnabled = false
+            }
+            val mediaItems = withContext(IO) { queue.toMediaItems() }
+            val shuffleMode = when (shuffleMode) {
+                OpenShuffleMode.On -> true
+                OpenShuffleMode.Off -> false
+                OpenShuffleMode.Remember -> shuffleModeEnabled
+            }
+            if (mediaItems.isNotEmpty()) {
+                controller.shuffleModeEnabled = shuffleMode
+                controller.setMediaItems(mediaItems, position, C.TIME_UNSET)
+                controller.playWhenReady = startPlaying
+                controller.prepare()
             }
         }
     }
 
-    fun openAndShuffleQueue(
-        queue: List<Song>,
-        startPlaying: Boolean = true
-    ) = viewModelScope.launch(IO) {
+    fun openAndShuffleQueue(queue: List<Song>, startPlaying: Boolean = true) {
+        var startPosition = 0
         if (queue.isNotEmpty()) {
-            val success = queueManager.open(
-                queue = queue,
-                startPosition = Random.Default.nextInt(queue.size),
-                shuffleMode = Playback.ShuffleMode.On
-            )
-            if (success == QueueManager.SUCCESS && startPlaying) {
-                playSongAt(queueManager.position, newPlayback = true)
-            }
+            startPosition = Random.Default.nextInt(queue.size)
         }
+        openQueue(queue, startPosition, startPlaying, OpenShuffleMode.On)
     }
 
     fun openShuffle(
@@ -251,126 +415,178 @@ class PlayerViewModel(
         mode: GroupShuffleMode,
         sortMode: SongSortMode
     ) = liveData(IO) {
-        val success = queueManager.shuffleUsingProviders(providers, mode, sortMode)
-        if (success) {
-            playSongAt(queueManager.position, newPlayback = true)
+        val mediaItems = shuffleManager.shuffleByProvider(providers, mode, sortMode).toMediaItems()
+        if (mediaItems.isNotEmpty()) {
+            withContext(Main) {
+                mediaController?.let { controller ->
+                    controller.setMediaItems(mediaItems)
+                    val resultFuture = controller.sendCustomCommand(
+                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, bundleOf("length" to mediaItems.size)),
+                        Bundle.EMPTY
+                    )
+                    val result = runCatching { resultFuture.await() }
+                        .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
+                    if (result.resultCode == SessionResult.RESULT_SUCCESS) {
+                        controller.prepare()
+                        controller.playWhenReady = true
+                    } else {
+                        controller.clearMediaItems()
+                    }
+                }
+            }
+            emit(true)
+        } else {
+            emit(false)
         }
-        emit(success)
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     fun openSpecialShuffle(songs: List<Song>, mode: SpecialShuffleMode) = viewModelScope.launch {
         if (shuffleOperationState.value.isIdle) {
             _shuffleOperationState.value = ShuffleOperationState(mode, ShuffleOperationState.Status.InProgress)
-            val success = withContext(IO) {
-                queueManager.specialShuffleQueue(songs, mode)
+            val mediaItems = withContext(IO) {
+                shuffleManager.applySmartShuffle(songs, mode).toMediaItems()
             }
-            if (success) {
-                playSongAt(queueManager.position, newPlayback = true)
+            if (mediaItems.isNotEmpty()) {
+                mediaController?.let { controller ->
+                    controller.setMediaItems(mediaItems, 0, C.TIME_UNSET)
+                    val resultFuture = controller.sendCustomCommand(
+                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, bundleOf("length" to mediaItems.size)),
+                        Bundle.EMPTY
+                    )
+                    val result = runCatching { resultFuture.await() }
+                        .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
+                    if (result.resultCode == SessionResult.RESULT_SUCCESS) {
+                        controller.prepare()
+                        controller.playWhenReady = true
+                    } else {
+                        controller.clearMediaItems()
+                    }
+                }
             }
             _shuffleOperationState.value = ShuffleOperationState()
         }
     }
 
-    fun queueNext(song: Song) = liveData(IO) {
-        if (playingQueue.isNotEmpty()) {
-            queueManager.queueNext(song)
-        } else {
-            openQueue(listOf(song), startPlaying = false)
-        }
-        emit(Unit)
-    }
-
-    fun queueNext(songs: List<Song>) = liveData(IO) {
-        if (playingQueue.isNotEmpty()) {
-            queueManager.queueNext(songs)
-        } else {
-            openQueue(songs, startPlaying = false)
-        }
-        emit(songs.size)
-    }
-
-    fun enqueue(song: Song, to: Int = -1) = liveData(IO) {
-        if (playingQueue.isNotEmpty()) {
-            if (to >= 0) {
-                queueManager.addSong(to, song)
+    fun queueNext(song: Song) {
+        mediaController?.let { controller ->
+            if (controller.currentTimeline.isEmpty) {
+                openQueue(listOf(song), startPlaying = false)
             } else {
-                queueManager.addSong(song)
-            }
-        } else {
-            openQueue(listOf(song), startPlaying = false)
-        }
-        emit(Unit)
-    }
-
-    fun enqueue(songs: List<Song>) = liveData(IO) {
-        if (playingQueue.isNotEmpty()) {
-            queueManager.addSongs(songs)
-        } else {
-            openQueue(songs, startPlaying = false)
-        }
-        emit(songs.size)
-    }
-
-    fun shuffleQueue() = viewModelScope.launch(IO) {
-        shuffleMutex.withLock {
-            queueManager.shuffleQueue()
-        }
-    }
-
-    fun clearQueue() = viewModelScope.launch(IO) {
-        queueManager.clearQueue()
-    }
-
-    fun stopAt(stopPosition: Int): Pair<Song, Boolean> {
-        if ((currentPosition..playingQueue.lastIndex).contains(stopPosition)) {
-            val stopSong = queueManager.getSongAt(stopPosition)
-            if (queueManager.stopPosition == stopPosition) {
-                queueManager.stopPosition = NO_POSITION
-                return stopSong to false
-            } else {
-                queueManager.stopPosition = stopPosition
-                return stopSong to true
+                var nextIndex = position.getIndexForPosition(position.next)
+                if (nextIndex == C.INDEX_UNSET) {
+                    nextIndex = controller.mediaItemCount
+                }
+                controller.addMediaItem(nextIndex, song.toMediaItem())
             }
         }
-        return Song.emptySong to false
     }
 
-    fun moveSong(from: Int, to: Int) {
-        if (playingQueue.indices.contains(from) && playingQueue.indices.contains(to)) {
-            queueManager.moveSong(from, to)
+    fun queueNext(songs: List<Song>) {
+        mediaController?.let { controller ->
+            if (controller.currentTimeline.isEmpty) {
+                openQueue(songs, startPlaying = false)
+            } else {
+                var nextIndex = position.getIndexForPosition(position.next)
+                if (nextIndex == C.INDEX_UNSET) {
+                    nextIndex = controller.mediaItemCount
+                }
+                controller.addMediaItems(nextIndex, songs.toMediaItems())
+            }
         }
+    }
+
+    fun enqueue(song: Song, toPosition: Int = -1) {
+        mediaController?.let { controller ->
+            if (controller.currentTimeline.isEmpty) {
+                openQueue(listOf(song), startPlaying = false)
+            } else {
+                val toIndex = position.getIndexForPosition(toPosition)
+                if (toPosition >= 0 && toIndex >= 0) {
+                    controller.addMediaItem(toIndex, song.toMediaItem())
+                } else {
+                    controller.addMediaItem(song.toMediaItem())
+                }
+            }
+        }
+    }
+
+    fun enqueue(songs: List<Song>) {
+        mediaController?.let { controller ->
+            if (controller.currentTimeline.isEmpty) {
+                openQueue(songs, startPlaying = false)
+            } else {
+                controller.addMediaItems(songs.toMediaItems())
+            }
+        }
+    }
+
+    fun clearQueue() {
+        mediaController?.clearMediaItems()
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun stopAt(stopPosition: Int) = liveData {
+        mediaController?.let { controller ->
+            if (stopPosition >= 0 && stopPosition < controller.mediaItemCount) {
+                val stopIndex = position.getIndexForPosition(stopPosition)
+                val mediaItem = controller.getMediaItemAt(stopIndex)
+                val resultFuture = controller.sendCustomCommand(
+                    SessionCommand(Playback.SET_STOP_POSITION, bundleOf("index" to stopIndex)),
+                    Bundle.EMPTY
+                )
+                val result = runCatching { resultFuture.await() }
+                    .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
+                if (result.resultCode == SessionResult.RESULT_SUCCESS) {
+                    val canceled = result.extras.getBoolean("canceled", false)
+                    emit(mediaItem.mediaMetadata.title to canceled)
+                } else {
+                    emit(null to false)
+                }
+            }
+        }
+    }
+
+    fun moveSong(fromPosition: Int, toPosition: Int) {
+        mediaController?.moveMediaItem(
+            position.getIndexForPosition(fromPosition),
+            position.getIndexForPosition(toPosition)
+        )
     }
 
     fun moveToNextPosition(fromPosition: Int) {
-        val nextPosition = queueManager.getNextPosition(false)
-        queueManager.moveSong(fromPosition, nextPosition)
+        moveSong(fromPosition, position.next)
     }
 
-    fun removePosition(position: Int) {
-        queueManager.removeSong(position)
+    fun removePosition(positionToRemove: Int) {
+        mediaController?.removeMediaItem(position.getIndexForPosition(positionToRemove))
     }
 
-//    fun restorePlayback() = viewModelScope.launch(IO) {
-//        if (!isPlaying && Preferences.playOnStartupMode != PlayOnStartupMode.NEVER) {
-//            if (queueManager.isEmpty) {
-//                transportControls?.sendCustomAction(SessionCommand.RESTORE_PLAYBACK, null)
-//            } else {
-//                transportControls?.play()
-//            }
-//        }
-//    }
+    fun restorePlayback() = viewModelScope.launch {
+        mediaController?.let { controller ->
+            val resultFuture = controller.sendCustomCommand(
+                SessionCommand(Playback.RESTORE_PLAYBACK, Bundle.EMPTY),
+                Bundle.EMPTY
+            )
+            val result = runCatching { resultFuture.await() }
+                .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
+            if (result.resultCode == SessionResult.RESULT_SUCCESS) {
+                controller.playWhenReady = true
+            }
+        }
+    }
 
-    fun loadColorScheme(
+    fun generatePlayerScheme(
         context: Context,
         mode: PlayerColorScheme.Mode,
-        mediaColor: MediaNotificationProcessor
-    ) = viewModelScope.launch(IO) {
-        val currentScheme = colorScheme?.mode?.takeIf { it == PlayerColorSchemeMode.AppTheme }
-        if (currentScheme == mode)
+        color: PaletteColor
+    ) = viewModelScope.launch(Dispatchers.Default) {
+        val currentScheme = colorScheme.mode.takeIf { it == PlayerColorSchemeMode.AppTheme }
+        if (currentScheme == mode && colorScheme.isDark == context.isNightMode)
             return@launch
 
         val result = runCatching {
-            PlayerColorScheme.autoColorScheme(context, mediaColor, mode)
+            PlayerColorScheme.autoColorScheme(context, color, mode)
         }
         if (result.isSuccess) {
             _colorScheme.value = result.getOrThrow()
@@ -379,15 +595,10 @@ class PlayerViewModel(
         }
     }
 
-    fun saveCover(song: Song) = liveData {
-        emit(PlayerResult(true))
-        val uri = saveCoverWorker.saveArtwork(song)
-        emit(PlayerResult(false, uri))
-    }
-
-    override fun onCleared() {
-        queueManager.removeObserver(this)
-        super.onCleared()
+    fun saveCover(song: Song) = liveData(IO) {
+        emit(SaveCoverResult(true))
+        val uri = albumCoverSaver.saveArtwork(song)
+        emit(SaveCoverResult(false, uri))
     }
 
     companion object {

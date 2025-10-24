@@ -18,63 +18,38 @@
 package com.ttop.audiodeck.ui.screen.library.home
 
 import android.os.Bundle
-import android.text.Html
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.ArtistSortMode
-import com.ttop.audiodeck.ui.adapters.HomeAdapter
-import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
-import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
-import com.ttop.audiodeck.extensions.isNullOrEmpty
-import com.ttop.audiodeck.ui.adapters.song.SongAdapter
+import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.databinding.FragmentHomeBinding
-import com.ttop.audiodeck.extensions.dp
-import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
-import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
-import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
-import com.ttop.audiodeck.extensions.navigation.detailArgs
-import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.extensions.resources.addPaddingRelative
 import com.ttop.audiodeck.extensions.resources.destroyOnDetach
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.setSupportActionBar
-import com.ttop.audiodeck.extensions.toHtml
-import com.ttop.audiodeck.extensions.topLevelTransition
 import com.ttop.audiodeck.extensions.utilities.elevatedAccentColor
-import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
-import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
-import com.ttop.audiodeck.ui.component.menu.onArtistMenu
-import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
-import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.ContentType
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.model.Suggestion
-import com.ttop.audiodeck.ui.IAlbumCallback
-import com.ttop.audiodeck.ui.IArtistCallback
-import com.ttop.audiodeck.ui.IHomeCallback
-import com.ttop.audiodeck.ui.IScrollHelper
-import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.*
+import com.ttop.audiodeck.ui.adapters.HomeAdapter
+import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
+import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
+import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.menu.*
+import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 /**
  * @author Christians M. A. (mardous)
@@ -92,8 +67,8 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
     private var homeAdapter: HomeAdapter? = null
 
-    private val currentContent: HomeResult
-        get() = libraryViewModel.getSuggestions().value ?: HomeResult.Idle
+    private val currentContent: SuggestedResult
+        get() = libraryViewModel.getSuggestions().value ?: SuggestedResult.Idle
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -108,7 +83,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         setupListeners()
         checkForMargins()
 
-        homeAdapter = HomeAdapter(mainActivity, arrayListOf(), this).also {
+        homeAdapter = HomeAdapter(arrayListOf(), this).also {
             it.registerAdapterDataObserver(adapterDataObserver)
         }
         binding.recyclerView.apply {
@@ -127,12 +102,12 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
                 homeAdapter?.dataSet = result.data
             }
         }.also { liveData ->
-            if (liveData.value == HomeResult.Idle) {
+            if (liveData.value == SuggestedResult.Idle) {
                 libraryViewModel.forceReload(ReloadType.Suggestions)
             }
         }
         launchAndRepeatWithViewLifecycle {
-            playerViewModel.playingQueueFlow.collect {
+            playerViewModel.queueFlow.collect {
                 checkForMargins()
             }
         }

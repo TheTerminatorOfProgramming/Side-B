@@ -1,49 +1,40 @@
-/*
- * Copyright (c) 2024 Christians Martínez Alvarado
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
-
 package com.ttop.audiodeck.ui.screen
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.ShortcutManager
 import android.os.Bundle
+import androidx.annotation.OptIn
+import androidx.core.content.getSystemService
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.appshortcuts.DynamicShortcutManager
+import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.isValidCategory
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.playback.Playback
+import com.ttop.audiodeck.playback.library.MediaIDs
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * @author Christians M. A. (mardous)
  */
-class MainActivity : AbsSlidingMusicPanelActivity() {
-
-    private val lyricsViewModel: LyricsViewModel by viewModel()
+class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,16 +43,8 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
         updateTabs()
         setupNavigationController()
 
-        // Set up dynamic shortcuts
-        DynamicShortcutManager(this).initDynamicShortcuts()
-
-        launchAndRepeatWithViewLifecycle {
-            playerViewModel.isConnected.collect { isConnected ->
-                if (isConnected) {
-                    intent?.let { handlePlaybackIntent(it, true) }
-                }
-            }
-        }
+        val shortcutManager = getSystemService<ShortcutManager>()
+        shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
 
         requestedOrientation = if (resources.isTablet) {
             if (Preferences.isAutoRotate) {
@@ -85,6 +68,43 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
         } else {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
+    }
+
+    override fun onConnected(controller: MediaController) {
+        super.onConnected(controller)
+        intent?.let { handlePlaybackIntent(it, true) }
+    }
+
+    @OptIn(UnstableApi::class)
+    override fun onCustomCommand(
+        controller: MediaController,
+        command: SessionCommand,
+        args: Bundle
+    ): ListenableFuture<SessionResult> {
+        val sessionResult = when (command.customAction) {
+            Playback.EVENT_MEDIA_CONTENT_CHANGED -> {
+                playerViewModel.submitEvent(MediaEvent.MediaContentChanged)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            Playback.EVENT_FAVORITE_CONTENT_CHANGED -> {
+                playerViewModel.submitEvent(MediaEvent.FavoriteContentChanged)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            Playback.EVENT_PLAYBACK_STARTED -> {
+                playerViewModel.submitEvent(MediaEvent.PlaybackStarted)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            Playback.EVENT_PLAYBACK_RESTORED -> {
+                playerViewModel.submitEvent(MediaEvent.PlaybackRestored)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            else -> SessionResult(SessionError.ERROR_NOT_SUPPORTED)
+        }
+        return Futures.immediateFuture(sessionResult)
     }
 
     fun scanAllPaths() {
@@ -153,12 +173,21 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
                 R.id.nav_queue,
                 R.id.nav_lyrics_editor,
                 R.id.nav_play_info,
+                R.id.nav_about,
                 R.id.nav_licenses -> {
                     setBottomNavVisibility(visible = false, hideBottomSheet = true)
                 }
 
+                R.id.nav_settings -> setBottomNavVisibility(visible = false, hideBottomSheet = false)
+
                 else -> setBottomNavVisibility(visible = false, animate = true) // Hide Bottom Navigation Bar
             }
+        }
+    }
+
+    private fun saveTab(id: Int) {
+        if (Preferences.libraryCategories.firstOrNull { it.category.id == id }?.visible == true) {
+            Preferences.lastPage = id
         }
     }
 
@@ -168,7 +197,7 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
 
         intent.getBooleanExtra(EXPAND_PANEL, true)
 
-        if (playerViewModel.playingQueue.isNotEmpty()) {
+        if (playerViewModel.queue.isNotEmpty()) {
             slidingPanel.bringToFront()
             expandPanel()
             intent.removeExtra(EXPAND_PANEL)
@@ -176,23 +205,52 @@ class MainActivity : AbsSlidingMusicPanelActivity() {
     }
 
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
-        libraryViewModel.handleIntent(intent).observe(this) { result ->
-            if (result.handled) {
-                if (result.songs.isNotEmpty()) {
-                    playerViewModel.openQueue(result.songs, result.position)
-                }
+        when (intent.action) {
+            APP_SHORTCUT_LAST_ADDED -> {
+                playerViewModel.playMediaId(MediaIDs.LAST_ADDED)
                 setIntent(Intent())
             }
-//            } else if (canRestorePlayback) {
-//                playerViewModel.restorePlayback()
-//            }
-            if (result.failed) {
-                showToast(R.string.unplayable_file)
+            APP_SHORTCUT_TOP_TRACKS -> {
+                playerViewModel.playMediaId(MediaIDs.TOP_TRACKS)
+                setIntent(Intent())
+            }
+            APP_SHORTCUT_SHUFFLE -> {
+                playerViewModel.playMediaId(MediaIDs.SONGS, true)
+                setIntent(Intent())
+            }
+            else -> {
+                libraryViewModel.handleIntent(intent).observe(this) { result ->
+                    if (result.handled) {
+                        if (result.songs.isNotEmpty()) {
+                            playerViewModel.openQueue(
+                                queue = result.songs,
+                                position = result.position,
+                                shuffleMode = OpenShuffleMode.Off
+                            )
+                        }
+                        setIntent(Intent())
+                    } else if (canRestorePlayback) {
+                        playerViewModel.restorePlayback()
+                    }
+                    if (result.failed) {
+                        showToast(R.string.unplayable_file)
+                    }
+                }
             }
         }
     }
 
     companion object {
         const val EXPAND_PANEL = "expand_panel"
+        private const val APP_SHORTCUT_LAST_ADDED = "com.mardous.booming.shortcut.LAST_ADDED"
+        private const val APP_SHORTCUT_TOP_TRACKS = "com.mardous.booming.shortcut.TOP_TRACKS"
+        private const val APP_SHORTCUT_SHUFFLE = "com.mardous.booming.shortcut.SHUFFLE"
+        private const val APP_SHORTCUT_FAVORITES = "com.mardous.booming.shortcut.FAVORITES"
+
+        private val OLD_SHORTCUT_IDS = listOf(
+            "com.mardous.booming.appshortcuts.id.last_added",
+            "com.mardous.booming.appshortcuts.id.top_tracks",
+            "com.mardous.booming.appshortcuts.id.shuffle_all",
+        )
     }
 }

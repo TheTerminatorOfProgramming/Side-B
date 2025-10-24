@@ -23,7 +23,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.os.bundleOf
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.navigation.fragment.findNavController
@@ -31,30 +30,18 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.applyBottomWindowInsets
-import com.ttop.audiodeck.extensions.getBottomInsets
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.utilities.toEnum
-import com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
-import com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreferenceDialog
-import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreference
-import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
-import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreference
-import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
-import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreference
-import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
-import com.ttop.audiodeck.ui.component.preferences.dialog.PreAmpPreference
-import com.ttop.audiodeck.ui.component.preferences.dialog.PreAmpPreferenceDialog
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.extensions.whichFragment
+import com.ttop.audiodeck.ui.component.preferences.dialog.*
+import com.ttop.audiodeck.ui.screen.about.AboutBottomSheetDialogFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 open class PreferencesScreenFragment : PreferenceFragmentCompat() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
-
-    private var windowInsets: WindowInsetsCompat? = null
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences)
@@ -66,7 +53,6 @@ open class PreferencesScreenFragment : PreferenceFragmentCompat() {
             is CategoriesPreference -> CategoriesPreferenceDialog()
             is NowPlayingScreenPreference -> NowPlayingScreenPreferenceDialog()
             is ActionOnCoverPreference -> ActionOnCoverPreferenceDialog.newInstance(preference.key, preference.title!!)
-            is PreAmpPreference -> PreAmpPreferenceDialog()
             else -> null
         }
 
@@ -82,15 +68,12 @@ open class PreferencesScreenFragment : PreferenceFragmentCompat() {
         setDivider(Color.TRANSPARENT.toDrawable())
         listView.overScrollMode = View.OVER_SCROLL_NEVER
 
-        listView.applyBottomWindowInsets() { _, insets -> this.windowInsets = insets }
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            listView.updatePadding(bottom = it + windowInsets.getBottomInsets())
+            listView.updatePadding(bottom = it.getWithSpace())
         }
 
         findPreference<Preference>("about")?.summary =
             getString(R.string.about_summary, BuildConfig.VERSION_NAME)
-
-
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
@@ -98,7 +81,13 @@ open class PreferencesScreenFragment : PreferenceFragmentCompat() {
         if (settingsScreen != null) {
             findNavController().navigate(settingsScreen.navAction, bundleOf(EXTRA_SCREEN to settingsScreen))
         } else if (preference.key == "about") {
-            findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+            var shuffleModeFragment = whichFragment<AboutBottomSheetDialogFragment>("ABOUT")
+            if (shuffleModeFragment == null) {
+                shuffleModeFragment = AboutBottomSheetDialogFragment()
+                shuffleModeFragment.show(childFragmentManager, "ABOUT")
+                return true
+            }
+            return false
         }
         return true
     }

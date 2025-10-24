@@ -23,7 +23,7 @@ import java.net.URLEncoder
 import java.util.Locale
 
 enum class WebSearchEngine(
-    @param:StringRes val nameRes: Int,
+    @StringRes val nameRes: Int,
     private val baseUrl: String,
     private val localizedUrl: String? = null
 ) {
@@ -33,9 +33,11 @@ enum class WebSearchEngine(
     YouTube(R.string.youtube, "https://www.youtube.com/results?search_query=");
 
     fun getURLForQuery(query: String, locale: Locale = Locale.getDefault()): String {
-        val url =
-            if (locale != Locale.ENGLISH && localizedUrl != null) String.format(localizedUrl, locale.language) else baseUrl
-
+        val url = if (locale != Locale.ENGLISH && localizedUrl != null) {
+            String.format(localizedUrl, locale.language)
+        } else {
+            baseUrl
+        }
         return runCatching { url + URLEncoder.encode(query, "UTF-8") }.getOrDefault(url + query)
     }
 }

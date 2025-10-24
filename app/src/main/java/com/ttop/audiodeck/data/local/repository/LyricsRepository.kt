@@ -3,23 +3,23 @@ package com.ttop.audiodeck.data.local.repository
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.appContext
-import com.ttop.audiodeck.data.local.room.LyricsDao
-import com.ttop.audiodeck.data.local.room.toLyricsEntity
-import com.ttop.audiodeck.extensions.files.getContentUri
-import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
-import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.core.model.task.Result
-import com.ttop.audiodeck.data.model.lyrics.LyricsFile
-import com.ttop.audiodeck.data.model.lyrics.LyricsSource
-import com.ttop.audiodeck.data.local.lyrics.lrc.LrcLyricsParser
-import com.ttop.audiodeck.data.local.lyrics.ttml.TtmlLyricsParser
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.MetadataWriter
+import com.ttop.audiodeck.data.local.lyrics.lrc.LrcLyricsParser
+import com.ttop.audiodeck.data.local.lyrics.ttml.TtmlLyricsParser
+import com.ttop.audiodeck.data.local.room.LyricsDao
+import com.ttop.audiodeck.data.local.room.toLyricsEntity
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.lyrics.LyricsFile
+import com.ttop.audiodeck.data.model.lyrics.LyricsSource
+import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
+import com.ttop.audiodeck.extensions.files.getContentUri
+import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
+import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.ui.screen.lyrics.DisplayableLyrics
 import com.ttop.audiodeck.ui.screen.lyrics.EditableLyrics
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsResult
@@ -63,15 +63,15 @@ class RealLyricsRepository(
         searchArtist: String
     ): Result<DownloadedLyrics> {
         return if (song.id == Song.emptySong.id) {
-           Result.Error(IllegalArgumentException("Song is not valid"))
+            Result.Error(IllegalArgumentException("Song is not valid"))
         } else {
             if (searchArtist.isArtistNameUnknown()) {
-              Result.Error(IllegalArgumentException("Artist name is <unknown>"))
+                Result.Error(IllegalArgumentException("Artist name is <unknown>"))
             } else {
                 try {
-                  Result.Success(lyricsDownloadService.getLyrics(song, searchTitle, searchArtist))
+                    Result.Success(lyricsDownloadService.getLyrics(song, searchTitle, searchArtist))
                 } catch (e: Exception) {
-                   Result.Error(e)
+                    Result.Error(e)
                 }
             }
         }

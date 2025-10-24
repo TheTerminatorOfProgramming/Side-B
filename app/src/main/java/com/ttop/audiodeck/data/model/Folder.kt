@@ -17,11 +17,6 @@
 
 package com.ttop.audiodeck.data.model
 
-import android.content.Context
-import android.graphics.drawable.Drawable
-import androidx.appcompat.content.res.AppCompatResources
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.plurals
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.data.SongProvider
 import java.io.File

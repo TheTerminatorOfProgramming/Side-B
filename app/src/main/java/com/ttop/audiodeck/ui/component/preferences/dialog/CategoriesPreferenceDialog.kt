@@ -20,19 +20,15 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
-import android.util.TypedValue
-import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.preference.CategoryInfoAdapter
+import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.databinding.DialogRecyclerViewBinding
 import com.ttop.audiodeck.extensions.create
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.ui.adapters.preference.CategoryInfoAdapter
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
 
@@ -56,14 +52,8 @@ class CategoriesPreferenceDialog : DialogFragment() {
         binding.recyclerView.adapter = adapter
         adapter.attachToRecyclerView(binding.recyclerView)
 
-        val dialogTitle2 = TextView(requireContext())
-        dialogTitle2.text = ContextCompat.getString(requireContext(), R.string.library_categories_title)
-        dialogTitle2.setTextColor(requireActivity().primaryColor())
-        dialogTitle2.setPadding(40, 30,0,0)
-        dialogTitle2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
-
         return MaterialAlertDialogBuilder(requireContext())
-            .setCustomTitle(dialogTitle2)
+            .setTitle(R.string.library_categories_title)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 updateCategories(adapter.items)

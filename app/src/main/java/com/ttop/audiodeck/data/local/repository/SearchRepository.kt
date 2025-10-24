@@ -100,11 +100,11 @@ class RealSearchRepository(
 
     private suspend fun getGenres(query: String) = genreRepository.genres(query)
     private suspend fun getPlaylists(query: String) = playlistRepository.searchPlaylists(query)
-}
 
-internal fun MutableList<Any>.addTitled(results: List<Any>, header: String) {
-    if (results.isNotEmpty()) {
-        this.add(header)
-        this.addAll(results)
+    private fun MutableList<Any>.addTitled(results: List<Any>, header: String) {
+        if (results.isNotEmpty()) {
+            this.add(header)
+            this.addAll(results)
+        }
     }
 }

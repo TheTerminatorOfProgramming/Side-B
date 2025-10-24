@@ -21,47 +21,27 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
-import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.data.local.repository.Repository
-import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
-import com.ttop.audiodeck.extensions.media.songsStr
-import com.ttop.audiodeck.extensions.resources.hide
+import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
 import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.extensions.glide.asBitmapPalette
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
-import com.ttop.audiodeck.extensions.resources.toColorStateList
-import com.ttop.audiodeck.extensions.resources.useAsIcon
-import com.ttop.audiodeck.extensions.setColors
-import com.ttop.audiodeck.glide.AudioDeckColoredTarget
+import com.ttop.audiodeck.extensions.loadPaletteImage
+import com.ttop.audiodeck.extensions.media.asNumberOfSongs
+import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.ui.IGenreCallback
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
-import kotlin.getValue
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
 /**
  * @author Christians M. A. (mardous)
  */
-
 class GenreAdapter(
     dataSet: List<Genre>,
-    @param:LayoutRes
+    @LayoutRes
     private val itemLayoutRes: Int,
-    private val uiScope: CoroutineScope,
     private val callback: IGenreCallback?,
 ) : RecyclerView.Adapter<GenreAdapter.ViewHolder>(), KoinComponent {
-
-    private val repository: Repository by inject()
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Genre>, _: List<Genre> ->
         notifyDataSetChanged()
@@ -79,36 +59,8 @@ class GenreAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val genre = dataSet[position]
         holder.title?.text = genre.name
-        holder.text?.text = genre.songCount.songsStr(holder.itemView.context)
-        if (itemLayoutRes == R.layout.item_grid_gradient) {
-            loadGenreImage(holder, genre)
-            holder.text?.text = genre.songCount.toString()
-        } else {
-            holder.image?.setImageResource(R.drawable.ic_radio_24dp)
-            holder.text?.text = genre.songCount.songsStr(holder.itemView.context)
-        }
-    }
-
-    private fun loadGenreImage(holder: ViewHolder, genre: Genre) {
-        if (holder.image != null) {
-            uiScope.launch {
-                val song = withContext(Dispatchers.IO) { repository.songByGenre(genre.id) }
-                Glide.with(holder.image)
-                    .asBitmapPalette()
-                    .load(song.getSongGlideModel())
-                    .songOptions(song)
-                    .into(object : AudioDeckColoredTarget(holder.image) {
-                        override fun onColorReady(colors: MediaNotificationProcessor) {
-                            holder.setColors(colors)
-                            if (holder.text != null) {
-                                TextViewCompat.setCompoundDrawableTintList(
-                                    holder.text, colors.secondaryTextColor.toColorStateList()
-                                )
-                            }
-                        }
-                    })
-            }
-        }
+        holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
+        holder.loadPaletteImage(genre, DEFAULT_GENRE_IMAGE)
     }
 
     override fun getItemCount(): Int {

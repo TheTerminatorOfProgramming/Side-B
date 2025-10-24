@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.adapters
 
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.MenuItem
@@ -28,31 +27,28 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import coil3.load
-import coil3.request.placeholder
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
-import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
-import com.ttop.audiodeck.extensions.isActivated
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.useAsIcon
-import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.data.model.Folder
-import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
+import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.StorageDevice
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.FileSortMode
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.data.model.Folder
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.media.songInfo
-import com.ttop.audiodeck.extensions.media.trackNumber
+import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
 import com.ttop.audiodeck.extensions.plurals
+import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IFileCallback
+import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 
 class FileAdapter(
-    protected val activity: FragmentActivity,
+    activity: FragmentActivity,
     files: List<FileSystemItem>,
     private val itemLayoutRes: Int,
     private var sortMode: FileSortMode,
@@ -82,23 +78,12 @@ class FileAdapter(
         holder.menu?.isGone = isChecked || getItemViewType(position) == VIEW_TYPE_OTHER
         holder.title?.text = getFileTitle(file)
         holder.text?.text = getFileText(holder, file)
-        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
-
-        holder.text?.setTextColor(activity.primaryColor())
-
-        holder.title?.setTextColor(activity.primaryColor())
-
         if (getItemViewType(position) == VIEW_TYPE_SONG) {
-            if (holder.image == null) return
-            val song = file as? Song ?: return
-            Glide.with(holder.image)
-                .asBitmap()
-                .load(song.getSongGlideModel())
-                .songOptions(song)
-                .into(holder.image)
+            holder.image?.load(file) {
+                placeholderDrawableRes(holder.itemView.context, DEFAULT_SONG_IMAGE)
+            }
         } else {
             holder.image?.setImageDrawable(getFileIcon(holder, file))
-            holder.image?.imageTintList = ColorStateList.valueOf(activity.primaryColor())
         }
     }
 
@@ -120,7 +105,7 @@ class FileAdapter(
                 SortKey.Track -> {
                     buildInfoString(
                         file.trackNumber
-                            .trackNumber()
+                            .asReadableTrackNumber()
                             .takeIf { it > 0 }?.toString() ?: "-",
                         file.songInfo()
                     )

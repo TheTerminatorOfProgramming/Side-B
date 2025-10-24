@@ -25,10 +25,10 @@ import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.preference.ExtraInfoAdapter
+import com.ttop.audiodeck.core.model.player.NowPlayingInfo
 import com.ttop.audiodeck.databinding.DialogRecyclerViewBinding
 import com.ttop.audiodeck.extensions.create
-import com.ttop.audiodeck.core.model.player.NowPlayingInfo
+import com.ttop.audiodeck.ui.adapters.preference.ExtraInfoAdapter
 import com.ttop.audiodeck.util.Preferences
 
 class NowPlayingExtraInfoPreferenceDialog : DialogFragment() {

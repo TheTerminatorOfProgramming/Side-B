@@ -12,10 +12,8 @@
     <dimen name="mini_player_height">55dp</dimen>
     <dimen name="bottom_nav_height">80dp</dimen>
     <dimen name="about_height">300dp</dimen>
-    <dimen name="sound_settings_height">3000dp</dimen>
 
     <dimen name="icon_notification_size">32dp</dimen>
-    <dimen name="notification_big_image_size">112dp</dimen>
 
     <!-- For use with 24dp drawables in the item_list layouts-->
     <dimen name="list_item_song_height">60dp</dimen>
@@ -31,17 +29,4 @@
 
     <dimen name="equalizer_top_padding">16dp</dimen>
     <dimen name="equalizer_edge_padding">16dp</dimen>
-
-    <dimen name="empty_space">0dp</dimen>
-    <dimen name="line_space">1px</dimen>
-    <dimen name="small_space">5dp</dimen>
-    <dimen name="medium_space">10dp</dimen>
-    <dimen name="large_space">15dp</dimen>
-    <dimen name="xlarge_space">20dp</dimen>
-    <dimen name="xxlarge_space">25dp</dimen>
-
-    <dimen name="font_small">12sp</dimen>
-    <dimen name="font_medium">15sp</dimen>
-    <dimen name="font_large">18sp</dimen>
-    <dimen name="font_x_large">24sp</dimen>
 </resources>

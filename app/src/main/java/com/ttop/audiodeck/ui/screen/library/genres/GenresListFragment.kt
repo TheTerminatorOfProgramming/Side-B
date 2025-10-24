@@ -23,26 +23,19 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
 import androidx.core.content.edit
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.GenreAdapter
-import com.ttop.audiodeck.extensions.dpToMargin
-import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
-import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.GenreSortMode
-import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.data.model.Genre
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.ui.IGenreCallback
+import com.ttop.audiodeck.ui.adapters.GenreAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
-
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, GridLayoutManager>(),
@@ -51,14 +44,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     override val titleRes: Int = R.string.genres_label
     override val isShuffleVisible: Boolean = false
     override val emptyMessageRes: Int = R.string.no_genres_label
-
-    override val maxGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.max_genre_columns_land)
-        else resources.getInteger(R.integer.max_genre_columns)
-
-    override val itemLayoutRes: Int
-        get() = if (isGridMode) R.layout.item_grid_gradient
-        else R.layout.item_list
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -69,7 +54,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         checkForMargins(recyclerView)
 
         launchAndRepeatWithViewLifecycle {
-            playerViewModel.playingQueueFlow.collect {
+            playerViewModel.queueFlow.collect {
                 checkForMargins(recyclerView)
             }
         }
@@ -83,42 +68,15 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         checkForMargins(recyclerView)
     }
 
-    override fun checkForMargins(view: View) {
-        if (mainActivity.isBottomNavVisible) {
-            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = if (resources.isTablet) {
-                    if (resources.isLandscape) {
-                        if (playerViewModel.playingQueue.isNotEmpty()) {
-                            dpToMargin(80)
-                        } else {
-                            dpToMargin(0)
-                        }
-                    }else {
-                        if (playerViewModel.playingQueue.isNotEmpty()) {
-                            dpToMargin(135)
-                        } else {
-                            dpToMargin(80)
-                        }
-                    }
-                } else {
-                    if (playerViewModel.playingQueue.isNotEmpty()) {
-                        dpToMargin(135)
-                    } else {
-                        dpToMargin(80)
-                    }
-                }
-            }
-        }
-    }
-
     override fun createLayoutManager(): GridLayoutManager {
         return GridLayoutManager(requireActivity(), gridSize)
     }
 
     override fun createAdapter(): GenreAdapter {
+        val itemLayoutRes = itemLayoutRes
         notifyLayoutResChanged(itemLayoutRes)
         val dataSet = adapter?.dataSet ?: ArrayList()
-        return GenreAdapter(dataSet, itemLayoutRes, lifecycleScope, this)
+        return GenreAdapter(dataSet, itemLayoutRes, this)
     }
 
     override fun genreClick(genre: Genre) {
@@ -146,19 +104,22 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     }
 
     override fun getSavedViewType(): GridViewType {
-        // this value is actually ignored by the implementation
-        return GridViewType.Normal
+        return GridViewType.entries.firstOrNull {
+            it.name == sharedPreferences.getString(VIEW_TYPE, null)
+        } ?: GridViewType.Normal
     }
 
-    override fun saveViewType(viewType: GridViewType) {}
+    override fun saveViewType(viewType: GridViewType) {
+        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+    }
 
     override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GENRES_GRID_SIZE_KEY, defaultGridSize)
+        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
     }
 
     override fun saveGridSize(newGridSize: Int) {
         sharedPreferences.edit {
-            putInt(GENRES_GRID_SIZE_KEY, newGridSize)
+            putInt(GRID_SIZE, newGridSize)
         }
     }
 
@@ -169,6 +130,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     }
 
     companion object {
-        private const val GENRES_GRID_SIZE_KEY = "genres_grid_size"
+        private const val VIEW_TYPE = "genres_view_type"
+        private const val GRID_SIZE = "genres_grid_size"
     }
 }

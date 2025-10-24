@@ -28,13 +28,13 @@ import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.DialogRingtoneBinding
 import com.ttop.audiodeck.extensions.EXTRA_SONG
 import com.ttop.audiodeck.extensions.media.configureRingtone
 import com.ttop.audiodeck.extensions.resources.animateToggle
 import com.ttop.audiodeck.extensions.toHtml
 import com.ttop.audiodeck.extensions.withArgs
-import com.ttop.audiodeck.data.model.Song
 
 /**
  * @author Christians M. A. (mardous)

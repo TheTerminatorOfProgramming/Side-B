@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.core.model.shuffle
 
-
 data class ShuffleOperationState(
     val mode: SpecialShuffleMode? = null,
     val status: Status = Status.Idle

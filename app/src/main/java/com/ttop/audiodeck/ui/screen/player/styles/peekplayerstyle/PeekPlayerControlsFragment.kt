@@ -70,9 +70,6 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
     override val songInfoView: TextView?
         get() = binding.songInfo
 
-    override val queueInfo: TextView?
-        get() = binding.queueInfo
-
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -83,14 +80,14 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
         binding.nextButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_NEXT))
         binding.previousButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_PREVIOUS))
 
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.currentSongFlow.collect { song ->
-                _binding?.let { nonNullBinding ->
-                    nonNullBinding.title.text = song.title
-                    nonNullBinding.text.text = getSongArtist(song)
-                }
-            }
-        }
+//        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+//            playerViewModel.currentSongFlow.collect { song ->
+//                _binding?.let { nonNullBinding ->
+//                    nonNullBinding.title.text = song.title
+//                    nonNullBinding.text.text = getSongArtist(song)
+//                }
+//            }
+//        }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.extraInfoFlow.collect {
                 _binding?.let { nonNullBinding ->
@@ -140,13 +137,15 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
         )
     }
 
-    override fun onSongInfoChanged(song: Song) {}
+    override fun onSongInfoChanged(currentSong: Song, nextSong: Song) {
+        _binding?.let { nonNullBinding ->
+            nonNullBinding.title.text = currentSong.title
+            nonNullBinding.text.text = getSongArtist(currentSong)
+            nonNullBinding.queueInfo.text = getNextSongInfo(nextSong)
+        }
+    }
 
     override fun onExtraInfoChanged(extraInfo: String?) {}
-
-    override fun onQueueInfoChanged(newInfo: String?) {
-        _binding?.queueInfo?.text = newInfo
-    }
 
     override fun onUpdatePlayPause(isPlaying: Boolean) {
         if (isPlaying) {

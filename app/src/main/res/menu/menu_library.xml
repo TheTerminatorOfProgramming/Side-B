@@ -86,5 +86,4 @@
         android:title="@string/action_toggle_index"
         android:icon="@drawable/ic_toggle_off_24dp"
         app:showAsAction="always" />
-
 </menu>

@@ -24,11 +24,11 @@ import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONG
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.base.goToDestination
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -37,6 +37,7 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 class LyricsDialog : DialogFragment() {
 
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
+
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {

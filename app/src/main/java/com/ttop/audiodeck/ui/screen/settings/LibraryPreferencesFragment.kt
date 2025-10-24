@@ -23,16 +23,16 @@ import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.room.InclExclDao
-import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
+import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.ENABLE_HISTORY
 import com.ttop.audiodeck.util.LAST_ADDED_CUTOFF
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
 import com.ttop.audiodeck.util.WHITELIST_ENABLED
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.library.ReloadType
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 /**

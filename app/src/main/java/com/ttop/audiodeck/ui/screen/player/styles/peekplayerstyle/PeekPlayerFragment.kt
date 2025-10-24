@@ -25,15 +25,12 @@ import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentPeekPlayerBinding
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.extensions.resources.backgroundColor
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
@@ -42,7 +39,7 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.surfaceTintTarget
 import com.ttop.audiodeck.ui.screen.player.tintTarget
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.SHOW_DIVIDER
+//import com.mardous.booming.util.SHOW_DIVIDER
 
 /**
  * @author Christians M. A. (mardous)
@@ -77,11 +74,11 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
             insets
         }
 
-        if (Preferences.showDivider) {
-            binding.stroke.visibility = View.VISIBLE
-        }else {
-            binding.stroke.visibility = View.GONE
-        }
+//        if (Preferences.showDivider) {
+//            binding.stroke.visibility = View.VISIBLE
+//        }else {
+//            binding.stroke.visibility = View.GONE
+//        }
     }
 
     private fun setupToolbar() {
@@ -171,14 +168,14 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
         sharedPreferences: SharedPreferences?,
         key: String?
     ) {
-        when (key) {
-            SHOW_DIVIDER -> {
-                if (Preferences.showDivider) {
-                    binding.stroke.visibility = View.VISIBLE
-                }else {
-                    binding.stroke.visibility = View.GONE
-                }
-            }
-        }
+//        when (key) {
+//            SHOW_DIVIDER -> {
+//                if (Preferences.showDivider) {
+//                    binding.stroke.visibility = View.VISIBLE
+//                }else {
+//                    binding.stroke.visibility = View.GONE
+//                }
+//            }
+//        }
     }
 }

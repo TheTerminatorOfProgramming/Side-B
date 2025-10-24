@@ -25,15 +25,11 @@ import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.AddToPlaylistAdapter
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.databinding.DialogProgressRecyclerViewBinding
-import com.ttop.audiodeck.extensions.EXTRA_SONGS
-import com.ttop.audiodeck.extensions.create
-import com.ttop.audiodeck.extensions.extraNotNull
-import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.databinding.DialogProgressRecyclerViewBinding
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.ui.adapters.AddToPlaylistAdapter
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 

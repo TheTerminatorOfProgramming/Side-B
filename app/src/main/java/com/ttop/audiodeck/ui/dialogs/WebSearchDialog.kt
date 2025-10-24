@@ -24,13 +24,13 @@ import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.WebSearchEngine
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONG
 import com.ttop.audiodeck.extensions.media.searchQuery
 import com.ttop.audiodeck.extensions.openWeb
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.extensions.withArgs
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.core.model.WebSearchEngine
 
 class WebSearchDialog : DialogFragment() {
 

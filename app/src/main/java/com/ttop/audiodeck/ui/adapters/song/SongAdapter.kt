@@ -18,12 +18,7 @@
 package com.ttop.audiodeck.ui.adapters.song
 
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
+import android.view.*
 import android.widget.SectionIndexer
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
@@ -31,25 +26,18 @@ import androidx.annotation.MenuRes
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
-import coil3.request.placeholder
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.glide.asBitmapPalette
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.isValidPosition
+import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songInfo
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.setColors
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
-import com.ttop.audiodeck.glide.AudioDeckColoredTarget
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
@@ -57,19 +45,16 @@ import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import java.util.Locale
-import kotlin.properties.Delegates
-import kotlin.reflect.KProperty
-
+import kotlin.toString
 
 @SuppressLint("NotifyDataSetChanged")
 @Suppress("LeakingThis")
 open class SongAdapter(
     protected val activity: FragmentActivity,
     dataSet: List<Song>,
-    @param:LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
+    @LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
     protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), SectionIndexer {
@@ -77,9 +62,11 @@ open class SongAdapter(
     private var mSectionPositions: ArrayList<Int>? = null
     private var sectionsTranslator = HashMap<Int, Int>()
 
-    var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Song>, _: List<Song> ->
-        notifyDataSetChanged()
-    }
+    open var dataSet: List<Song> = dataSet
+        set(value) {
+            field = value
+            notifyDataSetChanged()
+        }
 
     protected open fun createViewHolder(view: View, viewType: Int): ViewHolder {
         return ViewHolder(view)
@@ -97,15 +84,6 @@ open class SongAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getSongTitle(song)
         holder.text?.text = getSongText(song)
-
-        holder.dragView?.imageTintList = ColorStateList.valueOf(activity.primaryColor())
-
-        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
-
-        holder.title?.setTextColor(activity.primaryColor())
-
-        holder.text?.setTextColor(activity.primaryColor())
-
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
@@ -113,22 +91,7 @@ open class SongAdapter(
         } else {
             holder.image?.transitionName = song.id.toString()
         }
-        loadAlbumCover(song, holder)
-    }
-
-    protected open fun loadAlbumCover(song: Song, holder: ViewHolder) {
-        if (holder.image != null) {
-            Glide.with(holder.image)
-                .asBitmapPalette()
-                .load(song.getSongGlideModel())
-                .transition(getDefaultGlideTransition())
-                .songOptions(song)
-                .into(object : AudioDeckColoredTarget(holder.image) {
-                    override fun onColorReady(colors: MediaNotificationProcessor) {
-                        holder.setColors(colors)
-                    }
-                })
-        }
+        holder.loadPaletteImage(song, DEFAULT_SONG_IMAGE)
     }
 
     private fun getSongTitle(song: Song): String {
@@ -329,4 +292,5 @@ open class SongAdapter(
     init {
         setHasStableIds(true)
     }
+
 }

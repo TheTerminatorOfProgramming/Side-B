@@ -19,9 +19,9 @@ package com.ttop.audiodeck.ui.adapters.preference
 
 import android.annotation.SuppressLint
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.DraggableItemAdapter
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.adapters.DraggableItemAdapter
 
 class CategoryInfoAdapter(
     categoryInfos: MutableList<CategoryInfo>
@@ -42,7 +42,7 @@ class CategoryInfoAdapter(
 
         holder.itemView.setOnClickListener {
             if (!canCheckCategory(categoryInfo)) {
-                holder.itemView.context.showToast(R.string.you_cannot_select_more_than_seven_categories)
+                holder.itemView.context.showToast(R.string.you_cannot_select_more_than_five_categories)
                 return@setOnClickListener
             }
 

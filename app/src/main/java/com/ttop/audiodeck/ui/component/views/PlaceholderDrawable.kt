@@ -9,8 +9,6 @@ import androidx.annotation.DrawableRes
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.color.MaterialColors.getColorStateList
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
-import kotlin.apply
-import kotlin.let
 import kotlin.math.min
 import com.google.android.material.R as M3R
 
@@ -51,6 +49,7 @@ class PlaceholderDrawable(
         }
     }
 
+    @Deprecated("This is no longer used")
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 
     companion object {

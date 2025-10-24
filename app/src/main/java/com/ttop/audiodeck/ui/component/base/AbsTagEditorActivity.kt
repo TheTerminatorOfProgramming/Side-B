@@ -1,20 +1,3 @@
-/*
- * Copyright (c) 2024 Christians Martínez Alvarado
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
-
 package com.ttop.audiodeck.ui.component.base
 
 import android.annotation.SuppressLint
@@ -34,16 +17,19 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.bumptech.glide.request.target.ImageViewTarget
+import coil3.Image
+import coil3.SingletonImageLoader
+import coil3.dispose
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import coil3.target.Target
+import coil3.toBitmap
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.databinding.ActivityTagEditorBinding
 import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
-import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import org.jaudiotagger.tag.reference.GenreTypes
 
@@ -60,7 +46,9 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     private lateinit var writeRequestLauncher: ActivityResultLauncher<IntentSenderRequest>
 
     protected fun getEditTarget() =
-        IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, EditTarget::class.java) ?: EditTarget.Empty
+        IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, EditTarget::class.java) ?: EditTarget.Companion.Empty
+
+    protected abstract val placeholderDrawable: Drawable
 
     @SuppressLint("InlinedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,6 +80,11 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
         binding.appBar.isLiftOnScroll = false
     }
 
+    override fun onDestroy() {
+        binding.image.dispose()
+        super.onDestroy()
+    }
+
     override fun onClick(view: View) {
         when (view) {
             binding.image -> selectImage()
@@ -111,7 +104,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
 
     protected open fun onDefaultGenreSelection(genre: String) {}
 
-    protected abstract fun searchLastFMImage()
+    protected abstract fun downloadOnlineImage()
 
     protected abstract fun searchOnlineImage()
 
@@ -123,17 +116,17 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
 
     protected open fun selectImage() {
         val items = arrayOf(
-            getString(R.string.download_image),
-            getString(R.string.pick_from_local_storage),
-            getString(R.string.web_search),
-            getString(R.string.restore_default),
-            getString(R.string.remove_cover)
+            getString(com.ttop.audiodeck.R.string.download_image),
+            getString(com.ttop.audiodeck.R.string.pick_from_local_storage),
+            getString(com.ttop.audiodeck.R.string.web_search),
+            getString(com.ttop.audiodeck.R.string.restore_default),
+            getString(com.ttop.audiodeck.R.string.remove_cover)
         )
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.update_image)
+            .setTitle(com.ttop.audiodeck.R.string.update_image)
             .setItems(items) { _: DialogInterface, which: Int ->
                 when (which) {
-                    0 -> searchLastFMImage()
+                    0 -> downloadOnlineImage()
                     1 -> startImagePicker()
                     2 -> searchOnlineImage()
                     3 -> restoreImage()
@@ -149,41 +142,45 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     }
 
     protected open fun loadImageFromUrl(url: String?) {
-        Glide.with(this).asBitmap()
-            .load(url)
-            .dontAnimate()
-            .error(getDefaultPlaceholder())
-            .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
-            .into(simpleGlideTarget)
+        SingletonImageLoader.get(this).enqueue(
+            ImageRequest.Builder(this)
+                .data(url)
+                .crossfade(false)
+                .target(imageViewTarget)
+                .build()
+        )
     }
 
     protected open fun loadImageFromFile(selectedFileUri: Uri) {
-        Glide.with(this).asBitmap()
-            .load(selectedFileUri)
-            .dontAnimate()
-            .error(getDefaultPlaceholder())
-            .diskCacheStrategy(DiskCacheStrategy.NONE)
-            .skipMemoryCache(true)
-            .into(simpleGlideTarget)
+        SingletonImageLoader.get(this).enqueue(
+            ImageRequest.Builder(this)
+                .data(selectedFileUri)
+                .crossfade(false)
+                .memoryCachePolicy(CachePolicy.READ_ONLY)
+                .target(imageViewTarget)
+                .build()
+        )
     }
 
-    private val simpleGlideTarget: ImageViewTarget<Bitmap> by lazy {
-        object : ImageViewTarget<Bitmap>(binding.image) {
-            override fun setResource(resource: Bitmap?) {
-                if (resource != null) {
-                    val albumArtBitmap = resource.getResized(2048)
-                    setImageBitmap(albumArtBitmap)
-                    viewModel.setPictureBitmap(albumArtBitmap)
-                } else {
-                    setImageBitmap(null)
-                }
+    private val imageViewTarget: Target by lazy {
+        object : coil3.target.ImageViewTarget(binding.image) {
+            override fun onError(error: Image?) {
+                super.onError(error)
+                setImageBitmap(null)
+            }
+
+            override fun onSuccess(result: Image) {
+                super.onSuccess(result)
+                val albumArtBitmap = result.toBitmap()
+                setImageBitmap(albumArtBitmap)
+                viewModel.setPictureBitmap(albumArtBitmap)
             }
         }
     }
 
     protected fun setImageBitmap(bitmap: Bitmap?) {
         if (bitmap == null) {
-            binding.image.setImageDrawable(getDefaultPlaceholder())
+            binding.image.setImageDrawable(placeholderDrawable)
         } else {
             binding.image.setImageBitmap(bitmap)
         }
@@ -199,13 +196,13 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
         viewModel.write(this, propertyMap).observe(this) { result ->
             if (result.isLoading) {
                 binding.actionSave.hide()
-                showToast(R.string.saving_changes)
+                showToast(com.ttop.audiodeck.R.string.saving_changes)
             } else {
                 binding.actionSave.show()
                 if (result.isSuccess) {
-                    showToast(R.string.changes_saved_successfully)
+                    showToast(com.ttop.audiodeck.R.string.changes_saved_successfully)
                 } else {
-                    showToast(R.string.could_not_save_some_changes)
+                    showToast(com.ttop.audiodeck.R.string.could_not_save_some_changes)
                 }
             }
         }
@@ -226,8 +223,6 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     protected fun selectDefaultGenre() {
         defaultGenreSelector.show()
     }
-
-    protected abstract fun getDefaultPlaceholder(): Drawable
 
     companion object {
         const val EXTRA_TARGET = "extra_target"

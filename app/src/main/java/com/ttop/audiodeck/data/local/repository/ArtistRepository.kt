@@ -17,13 +17,15 @@
 
 package com.ttop.audiodeck.data.local.repository
 
+import android.os.Build
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.AudioColumns
+import androidx.annotation.RequiresApi
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.ArtistSortMode
+import com.ttop.audiodeck.data.local.MediaQueryDispatcher
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.local.MediaQueryDispatcher
 import com.ttop.audiodeck.extensions.utilities.collapseSpaces
 import com.ttop.audiodeck.util.Preferences
 
@@ -149,6 +151,7 @@ class RealArtistRepository(
         return sortArtists(artists)
     }
 
+    @RequiresApi(Build.VERSION_CODES.R)
     override fun similarAlbumArtists(artist: Artist): List<Artist> {
         val genreNames = artist.songs.mapNotNull { it.genreName }.distinct()
         if (genreNames.isEmpty()) {

@@ -17,11 +17,10 @@
 
 package com.ttop.audiodeck
 
-import android.content.ComponentName
 import androidx.preference.PreferenceManager
 import androidx.room.Room
-import com.ttop.audiodeck.core.AudioDeckDatabase
-import com.ttop.audiodeck.core.androidauto.AutoMusicProvider
+import com.ttop.audiodeck.coil.CustomArtistImageManager
+import com.ttop.audiodeck.core.BoomingDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.audio.SoundSettings
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
@@ -35,11 +34,8 @@ import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.provideDefaultCache
 import com.ttop.audiodeck.data.remote.provideOkHttp
-import com.ttop.audiodeck.service.MusicService
-import com.ttop.audiodeck.service.MusicServiceConnection
-import com.ttop.audiodeck.service.equalizer.EqualizerManager
-import com.ttop.audiodeck.service.playback.PlaybackManager
-import com.ttop.audiodeck.service.queue.QueueManager
+import com.ttop.audiodeck.playback.SleepTimer
+import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.screen.about.AboutViewModel
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
 import com.ttop.audiodeck.ui.screen.info.InfoViewModel
@@ -81,12 +77,6 @@ val networkModule = module {
     }
 }
 
-private val autoModule = module {
-    single {
-        AutoMusicProvider(mContext = androidContext(), repository = get(), queueManager = get())
-    }
-}
-
 private val mainModule = module {
     single {
         androidContext().contentResolver
@@ -95,18 +85,10 @@ private val mainModule = module {
         PreferenceManager.getDefaultSharedPreferences(androidContext())
     }
     single {
-        MusicServiceConnection(
-            context = androidContext(),
-            serviceComponent = ComponentName(androidContext(), MusicService::class.java))
+        SleepTimer(context = androidContext())
     }
     single {
         EqualizerManager(context = androidContext())
-    }
-    single {
-        QueueManager()
-    }
-    single {
-        PlaybackManager(context = androidContext(), equalizerManager = get(), soundSettings = get())
     }
     single {
         SoundSettings(context = androidContext())
@@ -118,35 +100,42 @@ private val mainModule = module {
         AlbumCoverSaver(context = androidContext(), mediaStoreWriter = get())
     }
     single {
-        AudioOutputObserver(context = androidContext(), playbackManager = get())
+        AudioOutputObserver(context = androidContext())
+    }
+    single {
+        CustomArtistImageManager(context = androidContext())
     }
 }
 
 private val roomModule = module {
     single {
-        Room.databaseBuilder(androidContext(), AudioDeckDatabase::class.java, "music_database.db")
-            .addMigrations(AudioDeckDatabase.MIGRATION_1_2)
+        Room.databaseBuilder(androidContext(), BoomingDatabase::class.java, "music_database.db")
+            .addMigrations(BoomingDatabase.MIGRATION_1_2, BoomingDatabase.MIGRATION_2_3)
             .build()
     }
 
     factory {
-        get<AudioDeckDatabase>().playlistDao()
+        get<BoomingDatabase>().playlistDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().playCountDao()
+        get<BoomingDatabase>().playCountDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().historyDao()
+        get<BoomingDatabase>().historyDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().inclExclDao()
+        get<BoomingDatabase>().queueDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().lyricsDao()
+        get<BoomingDatabase>().inclExclDao()
+    }
+
+    factory {
+        get<BoomingDatabase>().lyricsDao()
     }
 }
 
@@ -154,7 +143,6 @@ private val dataModule = module {
     single {
         RealRepository(
             context = androidContext(),
-            queueManager = get(),
             deezerService = get(),
             lastFmService = get(),
             songRepository = get(),
@@ -234,20 +222,14 @@ private val viewModule = module {
     }
 
     viewModel {
-        PlayerViewModel(
-            serviceConnection = get(),
-            queueManager = get(),
-            playbackManager = get(),
-            saveCoverWorker = get()
-        )
+        PlayerViewModel(preferences = get(), repository = get(), albumCoverSaver = get())
     }
 
-    viewModel { (audioSessionId: Int) ->
+    viewModel {
         EqualizerViewModel(
             contentResolver = get(),
             equalizerManager = get(),
-            mediaStoreWriter = get(),
-            audioSessionId = audioSessionId
+            mediaStoreWriter = get()
         )
     }
 
@@ -280,11 +262,15 @@ private val viewModule = module {
     }
 
     viewModel { (target: EditTarget) ->
-        TagEditorViewModel(repository = get(), queueManager = get(), target = target)
+        TagEditorViewModel(
+            repository = get(),
+            customArtistImageManager = get(),
+            target = target
+        )
     }
 
     viewModel {
-        LyricsViewModel(preferences = get(), queueManager = get(), lyricsRepository = get())
+        LyricsViewModel(preferences = get(), lyricsRepository = get())
     }
 
     viewModel {
@@ -300,4 +286,4 @@ private val viewModule = module {
     }
 }
 
-val appModules = listOf(networkModule, autoModule, mainModule, roomModule, dataModule, viewModule)
+val appModules = listOf(networkModule, mainModule, roomModule, dataModule, viewModule)

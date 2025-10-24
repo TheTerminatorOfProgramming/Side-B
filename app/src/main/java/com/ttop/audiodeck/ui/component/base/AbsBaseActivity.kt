@@ -31,7 +31,6 @@ import androidx.core.app.ActivityCompat.requestPermissions
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.hasU
 import com.ttop.audiodeck.extensions.rootView
 
 abstract class AbsBaseActivity : AbsThemeActivity() {
@@ -39,10 +38,6 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
     private lateinit var permissions: Array<String>
     private var hadPermissions = false
     private var permissionDeniedMessage: String? = null
-
-    protected fun setPermissionDeniedMessage(message: String) {
-        permissionDeniedMessage = message
-    }
 
     private fun getPermissionDeniedMessage(): String {
         return permissionDeniedMessage ?: getString(R.string.permissions_denied)

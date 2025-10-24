@@ -8,11 +8,7 @@ import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.search.BasicSearchFilter
 import com.ttop.audiodeck.data.local.search.LastAddedSearchFilter
 import com.ttop.audiodeck.data.local.search.SmartSearchFilter
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.Folder
-import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.data.model.ReleaseYear
+import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.data.model.search.FilterSelection
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.extensions.media.displayName

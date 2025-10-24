@@ -27,33 +27,18 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.animation.doOnEnd
 import androidx.lifecycle.*
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
-import com.ttop.audiodeck.extensions.media.indexOfSong
-import com.ttop.audiodeck.core.model.*
+import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.data.local.room.InclExclDao
-import com.ttop.audiodeck.data.local.room.InclExclEntity
-import com.ttop.audiodeck.data.local.room.PlaylistEntity
-import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.data.local.room.SongEntity
-import com.ttop.audiodeck.data.local.repository.RealSmartRepository
 import com.ttop.audiodeck.data.local.repository.Repository
-import com.ttop.audiodeck.data.mapper.toSong
+import com.ttop.audiodeck.data.local.room.*
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongsEntity
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.ContentType
-import com.ttop.audiodeck.data.model.Folder
-import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.data.model.Playlist
-import com.ttop.audiodeck.data.model.ReleaseYear
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.ui.screen.library.home.HomeResult
+import com.ttop.audiodeck.data.model.*
+import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
+import com.ttop.audiodeck.extensions.media.indexOfSong
+import com.ttop.audiodeck.ui.screen.library.home.SuggestedResult
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.StorageUtil
 import kotlinx.coroutines.Dispatchers.IO
@@ -74,7 +59,7 @@ class LibraryViewModel(
         }
     }
 
-    private val suggestions = MutableLiveData(HomeResult.Idle)
+    private val suggestions = MutableLiveData(SuggestedResult.Idle)
     private val songs = MutableLiveData<List<Song>>()
     private val albums = MutableLiveData<List<Album>>()
     private val artists = MutableLiveData<List<Artist>>()
@@ -82,11 +67,11 @@ class LibraryViewModel(
     private val genres = MutableLiveData<List<Genre>>()
     private val years = MutableLiveData<List<ReleaseYear>>()
     private val fileSystem = MutableLiveData<FileSystemQuery>()
-    private val fabMargin = MutableLiveData(0)
-    private val miniPlayerMargin = MutableLiveData(0)
+    private val fabMargin = MutableLiveData(LibraryMargin(0))
+    private val miniPlayerMargin = MutableLiveData(LibraryMargin(0))
     private val songHistory = MutableLiveData<List<Song>>()
 
-    fun getSuggestions(): LiveData<HomeResult> = suggestions
+    fun getSuggestions(): LiveData<SuggestedResult> = suggestions
     fun getSongs(): LiveData<List<Song>> = songs
     fun getAlbums(): LiveData<List<Album>> = albums
     fun getArtists(): LiveData<List<Artist>> = artists
@@ -94,8 +79,8 @@ class LibraryViewModel(
     fun getGenres(): LiveData<List<Genre>> = genres
     fun getYears(): LiveData<List<ReleaseYear>> = years
     fun getFileSystem(): LiveData<FileSystemQuery> = fileSystem
-    fun getFabMargin(): LiveData<Int> = fabMargin
-    fun getMiniPlayerMargin(): LiveData<Int> = miniPlayerMargin
+    fun getFabMargin(): LiveData<LibraryMargin> = fabMargin
+    fun getMiniPlayerMargin(): LiveData<LibraryMargin> = miniPlayerMargin
 
     private fun createValueAnimator(oldValue: Int, newValue: Int, setter: (Int) -> Unit): Animator {
         return ValueAnimator.ofInt(oldValue, newValue).apply {
@@ -105,13 +90,18 @@ class LibraryViewModel(
         }
     }
 
-    fun setLibraryMargins(context: Context, fabBottomMargin: Int, miniPlayerHeight: Int) {
-        val fabValue = context.dip(R.dimen.fab_margin_top_left_right) + fabBottomMargin
-        val fabAnimator = createValueAnimator(getFabMargin().value!!, fabValue) {
-            fabMargin.postValue(it)
+    fun setLibraryMargins(fabBottomMargin: LibraryMargin, bottomSheetMargin: LibraryMargin) {
+        val fabAnimator = createValueAnimator(
+            oldValue = fabMargin.value!!.margin,
+            newValue = fabBottomMargin.margin
+        ) {
+            fabMargin.postValue(fabBottomMargin.copy(margin = it))
         }
-        val miniPlayerAnimator = createValueAnimator(getMiniPlayerMargin().value!!, miniPlayerHeight) {
-            miniPlayerMargin.postValue(it)
+        val miniPlayerAnimator = createValueAnimator(
+            oldValue = miniPlayerMargin.value!!.margin,
+            newValue = bottomSheetMargin.margin
+        ) {
+            miniPlayerMargin.postValue(bottomSheetMargin.copy(margin = it))
         }
         val animatorSet = AnimatorSet()
         animatorSet.playTogether(fabAnimator, miniPlayerAnimator)
@@ -143,12 +133,12 @@ class LibraryViewModel(
     }
 
     private suspend fun fetchSuggestions() {
-        val currentValue = suggestions.value?.copy(state = HomeResult.State.Loading)
-            ?: HomeResult(HomeResult.State.Loading)
+        val currentValue = suggestions.value?.copy(state = SuggestedResult.State.Loading)
+            ?: SuggestedResult(SuggestedResult.State.Loading)
         suggestions.postValue(currentValue)
 
         val data = repository.homeSuggestions()
-        suggestions.postValue(HomeResult(HomeResult.State.Ready, data))
+        suggestions.postValue(SuggestedResult(SuggestedResult.State.Ready, data))
     }
 
     private suspend fun fetchSongs() {
@@ -312,38 +302,16 @@ class LibraryViewModel(
         songHistory.value = emptyList()
     }
 
-    fun favorites() = repository.favoriteSongsObservable()
 
     fun lastAddedSongs(): LiveData<List<Song>> = liveData(IO) {
         emit(repository.recentSongs())
     }
 
-    fun topTracks(): LiveData<List<Song>> = liveData(IO) {
-        val songs = repository.playCountSongs().filter { song ->
-            if (!File(song.data).exists() || song.id == -1L) {
-                repository.deleteSongInPlayCount(song)
-                false
-            } else true
-        }.take(RealSmartRepository.NUMBER_OF_TOP_TRACKS).map {
-            it.toSong()
-        }
-        emit(songs)
-    }
+    fun favoriteSongsFlow() = repository.favoriteSongsFlow()
 
-    fun observableHistorySongs(): LiveData<List<Song>> {
-        viewModelScope.launch(IO) {
-            val historySongs = repository.historySongs().filter { song ->
-                if (!File(song.data).exists() || song.id == -1L) {
-                    repository.deleteSongInHistory(song.id)
-                    false
-                } else true
-            }.map {
-                it.toSong()
-            }
-            songHistory.postValue(historySongs)
-        }
-        return songHistory
-    }
+    fun playCountSongsFlow() = repository.playCountSongsFlow()
+
+    fun historySongsFlow() = repository.historySongsFlow()
 
     fun notRecentlyPlayedSongs(): LiveData<List<Song>> = liveData(IO) {
         emit(repository.notRecentlyPlayedSongs())

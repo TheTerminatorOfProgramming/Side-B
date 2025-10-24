@@ -72,9 +72,6 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
     override val songInfoView: TextView
         get() = binding.songInfo
 
-    override val queueInfo: TextView?
-        get() = binding.queueInfo
-
     private var isFavorite: Boolean = false
     private var popupMenu: PopupMenu? = null
 
@@ -158,10 +155,11 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
         )
     }
 
-    override fun onSongInfoChanged(song: Song) {
+    override fun onSongInfoChanged(currentSong: Song, nextSong: Song) {
         _binding?.let { nonNullBinding ->
-            nonNullBinding.title.text = song.title
-            nonNullBinding.text.text = getSongArtist(song)
+            nonNullBinding.title.text = currentSong.title
+            nonNullBinding.text.text = getSongArtist(currentSong)
+            nonNullBinding.queueInfo.text = getNextSongInfo(nextSong)
         }
     }
 
@@ -174,10 +172,6 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
                 nonNullBinding.songInfo.isVisible = false
             }
         }
-    }
-
-    override fun onQueueInfoChanged(newInfo: String?) {
-        _binding?.queueInfo?.text = newInfo
     }
 
     override fun onUpdatePlayPause(isPlaying: Boolean) {

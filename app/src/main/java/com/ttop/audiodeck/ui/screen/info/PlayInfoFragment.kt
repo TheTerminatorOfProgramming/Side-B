@@ -25,23 +25,20 @@ import android.widget.TextView
 import androidx.core.view.updateMargins
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import com.bumptech.glide.Glide
 import com.google.android.material.divider.MaterialDivider
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.FragmentPlayInfoBinding
-import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.media.displayName
-import com.ttop.audiodeck.extensions.media.timesStr
-import com.ttop.audiodeck.extensions.resources.show
-import com.ttop.audiodeck.extensions.utilities.dateStr
-import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.coil.albumImage
+import com.ttop.audiodeck.coil.artistImage
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.glide.albumOptions
-import com.ttop.audiodeck.extensions.glide.artistOptions
-import com.ttop.audiodeck.extensions.glide.getAlbumGlideModel
-import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
+import com.ttop.audiodeck.databinding.FragmentPlayInfoBinding
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.media.asNumberOfTimes
+import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.resources.show
+import com.ttop.audiodeck.extensions.utilities.dateStr
+import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
@@ -69,14 +66,8 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
                     getOnBackPressedDispatcher().onBackPressed()
                 } else {
                     binding.itemName.text = artist.displayName()
-
-                    Glide.with(this)
-                        .asBitmap()
-                        .load(artist.getArtistGlideModel())
-                        .artistOptions(artist)
-                        .into(binding.albumCover)
+                    binding.albumCover.artistImage(artist)
                     loadInfo(artist.songs)
-
                 }
             }
         } else {
@@ -85,13 +76,7 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
                     getOnBackPressedDispatcher().onBackPressed()
                 } else {
                     binding.itemName.text = album.name
-
-                    Glide.with(this)
-                        .asBitmap()
-                        .load(album.getAlbumGlideModel())
-                        .albumOptions(album)
-                        .into(binding.albumCover)
-
+                    binding.albumCover.albumImage(album)
                     loadInfo(album.songs)
                 }
             }
@@ -102,8 +87,8 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
         viewModel.playInfo(songs).observe(viewLifecycleOwner) {
             binding.progressIndicator.hide()
 
-            binding.playCount.setText(it.playCount.timesStr(requireContext()))
-            binding.skipCount.setText(it.skipCount.timesStr(requireContext()))
+            binding.playCount.setText(it.playCount.asNumberOfTimes(requireContext()))
+            binding.skipCount.setText(it.skipCount.asNumberOfTimes(requireContext()))
             binding.lastPlayDate.setText(requireContext().dateStr(it.lastPlayDate))
 
             if (it.mostPlayedTracks.isNotEmpty()) {

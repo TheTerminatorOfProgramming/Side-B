@@ -18,12 +18,12 @@
 package com.ttop.audiodeck.data.local.repository
 
 import android.provider.MediaStore.Audio.AudioColumns
-import com.ttop.audiodeck.data.model.Folder
-import com.ttop.audiodeck.data.model.ReleaseYear
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.core.sort.YearSortMode
+import com.ttop.audiodeck.data.model.Folder
+import com.ttop.audiodeck.data.model.ReleaseYear
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.util.StorageUtil
 
 interface SpecialRepository {

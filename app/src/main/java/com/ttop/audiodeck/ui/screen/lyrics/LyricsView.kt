@@ -53,6 +53,8 @@ fun LyricsView(
     state: LyricsViewState,
     settings: LyricsViewSettings,
     fadingEdges: FadingEdges,
+    isPowerSaveMode: Boolean,
+    hasGradientBackground: Boolean,
     modifier: Modifier = Modifier,
     onLineClick: (Lyrics.Line) -> Unit
 ) {
@@ -62,6 +64,12 @@ fun LyricsView(
     val listState = rememberLazyListState()
     val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
+
+    val disableAdvancedEffects = isPowerSaveMode || hasGradientBackground.not()
+    var disableBlurEffect by remember { mutableStateOf(disableAdvancedEffects) }
+    if (isInDragGesture) {
+        disableBlurEffect = true
+    }
 
     LaunchedEffect(state.currentLineIndex) {
         if (state.currentLineIndex >= 0) {
@@ -86,12 +94,13 @@ fun LyricsView(
                     )
                 } else {
                     val fontSize = with(density) { textStyle.fontSize.toPx() * 2 }
-                    val targetOffset =  (viewportHeight / 2) - fontSize - bottomPadding
+                    val targetOffset = (viewportHeight / 2) - fontSize - bottomPadding
                     listState.animateScrollToItem(
                         index = state.currentLineIndex,
                         scrollOffset = -targetOffset.toInt()
                     )
                 }
+                disableBlurEffect = disableAdvancedEffects
             }
         }
     }
@@ -110,8 +119,7 @@ fun LyricsView(
                 index = index,
                 selectedIndex = state.currentLineIndex,
                 selectedLine = index == state.currentLineIndex,
-                enableSyllable = settings.enableSyllableLyrics,
-                progressiveColoring = settings.progressiveColoring,
+                progressiveColoring = settings.progressiveColoring && isPowerSaveMode.not(),
                 position = state.position,
                 line = line,
                 textStyle = textStyle,
@@ -128,7 +136,6 @@ private fun LyricsLineView(
     index: Int,
     selectedIndex: Int,
     selectedLine: Boolean,
-    enableSyllable: Boolean,
     progressiveColoring: Boolean,
     position: Long,
     line: Lyrics.Line,
@@ -164,6 +171,7 @@ private fun LyricsLineView(
         LyricsActor.GroupBackground,
         LyricsActor.Duet,
         LyricsActor.DuetBackground -> TextAlign.Center
+
         else -> TextAlign.Start
     }
 
@@ -171,7 +179,7 @@ private fun LyricsLineView(
         style = textStyle,
         align = textAlign,
         onClick = onClick
-    ) {  transformOrigin  ->
+    ) { transformOrigin ->
         if (line.isEmpty) {
             BubblesLine(
                 selectedLine = selectedLine,
@@ -209,7 +217,6 @@ private fun LyricsLineView(
                     content = line.content,
                     translatedContent = line.translation,
                     backgroundContent = false,
-                    enableSyllable = enableSyllable,
                     progressiveColoring = progressiveColoring,
                     selectedLine = selectedLine,
                     contentColor = color,
@@ -230,7 +237,6 @@ private fun LyricsLineView(
                         content = line.content,
                         translatedContent = line.translation,
                         backgroundContent = true,
-                        enableSyllable = enableSyllable,
                         progressiveColoring = progressiveColoring,
                         selectedLine = selectedLine,
                         contentColor = color,
@@ -255,7 +261,6 @@ fun LyricsLineContentView(
     selectedIndex: Int,
     content: Lyrics.TextContent,
     translatedContent: Lyrics.TextContent?,
-    enableSyllable: Boolean,
     backgroundContent: Boolean,
     progressiveColoring: Boolean,
     selectedLine: Boolean,
@@ -267,64 +272,43 @@ fun LyricsLineContentView(
     align: TextAlign,
     modifier: Modifier = Modifier
 ) {
+    val effectDuration = ((endMillis - startMillis) / 2).coerceAtMost(500).toInt()
+    val blurRadius by animateFloatAsState(
+        targetValue = if (index == selectedIndex) 0f else
+                (abs(index - selectedIndex).toFloat() + 1.5f).coerceIn(0f, 10f),
+        animationSpec = tween(effectDuration)
+    )
+
     val mainVocals = content.getVocals(backgroundContent)
     val mainText = content.getText(backgroundContent)
 
     val mainProgressFraction = calculateLineProgress(mainVocals, position, startMillis, endMillis)
         .coerceIn(0f, 1f)
 
-    if (enableSyllable && mainVocals.isNotEmpty()) {
-        SyllableText(
-            selectedLine = selectedLine,
-            progressFraction = mainProgressFraction,
-            content = mainText,
-            contentColor = contentColor.copy(alpha = 1f),
-            style = style.copy(shadow = Shadow.None),
-            align = align
-        )
-    } else {
+    LyricsTextView(
+        selectedLine = selectedLine,
+        progressiveColoring = progressiveColoring,
+        progressFraction = mainProgressFraction,
+        content = mainText,
+        color = contentColor,
+        style = style.copy(shadow = Shadow.None),
+        align = align
+    )
+    if (translatedContent != null && !translatedContent.isEmpty) {
+        val translatedText = translatedContent.getText(backgroundContent)
         LyricsTextView(
             selectedLine = selectedLine,
-            progressiveColoring = progressiveColoring,
+            progressiveColoring = progressiveColoring && mainVocals.isEmpty(),
             progressFraction = mainProgressFraction,
-            content = mainText,
+            content = translatedText,
             color = contentColor,
-            style = style.copy(shadow = Shadow.None),
+            style = style.copy(
+                fontSize = style.fontSize / 1.40,
+                fontWeight = FontWeight.Normal,
+                shadow = Shadow.None
+            ),
             align = align
         )
-    }
-    if (translatedContent != null && !translatedContent.isEmpty) {
-        val translatedVocals = translatedContent.getVocals(backgroundContent)
-        val translatedText = translatedContent.getText(backgroundContent)
-        if (enableSyllable && translatedVocals.isNotEmpty()) {
-            SyllableText(
-                selectedLine = selectedLine,
-                progressFraction = calculateLineProgress(translatedVocals, position, startMillis, endMillis)
-                    .coerceIn(0f, 1f),
-                content = translatedText,
-                contentColor = contentColor.copy(alpha = 1f),
-                style = style.copy(
-                    fontSize = style.fontSize / 1.40,
-                    fontWeight = FontWeight.Normal,
-                    shadow = Shadow.None
-                ),
-                align = align
-            )
-        } else {
-             LyricsTextView(
-                selectedLine = selectedLine,
-                 progressiveColoring = progressiveColoring && mainVocals.isEmpty(),
-                progressFraction = mainProgressFraction,
-                content = translatedText,
-                color = contentColor,
-                style = style.copy(
-                    fontSize = style.fontSize / 1.40,
-                    fontWeight = FontWeight.Normal,
-                    shadow = Shadow.None
-                ),
-                align = align
-            )
-        }
     }
 }
 
@@ -346,7 +330,7 @@ private fun LyricsTextView(
         label = "line-gradient-origin"
     )
 
-    val textStyle by remember(selectedLine, progressiveColoring, progressFraction, textHeight) {
+    val textStyle by remember(selectedLine, progressiveColoring, animatedOrigin) {
         derivedStateOf {
             if (progressiveColoring) {
                 style.copy(

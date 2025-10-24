@@ -17,55 +17,40 @@
 
 package com.ttop.audiodeck.ui.adapters.artist
 
-import android.annotation.SuppressLint
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SectionIndexer
-import androidx.annotation.LayoutRes
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
-import coil3.request.placeholder
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.ArtistSortMode
-import com.ttop.audiodeck.core.sort.SongSortMode
-import com.ttop.audiodeck.core.sort.SortMode
-import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.isValidPosition
+import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.displayName
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.extensions.glide.artistOptions
-import com.ttop.audiodeck.extensions.glide.asBitmapPalette
-import com.ttop.audiodeck.extensions.glide.getArtistGlideModel
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.setColors
 import com.ttop.audiodeck.extensions.utilities.normalize
-import com.ttop.audiodeck.glide.AudioDeckColoredTarget
+import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.IArtistCallback
+import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
 import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
-@SuppressLint("NotifyDataSetChanged")
 class ArtistAdapter(
-    val activity: FragmentActivity,
+    activity: FragmentActivity,
     val sortMode: ArtistSortMode? = null,
     dataSet: List<Artist>,
-    @param:LayoutRes  val itemLayoutRes: Int,
-
-     val callback: IArtistCallback? = null,
+    private val itemLayoutRes: Int,
+    private val callback: IArtistCallback? = null,
 ) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection),
     SectionIndexer {
 
@@ -91,35 +76,13 @@ class ArtistAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getArtistTitle(artist)
         holder.text?.text = getArtistText(holder, artist)
-
-        holder.menu?.iconTint = ColorStateList.valueOf(activity.primaryColor())
-
-        holder.title?.setTextColor(activity.primaryColor())
-
-        holder.text?.setTextColor(activity.primaryColor())
-
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = transitionName
         } else {
             holder.image?.transitionName = transitionName
         }
-        loadArtistImage(artist, holder)
-    }
-
-    protected open fun loadArtistImage(artist: Artist, holder: ViewHolder) {
-        if (holder.image != null) {
-            Glide.with(holder.image)
-                .asBitmapPalette()
-                .load(artist.getArtistGlideModel())
-                .transition(getDefaultGlideTransition())
-                .artistOptions(artist)
-                .into(object : AudioDeckColoredTarget(holder.image) {
-                    override fun onColorReady(colors: MediaNotificationProcessor) {
-                        holder.setColors(colors)
-                    }
-                })
-        }
+        holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE)
     }
 
     private fun getArtistTitle(artist: Artist): String {

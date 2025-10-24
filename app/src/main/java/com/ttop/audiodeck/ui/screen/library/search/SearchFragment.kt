@@ -23,23 +23,13 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import android.view.KeyEvent
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
+import android.view.*
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.BundleCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.children
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
+import androidx.core.view.*
 import androidx.core.widget.doAfterTextChanged
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -49,39 +39,23 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.SearchFilter
-import com.ttop.audiodeck.ui.adapters.SearchAdapter
-import com.ttop.audiodeck.extensions.isEmpty
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.databinding.FragmentSearchBinding
-import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
-import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.hideSoftKeyboard
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.materialSharedAxis
-import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
-import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
-import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
-import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
-import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
-import com.ttop.audiodeck.extensions.resources.focusAndShowKeyboard
-import com.ttop.audiodeck.extensions.resources.onVerticalScroll
-import com.ttop.audiodeck.extensions.resources.reactionToKey
-import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
-import com.ttop.audiodeck.extensions.setSupportActionBar
-import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
-import com.ttop.audiodeck.ui.component.menu.onArtistMenu
-import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
-import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.search.SearchQuery
+import com.ttop.audiodeck.databinding.FragmentSearchBinding
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.navigation.*
+import com.ttop.audiodeck.extensions.resources.focusAndShowKeyboard
+import com.ttop.audiodeck.extensions.resources.onVerticalScroll
+import com.ttop.audiodeck.extensions.resources.reactionToKey
+import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
 import com.ttop.audiodeck.ui.ISearchCallback
+import com.ttop.audiodeck.ui.adapters.SearchAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.menu.*
 import kotlinx.coroutines.flow.collectLatest
 import net.yslibrary.android.keyboardvisibilityevent.KeyboardVisibilityEvent
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -100,8 +74,6 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     private lateinit var searchAdapter: SearchAdapter
     private lateinit var voiceSearchLauncher: ActivityResultLauncher<Intent>
-
-    private var windowInsets: WindowInsetsCompat? = null
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -170,12 +142,12 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it + dip(R.dimen.fab_size_padding))
+            binding.recyclerView.updatePadding(bottom = it.getWithSpace(dip(R.dimen.fab_size_padding)))
         }
 
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
             binding.keyboardPopup.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = it + windowInsets.getBottomInsets()
+                bottomMargin = it.getWithSpace()
             }
         }
 

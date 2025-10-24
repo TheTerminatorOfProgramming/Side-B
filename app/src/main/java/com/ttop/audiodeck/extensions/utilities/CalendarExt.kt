@@ -162,6 +162,6 @@ fun Context.dateStr(timeMillis: Long): String {
 }
 
 fun Date.format(context: Context): String {
-    val resLocale = context.resources.configuration.locales[0] ?: Locale.UK
+    val resLocale = context.resources.configuration.locales[0] ?: Locale.US
     return DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, resLocale).format(this)
 }

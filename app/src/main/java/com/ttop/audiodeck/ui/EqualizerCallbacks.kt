@@ -19,7 +19,6 @@ package com.ttop.audiodeck.ui
 
 import com.ttop.audiodeck.core.model.equalizer.EQPreset
 
-
 interface IEQPresetCallback {
     fun eqPresetSelected(eqPreset: EQPreset)
     fun editEQPreset(eqPreset: EQPreset)

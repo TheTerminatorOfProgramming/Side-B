@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.library.songs
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -29,33 +28,31 @@ import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.song.SongAdapter
-import com.ttop.audiodeck.extensions.dpToPixel
-import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
-import com.ttop.audiodeck.util.Preferences
-
+import com.ttop.audiodeck.ui.component.menu.onSongMenu
+import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLayoutManager>(),
-    ISongCallback {
+class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLayoutManager>(), ISongCallback {
 
     override val titleRes: Int = R.string.songs_label
     override val isShuffleVisible: Boolean = true
     override val emptyMessageRes: Int
         get() = R.string.no_songs_label
-    override val defaultGridSize: Int
 
+    override val defaultGridSize: Int
         get() = if (isLandscape) resources.getInteger(R.integer.default_list_columns_land)
         else resources.getInteger(R.integer.default_list_columns)
 
@@ -98,7 +95,7 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
 
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
-        
+
         val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
         yourdrawable!!.mutate()
         yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
@@ -165,7 +162,6 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         sharedPreferences.edit { putInt(GRID_SIZE, newGridSize) }
     }
 
-    @SuppressLint("NotifyDataSetChanged")
     override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
         layoutManager?.spanCount = gridColumns
         adapter?.notifyDataSetChanged()

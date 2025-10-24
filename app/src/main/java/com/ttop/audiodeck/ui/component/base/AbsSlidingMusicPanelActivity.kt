@@ -30,6 +30,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -41,6 +42,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.commit
+import androidx.media3.session.MediaController
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -52,7 +54,13 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.navigation.NavigationBarView
+import com.google.android.material.navigationrail.NavigationRailView
+import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.core.model.LibraryMargin
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.currentFragment
@@ -61,27 +69,27 @@ import com.ttop.audiodeck.extensions.getBottomInsets
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.darkenColor
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.core.model.CategoryInfo
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.ui.IBackConsumer
-import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
+import com.ttop.audiodeck.ui.screen.info.PlayInfoFragment
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
+import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.defaultstyle.DefaultPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle.PeekPlayerFragment
 import com.ttop.audiodeck.ui.screen.queue.PlayingQueueFragment
-import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
 import com.ttop.audiodeck.util.AUTO_ROTATE
-import com.ttop.audiodeck.util.COVER_DOUBLE_TAP_ACTION
 import com.ttop.audiodeck.util.COVER_SWIPING_EFFECT
 import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
@@ -89,22 +97,22 @@ import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
-import com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
 import org.koin.androidx.viewmodel.ext.android.viewModel
+
 
 /**
  * @author Christians M. A. (mardous)
  */
 abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
-    SharedPreferences.OnSharedPreferenceChangeListener {
+    MediaController.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
 
     protected lateinit var binding: SlidingMusicPanelLayoutBinding
 
+    protected val mediaControllerOwner by lazy { MediaControllerOwner(this, this) }
+
     protected val libraryViewModel: LibraryViewModel by viewModel()
     protected val playerViewModel: PlayerViewModel by viewModel()
+    protected val lyricsViewModel: LyricsViewModel by viewModel()
 
     private lateinit var bottomSheetBehavior: BottomSheetBehavior<FrameLayout>
     private lateinit var nowPlayingScreen: NowPlayingScreen
@@ -128,7 +136,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private var panelStateBefore: Int? = null
     private var panelStateCurrent: Int? = null
     val isBottomNavVisible: Boolean
-        get() = navigationView.isVisible
+        get() = navigationView.isVisible && navigationView is BottomNavigationView
 
     val isBottomSheetHidden: Boolean
         get() = panelState == STATE_COLLAPSED && bottomSheetBehavior.peekHeight == 0
@@ -176,19 +184,47 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
 
         launchAndRepeatWithViewLifecycle {
-            playerViewModel.playingQueueFlow.collect { playingQueue ->
-                if (currentFragment(R.id.fragment_container) !is PlayingQueueFragment) {
-                    hideBottomSheet(playingQueue.isEmpty())
+            playerViewModel.queueFlow.collect { queue ->
+                val currentFragment = currentFragment(R.id.fragment_container)
+                if (currentFragment !is PlayingQueueFragment &&
+                    currentFragment !is LyricsEditorFragment &&
+                    currentFragment !is PlayInfoFragment) {
+                    hideBottomSheet(queue.isEmpty())
                 }
             }
         }
 
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.currentSongFlow.collect { currentSong ->
+                lyricsViewModel.updateSong(currentSong)
+            }
+        }
+
+        launchAndRepeatWithViewLifecycle {
+            mediaControllerOwner.isConnected.collect { event ->
+                val isConnected = event.getContentIfNotConsumed()
+                if (isConnected == true) {
+                    mediaControllerOwner.get()?.let { onConnected(it) }
+                }
+            }
+        }
+
+        mediaControllerOwner.attachTo(this)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+    }
+
+    protected open fun onConnected(controller: MediaController) {
+        mediaControllerOwner.addPlayerListener(playerViewModel, lifecycle)
+        playerViewModel.setMediaController(controller)
+    }
+
+    override fun onDisconnected(controller: MediaController) {
+        playerViewModel.setMediaController(null)
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
-        if (playerViewModel.playingQueue.isEmpty() || savedInstanceState.getBoolean(BOTTOM_SHEET_HIDDEN)) {
+        if (playerViewModel.queue.isEmpty() || savedInstanceState.getBoolean(BOTTOM_SHEET_HIDDEN)) {
             hideBottomSheet(true)
         }
     }
@@ -217,17 +253,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     private fun setupNavigationView() {
-        navigationView.setBackgroundColor(surfaceColor())
         navigationView.labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_SELECTED
-        if (navigationView is TintedNavigationRailView) {
+        if (navigationView is NavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
-        }
-
-        navigationView.menu.forEach {
-            val view = navigationView.findViewById<View>(it.itemId)
-            view.setOnLongClickListener {
-                true
-            }
         }
     }
 
@@ -244,7 +272,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             ViewTreeObserver.OnGlobalLayoutListener {
             override fun onGlobalLayout() {
                 binding.sheetView.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                if (nowPlayingScreen == NowPlayingScreen.Peek) {
+                if (nowPlayingScreen == NowPlayingScreen.Peek ) {
                     slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
                         height = ViewGroup.LayoutParams.WRAP_CONTENT
                     }
@@ -263,7 +291,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     fun setBottomNavVisibility(
         visible: Boolean,
         animate: Boolean = false,
-        hideBottomSheet: Boolean = playerViewModel.playingQueue.isEmpty(),
+        hideBottomSheet: Boolean = playerViewModel.queue.isEmpty(),
     ) {
         if (isInOneTabMode) {
             hideBottomSheet(hide = hideBottomSheet, animate = animate, isBottomNavVisible = false)
@@ -289,31 +317,37 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         hideBottomSheet(
             hide = hideBottomSheet,
             animate = animate,
-            isBottomNavVisible = visible && navigationView is TintedBottomNavigationView
+            isBottomNavVisible = visible && navigationView is BottomNavigationView
         )
     }
 
     private fun hideBottomSheet(
         hide: Boolean,
         animate: Boolean = false,
-        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is TintedBottomNavigationView
+        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is BottomNavigationView
     ) {
         val miniPlayerHeight = dip(R.dimen.mini_player_height)
         val bottomNavHeight = dip(R.dimen.bottom_nav_height)
 
-        val heightOfBar =  windowInsets.getBottomInsets() + miniPlayerHeight
+        val bottomInsets = windowInsets.getBottomInsets()
+        val heightOfBar =  bottomInsets + miniPlayerHeight
         val heightOfBarWithTabs = heightOfBar + bottomNavHeight
-
         if (hide) {
-            bottomSheetBehavior.peekHeight = (-windowInsets.getBottomInsets()).coerceAtLeast(0)
+            bottomSheetBehavior.peekHeight = (-bottomInsets).coerceAtLeast(0)
             panelState = STATE_COLLAPSED
             libraryViewModel.setLibraryMargins(
-                context = this,
-                fabBottomMargin = if (isBottomNavVisible) bottomNavHeight else 0,
-                miniPlayerHeight = 0
+                fabBottomMargin = LibraryMargin(
+                    margin = if (isBottomNavVisible) bottomNavHeight else 0,
+                    additionalSpace = dip(R.dimen.fab_margin_top_left_right),
+                    bottomInsets = windowInsets.getBottomInsets()
+                ),
+                bottomSheetMargin = LibraryMargin(
+                    margin = 0,
+                    bottomInsets = windowInsets.getBottomInsets()
+                )
             )
         } else {
-            if (playerViewModel.playingQueue.isNotEmpty()) {
+            if (playerViewModel.queue.isNotEmpty()) {
                 slidingPanel.elevation = 0f
                 navigationView.elevation = 5f
                 if (isBottomNavVisible) {
@@ -323,9 +357,15 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         bottomSheetBehavior.peekHeight = heightOfBarWithTabs
                     }
                     libraryViewModel.setLibraryMargins(
-                        context = this,
-                        fabBottomMargin = miniPlayerHeight + bottomNavHeight,
-                        miniPlayerHeight = miniPlayerHeight
+                        fabBottomMargin = LibraryMargin(
+                            margin = miniPlayerHeight + bottomNavHeight,
+                            additionalSpace = dip(R.dimen.fab_margin_top_left_right),
+                            bottomInsets = windowInsets.getBottomInsets()
+                        ),
+                        bottomSheetMargin = LibraryMargin(
+                            margin = miniPlayerHeight,
+                            bottomInsets = windowInsets.getBottomInsets()
+                        )
                     )
                 } else {
                     if (animate) {
@@ -337,9 +377,15 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         slidingPanel.bringToFront()
                     }
                     libraryViewModel.setLibraryMargins(
-                        context = this,
-                        fabBottomMargin = miniPlayerHeight,
-                        miniPlayerHeight = miniPlayerHeight
+                        fabBottomMargin = LibraryMargin(
+                            margin = miniPlayerHeight,
+                            additionalSpace = dip(R.dimen.fab_margin_top_left_right),
+                            bottomInsets = windowInsets.getBottomInsets()
+                        ),
+                        bottomSheetMargin = LibraryMargin(
+                            margin = miniPlayerHeight,
+                            bottomInsets = windowInsets.getBottomInsets()
+                        )
                     )
                 }
             }
@@ -403,6 +449,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             val gestureDetector = GestureDetector(this, object : SimpleOnGestureListener() {
                 override fun onLongPress(e: MotionEvent) {
+                    navigationView.menu.forEach { menuItem ->
+                        val itemView = navigationView.findViewById<View>(menuItem.itemId)
+                        TooltipCompat.setTooltipText(itemView, null)
+                    }
                     findNavController(R.id.fragment_container)
                         .navigate(R.id.nav_search, bundleOf(SearchFragment.MODE to filterMode))
                 }
@@ -440,9 +490,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     setLightNavigationBar(isColorLight)
                 }
                 NowPlayingScreen.Full -> {
-                    val navigationbarColor = paletteColor.darkenColor
-                    setLightNavigationBar(navigationbarColor.isColorLight)
-                    setLightStatusBar(isColorLight)
+                    setLightNavigationBar(isColorLight)
+                    setLightStatusBar(false)
                 }
                 NowPlayingScreen.Peek ->  setLightNavigationBar(isColorLight)
             }
@@ -466,7 +515,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     clearNavigationViewGestures()
                 }
             }
-
             LIBRARY_CATEGORIES -> updateTabs()
             NOW_PLAYING_SCREEN -> {
                 chooseFragmentForTheme()
@@ -477,12 +525,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         ViewGroup.LayoutParams.WRAP_CONTENT
                     }
                 }
+                miniPlayerFragment?.setupButtonStyle()
             }
-
             ADD_EXTRA_CONTROLS -> miniPlayerFragment?.setupExtraControls()
+
             COVER_SWIPING_EFFECT,
-            NOW_PLAYING_IMAGE_CORNER_RADIUS,
-            COVER_DOUBLE_TAP_ACTION -> {
+            NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
                 chooseFragmentForTheme()
             }
 

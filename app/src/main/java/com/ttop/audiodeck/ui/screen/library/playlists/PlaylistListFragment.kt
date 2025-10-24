@@ -24,22 +24,20 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
-import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.PlaylistAdapter
+import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
-import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
+import com.ttop.audiodeck.ui.IPlaylistCallback
+import com.ttop.audiodeck.ui.adapters.PlaylistAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onPlaylistsMenu
-import com.ttop.audiodeck.core.model.GridViewType
-import com.ttop.audiodeck.core.sort.PlaylistSortMode
-import com.ttop.audiodeck.ui.IPlaylistCallback
-
+import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
+import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 
 /**
@@ -66,8 +64,6 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         libraryViewModel.getPlaylists().observe(viewLifecycleOwner) { playlists ->
             adapter?.dataSet = playlists
         }
-
-        recyclerView.updatePadding(right = 0)
     }
 
     override fun onResume() {
@@ -81,7 +77,6 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
 
     override fun createAdapter(): PlaylistAdapter {
         notifyLayoutResChanged(itemLayoutRes)
-        recyclerView.updatePadding(right = 0)
         val dataSet = adapter?.dataSet ?: ArrayList()
         return PlaylistAdapter(mainActivity, dataSet, itemLayoutRes, this)
     }

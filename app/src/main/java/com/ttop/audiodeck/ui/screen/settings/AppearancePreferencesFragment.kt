@@ -25,9 +25,7 @@ import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
-import com.ttop.audiodeck.util.GENERAL_THEME
-import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.*
 
 /**
  * @author Christians M. A. (mardous)
@@ -45,6 +43,7 @@ class AppearancePreferencesFragment : PreferencesScreenFragment() {
             customCallback = object : ThemePreference.Callback {
                 override fun onThemeSelected(themeName: String) {
                     Preferences.generalTheme = themeName
+                    view.performHapticFeedback()
                     setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
                     restartActivity()
                 }
@@ -52,7 +51,7 @@ class AppearancePreferencesFragment : PreferencesScreenFragment() {
         }
 
         findPreference<SwitchPreferenceCompat>(HOLD_TAB_TO_SEARCH)?.setOnPreferenceChangeListener { _, _ ->
-           view.performHapticFeedback()
+            view.performHapticFeedback()
             true
         }
     }

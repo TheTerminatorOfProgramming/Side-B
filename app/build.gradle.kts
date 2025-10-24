@@ -20,8 +20,8 @@ android {
         targetSdk = 36
 
         applicationId = namespace
-        versionCode = 20251009
-        versionName = "2025.10.09"
+        versionCode = 20251024
+        versionName = "2025.10.24"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -39,7 +39,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = releaseSigning
         }
         debug {
@@ -47,16 +47,13 @@ android {
             versionNameSuffix = " DEBUG"
             signingConfig = releaseSigning
         }
-
     }
     buildFeatures {
         buildConfig = true
         viewBinding = true
         compose = true
     }
-    androidResources {
-        generateLocaleConfig = true
-    }
+
     packaging {
         resources {
             excludes += listOf("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/java.properties")
@@ -101,8 +98,7 @@ fun Properties.property(key: String) =
 dependencies {
     implementation(libs.material.components)
     implementation(libs.androidx.core)
-    implementation(libs.androidx.core.splashscreen)
-    implementation(libs.androidx.media)
+    implementation(libs.androidx.concurrent.futures)
     implementation(libs.androidx.mediarouter)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.fragment)
@@ -124,6 +120,7 @@ dependencies {
 
     implementation(libs.bundles.kotlinx)
     implementation(libs.bundles.lifecycle)
+    implementation(libs.bundles.media3)
     implementation(libs.bundles.navigation)
     implementation(libs.bundles.koin)
     implementation(libs.bundles.coil)
@@ -134,9 +131,7 @@ dependencies {
     ksp(libs.room.compiler)
 
     implementation(libs.m3color)
-    implementation(libs.glide)
-    implementation(libs.glide.okhttp3)
-    ksp(libs.glide.ksp)
+    implementation(libs.coil.transformations)
 
     implementation(libs.balloon)
     implementation(libs.compose.markdown)

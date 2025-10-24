@@ -28,12 +28,12 @@ import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.adapters.SimpleItemAdapter
 import com.ttop.audiodeck.databinding.DialogMultiCheckBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.withArgs
+import com.ttop.audiodeck.ui.adapters.SimpleItemAdapter
 import kotlinx.parcelize.Parcelize
 import kotlin.properties.Delegates
 

@@ -25,18 +25,18 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.DialogFragment
 import coil3.load
-import coil3.request.placeholder
 import coil3.size.Precision
 import coil3.size.Scale
-import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_PLAYLIST_IMAGE
+import com.ttop.audiodeck.coil.placeholderDrawableRes
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.DialogCreatePlaylistBinding
 import com.ttop.audiodeck.extensions.EXTRA_SONGS
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.withArgs
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -51,7 +51,7 @@ class CreatePlaylistDialog : DialogFragment() {
     private var callback: PlaylistCreatedCallback? = null
     private var selectedCoverUri: Uri? = null
 
-    private val imagePickerLauncher =
+    private val imagePickerLauncher = 
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 selectedCoverUri = uri
@@ -61,6 +61,7 @@ class CreatePlaylistDialog : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         _binding = DialogCreatePlaylistBinding.inflate(layoutInflater)
+        
         val message = if (songs.isEmpty()) {
             getString(R.string.create_a_playlist)
         } else if (songs.size == 1) {
@@ -78,7 +79,7 @@ class CreatePlaylistDialog : DialogFragment() {
             .setPositiveButton(R.string.create_action, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create().apply {
-                setOnShowListener {
+                setOnShowListener { 
                     getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
                         createPlaylist()
                     }
@@ -99,12 +100,11 @@ class CreatePlaylistDialog : DialogFragment() {
     }
 
     private fun loadCoverImage(uri: Uri?) {
-        Glide.with(binding.playlistCoverImage)
-            .load(uri)
-            .error(R.drawable.default_audio_art)
-            .placeholder(R.drawable.default_audio_art)
-            .centerCrop()
-            .into(binding.playlistCoverImage)
+        binding.playlistCoverImage.load(uri) {
+            placeholderDrawableRes(binding.playlistCoverImage.context, DEFAULT_PLAYLIST_IMAGE)
+            precision(Precision.INEXACT)
+            scale(Scale.FILL)
+        }
     }
 
     private fun createPlaylist() {

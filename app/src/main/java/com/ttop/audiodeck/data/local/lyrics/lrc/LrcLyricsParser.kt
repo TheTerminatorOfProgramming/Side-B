@@ -1,10 +1,10 @@
 package com.ttop.audiodeck.data.local.lyrics.lrc
 
 import android.util.Log
-import com.ttop.audiodeck.data.model.lyrics.Lyrics
-import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import com.ttop.audiodeck.data.LyricsParser
+import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.data.model.lyrics.LyricsActor
+import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import java.io.Reader
 import java.util.Locale
 

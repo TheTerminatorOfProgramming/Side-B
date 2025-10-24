@@ -27,6 +27,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Process
 import android.provider.MediaStore
+import android.text.TextWatcher
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -44,42 +45,33 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.songImage
+import com.ttop.audiodeck.core.model.task.Result
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.lyrics.LyricsSource
+import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
 import com.ttop.audiodeck.databinding.DialogLyricsSelectorBinding
 import com.ttop.audiodeck.databinding.DialogSongSearchBinding
 import com.ttop.audiodeck.databinding.FragmentLyricsEditorBinding
-import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
-import com.ttop.audiodeck.extensions.applyWindowInsets
-import com.ttop.audiodeck.extensions.createAudioDeckBalloon
-import com.ttop.audiodeck.extensions.hideSoftKeyboard
-import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.isOnline
-import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
-import com.ttop.audiodeck.extensions.requestContext
 import com.ttop.audiodeck.extensions.resources.animateToggle
 import com.ttop.audiodeck.extensions.resources.requestInputMethod
-import com.ttop.audiodeck.extensions.setSupportActionBar
-import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.extensions.toHtml
-import com.ttop.audiodeck.extensions.webSearch
-import com.ttop.audiodeck.core.model.task.Result
-import com.ttop.audiodeck.data.model.lyrics.LyricsSource
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.screen.MainActivity
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * @author Christians M. A. (mardous)
  */
+
+@OptIn(ExperimentalAtomicApi::class)
 class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_editor) {
 
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
@@ -92,7 +84,10 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     private lateinit var permissionLauncher: ActivityResultLauncher<IntentSenderRequest>
     private lateinit var importLyricsLauncher: ActivityResultLauncher<Array<String>>
 
-    private var lyricsResult: LyricsResult? = null
+    private val lyricsResult = AtomicReference<LyricsResult?>(null)
+
+    private var plainTextWatcher: TextWatcher? = null
+    private var syncedTextWatcher: TextWatcher? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -118,18 +113,21 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
         binding.title.text = song.title
         binding.text.text = song.displayArtistName()
 
-        Glide.with(this)
-            .asBitmap()
-            .load(song.getSongGlideModel())
-            .songOptions(song)
-            .transition(getDefaultGlideTransition())
-            .into(binding.image)
+        binding.image.songImage(song)
 
         binding.save.isEnabled = false
         binding.progressIndicator.show()
 
-        lyricsViewModel.getAllLyrics(song, fromEditor = true).observe(viewLifecycleOwner) {
-            setLyricsResult(it)
+        lyricsViewModel.getAllLyrics(song, fromEditor = true).observe(viewLifecycleOwner) { result ->
+            binding.progressIndicator.hide()
+            binding.embeddedButton.isEnabled = true
+            binding.externalButton.isEnabled = true
+            binding.plainInput.setText(result.plainLyrics.content)
+            binding.syncedInput.setText(result.syncedLyrics.content?.rawText)
+            if (!result.loading) {
+                lyricsResult.store(result)
+            }
+            setLyricsResult(result)
         }
     }
 
@@ -156,23 +154,18 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun setLyricsResult(result: LyricsResult) {
-        binding.progressIndicator.hide()
-
-        binding.embeddedButton.isEnabled = true
-        binding.externalButton.isEnabled = true
-
-        binding.plainInput.setText(result.plainLyrics.content)
-        binding.syncedInput.setText(result.syncedLyrics.content?.rawText)
-
         if (!result.loading) {
-            this.lyricsResult = result
+            binding.plainInput.removeTextChangedListener(plainTextWatcher)
+            plainTextWatcher = null
             if (result.plainLyrics.isEditable) {
-                binding.plainInput.doOnTextChanged { text, _, _, _ ->
+                plainTextWatcher = binding.plainInput.doOnTextChanged { text, _, _, _ ->
                     binding.save.isEnabled = true
                 }
             }
+            binding.syncedInput.removeTextChangedListener(syncedTextWatcher)
+            syncedTextWatcher = null
             if (result.syncedLyrics.isEditable) {
-                binding.syncedInput.doOnTextChanged { text, _, _, _ ->
+                syncedTextWatcher = binding.syncedInput.doOnTextChanged { text, _, _, _ ->
                     binding.save.isEnabled = true
                 }
             }
@@ -252,6 +245,11 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
                         if (downloadedLyrics.hasMultiOptions) {
                             showLyricsSelector(downloadedLyrics)
                         } else if (!downloadedLyrics.syncedLyrics.isNullOrEmpty()) {
+                            val oldResult = lyricsResult.load() ?: return@observe
+                            val newResult = oldResult.setSources(syncedSource = LyricsSource.Downloaded)
+                            if (newResult != oldResult && lyricsResult.compareAndSet(oldResult, newResult)) {
+                                setLyricsResult(newResult)
+                            }
                             binding.syncedInput.setText(downloadedLyrics.syncedLyrics)
                             binding.toggleGroup.check(R.id.externalButton)
                         } else if (!downloadedLyrics.plainLyrics.isNullOrEmpty()) {
@@ -322,6 +320,11 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
                     binding.plainInput.setText(downloadedLyrics.plainLyrics ?: "")
                 }
                 if (dialogBinding.syncedLyricsCheck.isChecked) {
+                    val oldResult = lyricsResult.load() ?: return@setPositiveButton
+                    val newResult = oldResult.setSources(syncedSource = LyricsSource.Downloaded)
+                    if (newResult != oldResult && lyricsResult.compareAndSet(oldResult, newResult)) {
+                        setLyricsResult(newResult)
+                    }
                     binding.syncedInput.setText(downloadedLyrics.syncedLyrics ?: "")
                 }
             }
@@ -340,10 +343,14 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun saveLyrics() {
+        val lyricsResult = lyricsResult.load()
+        if (lyricsResult == null)
+            return
+
         lyricsViewModel.saveLyrics(
             song = song,
-            plainLyrics = lyricsResult?.plainLyrics?.edit(binding.plainInput.text?.toString()),
-            syncedLyrics = lyricsResult?.syncedLyrics?.edit(binding.syncedInput.text?.toString())
+            plainLyrics = lyricsResult.plainLyrics.edit(binding.plainInput.text?.toString()),
+            syncedLyrics = lyricsResult.syncedLyrics.edit(binding.syncedInput.text?.toString())
         ).observe(viewLifecycleOwner) { saveResult ->
             if (saveResult.hasChanged) {
                 if (saveResult.isSuccess) {
@@ -428,6 +435,9 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     override fun onDestroyView() {
         binding.toggleGroup.clearOnButtonCheckedListeners()
         super.onDestroyView()
+        if (playerViewModel.queue.isNotEmpty()) {
+            (activity as? MainActivity)?.expandPanel()
+        }
         _binding = null
     }
 }

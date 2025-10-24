@@ -25,12 +25,12 @@ import androidx.fragment.app.DialogFragment
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentSongDetailsBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.resources.secondaryColor
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.toHtml
-import com.ttop.audiodeck.data.model.Song
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**

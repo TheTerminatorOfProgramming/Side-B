@@ -2,9 +2,6 @@ package com.ttop.audiodeck.data.local.lyrics.ttml
 
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import java.util.Locale
-import kotlin.compareTo
-import kotlin.text.compareTo
-import kotlin.text.get
 
 /**
  * Represents the hierarchical structure of a TTML document as a tree of [TtmlNode]s.

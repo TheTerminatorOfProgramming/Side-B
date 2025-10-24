@@ -24,9 +24,9 @@ import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.dialogs.ShareStoryDialog
-import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.ui.dialogs.ShareStoryDialog
 
 class ShareSongDialog : DialogFragment() {
 

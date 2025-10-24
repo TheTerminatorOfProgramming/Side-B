@@ -21,11 +21,7 @@ import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Html
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
+import android.view.*
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
@@ -41,33 +37,27 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
-import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
-import com.ttop.audiodeck.extensions.createAudioDeckBalloon
-import com.ttop.audiodeck.extensions.dp
-import com.ttop.audiodeck.extensions.dpToPixel
-import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.setSupportActionBar
-import com.ttop.audiodeck.extensions.topLevelTransition
-import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
-import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.ui.IScrollHelper
+import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
+import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
 import com.ttop.audiodeck.util.INDEX_PREVIEW
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import java.util.Locale
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
-    AbsMainActivityFragment(R.layout.fragment_main_recycler), IScrollHelper, SharedPreferences.OnSharedPreferenceChangeListener {
+    AbsMainActivityFragment(R.layout.fragment_main_recycler), IScrollHelper,
+    SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentMainRecyclerBinding? = null
     private val binding get() = _binding!!
@@ -94,23 +84,19 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         initLayoutManager()
         initAdapter()
-//        checkForMargins()
+        checkForMargins()
         setUpRecyclerView()
         setupToolbar()
 
         binding.shuffleButton.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
-
         binding.shuffleButton.iconTint(requireContext().surfaceColor())
+
         // Add listeners when shuffle is visible
         if (isShuffleVisible) {
             binding.recyclerView.onVerticalScroll(
                 viewLifecycleOwner,
-                onScrollDown = {
-                    binding.shuffleButton.hide()
-                               },
-                onScrollUp = {
-                    binding.shuffleButton.show()
-                }
+                onScrollDown = { binding.shuffleButton.hide() },
+                onScrollUp = { binding.shuffleButton.show() }
             )
             binding.shuffleButton.apply {
                 setOnClickListener {
@@ -126,7 +112,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
             binding.shuffleButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = it
+                bottomMargin = it.totalMargin
             }
         }
 
@@ -140,7 +126,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         }
 
         launchAndRepeatWithViewLifecycle {
-            playerViewModel.playingQueueFlow.collect {
+            playerViewModel.queueFlow.collect {
                 checkForMargins()
             }
         }
@@ -220,10 +206,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     protected open val emptyMessageRes: Int
         @StringRes get() = R.string.empty_label
 
-    private fun getEmojiByUnicode(unicode: Int): String {
-        return String(Character.toChars(unicode))
-    }
-
     private fun checkIsEmpty() {
         binding.emptyText.setText(emptyMessageRes)
         binding.empty.isVisible = adapter!!.itemCount == 0
@@ -282,10 +264,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_scan -> mainActivity.scanAllPaths()
-            R.id.action_import_playlist -> ImportPlaylistDialog().show(
-                childFragmentManager,
-                "IMPORT_PLAYLIST"
-            )
+            R.id.action_import_playlist -> ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
             R.id.action_toggle_index -> {
                 Preferences.isIndexVisible = !Preferences.isIndexVisible
                 if (Preferences.isIndexVisible) {
@@ -332,8 +311,12 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
+        _binding?.recyclerView?.layoutManager = null
+        _binding?.recyclerView?.adapter = null
         _binding = null
+        super.onDestroyView()
+        layoutManager = null
+        adapter = null
     }
 
     override fun onPause() {

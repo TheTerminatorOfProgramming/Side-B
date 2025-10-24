@@ -24,17 +24,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import coil3.SingletonImageLoader
-import com.bumptech.glide.Glide
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.glide.clearCache
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.util.ALLOW_ONLINE_ARTIST_IMAGES
-import com.ttop.audiodeck.util.AUTO_DOWNLOAD_METADATA_POLICY
-import com.ttop.audiodeck.util.AutoDownloadMetadataPolicy
-import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
-import com.ttop.audiodeck.util.PREFERRED_ARTIST_IMAGE_SIZE
-import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.USE_FOLDER_ART
+import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -52,19 +44,24 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
         Preferences.registerOnSharedPreferenceChangeListener(this)
         findPreference<Preference>(IGNORE_MEDIA_STORE)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->
-                clearGlideCache()
+                clearImageLoaderCache()
                 true
             }
 
+        findPreference<SwitchPreferenceCompat>(IGNORE_MEDIA_STORE)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
+
         findPreference<Preference>(PREFERRED_ARTIST_IMAGE_SIZE)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->
-                clearGlideCache()
+                clearImageLoaderCache()
                 true
             }
 
         findPreference<Preference>(USE_FOLDER_ART)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->
-                clearGlideCache()
+                clearImageLoaderCache()
                 true
             }
 
@@ -86,10 +83,10 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
             Preferences.autoDownloadMetadataPolicy != AutoDownloadMetadataPolicy.NEVER
     }
 
-    private fun clearGlideCache() {
-        lifecycleScope.launch {
-            Glide.get(requireContext()).clearCache(true)
-        }
+    private fun clearImageLoaderCache() = lifecycleScope.launch(Dispatchers.IO) {
+        val imageLoader = SingletonImageLoader.get(requireContext())
+        imageLoader.memoryCache?.clear()
+        imageLoader.diskCache?.clear()
     }
 
     override fun onDestroyView() {

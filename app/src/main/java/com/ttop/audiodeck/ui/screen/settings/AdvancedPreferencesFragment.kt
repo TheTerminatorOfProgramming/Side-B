@@ -26,16 +26,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.util.BackupContent
-import com.ttop.audiodeck.util.BackupHelper
-import com.ttop.audiodeck.util.AUTO_ROTATE
-import com.ttop.audiodeck.util.BACKUP_DATA
-import com.ttop.audiodeck.util.INDEX_PREVIEW
-import com.ttop.audiodeck.util.RESTORE_DATA
-import com.ttop.audiodeck.util.SEARCH_AUTO_QUEUE
+import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
+import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -44,8 +38,7 @@ import kotlinx.coroutines.launch
  * @author Christians M. A. (mardous)
  */
 @OptIn(DelicateCoroutinesApi::class)
-class AdvancedPreferencesFragment : PreferencesScreenFragment(),
-    SharedPreferences.OnSharedPreferenceChangeListener {
+class AdvancedPreferencesFragment : PreferencesScreenFragment(),    SharedPreferences.OnSharedPreferenceChangeListener {
 
     private lateinit var createBackupLauncher: ActivityResultLauncher<String>
     private lateinit var selectBackupLauncher: ActivityResultLauncher<Array<String>>
@@ -80,21 +73,16 @@ class AdvancedPreferencesFragment : PreferencesScreenFragment(),
             true
         }
 
-        findPreference<Preference>(AUTO_ROTATE)?.setOnPreferenceClickListener {
-            createBackupLauncher.launch(
-                getFormattedFileName(
-                    "Backup",
-                    BackupHelper.BACKUP_EXTENSION
-                )
-            )
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
+    findPreference<Preference>(AUTO_ROTATE)?.setOnPreferenceChangeListener { _, _ ->
+        view.performHapticFeedback()
+        true
     }
+
+    findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.setOnPreferenceChangeListener { _, _ ->
+        view.performHapticFeedback()
+        true
+    }
+}
 
     private fun backupData(destination: Uri?) {
         if (destination != null) {

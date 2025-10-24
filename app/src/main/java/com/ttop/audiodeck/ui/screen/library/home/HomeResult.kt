@@ -19,8 +19,10 @@ package com.ttop.audiodeck.ui.screen.library.home
 
 import com.ttop.audiodeck.data.model.Suggestion
 
-data class HomeResult(val state: State = State.Idle, val data: List<Suggestion> = arrayListOf()) {
-
+data class SuggestedResult(
+    val state: State = State.Idle,
+    val data: List<Suggestion> = arrayListOf()
+) {
     val isLoading: Boolean
         get() = state == State.Loading
 
@@ -31,7 +33,7 @@ data class HomeResult(val state: State = State.Idle, val data: List<Suggestion> 
     }
 
     companion object {
-        val Idle = HomeResult(State.Idle)
+        val Idle = SuggestedResult(State.Idle)
     }
 }
 

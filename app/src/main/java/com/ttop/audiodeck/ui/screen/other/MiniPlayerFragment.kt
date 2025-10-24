@@ -18,38 +18,35 @@
 package com.ttop.audiodeck.ui.screen.other
 
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
-import android.graphics.Bitmap
 import android.os.Bundle
+import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import com.bumptech.glide.Glide
+import coil3.request.Disposable
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.songImage
+import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.show
+import com.ttop.audiodeck.extensions.resources.textColorPrimary
+import com.ttop.audiodeck.extensions.resources.textColorSecondary
+import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
-import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.core.model.player.ProgressState
-import com.ttop.audiodeck.extensions.glide.getDefaultGlideTransition
-import com.ttop.audiodeck.extensions.glide.getSongGlideModel
-import com.ttop.audiodeck.extensions.glide.songOptions
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.math.abs
-import com.bumptech.glide.request.target.Target
 
 class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     View.OnClickListener, SkipButtonTouchHandler.Callback {
@@ -59,22 +56,29 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     private var _binding: FragmentMiniPlayerBinding? = null
     private val binding get() = _binding!!
 
-    private var target: Target<Bitmap>? = null
+    private lateinit var primaryColorSpan: ForegroundColorSpan
+    private lateinit var secondaryColorSpan: ForegroundColorSpan
+
+    private var disposable: Disposable? = null
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMiniPlayerBinding.bind(view)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.currentSongFlow.collect {
-                updateCurrentSong()
+            playerViewModel.currentSongFlow.collect { currentSong ->
+                disposable = binding.image.songImage(currentSong)
+                binding.songTitle.isSelected = true
+                binding.songTitle.text = currentSong.title
+                binding.songArtist.isSelected = true
+                binding.songArtist.text = currentSong.displayArtistName()
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(
-                playerViewModel.currentProgressFlow,
-                playerViewModel.totalDurationFlow
-            ) { progress, duration -> ProgressState(progress.toLong(), duration.toLong()) }
+                playerViewModel.progressFlow,
+                playerViewModel.durationFlow
+            ) { progress, duration -> ProgressState(progress, duration) }
                 .filter { progress -> progress.mayUpdateUI }
                 .collectLatest {
                     binding.progressBar.max = it.total.toInt()
@@ -86,24 +90,24 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
                 updatePlayPause(isPlaying)
             }
         }
-
+        primaryColorSpan = textColorPrimary().toForegroundColorSpan()
+        secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
         view.setOnTouchListener { _, event -> flingPlayBackController.onTouchEvent(event) }
     }
 
     private fun setUpButtons() {
+        setupButtonStyle()
         setupExtraControls()
         binding.actionNext.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_NEXT, this))
         binding.actionPrevious.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_PREVIOUS, this))
         binding.actionPlayPause.setOnClickListener(this)
+    }
 
-        binding.songTitle.setTextColor(requireContext().primaryColor())
-        binding.songArtist.setTextColor(requireContext().primaryColor())
-        binding.actionNext.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
-        binding.actionPrevious.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
-        binding.actionPlayPause.iconTint = ColorStateList.valueOf(requireContext().primaryColor())
-        binding.progressBar.setIndicatorColor(requireContext().primaryColor())
-        binding.progressBar.trackColor = ContextCompat.getColor(requireContext(), android.R.color.transparent)
+    fun setupButtonStyle() {
+        binding.actionNext.setIconResource(R.drawable.ic_next_24dp)
+        binding.actionPrevious.setIconResource(R.drawable.ic_previous_24dp)
+        updatePlayPause(playerViewModel.isPlaying)
     }
 
     fun setupExtraControls() {
@@ -116,6 +120,20 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         }
     }
 
+    override fun onSkipButtonHold(direction: Int) {
+        when (direction) {
+            DIRECTION_NEXT -> playerViewModel.seekForward()
+            DIRECTION_PREVIOUS -> playerViewModel.seekBack()
+        }
+    }
+
+    override fun onSkipButtonTap(direction: Int) {
+        when (direction) {
+            DIRECTION_NEXT -> playerViewModel.seekToNext()
+            DIRECTION_PREVIOUS -> playerViewModel.seekToPrevious()
+        }
+    }
+
     override fun onClick(view: View) {
         when (view) {
             binding.actionPlayPause -> playerViewModel.togglePlayPause()
@@ -123,7 +141,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     }
 
     override fun onDestroyView() {
-        Glide.with(this).clear(target)
+        disposable?.dispose()
         super.onDestroyView()
         _binding = null
     }
@@ -136,49 +154,18 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         }
     }
 
-    private fun updateCurrentSong() {
-        val song = playerViewModel.currentSong
-
-        binding.songTitle.isSelected = true
-        binding.songArtist.isSelected = true
-
-        binding.songTitle.text = song.title
-        binding.songArtist.text = song.displayArtistName()
-
-        target = Glide.with(this@MiniPlayerFragment)
-            .asBitmap()
-            .load(song.getSongGlideModel())
-            .transition(getDefaultGlideTransition())
-            .songOptions(song)
-            .into(binding.image)
-    }
-
     private var flingPlayBackController = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
                 if (abs(velocityX) > abs(velocityY)) {
                     if (velocityX < 0) {
-                        playerViewModel.playNext()
+                        playerViewModel.seekToNext()
                         return true
                     } else if (velocityX > 0) {
-                        playerViewModel.playPrevious()
+                        playerViewModel.seekToPrevious()
                         return true
                     }
                 }
                 return false
             }
         })
-
-    override fun onSkipButtonHold(direction: Int) {
-        when (direction) {
-            DIRECTION_NEXT -> playerViewModel.fastForward()
-            DIRECTION_PREVIOUS -> playerViewModel.rewind()
-        }
-    }
-
-    override fun onSkipButtonTap(direction: Int) {
-        when (direction) {
-            DIRECTION_NEXT -> playerViewModel.playNext()
-            DIRECTION_PREVIOUS -> playerViewModel.back()
-        }
-    }
 }

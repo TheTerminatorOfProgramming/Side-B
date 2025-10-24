@@ -20,11 +20,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
-import android.graphics.Canvas
-import android.graphics.ColorFilter
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PixelFormat
+import android.graphics.*
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
@@ -55,16 +51,16 @@ class SquigglyProgress : Drawable() {
     private val matchedWaveEndpoint = 0f
 
     // Horizontal length of the sine wave
-    var waveLength = 80f
+    var waveLength = 55f
 
     // Height of each peak of the sine wave
-    var lineAmplitude = 4f
+    var lineAmplitude = 6f
 
     // Line speed in px per second
     var phaseSpeed = 16f
 
     // Progress stroke width, both for wave and solid line
-    var strokeWidth = 16f
+    var strokeWidth = 8f
         set(value) {
             if (field == value) {
                 return
@@ -175,7 +171,7 @@ class SquigglyProgress : Drawable() {
 
         // Build the wave, incrementing by half the wavelength each time
         var currentX = waveStart
-        var waveSign = 2f
+        var waveSign = 1.2f
         var currentAmp = computeAmplitude(currentX, waveSign)
         val dist = waveLength / 2f
         while (currentX < waveEnd) {

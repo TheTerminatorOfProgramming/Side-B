@@ -5,10 +5,6 @@
 		android:title="@string/action_move_to_current_track"
 		app:showAsAction="never"/>
 	<item
-		android:id="@+id/action_shuffle_queue"
-		android:title="@string/shuffle_queue"
-		app:showAsAction="never"/>
-	<item
 		android:id="@+id/action_save_playing_queue"
 		android:title="@string/save_queue"
 		app:showAsAction="never"/>
@@ -20,6 +16,5 @@
 		android:id="@+id/action_lock"
 		android:title="@string/action_toggle_queue_lock"
 		android:icon="@drawable/ic_lock_open_24dp"
-		android:iconTint="?colorPrimary"
 		app:showAsAction="always"/>
 </menu>

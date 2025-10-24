@@ -16,7 +16,8 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?actionBarSize"
-            app:navigationIcon="?homeAsUpIndicator"/>
+            app:navigationIcon="?homeAsUpIndicator"
+            app:layout_scrollFlags="scroll|enterAlways"/>
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -89,20 +90,19 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/playAction"
-                    style="@style/Widget.Material3.Button.Icon"
+                    style="?materialIconButtonFilledStyle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
-                    android:text="@string/action_play"
                     app:icon="@drawable/ic_play_24dp"
                     app:layout_constraintStart_toStartOf="@+id/artistTitle"
                     app:layout_constraintTop_toBottomOf="@+id/artistText"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/shuffleAction"
-                    style="?materialIconButtonFilledStyle"
+                    style="?materialIconButtonFilledTonalStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"

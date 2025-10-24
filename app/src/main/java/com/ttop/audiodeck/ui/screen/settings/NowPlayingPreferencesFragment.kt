@@ -23,24 +23,9 @@ import android.view.View
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
-import com.ttop.audiodeck.util.COVER_DOUBLE_TAP_ACTION
-import com.ttop.audiodeck.util.COVER_LONG_PRESS_ACTION
-import com.ttop.audiodeck.util.COVER_SINGLE_TAP_ACTION
-import com.ttop.audiodeck.util.DISPLAY_ALBUM_TITLE
-import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
-import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
-import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
-import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
-import com.ttop.audiodeck.util.OPEN_ON_PLAY
-import com.ttop.audiodeck.util.PREFER_ALBUM_ARTIST_NAME
-import com.ttop.audiodeck.util.PREFER_REMAINING_TIME
-import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.SHOW_DIVIDER
-import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
+import com.ttop.audiodeck.util.*
 
 /**
  * @author Christians M. A. (mardous)
@@ -49,7 +34,6 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_now_playing)
-        findPreference<SwitchPreferenceCompat>(SHOW_DIVIDER)?.isVisible = Preferences.nowPlayingScreen == NowPlayingScreen.Peek
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -111,14 +95,9 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
     }
 
     private fun updateCoverActions() {
-        findPreference<Preference>(COVER_SINGLE_TAP_ACTION)?.summary =
-            getString(Preferences.coverSingleTapAction.titleRes)
 
         findPreference<Preference>(COVER_DOUBLE_TAP_ACTION)?.summary =
             getString(Preferences.coverDoubleTapAction.titleRes)
-
-        findPreference<Preference>(COVER_LONG_PRESS_ACTION)?.summary =
-            getString(Preferences.coverLongPressAction.titleRes)
     }
 
     override fun onDestroyView() {
@@ -128,12 +107,8 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences?, key: String?) {
         when (key) {
-            NOW_PLAYING_SCREEN ->{
-                updateNowPlayingScreen()
-                findPreference<SwitchPreferenceCompat>(SHOW_DIVIDER)?.isVisible = Preferences.nowPlayingScreen == NowPlayingScreen.Peek
-            }
-            COVER_DOUBLE_TAP_ACTION,
-            COVER_LONG_PRESS_ACTION -> updateCoverActions()
+            NOW_PLAYING_SCREEN -> updateNowPlayingScreen()
+            COVER_DOUBLE_TAP_ACTION-> updateCoverActions()
         }
     }
 }

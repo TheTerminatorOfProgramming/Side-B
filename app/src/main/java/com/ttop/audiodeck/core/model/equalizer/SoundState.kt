@@ -18,9 +18,12 @@
 package com.ttop.audiodeck.core.model.equalizer
 
 import androidx.compose.runtime.Immutable
+import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
+import java.util.Locale
 
 @Immutable
 data class TempoLevel(val speed: Float, val pitch: Float, val isFixedPitch: Boolean) {
+
     val maxSpeed = if (isFixedPitch) MAX_SPEED else MAX_SPEED_NO_PITCH
     val minSpeed = if (isFixedPitch) MIN_SPEED else MIN_SPEED_NO_PITCH
     val speedRange = minSpeed..maxSpeed
@@ -31,6 +34,13 @@ data class TempoLevel(val speed: Float, val pitch: Float, val isFixedPitch: Bool
 
     val actualPitch: Float
         get() = if (isFixedPitch) speed else pitch
+
+    val formattedSpeed: String
+        get() = "%.1fx".format(Locale.US, speed)
+
+    val formattedPitch: String
+        get() = "%.1fx".format(Locale.US, actualPitch)
+
 }
 
 @Immutable
@@ -41,6 +51,10 @@ data class VolumeState(
     val isFixed: Boolean
 ) {
     val range get() = minVolume.toFloat()..maxVolume.toFloat()
+    val volumePercent: Float
+        get() = if (maxVolume > minVolume) {
+            ((currentVolume - minVolume).toFloat() / (maxVolume - minVolume).toFloat()) * 100f
+        } else 0f
 
     companion object {
         val Unspecified = VolumeState(0, 1, 0, false)
@@ -53,9 +67,12 @@ data class BalanceLevel(val left: Float, val right: Float) {
 }
 
 @Immutable
-data class CrossfadeState(val apply: Boolean, val crossfadeDuration: Int, val audioFadeDuration: Int) {
-    val crossfadeRange = MIN_CROSSFADE..MAX_CROSSFADE
-    val audioFadeRange = MIN_AUDIO_FADE..MAX_AUDIO_FADE
+data class ReplayGainState(
+    val mode: ReplayGainMode,
+    val preamp: Float,
+    val preampWithoutGain: Float
+) {
+    val availableModes = ReplayGainMode.entries.toTypedArray()
 }
 
 const val MIN_SPEED = .5f
@@ -66,7 +83,3 @@ const val MIN_PITCH = .5f
 const val MAX_PITCH = 2f
 const val MIN_BALANCE = 0f
 const val MAX_BALANCE = 1f
-const val MIN_CROSSFADE = 0f
-const val MAX_CROSSFADE = 10f
-const val MIN_AUDIO_FADE = 0f
-const val MAX_AUDIO_FADE = 1000f

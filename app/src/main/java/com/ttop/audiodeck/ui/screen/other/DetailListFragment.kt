@@ -22,25 +22,21 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.appbar.AppBarLayout.LayoutParams
-import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.google.android.material.snackbar.Snackbar
-import com.ttop.audiodeck.data.mapper.lastAddedSearchFilter
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.ArtistSortMode
+import com.ttop.audiodeck.data.mapper.lastAddedSearchFilter
 import com.ttop.audiodeck.data.mapper.searchFilter
-import com.ttop.audiodeck.data.mapper.toSongs
-import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
-import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
-import com.ttop.audiodeck.ui.adapters.song.SongAdapter
+import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.data.model.ContentType
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentDetailListBinding
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.media.playlistInfo
@@ -50,20 +46,19 @@ import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.ui.IAlbumCallback
+import com.ttop.audiodeck.ui.IArtistCallback
+import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
+import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
+import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.ContentType
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.service.playback.Playback
-import com.ttop.audiodeck.ui.IAlbumCallback
-import com.ttop.audiodeck.ui.IArtistCallback
-import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.component.views.BaselineGridTextView
 import com.ttop.audiodeck.util.Preferences
 
 class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list), ISongCallback, IArtistCallback,
@@ -74,8 +69,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     private var _binding: FragmentDetailListBinding? = null
     private val binding get() = _binding!!
 
-    private var insets: WindowInsetsCompat? = null
-
     private lateinit var contentType: ContentType
 
     private var songList: List<Song> = arrayListOf()
@@ -84,6 +77,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         super.onViewCreated(view, savedInstanceState)
         contentType = args.type
         _binding = FragmentDetailListBinding.bind(view)
+        materialSharedAxis(view)
+        view.applyHorizontalWindowInsets()
 
         mainActivity.setSupportActionBar(binding.toolbar)
         binding.progressIndicator.hide()
@@ -94,19 +89,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.title.setText(contentType.titleRes)
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it + insets.getBottomInsets())
+            binding.recyclerView.updatePadding(bottom = it.getWithSpace())
         }
-
-        materialSharedAxis(view)
-        view.applyScrollableContentInsets(binding.recyclerView) { _, insets ->
-            this.insets = insets
-        }
-
-        binding.collapsingAppBarLayout.updateLayoutParams<LayoutParams> {
-            scrollFlags = SCROLL_FLAG_NO_SCROLL
-        }
-
-        binding.collapsingAppBarLayout.setBackgroundColor(surfaceColor())
     }
 
     private fun setupButtons() {
@@ -115,19 +99,20 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             contentType == ContentType.NotRecentlyPlayed
         ) {
             binding.shuffleAction.setOnClickListener {
-                playerViewModel.openQueue(songList, shuffleMode = Playback.ShuffleMode.On)
+                playerViewModel.openAndShuffleQueue(songList)
             }
         } else {
             binding.shuffleAction.hide()
         }
         binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(songList, shuffleMode = Playback.ShuffleMode.Off)
+            playerViewModel.openQueue(songList, shuffleMode = OpenShuffleMode.Off)
         }
     }
 
     private fun songs(songs: List<Song>, emptyMessageRes: Int = 0) {
         this.songList = songs
-        binding.subtitle.text = when (contentType) {
+        val subtitle = binding.subtitle as BaselineGridTextView
+        subtitle.text = when (contentType) {
             ContentType.RecentSongs -> buildInfoString(
                 Preferences.getLastAddedCutoff(requireContext()).description,
                 songs.playlistInfo(requireContext())
@@ -160,7 +145,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             ContentType.TopTracks -> topPlayed()
             ContentType.History -> loadHistory()
             ContentType.RecentSongs -> lastAddedSongs()
-            ContentType.Favorites -> loadFavorite()
+            ContentType.Favorites -> loadFavoriteSongs()
             ContentType.NotRecentlyPlayed -> loadNotRecentlyPlayed()
         }
     }
@@ -183,9 +168,11 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             adapter = songAdapter
             layoutManager = linearLayoutManager()
         }
-        libraryViewModel.topTracks().observe(viewLifecycleOwner) { songs ->
-            songAdapter.dataSet = songs
-            songs(songs, R.string.playlist_empty_text)
+        launchAndRepeatWithViewLifecycle {
+            libraryViewModel.playCountSongsFlow().collect { songs ->
+                songAdapter.dataSet = songs
+                songs(songs, R.string.playlist_empty_text)
+            }
         }
     }
 
@@ -195,9 +182,11 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             adapter = songAdapter
             layoutManager = linearLayoutManager()
         }
-        libraryViewModel.observableHistorySongs().observe(viewLifecycleOwner) { songs ->
-            songAdapter.dataSet = songs
-            songs(songs, R.string.playlist_empty_text)
+        launchAndRepeatWithViewLifecycle {
+            libraryViewModel.historySongsFlow().collect { songs ->
+                songAdapter.dataSet = songs
+                songs(songs, R.string.playlist_empty_text)
+            }
         }
     }
 
@@ -213,16 +202,17 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         }
     }
 
-    private fun loadFavorite() {
+    private fun loadFavoriteSongs() {
         val songAdapter = songAdapter()
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
         }
-        libraryViewModel.favorites().observe(viewLifecycleOwner) { songEntities ->
-            val songs = songEntities.toSongs()
-            songAdapter.dataSet = songs
-            songs(songs)
+        launchAndRepeatWithViewLifecycle {
+            libraryViewModel.favoriteSongsFlow().collect { songs ->
+                songAdapter.dataSet = songs
+                songs(songs)
+            }
         }
     }
 
@@ -238,7 +228,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             artistAdapter.dataSet = artists
             songs(artists.flatMap { it.songs })
             // Subtitle won't set automatically for albums and artists
-            binding.subtitle.text = plurals(R.plurals.x_artists, artists.size)
+            val subtitle = binding.subtitle as BaselineGridTextView
+            subtitle.text = plurals(R.plurals.x_artists, artists.size)
         }
     }
 
@@ -254,7 +245,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             albumAdapter.dataSet = albums
             songs(albums.flatMap { it.songs })
             // Subtitle won't set automatically for albums and artists
-            binding.subtitle.text = plurals(R.plurals.x_albums, albums.size)
+            val subtitle = binding.subtitle as BaselineGridTextView
+            subtitle.text = plurals(R.plurals.x_albums, albums.size)
         }
     }
 
@@ -270,7 +262,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             callback = this
         )
 
-
     private fun albumAdapter(albums: List<Album> = listOf()): AlbumAdapter =
         AlbumAdapter(requireActivity(), albums, R.layout.item_grid, callback = this)
 
@@ -282,7 +273,9 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
-        loadContent()
+        if (!contentType.isObservableContent) {
+            loadContent()
+        }
     }
 
     override fun onDestroyView() {
@@ -324,10 +317,10 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
             R.id.action_clear_history -> {
                 libraryViewModel.clearHistory()
-                val translationY = -(libraryViewModel.getMiniPlayerMargin().value?.toFloat() ?: 0f)
+                val translationY = -(libraryViewModel.getMiniPlayerMargin().value?.getWithSpace() ?: 0)
                 val snackBar = Snackbar.make(binding.root, getString(R.string.history_cleared), Snackbar.LENGTH_LONG)
                 val snackBarView = snackBar.view
-                snackBarView.translationY = translationY
+                snackBarView.translationY = translationY.toFloat()
                 snackBar.show()
                 true
             }

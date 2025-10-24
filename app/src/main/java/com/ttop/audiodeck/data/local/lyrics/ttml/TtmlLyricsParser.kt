@@ -1,16 +1,15 @@
 package com.ttop.audiodeck.data.local.lyrics.ttml
 
 import android.util.Log
-import com.ttop.audiodeck.data.model.lyrics.Lyrics
-import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import com.ttop.audiodeck.data.LyricsParser
+import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.data.model.lyrics.LyricsActor
+import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.Reader
 import java.util.regex.Pattern
-import kotlin.text.format
 
 class TtmlLyricsParser : LyricsParser {
 

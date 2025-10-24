@@ -18,7 +18,7 @@ package com.ttop.audiodeck.data.model
 
 import android.net.Uri
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.extensions.media.albumCoverUri
+import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import java.util.Objects
 
 data class Album(
@@ -43,6 +43,9 @@ data class Album(
 
     val isSingle: Boolean
         get() = songCount == 1
+
+    val albumCover: Uri
+        get() = id.asAlbumCoverUri()
 
     fun safeGetFirstSong(): Song {
         return songs.firstOrNull() ?: Song.emptySong

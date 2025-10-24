@@ -28,9 +28,9 @@ import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentDefaultPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.resources.centerPivot
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
@@ -71,9 +71,6 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     override val songInfoView: TextView?
         get() = binding.songInfo
 
-    override val queueInfo: TextView?
-        get() = binding.queueInfo
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDefaultPlayerPlaybackControlsBinding.bind(view)
@@ -88,26 +85,23 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
     }
 
-    override fun onSongInfoChanged(song: Song) {
+    override fun onSongInfoChanged(currentSong: Song, nextSong: Song) {
         _binding?.let { nonNullBinding ->
-            nonNullBinding.title.text = song.title
-            nonNullBinding.text.text = getSongArtist(song)
+            nonNullBinding.title.text = currentSong.title
+            nonNullBinding.text.text = getSongArtist(currentSong)
+            nonNullBinding.queueInfo.text = getNextSongInfo(nextSong)
         }
     }
 
     override fun onExtraInfoChanged(extraInfo: String?) {
         _binding?.let { nonNullBinding ->
             if (isExtraInfoEnabled()) {
-                nonNullBinding.songInfo?.text = extraInfo
-                nonNullBinding.songInfo?.isVisible = true
+                nonNullBinding.songInfo.text = extraInfo
+                nonNullBinding.songInfo.isVisible = true
             } else {
-                nonNullBinding.songInfo?.isVisible = false
+                nonNullBinding.songInfo.isVisible = false
             }
         }
-    }
-
-    override fun onQueueInfoChanged(newInfo: String?) {
-        _binding?.queueInfo?.text = newInfo
     }
 
     override fun onUpdatePlayPause(isPlaying: Boolean) {

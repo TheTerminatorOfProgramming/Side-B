@@ -2,6 +2,7 @@ package com.ttop.audiodeck.ui.screen.lyrics
 
 import androidx.compose.runtime.*
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
+import kotlin.math.abs
 
 @Stable
 class LyricsViewState(val lyrics: Lyrics?) {
@@ -26,13 +27,14 @@ class LyricsViewState(val lyrics: Lyrics?) {
         position = newPosition
 
         val newLineIndex = findLineIndexAt(position)
-        val lineJump = kotlin.math.abs(newLineIndex - currentLineIndex)
+        val lineJump = abs(newLineIndex - currentLineIndex)
 
         shouldCrossfade = lineJump > 1
 
         previousLineIndex = if (lineJump <= 1) currentLineIndex else -1
         currentLineIndex = newLineIndex
         currentWordIndex = findWordIndexAt(position, currentLineIndex)
+        currentBackgroundIndex = findBackgroundIndexAt(position,  currentLineIndex)
     }
 
     private fun findLineIndexAt(position: Long): Int {
@@ -56,6 +58,7 @@ class LyricsViewState(val lyrics: Lyrics?) {
         }
         return words.lastIndex
     }
+
     private fun findBackgroundIndexAt(position: Long, lineIndex: Int): Int {
         if (lyrics == null || lineIndex !in lyrics.lines.indices) return -1
         val line = lyrics.lines[lineIndex]

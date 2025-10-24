@@ -25,7 +25,6 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.resources.primaryColor
 
 class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
 
@@ -76,19 +75,16 @@ class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayou
     fun setNumber(number: Int) {
         mNumber = number
         mNumberView?.text = number.toString()
-        mNumberView?.setTextColor(context.primaryColor())
     }
 
     fun setTitle(title: String?) {
         mTitle = title
         mTitleView?.text = title
-        mTitleView?.setTextColor(context.primaryColor())
     }
 
     fun setDescription(description: String?) {
         mDescription = description
         mDescView?.text = description
-        mDescView?.setTextColor(context.primaryColor())
     }
 
     fun setButtonIcon(icon: Drawable?) {

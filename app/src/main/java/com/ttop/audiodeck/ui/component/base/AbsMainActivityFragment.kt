@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.component.base
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -29,16 +30,17 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.dpToMargin
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.core.model.MediaEvent
+import com.ttop.audiodeck.util.OPEN_ON_PLAY
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 /**
@@ -50,6 +52,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
     val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
 
+    protected val preferences: SharedPreferences by inject()
     protected val mainActivity: MainActivity
         get() = requireActivity() as MainActivity
 
@@ -64,7 +67,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                         MediaEvent.FavoriteContentChanged -> onFavoriteContentChanged()
                         MediaEvent.MediaContentChanged -> onMediaContentChanged()
                         MediaEvent.PlaybackStarted -> {
-                            if (Preferences.openOnPlay) {
+                            if (preferences.getBoolean(OPEN_ON_PLAY, false)) {
                                 mainActivity.expandPanel()
                             }
                         }
@@ -89,13 +92,13 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         if (mainActivity.isBottomNavVisible) {
             view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = if (resources.isTablet) {
-                    if (playerViewModel.playingQueue.isNotEmpty()) {
+                    if (playerViewModel.queue.isNotEmpty()) {
                         dpToMargin(55)
                     } else {
                         dpToMargin(0)
                     }
                 } else {
-                    if (playerViewModel.playingQueue.isNotEmpty()) {
+                    if (playerViewModel.queue.isNotEmpty()) {
                         dpToMargin(135)
                     } else {
                         dpToMargin(80)

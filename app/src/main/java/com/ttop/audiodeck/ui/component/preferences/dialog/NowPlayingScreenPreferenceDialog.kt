@@ -28,23 +28,19 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
-import androidx.preference.SwitchPreferenceCompat
 import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.databinding.PreferenceDialogNowPlayingScreenBinding
 import com.ttop.audiodeck.databinding.PreferenceNowPlayingScreenItemBinding
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.PREFER_REMAINING_TIME
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.SHOW_DIVIDER
 
 class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChangeListener {
 

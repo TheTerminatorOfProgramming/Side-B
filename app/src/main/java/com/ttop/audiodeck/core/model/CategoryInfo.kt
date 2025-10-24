@@ -33,9 +33,9 @@ class CategoryInfo(val category: Category, var visible: Boolean) : Parcelable {
 
     @Serializable
     enum class Category(
-        @param:IdRes val id: Int,
-        @param:StringRes val titleRes: Int,
-        @param:DrawableRes val iconRes: Int
+        @IdRes val id: Int,
+        @StringRes val titleRes: Int,
+        @DrawableRes val iconRes: Int
     ) {
         Home(R.id.nav_home, R.string.for_you_label, R.drawable.icon_home),
         Songs(R.id.nav_songs, R.string.songs_label, R.drawable.icon_music),

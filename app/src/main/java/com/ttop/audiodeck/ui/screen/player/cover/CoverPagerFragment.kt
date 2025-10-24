@@ -37,21 +37,19 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.viewpager.widget.ViewPager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.FragmentPlayerAlbumCoverBinding
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.AUDIODECK_ANIM_TIME
-import com.ttop.audiodeck.ui.adapters.pager.CustomFragmentStatePagerAdapter
+import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.player.GestureOnCover
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.ui.adapters.pager.AlbumCoverPagerAdapter
+import com.ttop.audiodeck.databinding.FragmentPlayerAlbumCoverBinding
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.resources.BOOMING_ANIM_TIME
+import com.ttop.audiodeck.ui.adapters.pager.CustomFragmentStatePagerAdapter
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment.ColorReceiver
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.util.color.MediaNotificationProcessor
-import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewPager.OnPageChangeListener,
@@ -130,13 +128,13 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     private fun setupEventObserver() {
         viewPager.addOnPageChangeListener(this)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.playingQueueFlow.collect { playingQueue ->
+            playerViewModel.queueFlow.collect { queue ->
                 _binding?.viewPager?.let { pager ->
-                    pager.adapter = AlbumCoverPagerAdapter(parentFragmentManager, playingQueue)
+                    pager.adapter = AlbumCoverPagerAdapter(parentFragmentManager, queue)
                     pager.doOnPreDraw {
                         val itemCount = pager.adapter?.count ?: 0
                         val lastIndex = (itemCount - 1).coerceAtLeast(0)
-                        val target = playerViewModel.currentPosition.coerceIn(0, lastIndex)
+                        val target = playerViewModel.position.current.coerceIn(0, lastIndex)
                         if (itemCount > 0) {
                             if (pager.currentItem != target) {
                                 pager.setCurrentItem(target, false)
@@ -148,13 +146,13 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.currentPositionFlow
-                .filter { it > -1 }
-                .collect { position ->
-                    if (viewPager.currentItem != position) {
-                        viewPager.setCurrentItem(position, true)
+            playerViewModel.positionFlow.collect { position ->
+                _binding?.viewPager?.let { pager ->
+                    if (pager.currentItem != position.current) {
+                        pager.setCurrentItem(position.current, true)
                     }
                 }
+            }
         }
     }
 
@@ -163,7 +161,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
             requestColor(currentPosition)
         } else when (key) {
             LYRICS_ON_COVER -> {
-                val isShowLyrics = sharedPreferences.getBoolean(key, true)
+                val isShowLyrics = sharedPreferences.getBoolean(key, false)
                 if (isShowLyrics && !binding.coverLyricsFragment.isVisible) {
                     showLyrics()
                 } else if (!isShowLyrics && binding.coverLyricsFragment.isVisible) {
@@ -178,12 +176,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     override fun onPageSelected(position: Int) {
         currentPosition = position
         requestColor(position)
-        if (currentPosition > playerViewModel.currentPosition) {
-            playerViewModel.playNext()
-        }
-
-        if (currentPosition < playerViewModel.currentPosition) {
-            playerViewModel.playPrevious()
+        if (position != playerViewModel.position.current) {
+            playerViewModel.playSongAt(position)
         }
     }
 
@@ -216,7 +210,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
             ObjectAnimator.ofFloat(binding.coverLyricsFragment, View.ALPHA, 1f),
             ObjectAnimator.ofFloat(binding.viewPager, View.ALPHA, 0f)
         )
-        animatorSet.duration = AUDIODECK_ANIM_TIME
+        animatorSet.duration = BOOMING_ANIM_TIME
         animatorSet.doOnEnd {
             _binding?.viewPager?.isInvisible = true
             isAnimatingLyrics = false
@@ -246,7 +240,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
             ObjectAnimator.ofFloat(binding.coverLyricsFragment, View.ALPHA, 0f),
             ObjectAnimator.ofFloat(binding.viewPager, View.ALPHA, 1f)
         )
-        animatorSet.duration = AUDIODECK_ANIM_TIME
+        animatorSet.duration = BOOMING_ANIM_TIME
         animatorSet.doOnStart {
             _binding?.viewPager?.isInvisible = false
         }
@@ -268,22 +262,18 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     }
 
     private fun requestColor(position: Int) {
-        if (playerViewModel.playingQueue.isNotEmpty()) {
+        if (playerViewModel.queue.isNotEmpty()) {
             (viewPager.adapter as? AlbumCoverPagerAdapter)
                 ?.receiveColor(colorReceiver, position)
         }
     }
 
-    private val colorReceiver = object : ImageFragment.ColorReceiver {
-        override fun onColorReady(color: MediaNotificationProcessor, request: Int) {
+    private val colorReceiver = object : ColorReceiver {
+        override fun onColorReady(color: PaletteColor, request: Int) {
             if (currentPosition == request) {
-                notifyColorChange(color)
+                callbacks?.onColorChanged(color)
             }
         }
-    }
-
-    private fun notifyColorChange(color: MediaNotificationProcessor) {
-        callbacks?.onColorChanged(color)
     }
 
     private fun consumeGesture(gesture: GestureOnCover): Boolean {
@@ -295,12 +285,50 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     }
 
     interface Callbacks {
-        fun onColorChanged(color: MediaNotificationProcessor)
+        fun onColorChanged(color: PaletteColor)
         fun onGestureDetected(gestureOnCover: GestureOnCover): Boolean
         fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean)
     }
 
     companion object {
         const val TAG = "PlayerAlbumCoverFragment"
+    }
+}
+
+class AlbumCoverPagerAdapter(fm: FragmentManager, private val dataSet: List<Song>) :
+    CustomFragmentStatePagerAdapter(fm) {
+
+    private var currentPaletteReceiver: ColorReceiver? = null
+    private var currentColorReceiverPosition = -1
+
+    override fun getItem(position: Int): Fragment {
+        return ImageFragment.newInstance(dataSet[position])
+    }
+
+    override fun getCount(): Int {
+        return dataSet.size
+    }
+
+    override fun instantiateItem(container: ViewGroup, position: Int): Any {
+        val o = super.instantiateItem(container, position)
+        if (currentPaletteReceiver != null && currentColorReceiverPosition == position) {
+            receiveColor(currentPaletteReceiver!!, currentColorReceiverPosition)
+        }
+        return o
+    }
+
+    /**
+     * Only the latest passed [ImageFragment.ColorReceiver] is guaranteed to receive a response
+     */
+    fun receiveColor(paletteReceiver: ColorReceiver, @ColorInt position: Int) {
+        val fragment = getFragment(position) as ImageFragment?
+        if (fragment != null) {
+            currentPaletteReceiver = null
+            currentColorReceiverPosition = -1
+            fragment.receivePalette(paletteReceiver, position)
+        } else {
+            currentPaletteReceiver = paletteReceiver
+            currentColorReceiverPosition = position
+        }
     }
 }

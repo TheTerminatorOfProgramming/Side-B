@@ -17,9 +17,6 @@
 
 package com.ttop.audiodeck.core.model.filesystem
 
-import android.content.Context
-import android.graphics.drawable.Drawable
-
 interface FileSystemItem {
 
     val fileId: Long

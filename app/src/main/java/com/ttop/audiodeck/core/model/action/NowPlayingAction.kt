@@ -23,7 +23,7 @@ import com.ttop.audiodeck.R
 /**
  * @author Christians M. A. (mardous)
  */
-enum class NowPlayingAction(@param:StringRes val titleRes: Int) {
+enum class NowPlayingAction(@StringRes val titleRes: Int) {
     Lyrics(R.string.action_show_lyrics),
     LyricsEditor(R.string.open_lyrics_editor),
     AddToPlaylist(R.string.action_add_to_playlist),
@@ -32,7 +32,6 @@ enum class NowPlayingAction(@param:StringRes val titleRes: Int) {
     OpenArtist(R.string.action_go_to_artist),
     OpenPlayQueue(R.string.playing_queue_label),
     ToggleFavoriteState(R.string.toggle_favorite),
-    ShufflePlayQueue(R.string.shuffle_queue),
     DeleteFromDevice(R.string.action_delete_from_device),
     TagEditor(R.string.action_tag_editor),
     SleepTimer(R.string.action_sleep_timer),
