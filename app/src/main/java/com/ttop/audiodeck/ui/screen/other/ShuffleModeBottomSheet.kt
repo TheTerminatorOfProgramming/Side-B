@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
+import com.ttop.audiodeck.ui.component.compose.TitleText
 import com.ttop.audiodeck.ui.component.compose.lists.ShuffleModeItem
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
@@ -57,28 +59,28 @@ fun ShuffleModeBottomSheet(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxWidth(),
-        contentPadding = PaddingValues(vertical = 16.dp)
-    ) {
-        item {
-            Text(
-                text = stringResource(R.string.advanced_shuffle_label),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp)
-            )
-        }
-        items(modes) { mode ->
-            ShuffleModeItem(
-                mode = mode,
-                isEnabled = allSongs.isNotEmpty() && !isBusy,
-                isShuffling = shuffleState.mode == mode,
-                onClick = {
-                    playerViewModel.openSpecialShuffle(allSongs, mode)
-                }
-            )
+    BottomSheetDialogSurface {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 16.dp)
+        ) {
+            item {
+                TitleText(
+                    text = stringResource(R.string.advanced_shuffle_label),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                )
+            }
+            items(modes) { mode ->
+                ShuffleModeItem(
+                    mode = mode,
+                    isEnabled = allSongs.isNotEmpty() && !isBusy,
+                    isShuffling = shuffleState.mode == mode,
+                    onClick = {
+                        playerViewModel.openSpecialShuffle(allSongs, mode)
+                    }
+                )
+            }
         }
     }
 }

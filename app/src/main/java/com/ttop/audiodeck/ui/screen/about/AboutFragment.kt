@@ -13,7 +13,7 @@ import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
-class AboutBottomSheetDialogFragment : BottomSheetDialogFragment() {
+class AboutFragment : BottomSheetDialogFragment() {
 
     override fun onCreateView(
         inflater: LayoutInflater,

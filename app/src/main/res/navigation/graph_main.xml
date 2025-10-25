@@ -59,9 +59,9 @@
             app:nullable="true"/>
     </fragment>
 
-    <fragment
+    <dialog
         android:id="@+id/nav_queue"
-        android:name="com.ttop.audiodeck.ui.screen.queue.PlayingQueueFragment"
+        android:name="com.ttop.audiodeck.ui.screen.queue.QueueFragment"
         android:label="QueueFragment"/>
 
     <fragment
@@ -180,9 +180,9 @@
         android:name="com.ttop.audiodeck.ui.screen.sound.SoundSettingsFragment"
         android:label="SoundSettingsFragment"/>
 
-    <fragment
+    <dialog
         android:id="@+id/nav_about"
-        android:name="com.ttop.audiodeck.ui.screen.about.AboutBottomSheetDialogFragment"
+        android:name="com.ttop.audiodeck.ui.screen.about.AboutFragment"
         android:label="AboutFragment"/>
 
     <fragment

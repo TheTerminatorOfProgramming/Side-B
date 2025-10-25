@@ -41,7 +41,7 @@ class PlayingQueueSongAdapter(
     private var playlist: MutableList<Song>,
     current: Int,
     callback: ISongCallback? = null,
-) : SongAdapter(activity, playlist, R.layout.item_list_draggable, callback = callback),
+) : SongAdapter(activity, playlist, R.layout.item_queue, callback = callback),
     DraggableItemAdapter<PlayingQueueSongAdapter.ViewHolder> {
 
     private var needsUpdate = false
@@ -59,7 +59,7 @@ class PlayingQueueSongAdapter(
     override fun onBindViewHolder(holder: SongAdapter.ViewHolder, position: Int) {
         super.onBindViewHolder(holder, position)
         holder.title?.isSelected = holder.itemViewType == CURRENT
-        if (holder.itemViewType == HISTORY) {
+        if (holder.itemViewType == HISTORY || holder.itemViewType == CURRENT) {
             setAlpha(holder, 0.5f)
         }
         if (Preferences.isQueueLocked) {

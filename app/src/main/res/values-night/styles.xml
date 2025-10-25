@@ -18,6 +18,7 @@
         <item name="actionModeStyle">@style/ActionModeStyle</item>
         <item name="actionBarTheme">@style/MyActionBarTheme</item>
         <item name="windowActionModeOverlay">true</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
     </style>
 
     <style name="MyActionBarTheme" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
@@ -55,6 +56,7 @@
         <item name="actionBarTheme">@style/MyActionBarThemeMD3Partial</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
     </style>
 
     <style name="Theme.AudioDeck.FollowSystem_Black" parent="Theme.AudioDeck.Base.Adaptive">
@@ -94,6 +96,23 @@
 
     <style name="ActionModeTitleTextStyleMD3" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
         <item name="android:textColor">@color/m3_accent_color</item>
+    </style>
+
+    <style name="ModalBottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">?colorSurfaceContainer</item>
+        <item name="shapeAppearance">?shapeAppearanceCornerLarge</item>
+    </style>
+
+    <style name="ModalBottomSheetStyle.EdgeToEdge">
+        <item name="paddingBottomSystemWindowInsets">false</item>
+    </style>
+
+    <style name="BottomSheetDialogTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/ModalBottomSheetStyle</item>
+    </style>
+
+    <style name="BottomSheetDialogTheme.EdgeToEdge">
+        <item name="bottomSheetStyle">@style/ModalBottomSheetStyle.EdgeToEdge</item>
     </style>
 
     <style name="M3Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">

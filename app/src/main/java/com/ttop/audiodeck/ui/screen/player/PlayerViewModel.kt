@@ -52,6 +52,8 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import kotlin.random.Random
 
+const val QUEUE_DEBOUNCE = 100L
+
 @OptIn(FlowPreview::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerViewModel(
@@ -152,7 +154,7 @@ class PlayerViewModel(
 
             internalJobs += combine(queueFlow, positionFlow)
             { queue, position -> Pair(queue, position) }
-                .debounce(100)
+                .debounce(QUEUE_DEBOUNCE)
                 .onEach { (queue, position) ->
                     _currentSongFlow.value = queue.getOrElse(position.current) { Song.emptySong }
                     _nextSongFlow.value = queue.getOrElse(position.next) { Song.emptySong }

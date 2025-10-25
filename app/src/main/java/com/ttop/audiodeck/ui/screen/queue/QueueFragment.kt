@@ -18,9 +18,12 @@
 package com.ttop.audiodeck.ui.screen.queue
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.MenuItem
 import android.view.View
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnPreDraw
@@ -29,25 +32,34 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.Fade
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.h6ah4i.android.widget.advrecyclerview.animator.RefactoredDefaultItemAnimator
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.WrapperAdapterUtils
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.songImage
+import com.ttop.audiodeck.data.model.QueuePosition
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.applyScrollableContentInsets
+import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.PlayingQueueSongAdapter
+import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.player.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
@@ -58,42 +70,49 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 /**
  * @author Christians M. A. (mardous)
  */
-class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
-    Toolbar.OnMenuItemClickListener, View.OnClickListener, ISongCallback {
+class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
+    PopupMenu.OnMenuItemClickListener, View.OnClickListener, ISongCallback {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
     private var _binding: FragmentQueueBinding? = null
     private val binding get() = _binding!!
 
-    private val toolbar get() = binding.appBarLayout.toolbar
-
     private var playingQueueAdapter: PlayingQueueSongAdapter? = null
     private var dragDropManager: RecyclerViewDragDropManager? = null
     private var wrappedAdapter: RecyclerView.Adapter<*>? = null
-    private var linearLayoutManager: LinearLayoutManager? = null
+    private var layoutManager: LinearLayoutManager? = null
+    private var popupMenu: PopupMenu? = null
 
     private val playlist: List<Song>
         get() = playerViewModel.queue
 
-    private val position: Int
-        get() = playerViewModel.position.current
+    private val position: QueuePosition
+        get() = playerViewModel.position
+
+    override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
+        dialog.setOnShowListener {
+            dialog.behavior.apply {
+                peekHeight = dip(R.dimen.queue_height)
+                maxHeight = peekHeight
+            }
+        }
+        return dialog
+    }
 
     @OptIn(FlowPreview::class)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentQueueBinding.bind(view)
 
-        enterTransition = Fade()
-        exitTransition = Fade()
-        postponeEnterTransition()
-        view.doOnPreDraw { startPostponedEnterTransition() }
-
-        applyWindowInsets(view)
+        view.applyScrollableContentInsets(binding.recyclerView)
 
         playingQueueAdapter = PlayingQueueSongAdapter(
             activity = requireActivity(),
             playlist = playlist.toMutableList(),
-            current = position,
+            current = position.current,
             callback = this
         ).also { adapter ->
             dragDropManager = RecyclerViewDragDropManager().also { manager ->
@@ -101,64 +120,57 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
             }
         }
 
-        linearLayoutManager = LinearLayoutManager(requireContext())
+        layoutManager = LinearLayoutManager(requireContext())
+        popupMenu = newPopupMenu(binding.currentItem.menu, R.menu.menu_playing_queue)
+        popupMenu!!.setOnMenuItemClickListener(this)
 
-        binding.recyclerView.layoutManager = linearLayoutManager
+        binding.currentItem.dragView.setOnClickListener(this)
+        binding.currentItem.menu.setOnClickListener(this)
+        binding.currentItem.root.setOnClickListener(this)
+        binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.adapter = wrappedAdapter
         binding.recyclerView.itemAnimator = RefactoredDefaultItemAnimator()
 
         dragDropManager!!.attachRecyclerView(_binding!!.recyclerView)
-        linearLayoutManager!!.scrollToPosition(position)
+        layoutManager!!.scrollToPosition(position.next)
 
-        binding.recyclerView.onVerticalScroll(
-            viewLifecycleOwner,
-            onScrollDown = { binding.quickActionButton.hide() },
-            onScrollUp = { binding.quickActionButton.show() }
-        )
-
-        binding.quickActionButton.setOnClickListener(this)
-
-        toolbar.isTitleCentered = false
-        toolbar.setNavigationIcon(R.drawable.ic_back_24dp)
-        toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
-        toolbar.setTitle(R.string.playing_queue_label)
-        toolbar.inflateMenu(R.menu.menu_playing_queue, this) { menu ->
-            if (Preferences.isQueueLocked) {
-                menu.findItem(R.id.action_lock)
-                    .icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_24dp)
-            }else {
-                menu.findItem(R.id.action_lock)
-                    .icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_open_24dp)
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.isPlayingFlow.collect { isPlaying ->
+                binding.currentItem.dragView.setImageResource(
+                    if (isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
+                )
+            }
+        }
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.currentSongFlow.collect { song ->
+                binding.currentItem.title.text = song.title
+                binding.currentItem.text.text = song.songInfo()
+                binding.currentItem.image.songImage(song)
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(playerViewModel.queueFlow, playerViewModel.positionFlow) { queue, position ->
                 Pair(queue, position)
-            }.debounce(100).collectLatest { (queue, position) ->
+            }.debounce(QUEUE_DEBOUNCE).collectLatest { (queue, position) ->
                 // debounce queue updates to avoid UI flickering
                 if (queue.isEmpty()) {
                     findNavController().navigateUp()
                 } else {
+                    val firstVisibleItemPosition = layoutManager?.findFirstVisibleItemPosition()
+                    if (firstVisibleItemPosition == position.current) {
+                        syncListPosition()
+                    }
                     playingQueueAdapter?.setPlayingQueue(queue.toMutableList(), position.current)
                 }
             }
         }
-        binding.appBarLayout.pinWhenScrolled()
-
-        binding.appBarLayout.setBackgroundColor(surfaceColor())
-    }
-
-    private fun applyWindowInsets(view: View) {
-        view.applyScrollableContentInsets(binding.recyclerView)
-        binding.quickActionButton.applyBottomWindowInsets()
     }
 
     override fun onClick(view: View) {
-        if (view == binding.quickActionButton) {
-            val menuItem = toolbar.menu.findItem(R.id.action_save_playing_queue)
-            if (menuItem != null) {
-                onMenuItemClick(menuItem)
-            }
+        when (view) {
+            binding.currentItem.menu -> popupMenu?.show()
+            binding.currentItem.dragView -> playerViewModel.togglePlayPause()
+            binding.currentItem.root -> syncListPosition()
         }
     }
 
@@ -173,11 +185,6 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
 
             R.id.action_clear_playing_queue -> {
                 playerViewModel.clearQueue()
-                true
-            }
-
-            R.id.action_move_to_current_track -> {
-                resetToCurrentPosition()
                 true
             }
 
@@ -208,9 +215,9 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {}
 
-    private fun resetToCurrentPosition() {
+    private fun syncListPosition() {
         binding.recyclerView.stopScroll()
-        linearLayoutManager?.scrollToPosition(position)
+        layoutManager?.scrollToPositionWithOffset(position.next, -(binding.recyclerView.paddingTop / 2))
     }
 
     override fun onPause() {
@@ -230,11 +237,8 @@ class PlayingQueueFragment : Fragment(R.layout.fragment_queue),
         binding.recyclerView.adapter = null
         binding.recyclerView.layoutManager = null
 
-        linearLayoutManager = null
+        layoutManager = null
         super.onDestroyView()
-        if (playerViewModel.queue.isNotEmpty()) {
-            (activity as? MainActivity)?.expandPanel()
-        }
         _binding = null
     }
 }

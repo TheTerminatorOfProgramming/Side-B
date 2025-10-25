@@ -31,10 +31,9 @@ import androidx.preference.PreferenceFragmentCompat
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.utilities.toEnum
-import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.preferences.dialog.*
-import com.ttop.audiodeck.ui.screen.about.AboutBottomSheetDialogFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -81,13 +80,7 @@ open class PreferencesScreenFragment : PreferenceFragmentCompat() {
         if (settingsScreen != null) {
             findNavController().navigate(settingsScreen.navAction, bundleOf(EXTRA_SCREEN to settingsScreen))
         } else if (preference.key == "about") {
-            var shuffleModeFragment = whichFragment<AboutBottomSheetDialogFragment>("ABOUT")
-            if (shuffleModeFragment == null) {
-                shuffleModeFragment = AboutBottomSheetDialogFragment()
-                shuffleModeFragment.show(childFragmentManager, "ABOUT")
-                return true
-            }
-            return false
+            findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
         }
         return true
     }

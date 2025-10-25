@@ -46,10 +46,14 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.BOOMING_ANIM_TIME
 import com.ttop.audiodeck.ui.adapters.pager.CustomFragmentStatePagerAdapter
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.player.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment.ColorReceiver
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewPager.OnPageChangeListener,
@@ -125,24 +129,27 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
         viewPager.setPageTransformer(true, Preferences.coverSwipingEffect)
     }
 
+    @OptIn(FlowPreview::class)
     private fun setupEventObserver() {
         viewPager.addOnPageChangeListener(this)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect { queue ->
-                _binding?.viewPager?.let { pager ->
-                    pager.adapter = AlbumCoverPagerAdapter(parentFragmentManager, queue)
-                    pager.doOnPreDraw {
-                        val itemCount = pager.adapter?.count ?: 0
-                        val lastIndex = (itemCount - 1).coerceAtLeast(0)
-                        val target = playerViewModel.position.current.coerceIn(0, lastIndex)
-                        if (itemCount > 0) {
-                            if (pager.currentItem != target) {
-                                pager.setCurrentItem(target, false)
+            playerViewModel.queueFlow
+                .debounce(QUEUE_DEBOUNCE)
+                .collectLatest { queue ->
+                    _binding?.viewPager?.let { pager ->
+                        pager.adapter = AlbumCoverPagerAdapter(parentFragmentManager, queue)
+                        pager.doOnPreDraw {
+                            val itemCount = pager.adapter?.count ?: 0
+                            val lastIndex = (itemCount - 1).coerceAtLeast(0)
+                            val target = playerViewModel.position.current.coerceIn(0, lastIndex)
+                            if (itemCount > 0) {
+                                if (pager.currentItem != target) {
+                                    pager.setCurrentItem(target, false)
+                                }
+                                onPageSelected(target)
                             }
-                            onPageSelected(target)
                         }
                     }
-                }
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {

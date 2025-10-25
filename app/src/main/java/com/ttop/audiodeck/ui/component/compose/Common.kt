@@ -125,23 +125,3 @@ fun ActionButton(
         )
     }
 }
-
-@Composable
-fun ShapedText(
-    text: String,
-    style: TextStyle = LocalTextStyle.current,
-    textColor: Color = MaterialTheme.colorScheme.onTertiaryContainer,
-    shape: Shape = RoundedCornerShape(50),
-    shapeColor: Color = MaterialTheme.colorScheme.tertiaryContainer,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = text,
-        color = textColor,
-        style = style,
-        modifier = modifier
-            .clip(shape)
-            .background(shapeColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    )
-}

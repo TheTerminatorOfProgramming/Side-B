@@ -12,14 +12,15 @@
     <dimen name="mini_player_height">55dp</dimen>
     <dimen name="bottom_nav_height">80dp</dimen>
     <dimen name="about_height">300dp</dimen>
+    <dimen name="queue_height">400dp</dimen>
 
     <dimen name="icon_notification_size">32dp</dimen>
 
-    <!-- For use with 24dp drawables in the item_list layouts-->
     <dimen name="list_item_song_height">60dp</dimen>
     <dimen name="list_item_image_size">44dp</dimen>
     <dimen name="list_item_image_icon_padding">10dp</dimen>
     <dimen name="list_pref_guideline_begin">56dp</dimen>
+    <dimen name="list_queue_padding_vertical">6dp</dimen>
     <dimen name="grid_item_margin">4dp</dimen>
     <dimen name="grid_item_album_margin">8dp</dimen>
     <dimen name="grid_item_horizontal_margin">16dp</dimen>

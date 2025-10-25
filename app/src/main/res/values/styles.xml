@@ -25,6 +25,7 @@
         <item name="actionModeStyle">@style/ActionModeStyle</item>
         <item name="actionBarTheme">@style/MyActionBarTheme</item>
         <item name="windowActionModeOverlay">false</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
     </style>
 
     <style name="ThemeOverlay.Material3.MD3.Light" parent="@style/ThemeOverlay.Material3.Light">
@@ -66,6 +67,7 @@
         <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
     </style>
 
     <style name="Theme.AudioDeck.MD3.Partial" parent="@style/Theme.Material3.DynamicColors.DayNight">
@@ -87,6 +89,7 @@
         <item name="actionBarTheme">@style/MyActionBarThemeMD3Partial</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
     </style>
 
     <style name="ThemeOverlay.Material3.MD3" parent="@style/ThemeOverlay.Material3.Dark">
@@ -133,7 +136,22 @@
         </item>
     </style>
 
-    <!-- MORE WIDGET STYLES -->
+    <style name="ModalBottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">?colorSurfaceContainer</item>
+        <item name="shapeAppearance">?shapeAppearanceCornerLarge</item>
+    </style>
+
+    <style name="ModalBottomSheetStyle.EdgeToEdge">
+        <item name="paddingBottomSystemWindowInsets">false</item>
+    </style>
+
+    <style name="BottomSheetDialogTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/ModalBottomSheetStyle</item>
+    </style>
+
+    <style name="BottomSheetDialogTheme.EdgeToEdge">
+        <item name="bottomSheetStyle">@style/ModalBottomSheetStyle.EdgeToEdge</item>
+    </style>
 
     <style name="HomeActionButton" parent="Widget.Material3.Button.Icon">
         <item name="android:insetTop">0dp</item>

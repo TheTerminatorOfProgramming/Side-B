@@ -87,7 +87,6 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.defaultstyle.DefaultPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle.PeekPlayerFragment
-import com.ttop.audiodeck.ui.screen.queue.PlayingQueueFragment
 import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
 import com.ttop.audiodeck.util.AUTO_ROTATE
 import com.ttop.audiodeck.util.COVER_SWIPING_EFFECT
@@ -186,8 +185,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         launchAndRepeatWithViewLifecycle {
             playerViewModel.queueFlow.collect { queue ->
                 val currentFragment = currentFragment(R.id.fragment_container)
-                if (currentFragment !is PlayingQueueFragment &&
-                    currentFragment !is LyricsEditorFragment &&
+                if (currentFragment !is LyricsEditorFragment &&
                     currentFragment !is PlayInfoFragment) {
                     hideBottomSheet(queue.isEmpty())
                 }
