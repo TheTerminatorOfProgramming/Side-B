@@ -88,13 +88,13 @@ import com.ttop.audiodeck.ui.screen.player.styles.defaultstyle.DefaultPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle.PeekPlayerFragment
 import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
-import com.ttop.audiodeck.util.AUTO_ROTATE
 import com.ttop.audiodeck.util.COVER_SWIPING_EFFECT
 import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.SWIPE_TO_DISMISS
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -235,9 +235,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     override fun onResume() {
         super.onResume()
         Preferences.registerOnSharedPreferenceChangeListener(this)
-        if (nowPlayingScreen != Preferences.nowPlayingScreen) {
-            postRecreate()
-        }
         if (bottomSheetBehavior.state == STATE_EXPANDED) {
             setMiniPlayerAlphaProgress(1f)
         }
@@ -535,12 +532,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             SWIPE_TO_DISMISS -> bottomSheetBehavior.isHideable =
                 Preferences.swipeDownToDismiss
 
-            AUTO_ROTATE -> {
+            ROTATION_LOCK -> {
                 requestedOrientation = if (resources.isTablet) {
-                    if (Preferences.isAutoRotate) {
-                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
-                    } else {
+                    if (Preferences.isRotationLockEnabled) {
                         ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     }
                 } else {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

@@ -91,10 +91,10 @@ open class PreferencesScreenFragment : PreferenceFragmentCompat() {
 
     fun autoRotate() {
         activity?.requestedOrientation = if (resources.isTablet) {
-            if (Preferences.isAutoRotate) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            } else {
+            if (Preferences.isRotationLockEnabled) {
                 ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
             }
         } else {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

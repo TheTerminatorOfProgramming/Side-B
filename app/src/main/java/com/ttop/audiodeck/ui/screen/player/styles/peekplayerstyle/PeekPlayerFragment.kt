@@ -39,7 +39,6 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.surfaceTintTarget
 import com.ttop.audiodeck.ui.screen.player.tintTarget
 import com.ttop.audiodeck.util.Preferences
-//import com.mardous.booming.util.SHOW_DIVIDER
 
 /**
  * @author Christians M. A. (mardous)

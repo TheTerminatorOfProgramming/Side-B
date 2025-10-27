@@ -119,9 +119,9 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(PREVENT_ACCIDENTAL_REPLAY, true)
         set(value) = preferences.edit { putBoolean(PREVENT_ACCIDENTAL_REPLAY, value) }
 
-    var isAutoRotate
-        get() = preferences.getBoolean(AUTO_ROTATE, false)
-        set(value) = preferences.edit { putBoolean(AUTO_ROTATE, value) }
+    var isRotationLockEnabled
+        get() = preferences.getBoolean(ROTATION_LOCK, false)
+        set(value) = preferences.edit { putBoolean(ROTATION_LOCK, value) }
 
     var isIndexPreviewShown
         get() = preferences.getBoolean(INDEX_PREVIEW, false)
@@ -424,6 +424,7 @@ const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
 const val AUTO_DOWNLOAD_METADATA_POLICY = "auto_download_metadata_policy"
 const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
+const val ALLOW_ONLINE_ALBUM_COVERS = "allow_online_album_covers"
 const val ALLOW_ONLINE_ARTIST_IMAGES = "allow_online_artist_images"
 const val PREFERRED_ARTIST_IMAGE_SIZE = "preferred_artist_image_size"
 const val ONLY_ALBUM_ARTISTS = "only_album_artists"
@@ -453,6 +454,6 @@ const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"
 const val INDEX_VISIBLE = "index_visible"
 const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"
-const val AUTO_ROTATE = "auto_rotate"
+const val ROTATION_LOCK = "rotation_lock"
 const val INDEX_PREVIEW = "index_preview"
 const val SHOW_DIVIDER = "show_divider"

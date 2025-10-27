@@ -2,5 +2,5 @@
 <resources>
     <bool name="is_tablet_form">false</bool>
     <bool name="tablet_control">true</bool>
-    <bool name="auto_rotate">false</bool>
+    <bool name="rotation_lock">false</bool>
 </resources>

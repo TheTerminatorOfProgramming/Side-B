@@ -7,11 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Lifecycle
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.EditTarget
-import com.ttop.audiodeck.extensions.keepScreenOn
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToDestination
@@ -62,19 +59,5 @@ class CoverLyricsFragment : Fragment() {
                 }
             }
         }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle(Lifecycle.State.RESUMED) {
-            playerViewModel.isPlayingFlow.collect { isPlaying ->
-                activity?.keepScreenOn(isPlaying)
-            }
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        activity?.keepScreenOn(false)
     }
 }

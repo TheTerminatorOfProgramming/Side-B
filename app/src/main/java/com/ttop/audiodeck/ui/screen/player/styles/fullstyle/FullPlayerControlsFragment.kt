@@ -93,13 +93,11 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
         binding.title.isSelected = true
         binding.text.isSelected = true
         binding.songInfo.isSelected = true
-        //binding.queueInfo.isSelected = true
+        binding.queueInfo.isSelected = true
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupListeners() {
-        binding.title.setOnClickListener(this)
-        binding.text.setOnClickListener(this)
         binding.playPauseButton.setOnClickListener(this)
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)

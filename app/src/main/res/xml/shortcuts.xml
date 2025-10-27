@@ -7,7 +7,7 @@
         android:shortcutLongLabel="@string/app_shortcut_last_added_short"
         android:shortcutShortLabel="@string/last_added_label">
         <intent
-            android:action="com.mardous.booming.shortcut.LAST_ADDED"
+            android:action="com.ttop.audiodeck.shortcut.LAST_ADDED"
             android:targetClass="com.ttop.audiodeck.ui.screen.MainActivity"
             android:targetPackage="com.ttop.audiodeck" />
     </shortcut>
@@ -18,7 +18,7 @@
         android:shortcutLongLabel="@string/app_shortcut_top_tracks_short"
         android:shortcutShortLabel="@string/top_tracks_label">
         <intent
-            android:action="com.mardous.booming.shortcut.TOP_TRACKS"
+            android:action="com.ttop.audiodeck.shortcut.TOP_TRACKS"
             android:targetClass="com.ttop.audiodeck.ui.screen.MainActivity"
             android:targetPackage="com.ttop.audiodeck" />
     </shortcut>
@@ -29,7 +29,7 @@
         android:shortcutLongLabel="@string/app_shortcut_favorites_short"
         android:shortcutShortLabel="@string/favorites_label">
         <intent
-            android:action="com.mardous.booming.shortcut.FAVORITES"
+            android:action="com.ttop.audiodeck.shortcut.FAVORITES"
             android:targetClass="com.ttop.audiodeck.ui.screen.MainActivity"
             android:targetPackage="com.ttop.audiodeck" />
     </shortcut>
@@ -40,7 +40,7 @@
         android:shortcutLongLabel="@string/app_shortcut_shuffle_all_short"
         android:shortcutShortLabel="@string/shuffle_all_label">
         <intent
-            android:action="com.mardous.booming.shortcut.SHUFFLE"
+            android:action="com.ttop.audiodeck.shortcut.SHUFFLE"
             android:targetClass="com.ttop.audiodeck.ui.screen.MainActivity"
             android:targetPackage="com.ttop.audiodeck" />
     </shortcut>

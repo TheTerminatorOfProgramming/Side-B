@@ -19,7 +19,7 @@ import com.ttop.audiodeck.data.local.room.*
     version = 3,
     exportSchema = false
 )
-abstract class BoomingDatabase : RoomDatabase() {
+abstract class AudioDeckDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
     abstract fun playCountDao(): PlayCountDao
     abstract fun historyDao(): HistoryDao

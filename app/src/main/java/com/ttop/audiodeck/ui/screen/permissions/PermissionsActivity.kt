@@ -20,14 +20,12 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
 import com.ttop.audiodeck.extensions.resources.accentColor
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
 

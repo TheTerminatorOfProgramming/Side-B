@@ -219,13 +219,13 @@ class EqualizerSession(
         /**
          * Send this action if you want to open an internal equalizer session.
          */
-        private const val ACTION_OPEN_EQUALIZER_SESSION = "com.mardous.booming.audiofx.OPEN_SESSION"
+        private const val ACTION_OPEN_EQUALIZER_SESSION = "com.ttop.audiodeck.audiofx.OPEN_SESSION"
 
         /**
          * Send this action if you want to close an internal equalizer session.
          */
         private const val ACTION_CLOSE_EQUALIZER_SESSION =
-            "com.mardous.booming.audiofx.CLOSE_SESSION"
+            "com.ttop.audiodeck.audiofx.CLOSE_SESSION"
 
         const val SESSION_INTERNAL = 0
         const val SESSION_EXTERNAL = 1

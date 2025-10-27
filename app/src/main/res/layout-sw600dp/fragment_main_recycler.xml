@@ -72,6 +72,7 @@
         android:layout_gravity="bottom|end"
         android:layout_marginHorizontal="100dp"
         android:contentDescription="@string/shuffle_all_label"
+        app:shapeAppearance="@drawable/fab_round"
         app:srcCompat="@drawable/ic_shuffle_24dp"/>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

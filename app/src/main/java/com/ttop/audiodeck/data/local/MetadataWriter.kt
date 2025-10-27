@@ -113,7 +113,7 @@ class MetadataWriter : KoinComponent {
         }
         return Picture(
             data = byteArray,
-            description = "Embedded Front Cover - Booming Music",
+            description = "Embedded Front Cover - AudioDeck",
             pictureType = "Front Cover",
             mimeType = "image/jpeg"
         )
@@ -163,7 +163,7 @@ class MetadataWriter : KoinComponent {
             val newValue = if (newValueRaw.isNullOrBlank()) {
                 emptyArray()
             } else {
-                arrayOf(newValueRaw)
+                arrayOf(newValueRaw.trim())
             }
             currentProperties[key] = newValue
         }

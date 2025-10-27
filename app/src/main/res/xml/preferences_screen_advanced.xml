@@ -15,12 +15,12 @@
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
-            app:title="@string/auto_rotate_title"
-            app:summary="@string/auto_rotate_summary"
+            app:title="@string/rotation_lock_title"
+            app:summary="@string/rotation_lock_summary"
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
-            app:isPreferenceVisible="@bool/auto_rotate"
-            app:key="auto_rotate"/>
+            app:isPreferenceVisible="@bool/rotation_lock"
+            app:key="rotation_lock"/>
 
     </PreferenceCategory>
     <PreferenceCategory

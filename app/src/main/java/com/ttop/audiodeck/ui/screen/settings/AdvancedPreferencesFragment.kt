@@ -73,7 +73,7 @@ class AdvancedPreferencesFragment : PreferencesScreenFragment(),    SharedPrefer
             true
         }
 
-    findPreference<Preference>(AUTO_ROTATE)?.setOnPreferenceChangeListener { _, _ ->
+    findPreference<Preference>(ROTATION_LOCK)?.setOnPreferenceChangeListener { _, _ ->
         view.performHapticFeedback()
         true
     }
@@ -115,7 +115,7 @@ class AdvancedPreferencesFragment : PreferencesScreenFragment(),    SharedPrefer
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
-            AUTO_ROTATE -> {
+            ROTATION_LOCK -> {
                 autoRotate()
             }
         }

@@ -47,10 +47,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
 
         requestedOrientation = if (resources.isTablet) {
-            if (Preferences.isAutoRotate) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            } else {
+            if (Preferences.isRotationLockEnabled) {
                 ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
             }
         } else {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -60,10 +60,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     override fun onResume() {
         super.onResume()
         requestedOrientation = if (resources.isTablet) {
-            if (Preferences.isAutoRotate) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            } else {
+            if (Preferences.isRotationLockEnabled) {
                 ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
             }
         } else {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -185,12 +185,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         }
     }
 
-    private fun saveTab(id: Int) {
-        if (Preferences.libraryCategories.firstOrNull { it.category.id == id }?.visible == true) {
-            Preferences.lastPage = id
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handlePlaybackIntent(intent, false)
@@ -218,6 +212,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 playerViewModel.playMediaId(MediaIDs.SONGS, true)
                 setIntent(Intent())
             }
+            APP_SHORTCUT_FAVORITES -> {
+                playerViewModel.playMediaId(MediaIDs.FAVORITES, true)
+                setIntent(Intent())
+            }
             else -> {
                 libraryViewModel.handleIntent(intent).observe(this) { result ->
                     if (result.handled) {
@@ -242,15 +240,15 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     companion object {
         const val EXPAND_PANEL = "expand_panel"
-        private const val APP_SHORTCUT_LAST_ADDED = "com.mardous.booming.shortcut.LAST_ADDED"
-        private const val APP_SHORTCUT_TOP_TRACKS = "com.mardous.booming.shortcut.TOP_TRACKS"
-        private const val APP_SHORTCUT_SHUFFLE = "com.mardous.booming.shortcut.SHUFFLE"
-        private const val APP_SHORTCUT_FAVORITES = "com.mardous.booming.shortcut.FAVORITES"
+        private const val APP_SHORTCUT_LAST_ADDED = "com.ttop.audiodeck.shortcut.LAST_ADDED"
+        private const val APP_SHORTCUT_TOP_TRACKS = "com.ttop.audiodeck.shortcut.TOP_TRACKS"
+        private const val APP_SHORTCUT_SHUFFLE = "com.ttop.audiodeck.shortcut.SHUFFLE"
+        private const val APP_SHORTCUT_FAVORITES = "com.ttop.audiodeck.shortcut.FAVORITES"
 
         private val OLD_SHORTCUT_IDS = listOf(
-            "com.mardous.booming.appshortcuts.id.last_added",
-            "com.mardous.booming.appshortcuts.id.top_tracks",
-            "com.mardous.booming.appshortcuts.id.shuffle_all",
+            "com.ttop.audiodeck.appshortcuts.id.last_added",
+            "com.ttop.audiodeck.appshortcuts.id.top_tracks",
+            "com.ttop.audiodeck.appshortcuts.id.shuffle_all",
         )
     }
 }

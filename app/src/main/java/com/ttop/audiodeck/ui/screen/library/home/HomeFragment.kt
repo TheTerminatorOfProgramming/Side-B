@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.library.home
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -49,6 +50,8 @@ import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.*
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
+import com.ttop.audiodeck.util.INDEX_PREVIEW
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -60,7 +63,8 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
     IAlbumCallback,
     IArtistCallback,
     IHomeCallback,
-    IScrollHelper {
+    IScrollHelper,
+    SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: HomeBinding? = null
     private val binding get() = _binding!!
@@ -127,9 +131,24 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         }
     }
 
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        when (key) {
+            HOLD_TAB_TO_SEARCH  -> {
+                if (Preferences.holdTabToSearch) {
+                    binding.appBarLayout.toolbar.navigationIcon = null
+                }else {
+                    binding.appBarLayout.toolbar.setNavigationIcon(R.drawable.ic_search_24dp)
+                }
+            }
+        }
+    }
+
     private fun setupTitle() {
         binding.appBarLayout.toolbar.setNavigationOnClickListener {
             findNavController().navigate(R.id.nav_search)
+        }
+        if (Preferences.holdTabToSearch) {
+            binding.appBarLayout.toolbar.navigationIcon = null
         }
         val partName = if (requireContext().isNightMode) {
             String.format(

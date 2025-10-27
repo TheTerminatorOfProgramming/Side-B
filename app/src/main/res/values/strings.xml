@@ -291,6 +291,8 @@
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory.</string>
     <string name="ignore_media_store_album_covers_title">Ignore Media Store covers</string>
     <string name="lyrics_cleared">Lyrics cleared.</string>
+    <string name="online_album_covers_title">Download missing album covers</string>
+    <string name="online_album_covers_summary">Downloaded images are not saved to files, they are visible only within the app. This depends on your metadata download policy.</string>
     <string name="online_artist_images_summary">This depends on your metadata download policy.</string>
     <string name="online_artist_images_title">Download artist images</string>
     <string name="preferred_artist_image_size_title">Preferred image size</string>
@@ -320,14 +322,14 @@
     <string name="whitelist_title">Whitelist</string>
 
     <!-- Advanced preferences -->
-    <string name="auto_rotate_summary">Allow the screen to auto rotate.</string>
-    <string name="auto_rotate_title">Screen rotation</string>
     <string name="backup_app_data_summary">Create a file containing essential app data and save it to external storage.</string>
     <string name="backup_data_title">Backup app data</string>
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
     <string name="index_preview_title">Index preview</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
+    <string name="rotation_lock_summary">Lock the device\'s orientation. Useful in cases where music stops when rotating the device due to certain manufacturer policies.</string>
+    <string name="rotation_lock_title">Rotation lock</string>
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -349,7 +351,6 @@
     <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_hierarchy_view">Hierarchy view</string>
     <string name="action_import_playlist">Import playlist…</string>
-    <string name="action_move_to_current_track">Show current track</string>
     <string name="action_next">Next</string>
     <string name="action_play">Play</string>
     <string name="action_play_pause">Play/Pause</string>
@@ -618,10 +619,7 @@
     <string name="sort_order_album">Album</string>
     <string name="sort_order_artist">Artist</string>
     <string name="sort_order_az">A-Z</string>
-    <string name="sort_order_date_added">Date added</string>
-    <string name="sort_order_date_modified">Date modified</string>
     <string name="sort_order_descending">Descending</string>
-    <string name="sort_order_duration">Duration</string>
     <string name="sort_order_file_name">File name</string>
     <string name="sort_order_number_of_albums">Number of albums</string>
     <string name="sort_order_number_of_songs">Number of songs</string>

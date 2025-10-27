@@ -48,6 +48,7 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
+import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.INDEX_PREVIEW
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.delay
@@ -138,7 +139,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
-            INDEX_PREVIEW -> binding.recyclerView.setPreviewVisibility(Preferences.isIndexPreviewShown)
+            INDEX_PREVIEW  -> binding.recyclerView.setPreviewVisibility(Preferences.isIndexPreviewShown)
+            HOLD_TAB_TO_SEARCH  -> {
+                if (Preferences.holdTabToSearch) {
+                    toolbar.navigationIcon = null
+                }else {
+                    toolbar.setNavigationIcon(R.drawable.ic_search_24dp)
+                }
+            }
         }
     }
 
@@ -176,6 +184,11 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         toolbar.setNavigationOnClickListener {
             findNavController().navigate(R.id.nav_search)
         }
+
+        if (Preferences.holdTabToSearch) {
+            toolbar.navigationIcon = null
+        }
+
         val appName = resources.getString(titleRes)
         val title = appName.uppercase(Locale.getDefault())
         binding.appBarLayout.title = Html.fromHtml("<b>$title</b>", 0)

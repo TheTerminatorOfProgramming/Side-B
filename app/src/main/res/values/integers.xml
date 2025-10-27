@@ -18,9 +18,6 @@
 	<integer name="max_playlist_columns">2</integer>
 	<integer name="max_playlist_columns_land">4</integer>
 
-	<integer name="max_genre_columns">2</integer>
-	<integer name="max_genre_columns_land">4</integer>
-
 	<integer name="lyrics_font_size_max">32</integer>
 	<integer name="lyrics_font_size_min">16</integer>
 

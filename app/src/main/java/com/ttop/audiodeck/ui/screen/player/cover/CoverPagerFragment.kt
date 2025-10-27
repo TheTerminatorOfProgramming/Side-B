@@ -35,6 +35,8 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.viewpager.widget.ViewPager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.PaletteColor
@@ -42,22 +44,23 @@ import com.ttop.audiodeck.core.model.player.GestureOnCover
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentPlayerAlbumCoverBinding
+import com.ttop.audiodeck.extensions.keepScreenOn
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.BOOMING_ANIM_TIME
+import com.ttop.audiodeck.extensions.navigation.findActivityNavController
+import com.ttop.audiodeck.extensions.resources.AUDIODECK_ANIM_TIME
 import com.ttop.audiodeck.ui.adapters.pager.CustomFragmentStatePagerAdapter
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.screen.player.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment.ColorReceiver
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
-class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewPager.OnPageChangeListener,
-    SharedPreferences.OnSharedPreferenceChangeListener {
+class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
+    ViewPager.OnPageChangeListener,
+    SharedPreferences.OnSharedPreferenceChangeListener,
+    NavController.OnDestinationChangedListener {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
@@ -65,12 +68,15 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     private val binding get() = _binding!!
     private val viewPager get() = binding.viewPager
 
+    private var navController: NavController? = null
     private var coverLyricsFragment: CoverLyricsFragment? = null
     private val nps: NowPlayingScreen by lazy {
         Preferences.nowPlayingScreen
     }
 
     private var isAnimatingLyrics: Boolean = false
+    private val isLyricsViewVisible: Boolean
+        get() = _binding?.coverLyricsFragment?.isVisible == true
     private var isShowLyricsOnCover: Boolean
         get() = Preferences.showLyricsOnCover
         set(value) { Preferences.showLyricsOnCover = value }
@@ -106,6 +112,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
         _binding = FragmentPlayerAlbumCoverBinding.bind(view)
         coverLyricsFragment =
             childFragmentManager.findFragmentById(R.id.coverLyricsFragment) as? CoverLyricsFragment
+        navController = findActivityNavController(R.id.fragment_container)
+        navController?.addOnDestinationChangedListener(this)
         setupPageTransformer()
         setupEventObserver()
         viewPager.setAllowSwiping(true)
@@ -118,9 +126,22 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
         viewPager.setOnTouchListener { _, event ->
             val adapter = viewPager.adapter ?: return@setOnTouchListener false
             if (!isAdded || adapter.count == 0) {
-                return@setOnTouchListener false
+                false
+            } else {
+                gestureDetector?.onTouchEvent(event) ?: false
             }
-            gestureDetector?.onTouchEvent(event) ?: false
+        }
+    }
+
+    override fun onDestinationChanged(
+        controller: NavController,
+        destination: NavDestination,
+        arguments: androidx.savedstate.SavedState?
+    ) {
+        if (isLyricsViewVisible && isShowLyricsOnCover) {
+            // If the user opens any of queue, sound settings or song details dialogs
+            // we must ensure that we don't keep the screen on unnecessarily.
+            activity?.keepScreenOn(destination.navigatorName != "dialog" && playerViewModel.isPlaying)
         }
     }
 
@@ -133,9 +154,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     private fun setupEventObserver() {
         viewPager.addOnPageChangeListener(this)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow
-                .debounce(QUEUE_DEBOUNCE)
-                .collectLatest { queue ->
+            playerViewModel.queueFlow.collect { queue ->
                     _binding?.viewPager?.let { pager ->
                         pager.adapter = AlbumCoverPagerAdapter(parentFragmentManager, queue)
                         pager.doOnPreDraw {
@@ -159,6 +178,11 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
                         pager.setCurrentItem(position.current, true)
                     }
                 }
+            }
+        }
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.isPlayingFlow.collect {
+                activity?.keepScreenOn(isShowLyricsOnCover && isLyricsViewVisible)
             }
         }
     }
@@ -191,6 +215,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
     override fun onDestroyView() {
         viewPager.adapter = null
         viewPager.removeOnPageChangeListener(this)
+        navController?.removeOnDestinationChangedListener(this)
+        navController = null
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroyView()
         gestureDetector = null
@@ -217,7 +243,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
             ObjectAnimator.ofFloat(binding.coverLyricsFragment, View.ALPHA, 1f),
             ObjectAnimator.ofFloat(binding.viewPager, View.ALPHA, 0f)
         )
-        animatorSet.duration = BOOMING_ANIM_TIME
+        animatorSet.duration = AUDIODECK_ANIM_TIME
         animatorSet.doOnEnd {
             _binding?.viewPager?.isInvisible = true
             isAnimatingLyrics = false
@@ -225,6 +251,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
         }
         animatorSet.doOnStart {
             coverLyricsFragment?.let { fragment ->
+                activity?.keepScreenOn(playerViewModel.isPlaying)
                 childFragmentManager.beginTransaction()
                     .setMaxLifecycle(fragment, Lifecycle.State.RESUMED)
                     .commitAllowingStateLoss()
@@ -247,12 +274,13 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover), ViewP
             ObjectAnimator.ofFloat(binding.coverLyricsFragment, View.ALPHA, 0f),
             ObjectAnimator.ofFloat(binding.viewPager, View.ALPHA, 1f)
         )
-        animatorSet.duration = BOOMING_ANIM_TIME
+        animatorSet.duration = AUDIODECK_ANIM_TIME
         animatorSet.doOnStart {
             _binding?.viewPager?.isInvisible = false
         }
         animatorSet.doOnEnd {
             coverLyricsFragment?.let { fragment ->
+                activity?.keepScreenOn(false)
                 childFragmentManager.beginTransaction()
                     .setMaxLifecycle(fragment, Lifecycle.State.STARTED)
                     .commitAllowingStateLoss()

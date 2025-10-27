@@ -75,6 +75,11 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
             true
         }
 
+        findPreference<SwitchPreferenceCompat>(ALLOW_ONLINE_ALBUM_COVERS)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
+
         updateOnlineArtistImagesState()
     }
 

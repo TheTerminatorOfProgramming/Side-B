@@ -184,7 +184,7 @@ class EqualizerManager internal constructor(context: Context) {
         return true
     }
 
-    fun getNewExportName(): String = getFormattedFileName("BoomingEQ", "json")
+    fun getNewExportName(): String = getFormattedFileName("AudioDeckEQ", "json")
 
     fun getNewPresetFromCustom(presetName: String): EQPreset {
         return EQPreset(getCustomPreset(), presetName, isCustom = false)

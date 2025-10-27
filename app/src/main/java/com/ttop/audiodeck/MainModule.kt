@@ -20,7 +20,7 @@ package com.ttop.audiodeck
 import androidx.preference.PreferenceManager
 import androidx.room.Room
 import com.ttop.audiodeck.coil.CustomArtistImageManager
-import com.ttop.audiodeck.core.BoomingDatabase
+import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.audio.SoundSettings
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
@@ -100,42 +100,42 @@ private val mainModule = module {
         AlbumCoverSaver(context = androidContext(), mediaStoreWriter = get())
     }
     single {
-        AudioOutputObserver(context = androidContext())
-    }
-    single {
         CustomArtistImageManager(context = androidContext())
+    }
+    factory {
+        AudioOutputObserver(context = androidContext())
     }
 }
 
 private val roomModule = module {
     single {
-        Room.databaseBuilder(androidContext(), BoomingDatabase::class.java, "music_database.db")
-            .addMigrations(BoomingDatabase.MIGRATION_1_2, BoomingDatabase.MIGRATION_2_3)
+        Room.databaseBuilder(androidContext(), AudioDeckDatabase::class.java, "music_database.db")
+            .addMigrations(AudioDeckDatabase.MIGRATION_1_2, AudioDeckDatabase.MIGRATION_2_3)
             .build()
     }
 
     factory {
-        get<BoomingDatabase>().playlistDao()
+        get<AudioDeckDatabase>().playlistDao()
     }
 
     factory {
-        get<BoomingDatabase>().playCountDao()
+        get<AudioDeckDatabase>().playCountDao()
     }
 
     factory {
-        get<BoomingDatabase>().historyDao()
+        get<AudioDeckDatabase>().historyDao()
     }
 
     factory {
-        get<BoomingDatabase>().queueDao()
+        get<AudioDeckDatabase>().queueDao()
     }
 
     factory {
-        get<BoomingDatabase>().inclExclDao()
+        get<AudioDeckDatabase>().inclExclDao()
     }
 
     factory {
-        get<BoomingDatabase>().lyricsDao()
+        get<AudioDeckDatabase>().lyricsDao()
     }
 }
 

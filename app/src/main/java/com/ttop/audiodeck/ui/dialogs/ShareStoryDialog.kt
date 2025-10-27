@@ -83,7 +83,7 @@ class ShareStoryDialog : DialogFragment() {
 
     private fun shareStory() {
         val imageName = String.format(Locale.getDefault(), "Story_%d.jpg", System.currentTimeMillis())
-        val mediaStoreRequest = MediaStoreWriter.Request.forImage(imageName, BOOMING_STORIES_DIR_NAME, STORY_MIME_TYPE)
+        val mediaStoreRequest = MediaStoreWriter.Request.forImage(imageName, AUDIODECK_STORIES_DIR_NAME, STORY_MIME_TYPE)
 
         val result = mediaStoreWriter.toMediaStore(EXTERNAL_CONTENT_URI, mediaStoreRequest) { os ->
             binding.root.drawToBitmap(Bitmap.Config.ARGB_8888).toJPG(stream = os)
@@ -92,7 +92,7 @@ class ShareStoryDialog : DialogFragment() {
         when (result.resultCode) {
             MediaStoreWriter.Result.Code.SUCCESS -> sendData(result.uri)
             MediaStoreWriter.Result.Code.NO_SCOPED_STORAGE -> {
-                val file = mediaStoreWriter.toFile(FileUtil.imagesDirectory(BOOMING_STORIES_DIR_NAME), imageName) { os ->
+                val file = mediaStoreWriter.toFile(FileUtil.imagesDirectory(AUDIODECK_STORIES_DIR_NAME), imageName) { os ->
                     binding.root.drawToBitmap(Bitmap.Config.ARGB_8888).toJPG(stream = os)
                 }
                 if (file != null) {
@@ -125,7 +125,7 @@ class ShareStoryDialog : DialogFragment() {
     }
 
     companion object {
-        private const val BOOMING_STORIES_DIR_NAME = "Booming Design"
+        private const val AUDIODECK_STORIES_DIR_NAME = "AudioDeck Design"
         private const val STORY_MIME_TYPE = "image/jpeg"
 
         fun create(song: Song) = ShareStoryDialog().withArgs {

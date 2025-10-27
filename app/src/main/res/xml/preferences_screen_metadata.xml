@@ -40,6 +40,20 @@
 	</PreferenceCategory>
 
 	<PreferenceCategory
+		app:title="@string/album_cover_header"
+		app:layout="@layout/preference_category_title">
+
+		<SwitchPreferenceCompat
+			app:iconSpaceReserved="true"
+			app:title="@string/online_album_covers_title"
+			app:summary="@string/online_album_covers_summary"
+			app:defaultValue="true"
+			app:layout="@layout/list_item_view_switch"
+			app:key="allow_online_album_covers"/>
+
+	</PreferenceCategory>
+
+	<PreferenceCategory
 		app:title="@string/artist_image_header"
 		app:layout="@layout/preference_category_title">
 

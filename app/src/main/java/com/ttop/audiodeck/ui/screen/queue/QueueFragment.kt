@@ -20,19 +20,13 @@ package com.ttop.audiodeck.ui.screen.queue
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
-import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.view.doOnPreDraw
-import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.transition.Fade
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.h6ah4i.android.widget.advrecyclerview.animator.RefactoredDefaultItemAnimator
@@ -44,20 +38,15 @@ import com.ttop.audiodeck.data.model.QueuePosition
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.extensions.applyBottomWindowInsets
-import com.ttop.audiodeck.extensions.applyScrollableContentInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songInfo
-import com.ttop.audiodeck.extensions.resources.inflateMenu
-import com.ttop.audiodeck.extensions.resources.onVerticalScroll
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.PlayingQueueSongAdapter
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
-import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.util.Preferences
@@ -107,7 +96,7 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentQueueBinding.bind(view)
 
-        view.applyScrollableContentInsets(binding.recyclerView)
+        binding.recyclerView.applyBottomWindowInsets()
 
         playingQueueAdapter = PlayingQueueSongAdapter(
             activity = requireActivity(),

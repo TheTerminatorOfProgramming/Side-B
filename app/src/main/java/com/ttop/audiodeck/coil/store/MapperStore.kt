@@ -11,6 +11,7 @@ import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.*
+import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 
@@ -20,6 +21,8 @@ class SongMapper(private val preferences: SharedPreferences) : Mapper<Song, Audi
             albumId = data.albumId,
             uri = data.uri,
             path = data.data,
+            artistName = data.albumArtistName(),
+            title = data.title,
             lastModified = data.rawDateModified,
             isAlbum = false,
             isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
@@ -38,6 +41,8 @@ class AlbumMapper(private val preferences: SharedPreferences) : Mapper<Album, Au
                 albumId = data.id,
                 uri = it.uri,
                 path = it.data,
+                artistName = it.albumArtistName(),
+                title = it.albumName,
                 lastModified = it.rawDateModified,
                 isAlbum = true,
                 isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
@@ -86,6 +91,8 @@ class FileMapper(private val preferences: SharedPreferences) : Mapper<FileSystem
                 albumId = data.albumId,
                 uri = data.uri,
                 path = data.data,
+                artistName = data.albumArtistName(),
+                title = data.title,
                 lastModified = data.rawDateModified,
                 isAlbum = false,
                 isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),

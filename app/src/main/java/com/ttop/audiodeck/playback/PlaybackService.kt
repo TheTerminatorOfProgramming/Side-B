@@ -7,7 +7,6 @@ import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
 import android.content.*
-import android.media.AudioManager
 import android.os.*
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
@@ -44,11 +43,10 @@ import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
-import com.ttop.audiodeck.playback.volume.AudioVolumeObserver
-import com.ttop.audiodeck.playback.volume.OnAudioVolumeChangedListener
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -61,7 +59,7 @@ class PlaybackService :
     MediaLibraryService(),
     MediaLibrarySession.Callback,
     Player.Listener,
-    SharedPreferences.OnSharedPreferenceChangeListener, OnAudioVolumeChangedListener {
+    SharedPreferences.OnSharedPreferenceChangeListener {
 
     private val serviceScope = CoroutineScope(Job() + Main)
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -69,6 +67,7 @@ class PlaybackService :
     private val preferences: SharedPreferences by inject()
     private val sleepTimer: SleepTimer by inject()
     private val equalizerManager: EqualizerManager by inject()
+    private val audioOutputObserver: AudioOutputObserver by inject()
     private val soundSettings: SoundSettings by inject()
     private val repository: Repository by inject()
 
@@ -94,6 +93,7 @@ class PlaybackService :
     private val balanceProcessor = BalanceAudioProcessor()
     private val replayGainProcessor = ReplayGainAudioProcessor(ReplayGainMode.Off)
 
+    private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
 
@@ -245,11 +245,10 @@ class PlaybackService :
 
         preferences.registerOnSharedPreferenceChangeListener(this)
 
+        audioOutputObserver.startObserver()
+
         prepareEqualizerAndSoundSettings()
         registerReceivers()
-
-        val audioVolumeObserver = AudioVolumeObserver(this)
-        audioVolumeObserver.register(AudioManager.STREAM_MUSIC, this)
     }
 
 //    override fun onTaskRemoved(rootIntent: Intent?) {
@@ -270,8 +269,7 @@ class PlaybackService :
         }
         serviceScope.cancel()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
-        val audioVolumeObserver = AudioVolumeObserver(this)
-        audioVolumeObserver.unregister()
+        audioOutputObserver.stopObserver()
         mediaStoreObserver.stop(this)
         mediaSession?.release()
         player.removeListener(this)
@@ -746,6 +744,20 @@ class PlaybackService :
             equalizerManager.initializeEqualizer()
         }
         serviceScope.launch {
+            audioOutputObserver.volumeStateFlow.collect { volume ->
+                if (persistentStorage.restorationState.isRestored) {
+                    // don't handle volume changes until our player is fully restored
+                    if (isPlaying && volume.currentVolume < 1) {
+                        player.pause()
+                        pausedByZeroVolume = true
+                    } else if (pausedByZeroVolume && volume.currentVolume >= 1) {
+                        player.play()
+                        pausedByZeroVolume = false
+                    }
+                }
+            }
+        }
+        serviceScope.launch {
             soundSettings.audioOffloadFlow.collect { audioOffloadingEnabled ->
                 player.trackSelectionParameters = player.trackSelectionParameters
                     .buildUpon()
@@ -851,23 +863,12 @@ class PlaybackService :
         }
     }
 
-    private var pausedByZeroVolume = false
-    override fun onAudioVolumeChanged(currentVolume: Int, maxVolume: Int) {
-        if (isPlaying && currentVolume < 1) {
-            player.pause()
-            pausedByZeroVolume = true
-        } else if (pausedByZeroVolume && currentVolume >= 1) {
-            player.play()
-            pausedByZeroVolume = false
-        }
-    }
-
 
     companion object {
-        private const val PACKAGE_NAME = "com.mardous.booming"
+        private const val PACKAGE_NAME = "com.ttop.audiodeck"
 
         const val ACTION_TOGGLE_PAUSE = "$PACKAGE_NAME.action.toggle_pause"
-        const val ACTION_PREVIOUS = "$PACKAGE_NAME.booming.action.previous"
+        const val ACTION_PREVIOUS = "$PACKAGE_NAME.action.previous"
         const val ACTION_NEXT = "$PACKAGE_NAME.action.next"
 
         private const val NOTIFICATION_ID = 1
