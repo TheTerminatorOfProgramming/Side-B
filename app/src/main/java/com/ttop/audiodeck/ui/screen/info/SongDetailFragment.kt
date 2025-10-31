@@ -18,28 +18,40 @@ package com.ttop.audiodeck.ui.screen.info
 
 import android.app.Dialog
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.core.view.isGone
 import androidx.fragment.app.DialogFragment
 import androidx.navigation.fragment.navArgs
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.databinding.FragmentSongDetailsBinding
 import com.ttop.audiodeck.extensions.create
+import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.resources.secondaryColor
 import com.ttop.audiodeck.extensions.resources.show
+import com.ttop.audiodeck.extensions.resources.toColorStateList
+import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.extensions.toHtml
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import kotlin.getValue
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SongDetailFragment : DialogFragment() {
+class SongDetailFragment : BottomSheetDialogFragment(R.layout.fragment_song_details) {
 
     private val navArgs: SongDetailFragmentArgs by navArgs()
     private val viewModel: InfoViewModel by viewModel()
+
+    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     private val song: Song
         get() = navArgs.extraSong
@@ -48,48 +60,62 @@ class SongDetailFragment : DialogFragment() {
     private val binding get() = _binding!!
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        _binding = FragmentSongDetailsBinding.inflate(layoutInflater)
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.action_details)
-            .setView(binding.root)
-            .setPositiveButton(R.string.close_action, null)
-            .create {
-                viewModel.songDetail(requireContext(), song).observe(this) { detail ->
-                    binding.progressIndicator.hide()
-                    if (detail == SongInfoResult.Empty) {
-                        binding.empty.show()
-                    } else {
-                        // Fill media info
-                        fillInfoView(R.id.title, R.string.title, detail.title)
-                        fillInfoView(R.id.artist, R.string.artist, detail.artist)
-                        fillInfoView(R.id.album, R.string.album, detail.album)
-                        fillInfoView(R.id.album_artist, R.string.album_artist, detail.albumArtist)
-                        fillInfoView(R.id.track_number, R.string.track, detail.trackNumber)
-                        fillInfoView(R.id.disc_number, R.string.disc, detail.discNumber)
-                        fillInfoView(R.id.year, R.string.year, detail.albumYear)
-                        fillInfoView(R.id.genre, R.string.genre, detail.genre)
-                        fillInfoView(R.id.composer, R.string.composer, detail.composer)
-                        fillInfoView(R.id.conductor, R.string.conductor, detail.conductor)
-                        fillInfoView(R.id.publisher, R.string.publisher, detail.publisher)
-
-                        // Fill playback stats
-                        fillInfoView(R.id.played, R.string.played, detail.playCount)
-                        fillInfoView(R.id.skipped, R.string.skipped, detail.skipCount)
-                        fillInfoView(R.id.last_played, R.string.last_played, detail.lastPlayedDate)
-
-                        // Fill file info
-                        fillInfoView(R.id.length, R.string.length, detail.trackLength)
-                        fillInfoView(R.id.replay_gain, R.string.replay_gain, detail.replayGain)
-                        fillInfoView(R.id.size, R.string.size, detail.fileSize)
-                        fillInfoView(R.id.path, R.string.label_file_path, detail.filePath)
-                        fillInfoView(R.id.audio_header, R.string.label_audio_header, detail.audioHeader)
-                        fillInfoView(R.id.last_modified, R.string.label_last_modified, detail.dateModified)
-                        fillInfoView(R.id.comment, R.string.comment, detail.comment)
-
-                        binding.container.show()
-                    }
-                }
+        val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
+        dialog.setOnShowListener {
+            dialog.behavior.apply {
+                peekHeight = dip(R.dimen.details_height)
+                maxHeight = peekHeight
             }
+        }
+        return dialog
+    }
+
+    override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        _binding = FragmentSongDetailsBinding.bind(view)
+
+        binding.cardView.setCardBackgroundColor(playerViewModel.colorScheme.surfaceColor.toColorStateList())
+        binding.cardView.strokeColor = playerViewModel.colorScheme.secondaryTextColor
+        binding.detailsTitle.setTextColor(playerViewModel.colorScheme.secondaryTextColor)
+
+        viewModel.songDetail(requireContext(), song).observe(this) { detail ->
+            binding.progressIndicator.hide()
+            if (detail == SongInfoResult.Empty) {
+                binding.empty.show()
+            } else {
+                //Fill media info
+                fillInfoView(R.id.title, R.string.title, detail.title)
+                fillInfoView(R.id.artist, R.string.artist, detail.artist)
+                fillInfoView(R.id.album, R.string.album, detail.album)
+                fillInfoView(R.id.album_artist, R.string.album_artist, detail.albumArtist)
+                fillInfoView(R.id.track_number, R.string.track, detail.trackNumber)
+                fillInfoView(R.id.disc_number, R.string.disc, detail.discNumber)
+                fillInfoView(R.id.year, R.string.year, detail.albumYear)
+                fillInfoView(R.id.genre, R.string.genre, detail.genre)
+                fillInfoView(R.id.composer, R.string.composer, detail.composer)
+                fillInfoView(R.id.conductor, R.string.conductor, detail.conductor)
+                fillInfoView(R.id.publisher, R.string.publisher, detail.publisher)
+
+                //Fill playback stats
+                fillInfoView(R.id.played, R.string.played, detail.playCount)
+                fillInfoView(R.id.skipped, R.string.skipped, detail.skipCount)
+                fillInfoView(R.id.last_played, R.string.last_played, detail.lastPlayedDate)
+
+                //Fill file info
+                fillInfoView(R.id.length, R.string.length, detail.trackLength)
+                fillInfoView(R.id.replay_gain, R.string.replay_gain, detail.replayGain)
+                fillInfoView(R.id.size, R.string.size, detail.fileSize)
+                fillInfoView(R.id.path, R.string.label_file_path, detail.filePath)
+                fillInfoView(R.id.audio_header, R.string.label_audio_header, detail.audioHeader)
+                fillInfoView(R.id.last_modified, R.string.label_last_modified, detail.dateModified)
+                fillInfoView(R.id.comment, R.string.comment, detail.comment)
+
+                binding.container.show()
+            }
+        }
     }
 
     private fun fillInfoView(@IdRes idRes: Int, titleRes: Int, info: String?) {
@@ -97,8 +123,9 @@ class SongDetailFragment : DialogFragment() {
         if (info.isNullOrEmpty()) {
             textView.isGone = true
         } else {
-            val hexColor = String.format("#%06X", 0xFFFFFF and secondaryColor())
-            val text = "<b><font color=$hexColor>${getString(titleRes)}</font></b>: $info".toHtml()
+            val hexColor = String.format("#%06X", 0xFFFFFF and playerViewModel.colorScheme.secondaryTextColor)
+            val hexColor1 = String.format("#%06X", 0xFFFFFF and playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.6f))
+            val text = "<b><font color=$hexColor>${getString(titleRes)}:</font></b><font color=$hexColor1>$info</font>".toHtml()
             textView.setText(titleRes)
             textView.text = text
         }

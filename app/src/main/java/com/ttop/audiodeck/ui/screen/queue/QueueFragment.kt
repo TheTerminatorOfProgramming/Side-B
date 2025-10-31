@@ -81,8 +81,6 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
     private val position: QueuePosition
         get() = playerViewModel.position
 
-
-
     override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
