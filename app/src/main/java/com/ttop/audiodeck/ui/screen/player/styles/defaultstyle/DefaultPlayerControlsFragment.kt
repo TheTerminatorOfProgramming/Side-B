@@ -139,35 +139,33 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         val oldPlayPauseColor = binding.playPauseButton.backgroundTintList?.defaultColor
             ?: Color.TRANSPARENT
 
-        val oldControlColor = binding.nextButton.iconTint.defaultColor
-        val oldSliderColor = binding.progressSlider.progressTintList!!.getColorForState(desiredState, Color.BLACK)
         val oldPrimaryTextColor = binding.title.currentTextColor
         val oldSecondaryTextColor = binding.text.currentTextColor
 
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.primaryControlColor,
+            scheme.secondaryTextColor,
             scheme.secondaryControlColor
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.primaryControlColor,
+            scheme.secondaryTextColor,
             scheme.secondaryControlColor
         )
-
         return listOfNotNull(
             binding.playPauseCard.tintTarget(oldPlayPauseCardColor, scheme.primaryControlColor),
             binding.playPauseButton.tintTarget(oldPlayPauseColor, scheme.surfaceColor),
-            binding.progressSlider.tintTarget(oldSliderColor, scheme.primaryControlColor),
-            binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
-            binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
+            binding.playPauseCard.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.progressSlider.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.nextButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.previousButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
             binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
             binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songInfo?.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)

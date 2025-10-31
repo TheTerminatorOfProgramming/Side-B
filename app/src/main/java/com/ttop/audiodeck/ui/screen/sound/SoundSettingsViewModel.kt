@@ -101,8 +101,4 @@ class SoundSettingsViewModel(
     fun applyPendingState() = viewModelScope.launch(Dispatchers.IO) {
         soundSettings.applyPendingState()
     }
-
-    fun showOutputDeviceSelector(context: Context) {
-        audioOutputObserver.showOutputDeviceSelector(context)
-    }
 }

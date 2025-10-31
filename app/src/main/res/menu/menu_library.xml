@@ -76,12 +76,6 @@
     </item>
     <item
         android:orderInCategory="10"
-        android:id="@+id/action_scan"
-        android:title="@string/scan_media"
-        android:icon="@drawable/ic_scan_24dp"
-        app:showAsAction="always" />
-    <item
-        android:orderInCategory="10"
         android:id="@+id/action_toggle_index"
         android:title="@string/action_toggle_index"
         android:icon="@drawable/ic_toggle_off_24dp"

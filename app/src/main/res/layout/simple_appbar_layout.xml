@@ -4,6 +4,9 @@
     android:id="@+id/toolbar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:layout_scrollFlags="scroll|enterAlways"
-    app:navigationIcon="@drawable/ic_search_24dp"
+    android:backgroundTint="?colorSurface"
+    app:titleTextColor="?colorPrimary"
+    app:navigationIconTint="?colorPrimary"
+    app:layout_scrollFlags="noScroll"
+    app:navigationIcon="@drawable/ic_scan_24dp"
     app:titleCentered="true" />

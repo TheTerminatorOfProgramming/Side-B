@@ -166,11 +166,6 @@
     </fragment>
 
     <fragment
-        android:id="@+id/nav_equalizer"
-        android:name="com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment"
-        android:label="EqualizerFragment"/>
-
-    <fragment
         android:id="@+id/nav_settings"
         android:name="com.ttop.audiodeck.ui.screen.settings.SettingsFragment"
         android:label="SettingsFragment"/>

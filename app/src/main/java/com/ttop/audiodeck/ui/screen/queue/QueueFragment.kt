@@ -19,6 +19,7 @@ package com.ttop.audiodeck.ui.screen.queue
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
@@ -41,6 +42,8 @@ import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.extensions.resources.backgroundColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.PlayingQueueSongAdapter
@@ -78,6 +81,8 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
     private val position: QueuePosition
         get() = playerViewModel.position
 
+
+
     override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -102,7 +107,8 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
             activity = requireActivity(),
             playlist = playlist.toMutableList(),
             current = position.current,
-            callback = this
+            callback = this,
+            playerViewModel.colorScheme
         ).also { adapter ->
             dragDropManager = RecyclerViewDragDropManager().also { manager ->
                 wrappedAdapter = manager.createWrappedAdapter(adapter)
@@ -153,6 +159,16 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
                 }
             }
         }
+
+        binding.currentItem.title.setTextColor(playerViewModel.colorScheme.secondaryTextColor)
+        binding.currentItem.text.setTextColor(playerViewModel.colorScheme.secondaryTextColor)
+        binding.currentItem.dragView.imageTintList = ColorStateList.valueOf(playerViewModel.colorScheme.secondaryTextColor)
+        binding.currentItem.menu.iconTint = playerViewModel.colorScheme.secondaryTextColor.toColorStateList()
+        binding.divider.dividerColor = playerViewModel.colorScheme.secondaryTextColor
+
+        binding.currentItem.root.setBackgroundColor(playerViewModel.colorScheme.surfaceColor)
+        binding.recyclerView.setBackgroundColor(playerViewModel.colorScheme.surfaceColor)
+        binding.cardView.strokeColor = playerViewModel.colorScheme.secondaryTextColor
     }
 
     override fun onClick(view: View) {

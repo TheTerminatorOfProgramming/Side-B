@@ -17,7 +17,7 @@ import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
 import com.ttop.audiodeck.util.ALLOW_ONLINE_ARTIST_IMAGES
 import com.ttop.audiodeck.util.ImageSize
-import com.ttop.audiodeck.util.PREFERRED_ARTIST_IMAGE_SIZE
+import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences.requireString
 import okio.Path.Companion.toOkioPath
 import okio.buffer
@@ -114,7 +114,7 @@ class ArtistImageFetcher(
                     ALLOW_ONLINE_ARTIST_IMAGES,
                     true
                 ),
-                imageSize = preferences.requireString(PREFERRED_ARTIST_IMAGE_SIZE, ImageSize.MEDIUM)
+                imageSize = preferences.requireString(PREFERRED_IMAGE_SIZE, ImageSize.MEDIUM)
             )
         }
     }

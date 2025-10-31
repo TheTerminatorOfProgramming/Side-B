@@ -74,9 +74,6 @@ object Preferences : KoinComponent {
         get() = preferences.getInt(LAST_PAGE, 0)
         set(value) = preferences.edit { putInt(LAST_PAGE, value) }
 
-    val holdTabToSearch: Boolean
-        get() = preferences.getBoolean(HOLD_TAB_TO_SEARCH, true)
-
     var lockedPlaylists: Boolean
         get() = preferences.getBoolean(LOCKED_PLAYLISTS, false)
         set(value) = preferences.edit { putBoolean(LOCKED_PLAYLISTS, value) }
@@ -96,9 +93,6 @@ object Preferences : KoinComponent {
     var nowPlayingScreen: NowPlayingScreen
         get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Default)
         set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
-
-    val extraControls: Boolean
-        get() = preferences.getBoolean(ADD_EXTRA_CONTROLS, false)
 
     val swipeDownToDismiss: Boolean
         get() = preferences.getBoolean(SWIPE_TO_DISMISS, false)
@@ -392,14 +386,12 @@ interface ImageSize {
 
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
-const val HOLD_TAB_TO_SEARCH = "hold_tab_to_search"
 const val LAST_PAGE = "last_page"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val OPEN_ON_PLAY = "open_on_play"
-const val ADD_EXTRA_CONTROLS = "add_extra_controls"
 const val SWIPE_TO_DISMISS = "swipe_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
@@ -426,7 +418,7 @@ const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
 const val ALLOW_ONLINE_ALBUM_COVERS = "allow_online_album_covers"
 const val ALLOW_ONLINE_ARTIST_IMAGES = "allow_online_artist_images"
-const val PREFERRED_ARTIST_IMAGE_SIZE = "preferred_artist_image_size"
+const val PREFERRED_IMAGE_SIZE = "preferred_image_size"
 const val ONLY_ALBUM_ARTISTS = "only_album_artists"
 const val TRASH_MUSIC_FILES = "trash_music_files"
 const val RECURSIVE_FOLDER_ACTIONS = "recursive_folder_actions"

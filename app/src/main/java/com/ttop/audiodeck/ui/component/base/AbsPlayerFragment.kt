@@ -24,8 +24,12 @@ import android.content.ActivityNotFoundException
 import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.media.audiofx.AudioEffect
 import android.os.Bundle
 import android.view.*
+import android.view.MenuItem.SHOW_AS_ACTION_ALWAYS
+import android.view.MenuItem.SHOW_AS_ACTION_NEVER
+import android.widget.Toast
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.appcompat.content.res.AppCompatResources
@@ -58,6 +62,7 @@ import com.ttop.audiodeck.extensions.requestView
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
+import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
@@ -169,23 +174,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     override fun onMenuItemClick(menuItem: MenuItem): Boolean {
         val currentSong = playerViewModel.currentSong
         return when (menuItem.itemId) {
-            R.id.action_playing_queue -> {
-                onQuickActionEvent(NowPlayingAction.OpenPlayQueue)
-                true
-            }
-
             R.id.action_favorite -> {
                 onQuickActionEvent(NowPlayingAction.ToggleFavoriteState)
-                true
-            }
-
-            R.id.action_show_lyrics -> {
-                onQuickActionEvent(NowPlayingAction.Lyrics)
-                true
-            }
-
-            R.id.action_sound_settings -> {
-                onQuickActionEvent(NowPlayingAction.SoundSettings)
                 true
             }
 
@@ -227,11 +217,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
                 true
             }
 
-            R.id.action_equalizer -> {
-                goToDestination(requireActivity(), R.id.nav_equalizer)
-                true
-            }
-
             else -> currentSong.onSongMenu(this, menuItem)
         }
     }
@@ -264,27 +249,10 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
     override fun onGestureDetected(gestureOnCover: GestureOnCover): Boolean {
         return when (gestureOnCover) {
-            GestureOnCover.Tap -> onQuickActionEvent(NowPlayingAction.TogglePlayState)
+            GestureOnCover.Tap ->onQuickActionEvent(NowPlayingAction.TogglePlayState)
             GestureOnCover.DoubleTap -> onQuickActionEvent(Preferences.coverDoubleTapAction)
             GestureOnCover.LongPress -> onQuickActionEvent(NowPlayingAction.Lyrics)
         }
-    }
-
-    protected fun Menu.onLyricsVisibilityChang(lyricsVisible: Boolean) {
-        val lyricsItem = findItem(R.id.action_show_lyrics)
-        if (lyricsItem != null) {
-            if (lyricsVisible) {
-                lyricsItem.setIcon(getTintedDrawable(R.drawable.ic_lyrics_24dp))
-                    .setTitle(R.string.action_hide_lyrics)
-            } else {
-                lyricsItem.setIcon(getTintedDrawable(R.drawable.ic_lyrics_outline_24dp))
-                    .setTitle(R.string.action_show_lyrics)
-            }
-        }
-    }
-
-    override fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean) {
-        playerToolbar?.menu?.onLyricsVisibilityChang(lyricsVisible)
     }
 
     override fun onDestroyView() {
@@ -395,7 +363,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
 
     protected fun getTintedDrawable(
         drawableRes: Int,
-        color: Int = playerViewModel.colorScheme.primaryTextColor
+        color: Int = playerViewModel.colorScheme.secondaryTextColor
     ) = AppCompatResources.getDrawable(requireContext(), drawableRes).also {
         it?.setTint(color)
     }
@@ -437,10 +405,13 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     }
 
     fun getSongArtist(song: Song): CharSequence {
-        val artistName = if (Preferences.preferAlbumArtistName)
-            song.albumArtistName().displayArtistName() else song.displayArtistName()
+        val artistName = if (Preferences.preferAlbumArtistName) {
+            song.albumArtistName().displayArtistName()
+        } else {
+            song.displayArtistName()
+        }
         if (Preferences.displayAlbumTitle) {
-            return "$artistName - ${song.albumName}"
+            return buildInfoString(artistName, song.albumName)
         }
         return artistName
     }

@@ -60,6 +60,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         }
 
         recyclerView.updatePadding(right = 0)
+        recyclerView.setIndexBarVisibility(false)
     }
 
     override fun onResume() {

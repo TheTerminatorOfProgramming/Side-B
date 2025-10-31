@@ -46,7 +46,7 @@ class PlaybackPreferencesFragment : PreferencesScreenFragment() {
         }
 
         findPreference<SwitchPreferenceCompat>(REMEMBER_SHUFFLE_MODE)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
+           view.performHapticFeedback()
             true
         }
 
@@ -56,7 +56,7 @@ class PlaybackPreferencesFragment : PreferencesScreenFragment() {
         }
 
         findPreference<SwitchPreferenceCompat>(RESUME_ON_BLUETOOTH_CONNECT)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
+           view.performHapticFeedback()
             true
         }
 
@@ -69,6 +69,5 @@ class PlaybackPreferencesFragment : PreferencesScreenFragment() {
             view.performHapticFeedback()
             true
         }
-
     }
 }

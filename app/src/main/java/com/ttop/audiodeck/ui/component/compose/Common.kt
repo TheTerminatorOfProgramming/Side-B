@@ -43,6 +43,10 @@ fun LabeledSwitch(
     modifier: Modifier = Modifier,
     maxLines: Int = 2,
     textStyle: TextStyle = LocalTextStyle.current,
+    trackColor: Color,
+    thumbColor: Color,
+    disabledTrackColor: Color,
+    disabledThumbColor: Color,
     icon: @Composable (() -> Unit)? = null,
     onStateChange: (Boolean) -> Unit
 ) {
@@ -65,6 +69,7 @@ fun LabeledSwitch(
         ) {
             Text(
                 text = text,
+                color = trackColor,
                 maxLines = maxLines,
                 style = textStyle
             )
@@ -74,6 +79,24 @@ fun LabeledSwitch(
         Switch(
             checked = checked,
             enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedIconColor = trackColor,
+                checkedThumbColor =thumbColor,
+                checkedTrackColor = trackColor,
+                uncheckedIconColor = trackColor,
+                uncheckedThumbColor = thumbColor,
+                uncheckedTrackColor = trackColor,
+                disabledCheckedIconColor = trackColor,
+                disabledCheckedThumbColor = disabledThumbColor,
+                disabledCheckedTrackColor = disabledTrackColor,
+                disabledUncheckedIconColor = trackColor,
+                disabledUncheckedThumbColor = disabledThumbColor,
+                disabledUncheckedTrackColor = disabledTrackColor,
+                checkedBorderColor = Color.Transparent,
+                uncheckedBorderColor = Color.Transparent,
+                disabledCheckedBorderColor = Color.Transparent,
+                disabledUncheckedBorderColor = Color.Transparent
+            ),
             onCheckedChange = {
                 onStateChange(it)
             },

@@ -57,9 +57,6 @@ class FullPlayerFragment : AbsPlayerFragment(R.layout.fragment_full_player) {
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.removeItem(R.id.action_playing_queue)
-        menu.removeItem(R.id.action_show_lyrics)
-        menu.removeItem(R.id.action_sound_settings)
         menu.removeItem(R.id.action_favorite)
     }
 

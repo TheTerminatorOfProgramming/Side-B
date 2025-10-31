@@ -23,9 +23,18 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
+import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import kotlin.getValue
 
 /**
  * @author Christians M. A. (mardous)
@@ -33,6 +42,10 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class SoundSettingsFragment : BottomSheetDialogFragment() {
 
     private val viewModel: SoundSettingsViewModel by viewModel()
+    private val playerViewModel: PlayerViewModel by activityViewModel()
+
+     val mainActivity: MainActivity
+        get() = requireActivity() as MainActivity
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,9 +58,17 @@ class SoundSettingsFragment : BottomSheetDialogFragment() {
             )
             setContent {
                 AudioDeckTheme {
-                    SoundSettingsSheet(viewModel)
+                    SoundSettingsSheet(viewModel, playerViewModel)
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (mainActivity.panelState == BottomSheetBehavior.STATE_COLLAPSED) {
+            dismissNow()
+            return
         }
     }
 }

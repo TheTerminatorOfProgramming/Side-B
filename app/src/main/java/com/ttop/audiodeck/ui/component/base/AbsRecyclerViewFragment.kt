@@ -48,7 +48,6 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
-import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.INDEX_PREVIEW
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.delay
@@ -93,22 +92,33 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         binding.shuffleButton.iconTint(requireContext().surfaceColor())
 
         // Add listeners when shuffle is visible
-        if (isShuffleVisible) {
-            binding.recyclerView.onVerticalScroll(
-                viewLifecycleOwner,
-                onScrollDown = { binding.shuffleButton.hide() },
-                onScrollUp = { binding.shuffleButton.show() }
-            )
-            binding.shuffleButton.apply {
-                setOnClickListener {
-                    onShuffleClicked()
-                }
-                setOnLongClickListener {
-                    onShuffleLongClick()
-                }
+//        if (isShuffleVisible) {
+//            binding.recyclerView.onVerticalScroll(
+//                viewLifecycleOwner,
+//                onScrollDown = { binding.shuffleButton.hide() },
+//                onScrollUp = { binding.shuffleButton.show() }
+//            )
+//            binding.shuffleButton.apply {
+//                setOnClickListener {
+//                    performHapticFeedback()
+//                    onShuffleClicked()
+//                }
+//                setOnLongClickListener {
+//                    onShuffleLongClick()
+//                }
+//            }
+//        } else {
+//            binding.shuffleButton.isVisible = false
+//        }
+
+        binding.shuffleButton.apply {
+            setOnClickListener {
+                performHapticFeedback()
+                onShuffleClicked()
             }
-        } else {
-            binding.shuffleButton.isVisible = false
+            setOnLongClickListener {
+                onShuffleLongClick()
+            }
         }
 
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
@@ -131,22 +141,11 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 checkForMargins()
             }
         }
-
-        binding.appBarLayout.pinWhenScrolled()
-
-        binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
             INDEX_PREVIEW  -> binding.recyclerView.setPreviewVisibility(Preferences.isIndexPreviewShown)
-            HOLD_TAB_TO_SEARCH  -> {
-                if (Preferences.holdTabToSearch) {
-                    toolbar.navigationIcon = null
-                }else {
-                    toolbar.setNavigationIcon(R.drawable.ic_search_24dp)
-                }
-            }
         }
     }
 
@@ -182,20 +181,16 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     private fun setupToolbar() {
         toolbar.setNavigationOnClickListener {
-            findNavController().navigate(R.id.nav_search)
-        }
-
-        if (Preferences.holdTabToSearch) {
-            toolbar.navigationIcon = null
+            mainActivity.scanAllPaths()
         }
 
         val appName = resources.getString(titleRes)
         val title = appName.uppercase(Locale.getDefault())
         binding.appBarLayout.title = Html.fromHtml("<b>$title</b>", 0)
 
-        binding.appBarLayout.toolbar.setTitleTextColor(requireContext().primaryColor())
+        //binding.appBarLayout.toolbar.setTitleTextColor(requireContext().primaryColor())
 
-        binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
+        //binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
     }
 
     private fun setUpRecyclerView() {
@@ -261,13 +256,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
                 requireContext().primaryColor(),
                 SRC_IN)
-
-        val yourdrawable = menu.findItem(R.id.action_scan).icon
-        yourdrawable!!.mutate()
-        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            requireContext().primaryColor(),
-            SRC_IN
-        )
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -276,7 +264,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.action_scan -> mainActivity.scanAllPaths()
             R.id.action_import_playlist -> ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
             R.id.action_toggle_index -> {
                 Preferences.isIndexVisible = !Preferences.isIndexVisible

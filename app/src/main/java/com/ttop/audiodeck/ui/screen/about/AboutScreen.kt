@@ -55,7 +55,7 @@ fun AboutScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .border(1.dp, composeColor1),
+            .border(4.dp, composeColor1),
         contentWindowInsets = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         containerColor = composeColor,
@@ -107,11 +107,11 @@ fun AboutHeader(
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
         ) {
-            Image(
+            Icon(
                 painter = painterResource(id = R.drawable.icon_web),
+                tint =  composeColor1,
                 contentDescription = null,
                 modifier = Modifier.size(80.dp),
-                contentScale = ContentScale.Inside
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(

@@ -13,6 +13,7 @@
     <dimen name="bottom_nav_height">80dp</dimen>
     <dimen name="about_height">300dp</dimen>
     <dimen name="queue_height">400dp</dimen>
+    <dimen name="shuffle_height">800dp</dimen>
 
     <dimen name="icon_notification_size">32dp</dimen>
 

@@ -49,10 +49,5 @@ class AppearancePreferencesFragment : PreferencesScreenFragment() {
                 }
             }
         }
-
-        findPreference<SwitchPreferenceCompat>(HOLD_TAB_TO_SEARCH)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
     }
 }

@@ -81,6 +81,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { fileSystem ->
             showFolders(fileSystem)
         }
+        recyclerView.setIndexBarVisibility(false)
     }
 
     override fun handleBackPress(): Boolean {

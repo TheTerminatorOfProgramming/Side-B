@@ -50,8 +50,6 @@ import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.*
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
-import com.ttop.audiodeck.util.INDEX_PREVIEW
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -63,8 +61,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
     IAlbumCallback,
     IArtistCallback,
     IHomeCallback,
-    IScrollHelper,
-    SharedPreferences.OnSharedPreferenceChangeListener {
+    IScrollHelper {
 
     private var _binding: HomeBinding? = null
     private val binding get() = _binding!!
@@ -117,12 +114,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         }
 
         applyWindowInsetsFromView(view)
-
-        binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
-
-        binding.appBarLayout.pinWhenScrolled()
-
-        binding.appBarLayout.setBackgroundColor(surfaceColor())
     }
 
     private val adapterDataObserver = object : RecyclerView.AdapterDataObserver() {
@@ -131,25 +122,11 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         }
     }
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        when (key) {
-            HOLD_TAB_TO_SEARCH  -> {
-                if (Preferences.holdTabToSearch) {
-                    binding.appBarLayout.toolbar.navigationIcon = null
-                }else {
-                    binding.appBarLayout.toolbar.setNavigationIcon(R.drawable.ic_search_24dp)
-                }
-            }
-        }
-    }
-
     private fun setupTitle() {
         binding.appBarLayout.toolbar.setNavigationOnClickListener {
             findNavController().navigate(R.id.nav_search)
         }
-        if (Preferences.holdTabToSearch) {
-            binding.appBarLayout.toolbar.navigationIcon = null
-        }
+        binding.appBarLayout.toolbar.navigationIcon = null
         val partName = if (requireContext().isNightMode) {
             String.format(
                 "#%06X",
@@ -355,7 +332,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         menuInflater.inflate(R.menu.menu_library, menu)
-        menu.removeItem(R.id.action_scan)
         menu.removeItem(R.id.action_grid_size)
         menu.removeItem(R.id.action_view_type)
         menu.removeItem(R.id.action_sort_order)

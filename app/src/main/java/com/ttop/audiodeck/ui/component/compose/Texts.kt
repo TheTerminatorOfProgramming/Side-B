@@ -20,6 +20,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 @Composable
 fun TitleText(
@@ -43,6 +45,7 @@ fun TitleText(
 
 @Composable
 fun TitledSection(
+    playerViewModel: PlayerViewModel,
     text: String,
     modifier: Modifier = Modifier,
     titleEndContent: (@Composable () -> Unit)? = null,
@@ -57,6 +60,7 @@ fun TitledSection(
         ) {
             TitleText(
                 text = text,
+                color = Color(playerViewModel.colorScheme.secondaryTextColor),
                 modifier = Modifier.weight(1f)
             )
 
@@ -69,12 +73,12 @@ fun TitledSection(
 }
 
 @Composable
-fun TitleEndText(text: String, onClick: (() -> Unit)? = null) {
+fun TitleEndText(playerViewModel: PlayerViewModel, text: String, onClick: (() -> Unit)? = null) {
     ShapedText(
         text = text,
-        textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        textColor = Color (playerViewModel.colorScheme.surfaceColor),
         style = MaterialTheme.typography.bodySmall,
-        shapeColor = MaterialTheme.colorScheme.primaryContainer,
+        shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
         modifier = Modifier.clickable(
             enabled = onClick != null,
             onClick = { onClick?.invoke() }

@@ -23,6 +23,7 @@ import java.text.Normalizer
 
 private val SPACES_REGEX = Regex("\\s+")
 const val DEFAULT_INFO_DELIMITER = " • "
+const val DEFAULT_INFO_DELIMITER_NO_SPACES = "•"
 
 fun String.collapseSpaces() = trim().replace(SPACES_REGEX, " ")
 

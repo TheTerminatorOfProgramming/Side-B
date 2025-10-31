@@ -344,6 +344,7 @@ class PlaybackService :
                         MediaMetadata.Builder()
                             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                             .setIsBrowsable(true)
+                            .setIsPlayable(false)
                             .build()
                     )
                     .build()
@@ -355,6 +356,7 @@ class PlaybackService :
                         MediaMetadata.Builder()
                             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                             .setIsBrowsable(true)
+                            .setIsPlayable(false)
                             .build()
                     )
                     .build()
@@ -833,9 +835,7 @@ class PlaybackService :
                     }
                 }
                 BluetoothDevice.ACTION_ACL_CONNECTED ->
-                    if (context.isBluetoothA2dpConnected() && Preferences.isResumeOnConnect(true)) {
-                        player.play()
-                    }
+                    if (context.isBluetoothA2dpConnected() && Preferences.isResumeOnConnect(true)) { player.play() }
                 BluetoothDevice.ACTION_ACL_DISCONNECTED ->
                     if (context.isBluetoothA2dpDisconnected()) { player.pause() }
             }
@@ -849,10 +849,10 @@ class PlaybackService :
         override fun onReceive(context: Context, intent: Intent) {
             if (Intent.ACTION_HEADSET_PLUG == intent.action && !isInitialStickyBroadcast) {
                 when (intent.getIntExtra("state", -1)) {
-                    0 ->  player.pause()
+                    0 -> player.pause()
                     // Check whether the current song is empty which means the playing queue hasn't restored yet
                     1 -> if (Preferences.isResumeOnConnect(false)) {
-                        if (player.currentMediaItem != null) {
+                        if (currentSong != Song.emptySong) {
                             player.play()
                         } else {
                             receivedHeadsetConnected = true

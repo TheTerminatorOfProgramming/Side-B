@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.player.styles.defaultstyle
 
+import android.animation.AnimatorSet
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -82,7 +83,7 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
         val oldPrimaryControlColor = scheme.primaryControlColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.toolbar.tintTarget(oldPrimaryControlColor, scheme.primaryControlColor)
+            binding.toolbar.tintTarget(oldPrimaryControlColor, scheme.secondaryTextColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }
@@ -91,11 +92,7 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
         menu.setShowAsAction(R.id.action_favorite)
-        menu.setShowAsAction(R.id.action_show_lyrics)
         menu.setShowAsAction(R.id.action_sleep_timer)
-
-        menu.removeItem(R.id.action_playing_queue)
-        menu.removeItem(R.id.action_sound_settings)
 
         if (Preferences.coverDoubleTapAction == NowPlayingAction.SleepTimer) {
             playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = false
@@ -151,5 +148,8 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    override fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean) {
     }
 }

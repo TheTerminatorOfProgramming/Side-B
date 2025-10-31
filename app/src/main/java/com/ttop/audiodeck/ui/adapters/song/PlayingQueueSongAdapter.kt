@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.ImageView
 import androidx.fragment.app.FragmentActivity
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemAdapter
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemState
@@ -29,8 +30,10 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.resources.hitTest
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.getViewModel
@@ -41,6 +44,7 @@ class PlayingQueueSongAdapter(
     private var playlist: MutableList<Song>,
     current: Int,
     callback: ISongCallback? = null,
+    val playerColorScheme: PlayerColorScheme
 ) : SongAdapter(activity, playlist, R.layout.item_queue, callback = callback),
     DraggableItemAdapter<PlayingQueueSongAdapter.ViewHolder> {
 
@@ -67,6 +71,12 @@ class PlayingQueueSongAdapter(
         }else {
             holder.dragView?.visibility = View.VISIBLE
         }
+
+        val dragview = holder.dragView as ImageView
+        holder.title?.setTextColor(playerColorScheme.secondaryTextColor)
+        holder.text?.setTextColor(playerColorScheme.secondaryTextColor)
+        dragview.imageTintList = playerColorScheme.secondaryTextColor.toColorStateList()
+        holder.menu?.iconTint = playerColorScheme.secondaryTextColor.toColorStateList()
     }
 
     fun setPlayingQueue(playlist: MutableList<Song>, position: Int) {

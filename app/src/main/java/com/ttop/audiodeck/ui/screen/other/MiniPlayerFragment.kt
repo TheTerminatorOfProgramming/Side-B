@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import kotlin.math.abs
 
 class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     View.OnClickListener, SkipButtonTouchHandler.Callback {
@@ -93,31 +92,21 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
-        view.setOnTouchListener { _, event -> flingPlayBackController.onTouchEvent(event) }
     }
 
     private fun setUpButtons() {
         setupButtonStyle()
-        setupExtraControls()
-        binding.actionNext.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_NEXT, this))
-        binding.actionPrevious.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_PREVIOUS, this))
+        binding.actionNext?.show()
+        binding.actionPrevious?.show()
+        binding.actionNext?.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_NEXT, this))
+        binding.actionPrevious?.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_PREVIOUS, this))
         binding.actionPlayPause.setOnClickListener(this)
     }
 
     fun setupButtonStyle() {
-        binding.actionNext.setIconResource(R.drawable.ic_next_24dp)
-        binding.actionPrevious.setIconResource(R.drawable.ic_previous_24dp)
+        binding.actionNext?.setIconResource(R.drawable.ic_next_24dp)
+        binding.actionPrevious?.setIconResource(R.drawable.ic_previous_24dp)
         updatePlayPause(playerViewModel.isPlaying)
-    }
-
-    fun setupExtraControls() {
-        if (resources.isTablet) {
-            binding.actionNext.show()
-            binding.actionPrevious.show()
-        } else {
-            binding.actionNext.isVisible = Preferences.extraControls
-            binding.actionPrevious.isVisible = Preferences.extraControls
-        }
     }
 
     override fun onSkipButtonHold(direction: Int) {
@@ -153,19 +142,4 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
             binding.actionPlayPause.setIconResource(R.drawable.ic_play_24dp)
         }
     }
-
-    private var flingPlayBackController = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                if (abs(velocityX) > abs(velocityY)) {
-                    if (velocityX < 0) {
-                        playerViewModel.seekToNext()
-                        return true
-                    } else if (velocityX > 0) {
-                        playerViewModel.seekToPrevious()
-                        return true
-                    }
-                }
-                return false
-            }
-        })
 }

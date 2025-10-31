@@ -17,6 +17,9 @@ import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
 import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.util.ALLOW_ONLINE_ALBUM_COVERS
+import com.ttop.audiodeck.util.ImageSize
+import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
+import com.ttop.audiodeck.util.Preferences.requireString
 import okio.buffer
 import okio.source
 import java.io.IOException
@@ -26,10 +29,12 @@ class AudioCoverFetcher(
     private val options: Options,
     private val deezerService: DeezerService,
     private val cover: AudioCover,
-    private val downloadImage: Boolean
+    private val downloadImage: Boolean,
+    private val imageSize: String
 ) : Fetcher {
 
     private val contentResolver get() = options.context.contentResolver
+    private val canDownloadImages get() = downloadImage && options.context.isAllowedToDownloadMetadata()
 
     override suspend fun fetch(): FetchResult? {
         val audioCover = cover.getComplete(contentResolver)
@@ -47,18 +52,20 @@ class AudioCoverFetcher(
             null
         }
 
-        if (stream == null && downloadImage &&
-            !cover.artistName.isArtistNameUnknown() &&
-            options.context.isAllowedToDownloadMetadata()) {
-            val imageUrl = if (cover.isAlbum) {
-                deezerService.album(cover.artistName, cover.title).imageUrl
-            } else {
-                deezerService.track(cover.artistName, cover.title).imageUrl
+        if (stream == null && !cover.artistName.isArtistNameUnknown() && canDownloadImages) {
+            // Search by album
+            var result = deezerService.album(cover.artistName, cover.albumName)
+                .getBestImage(cover.albumName, imageSize)
+            if (!result.first && !cover.isAlbum) {
+                // Search by track
+                result = true to deezerService.track(cover.artistName, cover.title)
+                    .getBestImage(imageSize)
             }
-            if (imageUrl != null) {
-                val data = loader.components.map(imageUrl, options)
+            val (matched, url) = result
+            if (matched && url != null) {
+                val data = loader.components.map(url, options)
                 val output = loader.components.newFetcher(data, options, loader)
-                val (fetcher) = checkNotNull(output) { "no supported fetcher for $imageUrl" }
+                val (fetcher) = checkNotNull(output) { "no supported fetcher for $url" }
                 return fetcher.fetch()
             }
         }
@@ -92,7 +99,8 @@ class AudioCoverFetcher(
                 downloadImage = preferences.getBoolean(
                     ALLOW_ONLINE_ALBUM_COVERS,
                     true
-                )
+                ),
+                imageSize = preferences.requireString(PREFERRED_IMAGE_SIZE, ImageSize.MEDIUM)
             )
         }
     }

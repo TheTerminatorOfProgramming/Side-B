@@ -171,9 +171,9 @@ class IndexFastScrollRecyclerSection(
         when (ev.action) {
             MotionEvent.ACTION_DOWN ->                 // If down event occurs inside index bar region, start indexing
                 if (contains(ev.x, ev.y)) {
-                    if (setIndexBarVibration) {
+                   // if (setIndexBarVibration) {
                         mRecyclerView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    }
+                    //}
                     // It demonstrates that the motion event started from index bar
                     mIsIndexing = true
                     // Determine which section the point is in, and move the list to that section

@@ -63,6 +63,12 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
         if (COVER_DOUBLE_TAP_ACTION == prefKey) {
             actions.remove(NowPlayingAction.TogglePlayState)
             actions.remove(NowPlayingAction.Lyrics)
+            actions.remove(NowPlayingAction.LyricsEditor)
+            actions.remove(NowPlayingAction.SoundSettings)
+            actions.remove(NowPlayingAction.TagEditor)
+            actions.remove(NowPlayingAction.OpenPlayQueue)
+            actions.remove(NowPlayingAction.OpenArtist)
+            actions.remove(NowPlayingAction.OpenAlbum)
         }
 
         if (!actions.contains(NowPlayingAction.Nothing)) {

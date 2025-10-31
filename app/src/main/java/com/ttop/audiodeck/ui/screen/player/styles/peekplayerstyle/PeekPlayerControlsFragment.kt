@@ -112,22 +112,22 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.primaryControlColor,
+            scheme.secondaryTextColor,
             scheme.secondaryControlColor
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.primaryControlColor,
+            scheme.secondaryTextColor,
             scheme.secondaryControlColor
         )
         return listOf(
-            binding.progressSlider.tintTarget(oldSliderColor, scheme.primaryControlColor),
+            binding.progressSlider.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.playPauseButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
-            binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
-            binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.primaryControlColor),
+            binding.playPauseButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.nextButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.previousButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
             binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),

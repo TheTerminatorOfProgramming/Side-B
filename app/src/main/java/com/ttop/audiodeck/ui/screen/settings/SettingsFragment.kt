@@ -65,14 +65,8 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), Na
         childNavController = navHostFragment.navController.apply {
             addOnDestinationChangedListener(this@SettingsFragment)
         }
-
-        binding.appBarLayout.pinWhenScrolled()
-
-        binding.appBarLayout.setBackgroundColor(surfaceColor())
-
-        binding.appBarLayout.toolbar.setTitleTextColor(requireContext().primaryColor())
-
-        binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
+        //binding.appBarLayout.toolbar.setTitleTextColor(requireContext().primaryColor())
+        //binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
     }
 
     override fun onDestinationChanged(controller: NavController, destination: NavDestination, arguments: Bundle?) {

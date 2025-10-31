@@ -71,6 +71,8 @@ open class PreferencesScreenFragment : PreferenceFragmentCompat() {
             listView.updatePadding(bottom = it.getWithSpace())
         }
 
+        listView.isVerticalScrollBarEnabled = false
+
         findPreference<Preference>("about")?.summary =
             getString(R.string.about_summary, BuildConfig.VERSION_NAME)
     }

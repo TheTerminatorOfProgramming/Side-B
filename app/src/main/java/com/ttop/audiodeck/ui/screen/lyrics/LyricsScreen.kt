@@ -69,7 +69,7 @@ fun CoverLyricsScreen(
                 result = lyricsResult,
                 state = lyricsViewState,
                 settings = lyricsViewSettings,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                contentColor = Color(playerColorScheme.primaryTextColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
@@ -83,7 +83,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp, 0.dp, 112.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.primaryControlColor),
+                    containerColor = Color(playerColorScheme.secondaryTextColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onEditorClick
@@ -100,7 +100,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(112.dp, 0.dp, 0.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.primaryControlColor),
+                    containerColor = Color(playerColorScheme.secondaryTextColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onTagClick
@@ -117,7 +117,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.primaryControlColor),
+                    containerColor = Color(playerColorScheme.secondaryTextColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onCloseClick

@@ -38,7 +38,6 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        findPreference<Preference>(ADD_EXTRA_CONTROLS)?.isVisible = !resources.isTablet
         updateNowPlayingScreen()
         updateCoverActions()
         Preferences.registerOnSharedPreferenceChangeListener(this)
@@ -53,18 +52,13 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(ADD_EXTRA_CONTROLS)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(DISPLAY_ALBUM_TITLE)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
+           view.performHapticFeedback()
             true
         }
 

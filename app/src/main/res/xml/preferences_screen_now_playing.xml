@@ -61,20 +61,6 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/controls_header"
-        app:layout="@layout/preference_category_title"
-        app:isPreferenceVisible="@bool/tablet_control">
-
-        <SwitchPreferenceCompat
-            app:title="@string/extra_controls_title"
-            app:summary="@string/extra_controls_summary"
-            app:defaultValue="@bool/is_tablet_form"
-            app:layout="@layout/list_item_view_switch"
-            app:key="add_extra_controls" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
         app:title="@string/display_header"
         app:layout="@layout/preference_category_title">
 

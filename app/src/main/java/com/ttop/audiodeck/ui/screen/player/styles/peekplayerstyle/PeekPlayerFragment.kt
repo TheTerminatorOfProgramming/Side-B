@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle
 
+import android.animation.AnimatorSet
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
@@ -39,6 +40,7 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.surfaceTintTarget
 import com.ttop.audiodeck.ui.screen.player.tintTarget
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.SHOW_DIVIDER
 
 /**
  * @author Christians M. A. (mardous)
@@ -73,11 +75,11 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
             insets
         }
 
-//        if (Preferences.showDivider) {
-//            binding.stroke.visibility = View.VISIBLE
-//        }else {
-//            binding.stroke.visibility = View.GONE
-//        }
+        if (Preferences.showDivider) {
+            binding.stroke.visibility = View.VISIBLE
+        }else {
+            binding.stroke.visibility = View.GONE
+        }
     }
 
     private fun setupToolbar() {
@@ -88,11 +90,7 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.removeItem(R.id.action_playing_queue)
-        menu.removeItem(R.id.action_sound_settings)
-
         menu.setShowAsAction(R.id.action_favorite)
-        menu.setShowAsAction(R.id.action_show_lyrics)
         menu.setShowAsAction(R.id.action_sleep_timer)
 
         if (Preferences.coverDoubleTapAction == NowPlayingAction.SleepTimer) {
@@ -150,7 +148,7 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
         val oldPrimaryControlColor = scheme.primaryControlColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.primaryControlColor),
+            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.secondaryTextColor),
             binding.stroke.surfaceTintTarget(scheme.primaryTextColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
@@ -167,14 +165,17 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
         sharedPreferences: SharedPreferences?,
         key: String?
     ) {
-//        when (key) {
-//            SHOW_DIVIDER -> {
-//                if (Preferences.showDivider) {
-//                    binding.stroke.visibility = View.VISIBLE
-//                }else {
-//                    binding.stroke.visibility = View.GONE
-//                }
-//            }
-//        }
+        when (key) {
+            SHOW_DIVIDER -> {
+                if (Preferences.showDivider) {
+                    binding.stroke.visibility = View.VISIBLE
+                } else {
+                    binding.stroke.visibility = View.GONE
+                }
+            }
+        }
+    }
+
+    override fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean) {
     }
 }

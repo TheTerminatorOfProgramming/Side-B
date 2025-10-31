@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.other
 
+import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,12 +30,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
-import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.TitleText
 import com.ttop.audiodeck.ui.component.compose.lists.ShuffleModeItem
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -45,6 +48,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 fun ShuffleModeBottomSheet(
     libraryViewModel: LibraryViewModel,
     playerViewModel: PlayerViewModel,
+    context: Context,
     modes: Array<SpecialShuffleMode> = SpecialShuffleMode.entries.toTypedArray()
 ) {
     val allSongs by libraryViewModel.getSongs().observeAsState(emptyList())
@@ -58,7 +62,7 @@ fun ShuffleModeBottomSheet(
         }
     }
 
-    BottomSheetDialogSurface {
+    ShuffleBottomSheetDialogSurface(context) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth(),
@@ -67,11 +71,13 @@ fun ShuffleModeBottomSheet(
             item {
                 TitleText(
                     text = stringResource(R.string.advanced_shuffle_label),
+                    color = Color (context.primaryColor()),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
                 )
             }
             items(modes) { mode ->
                 ShuffleModeItem(
+                    context,
                     mode = mode,
                     isEnabled = allSongs.isNotEmpty() && !isBusy,
                     isShuffling = shuffleState.mode == mode,

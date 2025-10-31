@@ -72,6 +72,7 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.whichFragment
@@ -87,9 +88,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.defaultstyle.DefaultPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle.PeekPlayerFragment
-import com.ttop.audiodeck.util.ADD_EXTRA_CONTROLS
 import com.ttop.audiodeck.util.COVER_SWIPING_EFFECT
-import com.ttop.audiodeck.util.HOLD_TAB_TO_SEARCH
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -433,9 +432,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupNavigationViewGestures() {
-        if (!Preferences.holdTabToSearch)
-            return
-
         val selectedCategories = Preferences.libraryCategories.filter { it.visible }
         for (info in selectedCategories) {
             val filterMode = SearchQuery.FilterMode.entries.firstOrNull {
@@ -448,6 +444,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         val itemView = navigationView.findViewById<View>(menuItem.itemId)
                         TooltipCompat.setTooltipText(itemView, null)
                     }
+                    navigationView.performHapticFeedback()
                     findNavController(R.id.fragment_container)
                         .navigate(R.id.nav_search, bundleOf(SearchFragment.MODE to filterMode))
                 }
@@ -503,13 +500,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            HOLD_TAB_TO_SEARCH -> {
-                if (preferences.getBoolean(key, true)) {
-                    setupNavigationViewGestures()
-                } else {
-                    clearNavigationViewGestures()
-                }
-            }
             LIBRARY_CATEGORIES -> updateTabs()
             NOW_PLAYING_SCREEN -> {
                 chooseFragmentForTheme()
@@ -522,7 +512,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
                 miniPlayerFragment?.setupButtonStyle()
             }
-            ADD_EXTRA_CONTROLS -> miniPlayerFragment?.setupExtraControls()
 
             COVER_SWIPING_EFFECT,
             NOW_PLAYING_IMAGE_CORNER_RADIUS -> {

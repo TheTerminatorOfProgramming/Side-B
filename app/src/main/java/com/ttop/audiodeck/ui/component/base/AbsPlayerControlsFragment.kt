@@ -104,7 +104,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         view.layoutDirection = View.LAYOUT_DIRECTION_LTR
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
-                lastPlaybackControlsColor = scheme.primaryControlColor
+                lastPlaybackControlsColor = scheme.secondaryTextColor
                 lastDisabledPlaybackControlsColor = scheme.secondaryControlColor
             }
         }

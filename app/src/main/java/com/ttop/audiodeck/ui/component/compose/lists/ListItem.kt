@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.component.compose.lists
 
+import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,10 +46,14 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.ttop.audiodeck.core.model.about.Contribution
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.withAlpha
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
 @Composable
 fun ShuffleModeItem(
+    context: Context,
     mode: SpecialShuffleMode,
     modifier: Modifier = Modifier,
     isEnabled: Boolean = true,
@@ -81,7 +87,7 @@ fun ShuffleModeItem(
                 Icon(
                     painter = painterResource(mode.iconRes),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = Color (context.primaryColor()),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -91,12 +97,13 @@ fun ShuffleModeItem(
                 text = stringResource(mode.titleRes),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                color = Color (context.primaryColor()),
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
                 text = stringResource(mode.descriptionRes),
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color (context.primaryColor().withAlpha(0.5f)),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
