@@ -46,7 +46,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
-import com.ttop.audiodeck.core.model.player.GestureOnCover
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
@@ -62,6 +61,7 @@ import com.ttop.audiodeck.extensions.requestView
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
@@ -73,10 +73,13 @@ import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.dialogs.songs.ShareSongDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
+import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
@@ -89,12 +92,15 @@ import kotlin.math.abs
 /**
  * @author Christians M. A. (mardous)
  */
-abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
-    Fragment(layoutRes), Toolbar.OnMenuItemClickListener, CoverPagerFragment.Callbacks {
+abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes),
+    Toolbar.OnMenuItemClickListener,
+    PlayerGesturesController.Listener,
+    CoverPagerFragment.Callbacks {
 
     val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
 
+    private var gesturesController: PlayerGesturesController? = null
     private var coverFragment: CoverPagerFragment? = null
 
     protected abstract val colorSchemeMode: PlayerColorSchemeMode
@@ -135,12 +141,16 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
     }
 
     protected open fun onPrepareViewGestures(view: View) {
-        view.setOnTouchListener(
-            FlingPlayBackController(
-                this,
-                playerViewModel
-            )
+        gesturesController = PlayerGesturesController(
+            context = view.context,
+            acceptedGestures = setOf(
+                PlayerGesturesController.GestureType.Fling(GestureType.Fling.DIRECTION_UP),
+                GestureType.Fling(GestureType.Fling.DIRECTION_LEFT),
+                GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT)
+            ),
+            listener = this
         )
+        view.setOnTouchListener(gesturesController)
     }
 
     internal fun inflateMenuInView(view: View?): PopupMenu? {
@@ -217,7 +227,60 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
                 true
             }
 
+            R.id.action_equalizer -> {
+                if (currentFragment(R.id.fragment_container) is EqualizerFragment) {
+                    (activity as? MainActivity)?.collapsePanel()
+                } else {
+                   goToDestination(
+                        requireActivity(),
+                        R.id.nav_equalizer
+                    )
+                }
+                true
+            }
+
             else -> currentSong.onSongMenu(this, menuItem)
+        }
+    }
+
+    override fun gestureDetected(gestureType: GestureType): Boolean {
+        return when (gestureType) {
+            is GestureType.Fling -> {
+                when (gestureType.direction) {
+                    GestureType.Fling.DIRECTION_LEFT -> {
+                        playerViewModel.seekToNext()
+                        true
+                    }
+
+                    GestureType.Fling.DIRECTION_RIGHT -> {
+                        playerViewModel.seekToPrevious()
+                        true
+                    }
+
+                    GestureType.Fling.DIRECTION_UP -> {
+                        findNavController().navigate(R.id.nav_queue)
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+
+            is GestureType.Tap -> {
+                onQuickActionEvent(NowPlayingAction.TogglePlayState)
+                true
+            }
+
+            is GestureType.DoubleTap -> {
+                onQuickActionEvent(Preferences.coverDoubleTapAction)
+                true
+            }
+
+            is GestureType.LongPress -> {
+                view?.performHapticFeedback()
+                onQuickActionEvent(NowPlayingAction.Lyrics)
+                true
+            }
         }
     }
 
@@ -245,14 +308,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) :
                 })
             }
         return colorAnimatorSet
-    }
-
-    override fun onGestureDetected(gestureOnCover: GestureOnCover): Boolean {
-        return when (gestureOnCover) {
-            GestureOnCover.Tap ->onQuickActionEvent(NowPlayingAction.TogglePlayState)
-            GestureOnCover.DoubleTap -> onQuickActionEvent(Preferences.coverDoubleTapAction)
-            GestureOnCover.LongPress -> onQuickActionEvent(NowPlayingAction.Lyrics)
-        }
     }
 
     override fun onDestroyView() {

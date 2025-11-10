@@ -127,6 +127,8 @@ class IndexFastScrollRecyclerSection(
                 indexPaint.color = indexbarTextColor
                 indexPaint.isAntiAlias = true
                 indexPaint.textSize = setIndexTextSize * mScaledDensity
+                indexPaint.isFakeBoldText = true
+                indexPaint.isUnderlineText = true
                 indexPaint.typeface = setTypeface
                 val sectionHeight =
                     (mIndexbarRect!!.height() - mIndexBarMarginTop - mIndexBarMarginBottom) / mSections!!.size

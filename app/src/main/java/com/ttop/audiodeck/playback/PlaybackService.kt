@@ -19,7 +19,10 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.UnshuffledShuffleOrder
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.session.*
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
@@ -175,7 +178,7 @@ class PlaybackService :
                             context: Context,
                             enableFloatOutput: Boolean,
                             enableAudioTrackPlaybackParams: Boolean
-                        ): AudioSink? {
+                        ): AudioSink {
                             return DefaultAudioSink.Builder(this@PlaybackService)
                                 .setAudioProcessors(arrayOf(replayGainProcessor, balanceProcessor))
                                 .setEnableFloatOutput(enableFloatOutput)
@@ -185,6 +188,17 @@ class PlaybackService :
                     }
                         .setEnableAudioFloatOutput(soundSettings.audioFloatOutput)
                     .setEnableAudioTrackPlaybackParams(true)
+                )
+                .setMediaSourceFactory(
+                    DefaultMediaSourceFactory(
+                        this, DefaultExtractorsFactory()
+                            .setConstantBitrateSeekingEnabled(true)
+                            .also {
+                                if (preferences.getBoolean(MP3_INDEX_SEEKING, false)) {
+                                    it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
+                                }
+                            }
+                    )
                 )
                 .setSkipSilenceEnabled(soundSettings.skipSilence)
                 .setHandleAudioBecomingNoisy(true)
@@ -215,7 +229,9 @@ class PlaybackService :
         mediaSession = with(MediaLibrarySession.Builder(this, player, this)) {
             setId(packageName)
             setSessionActivity(createSessionActivityIntent())
-            setBitmapLoader(CoilBitmapLoader(this@PlaybackService, preferences))
+            setBitmapLoader(
+                CacheBitmapLoader(CoilBitmapLoader(serviceScope, this@PlaybackService, preferences))
+            )
             setMediaNotificationProvider(notificationProvider)
             build()
         }
@@ -313,6 +329,7 @@ class PlaybackService :
         availableCommands.add(SessionCommand(Playback.CYCLE_REPEAT, Bundle.EMPTY))
         availableCommands.add(SessionCommand(Playback.TOGGLE_SHUFFLE, Bundle.EMPTY))
         availableCommands.add(SessionCommand(Playback.TOGGLE_FAVORITE, Bundle.EMPTY))
+        availableCommands.add(SessionCommand(Playback.RESTORE_PLAYBACK, Bundle.EMPTY))
         availableCommands.add(SessionCommand(Playback.SET_UNSHUFFLED_ORDER, Bundle.EMPTY))
         availableCommands.add(SessionCommand(Playback.SET_STOP_POSITION, Bundle.EMPTY))
 
@@ -323,7 +340,7 @@ class PlaybackService :
     }
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
-        equalizerManager.audioSessionId = audioSessionId
+        equalizerManager.setSessionId(audioSessionId)
     }
 
     override fun onGetLibraryRoot(
@@ -385,6 +402,49 @@ class PlaybackService :
         }
     }
 
+    override fun onGetItem(
+        session: MediaLibraryService.MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        mediaId: String
+    ): ListenableFuture<LibraryResult<MediaItem>> {
+        return serviceScope.future(IO) {
+            val mediaItem = runCatching { libraryProvider.getItem(mediaId) }
+                .getOrDefault(MediaItem.EMPTY)
+            if (mediaItem != MediaItem.EMPTY) {
+                LibraryResult.ofItem(mediaItem, null)
+            } else {
+                LibraryResult.ofError(SessionError.ERROR_IO)
+            }
+        }
+    }
+
+    override fun onSearch(
+        session: MediaLibraryService.MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        params: LibraryParams?
+    ): ListenableFuture<LibraryResult<Void>> {
+        return serviceScope.future(IO) {
+            runCatching { libraryProvider.search(query) }
+                .onSuccess { session.notifySearchResultChanged(browser, query, it.size, params) }
+
+            LibraryResult.ofVoid()
+        }
+    }
+
+    override fun onGetSearchResult(
+        session: MediaLibraryService.MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        page: Int,
+        pageSize: Int,
+        params: LibraryParams?
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        return Futures.immediateFuture(
+            LibraryResult.ofItemList(libraryProvider.searchResult, params)
+        )
+    }
+
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
@@ -418,9 +478,22 @@ class PlaybackService :
             hasSetUnshuffledOrder = false
         }
        return serviceScope.future(IO) {
-            runCatching { libraryProvider.getMediaItemsForPlayback(mediaItems) }
-                .getOrDefault(emptyList())
-                .let { MediaItemsWithStartPosition(it, startIndex, startPositionMs) }
+           if (mediaSession.isAutomotiveController(controller) ||
+               mediaSession.isAutoCompanionController(controller)) {
+               runCatching { libraryProvider.getMediaItemsForAAOSPlayback(mediaItems) }
+                   .getOrNull()
+                   .let {
+                       MediaItemsWithStartPosition(
+                           it?.first ?: emptyList(),
+                           it?.second ?: C.INDEX_UNSET,
+                           startPositionMs
+                       )
+                   }
+           } else {
+               runCatching { libraryProvider.getMediaItemsForPlayback(mediaItems) }
+                   .getOrDefault(emptyList())
+                   .let { MediaItemsWithStartPosition(it, startIndex, startPositionMs) }
+           }
         }.also { future ->
             future.addListener({
                 val result = runCatching { future.get() }.getOrNull()
@@ -580,17 +653,7 @@ class PlaybackService :
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) {
-            if (equalizerManager.eqState.isEnabled) {
-                //Shutdown any existing external audio sessions
-                equalizerManager.closeAudioEffectSession(EqualizerSession.SESSION_EXTERNAL)
-                //Start internal equalizer session (will only turn on if enabled)
-                equalizerManager.openAudioEffectSession(EqualizerSession.SESSION_INTERNAL)
-            } else {
-                equalizerManager.openAudioEffectSession(EqualizerSession.SESSION_EXTERNAL)
-            }
-        } else {
-            equalizerManager.closeAudioEffectSession(EqualizerSession.SESSION_EXTERNAL)
+        if (!isPlaying) {
             val currentDurationMs = player.mediaMetadata.durationMs ?: 0
             if (currentDurationMs > 0) {
                 if (!player.currentTimeline.isEmpty) {
@@ -598,6 +661,7 @@ class PlaybackService :
                 }
             }
         }
+        equalizerManager.setSessionIsActive(isPlaying)
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
     }
 
@@ -692,7 +756,7 @@ class PlaybackService :
 
     private fun toggleFavorite() = serviceScope.launch {
         val currentMediaItem = player.currentMediaItem
-        if (currentMediaItem == null) return@launch
+            ?: return@launch
 
         withContext(IO) {
             val song = repository.songByMediaItem(currentMediaItem)
@@ -866,14 +930,11 @@ class PlaybackService :
 
     companion object {
         private const val PACKAGE_NAME = "com.ttop.audiodeck"
-
         const val ACTION_TOGGLE_PAUSE = "$PACKAGE_NAME.action.toggle_pause"
         const val ACTION_PREVIOUS = "$PACKAGE_NAME.action.previous"
         const val ACTION_NEXT = "$PACKAGE_NAME.action.next"
-
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "playing_notification"
-
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
     }
 }

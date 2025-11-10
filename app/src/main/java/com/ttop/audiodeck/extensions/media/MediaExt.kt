@@ -103,18 +103,3 @@ fun Long.asReadableDuration(readableFormat: Boolean = false): String {
         }
     }
 }
-
-fun String?.asSectionName(): String {
-    if (this.isNullOrEmpty())
-        return ""
-
-    val pronouns = arrayOf("the ", "an ", "a ")
-    var title = this.trim().lowercase()
-    for (pronoun in pronouns) {
-        if (title.startsWith(pronoun)) {
-            title = title.substring(pronoun.length)
-            break
-        }
-    }
-    return if (title.isEmpty()) "" else title[0].toString().lowercase()
-}

@@ -143,7 +143,7 @@ open class SongAdapter(
                 SortKey.AZ -> {
                     val name: String = dataSet[i].title
                     if (name.trim().isEmpty()) continue
-                    val word =  name.substring(0, 1).normalize()
+                    val word =  name.take(1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())
@@ -152,7 +152,7 @@ open class SongAdapter(
                 SortKey.FileName -> {
                     val name: String = dataSet[i].fileName
                     if (name.trim().isEmpty()) continue
-                    val word =  name.substring(0, 1).normalize()
+                    val word =  name.take(1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())
@@ -165,7 +165,7 @@ open class SongAdapter(
                         dataSet[i].artistName[0].toString()
                     }
                     if (name.trim().isEmpty()) continue
-                    val word =  name.substring(0, 1).normalize()
+                    val word =  name.take(1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())
@@ -174,7 +174,7 @@ open class SongAdapter(
                 SortKey.Album -> {
                     val name : String = dataSet[i].albumName[0].toString()
                     if (name.trim().isEmpty()) continue
-                    val word =  name.substring(0, 1).normalize()
+                    val word =  name.take(1).normalize()
 
                     if (!strAlphabets.contains(word.uppercase())) {
                         strAlphabets.add(word.uppercase())

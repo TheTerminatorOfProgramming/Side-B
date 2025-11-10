@@ -37,6 +37,7 @@ import com.ttop.audiodeck.data.remote.provideOkHttp
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.screen.about.AboutViewModel
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
 import com.ttop.audiodeck.ui.screen.info.InfoViewModel
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailViewModel
@@ -222,6 +223,14 @@ private val viewModule = module {
 
     viewModel {
         PlayerViewModel(preferences = get(), repository = get(), albumCoverSaver = get())
+    }
+
+    viewModel {
+        EqualizerViewModel(
+            contentResolver = get(),
+            equalizerManager = get(),
+            mediaStoreWriter = get()
+        )
     }
 
     viewModel { (albumId: Long) ->

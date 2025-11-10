@@ -22,9 +22,12 @@ import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
@@ -36,11 +39,16 @@ import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.databinding.PreferenceDialogNowPlayingScreenBinding
 import com.ttop.audiodeck.databinding.PreferenceNowPlayingScreenItemBinding
 import com.ttop.audiodeck.extensions.dp
+import com.ttop.audiodeck.extensions.resources.backgroundColor
+import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.screen.player.PlayerTransition
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
+import kotlin.collections.getOrNull
+import kotlin.collections.mutableListOf
 
 class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChangeListener {
 
@@ -48,6 +56,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
     private val binding get() = requireNotNull(_binding)
 
     private var viewPagerAdapter: NowPlayingScreenAdapter? = null
+    private var transitionAdapter: TransitionAdapter? = null
 
     private var viewPagerPosition = 0
 
@@ -93,6 +102,20 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             else -> R.style.DialogTheme
         }
 
+        transitionAdapter = TransitionAdapter(requireContext(), mutableListOf())
+        binding.transition.setAdapter(transitionAdapter)
+        binding.transition.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
+                val selectedTransition = transitionAdapter?.transitions?.getOrNull(position)
+                if (currentItem != null && selectedTransition != null) {
+                    Preferences.setNowPlayingTransition(currentItem, selectedTransition)
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        updateTransition()
         return MaterialAlertDialogBuilder(requireContext(), theme)
             .setCustomTitle(dialogTitle)
             .setView(binding.root)
@@ -108,6 +131,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         viewPagerPosition = position
         updateColorScheme()
         updateDivider()
+        updateTransition()
     }
 
     override fun onPageScrollStateChanged(state: Int) {}
@@ -125,13 +149,19 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
     private fun updateDivider() {
         val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
         if (currentItem != null) {
-//            if (currentItem== NowPlayingScreen.Peek)  {
-//                binding.dividerSwitch.visibility = View.VISIBLE
-//            }else {
-//                binding.dividerSwitch.visibility = View.GONE
-//            }
             binding.dividerSwitch.isEnabled = currentItem== NowPlayingScreen.Peek
             binding.dividerSwitch.isChecked = Preferences.showDivider
+        }
+    }
+
+    private fun updateTransition() {
+        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
+        if (currentItem != null) {
+            val supportedTransitions = currentItem.supportedTransitions
+            val selectedTransition = Preferences.getNowPlayingTransition(currentItem)
+            transitionAdapter?.submitList(supportedTransitions)
+            binding.transition.isEnabled = supportedTransitions.size > 1
+            binding.transition.setSelection(supportedTransitions.indexOf(selectedTransition))
         }
     }
 
@@ -162,6 +192,43 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
 
         override fun getPageTitle(position: Int): CharSequence {
             return context.getString(NowPlayingScreen.entries[position].titleRes)
+        }
+    }
+
+    class TransitionAdapter(context: Context, val transitions: List<PlayerTransition>) :
+        ArrayAdapter<PlayerTransition>(context, android.R.layout.simple_list_item_1, transitions) {
+
+        private val inflater = LayoutInflater.from(context)
+
+        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = convertView ?: inflater.inflate(R.layout.item_dialog_list, parent, false)
+            val titleView = view.findViewById<TextView>(R.id.title)
+            val descriptionView = view.findViewById<TextView>(R.id.text)
+            val iconView = view.findViewById<View>(R.id.icon_view)
+            iconView?.hide()
+
+            getItem(position)?.let {
+                titleView?.setText(it.nameRes)
+                descriptionView?.text = "" // optional description
+            }
+
+            return view
+        }
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = super.getView(position, convertView, parent) as TextView
+            val item = getItem(position)
+            if (item != null) {
+                view.setText(item.nameRes)
+                view.setPadding(0, view.paddingTop, view.paddingRight, view.paddingBottom)
+            }
+            return view
+        }
+
+        fun submitList(newList: List<PlayerTransition>) {
+            clear()
+            addAll(newList)
+            notifyDataSetChanged()
         }
     }
 }

@@ -465,6 +465,7 @@ private fun AudioDeviceInfo(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
+                .clickable(enabled = true, onClick = onExpandClick)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Surface(
@@ -500,14 +501,6 @@ private fun AudioDeviceInfo(
                     color = contentColor.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(onExpandClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.rotate(expandIconRotation)
                 )
             }
         }

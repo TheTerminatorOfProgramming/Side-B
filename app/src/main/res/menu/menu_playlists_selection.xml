@@ -3,7 +3,7 @@
       xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_play_next"
-        android:icon="@drawable/ic_queue_next_24dp"
+        android:icon="@drawable/ic_queue_play_next_24dp"
         android:title="@string/action_queue_next"
         app:showAsAction="ifRoom" />
     <item

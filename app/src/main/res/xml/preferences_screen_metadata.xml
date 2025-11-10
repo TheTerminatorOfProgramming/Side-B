@@ -33,7 +33,7 @@
 			app:iconSpaceReserved="true"
 			app:title="@string/use_folder_album_cover_title"
 			app:summary="@string/use_folder_album_cover_summary"
-			app:defaultValue="true"
+			app:defaultValue="false"
 			app:layout="@layout/list_item_view_switch"
 			app:key="use_folder_art"/>
 
@@ -82,7 +82,6 @@
 			app:entryValues="@array/pref_image_size_values"
 			app:useSimpleSummaryProvider="true"
 			app:defaultValue="medium"
-			app:dependency="allow_online_artist_images"
 			app:layout="@layout/list_item_view"
 			app:key="preferred_image_size"/>
 

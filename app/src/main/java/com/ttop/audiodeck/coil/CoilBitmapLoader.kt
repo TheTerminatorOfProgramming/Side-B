@@ -3,9 +3,11 @@ package com.ttop.audiodeck.coil
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.concurrent.futures.CallbackToFutureAdapter
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
@@ -14,20 +16,33 @@ import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.toBitmap
 import com.google.common.util.concurrent.ListenableFuture
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.model.AudioCover
+import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.USE_FOLDER_ART
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.guava.future
 
 @UnstableApi
-class CoilBitmapLoader(private val context: Context, private val preferences: SharedPreferences) :
-    BitmapLoader {
+class CoilBitmapLoader(
+    private val scope: CoroutineScope,
+    private val context: Context,
+    private val preferences: SharedPreferences
+) : BitmapLoader {
 
     override fun supportsMimeType(mimeType: String): Boolean {
         return Util.isBitmapFactorySupportedMimeType(mimeType)
     }
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
-        throw UnsupportedOperationException("Cannot decode Bitmap using ByteArray")
+        return scope.future(Dispatchers.IO) {
+            BitmapFactory.decodeByteArray(data, 0, data.size)
+                ?: context.getDrawableCompat(R.drawable.default_audio_art)
+                    ?.toBitmap(1080, 1080, Bitmap.Config.ARGB_8888)
+                ?: error("Failed to decode from compressed binary data")
+        }
     }
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
@@ -35,11 +50,13 @@ class CoilBitmapLoader(private val context: Context, private val preferences: Sh
             SingletonImageLoader.get(context).enqueue(
                 ImageRequest.Builder(context)
                     .data(
-                        AudioCover(
-                            uri = uri,
-                            isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
-                            isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
-                        )
+                        if (uri.toString().contains("/albumart/")) uri else {
+                            AudioCover(
+                                uri = uri,
+                                isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
+                                isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
+                            )
+                        }
                     )
                     .target(
                         onError = {
@@ -57,9 +74,5 @@ class CoilBitmapLoader(private val context: Context, private val preferences: Sh
                 )
             }
         }
-    }
-
-    override fun loadBitmapFromMetadata(metadata: MediaMetadata): ListenableFuture<Bitmap>? {
-        return loadBitmap(metadata.artworkUri ?: Uri.EMPTY)
     }
 }

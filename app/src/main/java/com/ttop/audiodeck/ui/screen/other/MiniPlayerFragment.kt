@@ -20,17 +20,15 @@ package com.ttop.audiodeck.ui.screen.other
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.text.style.ForegroundColorSpan
-import android.view.GestureDetector
-import android.view.MotionEvent
 import android.view.View
-import androidx.core.view.isVisible
+import android.widget.AdapterView
+import android.widget.AdapterView.OnItemLongClickListener
 import androidx.fragment.app.Fragment
 import coil3.request.Disposable
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.resources.show
@@ -41,11 +39,11 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+
 
 class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     View.OnClickListener, SkipButtonTouchHandler.Callback {
@@ -92,6 +90,11 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
+
+        view.setOnLongClickListener{
+            playerViewModel.clearQueue()
+            return@setOnLongClickListener true
+        }
     }
 
     private fun setUpButtons() {

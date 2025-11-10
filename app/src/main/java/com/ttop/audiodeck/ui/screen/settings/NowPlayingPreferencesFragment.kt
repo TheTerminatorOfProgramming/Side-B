@@ -42,7 +42,7 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
         updateCoverActions()
         Preferences.registerOnSharedPreferenceChangeListener(this)
 
-        findPreference<SwitchPreferenceCompat>(SWIPE_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
+        findPreference<SwitchPreferenceCompat>(SWIPE_DOWN_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback()
             true
         }

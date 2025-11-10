@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.lifecycleScope
@@ -25,15 +24,20 @@ import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.CoverProvider
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.util.*
+import com.ttop.audiodeck.util.ALLOW_ONLINE_ALBUM_COVERS
+import com.ttop.audiodeck.util.ALLOW_ONLINE_ARTIST_IMAGES
+import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
+import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
+import com.ttop.audiodeck.util.USE_FOLDER_ART
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
  * @author Christians M. A. (mardous)
  */
-class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferences.OnSharedPreferenceChangeListener {
+class MetadataPreferencesFragment : PreferencesScreenFragment() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_metadata)
@@ -41,7 +45,6 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Preferences.registerOnSharedPreferenceChangeListener(this)
         findPreference<Preference>(IGNORE_MEDIA_STORE)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->
                 clearImageLoaderCache()
@@ -79,29 +82,17 @@ class MetadataPreferencesFragment : PreferencesScreenFragment(), SharedPreferenc
             view.performHapticFeedback()
             true
         }
-
-        updateOnlineArtistImagesState()
-    }
-
-    private fun updateOnlineArtistImagesState() {
-        findPreference<Preference>(ALLOW_ONLINE_ARTIST_IMAGES)?.isEnabled =
-            Preferences.autoDownloadMetadataPolicy != AutoDownloadMetadataPolicy.NEVER
     }
 
     private fun clearImageLoaderCache() = lifecycleScope.launch(Dispatchers.IO) {
-        val imageLoader = SingletonImageLoader.get(requireContext())
-        imageLoader.memoryCache?.clear()
-        imageLoader.diskCache?.clear()
-    }
+        try {
+            CoverProvider.clearCache(requireContext())
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        Preferences.unregisterOnSharedPreferenceChangeListener(this)
-    }
-
-    override fun onSharedPreferenceChanged(preferences: SharedPreferences?, key: String?) {
-        when (key) {
-            AUTO_DOWNLOAD_METADATA_POLICY -> updateOnlineArtistImagesState()
+            val imageLoader = SingletonImageLoader.get(requireContext())
+            imageLoader.memoryCache?.clear()
+            imageLoader.diskCache?.clear()
+        } catch (e: Exception) {
+            android.util.Log.e("LibraryPreferencesFragment", "Failed to clear image loader cache", e)
         }
     }
 }

@@ -15,8 +15,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.core.model.player
+package com.ttop.audiodeck.ui
 
-enum class GestureOnCover {
-    Tap, DoubleTap, LongPress
+import com.ttop.audiodeck.core.model.equalizer.EQPreset
+
+interface IEQPresetCallback {
+    fun eqPresetSelected(eqPreset: EQPreset)
+    fun editEQPreset(eqPreset: EQPreset)
+    fun deleteEQPreset(eqPreset: EQPreset)
 }

@@ -23,6 +23,7 @@ import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeList
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.screen.player.PlayerTransition
 
 enum class NowPlayingScreen(
     @param:StringRes
@@ -70,6 +71,29 @@ enum class NowPlayingScreen(
             Peek -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.VibrantColor
+            )
+        }
+
+    val defaultTransition: PlayerTransition
+        get() = when (this) {
+            Full -> PlayerTransition.Parallax
+            else -> PlayerTransition.Simple
+        }
+
+    val supportedTransitions: List<PlayerTransition>
+        get() = when (this) {
+            Default,
+            Full,
+            Peek -> listOf(
+                PlayerTransition.Simple,
+                PlayerTransition.Cascading,
+                PlayerTransition.Depth,
+                PlayerTransition.ZoomOut,
+                PlayerTransition.Stack,
+                PlayerTransition.HorizontalFlip,
+                PlayerTransition.VerticalFlip,
+                PlayerTransition.Hinge,
+                PlayerTransition.Parallax
             )
         }
 }

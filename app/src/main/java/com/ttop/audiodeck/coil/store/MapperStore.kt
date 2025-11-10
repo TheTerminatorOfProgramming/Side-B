@@ -14,6 +14,7 @@ import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.USE_FOLDER_ART
+import kotlin.text.toLong
 
 class SongMapper(private val preferences: SharedPreferences) : Mapper<Song, AudioCover> {
     override fun map(data: Song, options: Options): AudioCover? {
@@ -27,7 +28,7 @@ class SongMapper(private val preferences: SharedPreferences) : Mapper<Song, Audi
             lastModified = data.rawDateModified,
             isAlbum = false,
             isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
-            isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, true)
+            isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
         )
     }
 }
@@ -48,7 +49,7 @@ class AlbumMapper(private val preferences: SharedPreferences) : Mapper<Album, Au
                 lastModified = it.rawDateModified,
                 isAlbum = true,
                 isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
-                isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, true)
+                isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
             )
         }
     }
@@ -99,7 +100,7 @@ class FileMapper(private val preferences: SharedPreferences) : Mapper<FileSystem
                 lastModified = data.rawDateModified,
                 isAlbum = false,
                 isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
-                isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, true)
+                isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
             )
         }
         return null

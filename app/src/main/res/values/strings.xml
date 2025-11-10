@@ -132,6 +132,7 @@
     <string name="there_is_nothing_to_import">There is nothing to import.</string>
     <string name="virtualizer_label">Virtualizer</string>
     <string name="volume_label">Volume</string>
+    <string name="equalizer_label">Equalizer</string>
 
     <!-- Lyrics viewer -->
     <string name="action_hide_lyrics">Hide lyrics</string>
@@ -239,7 +240,6 @@
     <string name="unsynced_font_size_title">Unsynced lyrics font size</string>
 
     <!-- Now playing preferences -->
-    <string name="album_cover_effect_title">Album cover effect</string>
     <string name="display_album_name_title">Display album name</string>
     <string name="display_extra_info_summary">Display extra info about the song, like bitrate, format, sampling rate, etc.</string>
     <string name="display_extra_info_title">Display extra info</string>
@@ -259,14 +259,18 @@
     <string name="scrolling_text_title">Enable scrolling text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel.</string>
     <string name="select_extra_info_title">Extra info</string>
-    <string name="swipe_to_dismiss_summary">Swipe down the mini player to stop playback and clear playing queues.</string>
-    <string name="swipe_to_dismiss_title">Swipe to dismiss</string>
+    <string name="swipe_to_dismiss_summary">Swipe down on the mini player to stop playback and clear the playing queue.</string>
+    <string name="swipe_to_dismiss_title">Swipe down to dismiss</string>
 
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
+    <string name="mp3_index_seeking_title">MP3 index seeking</string>
+    <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header.
+        Use only if seeking fails on some VBR files.
+        Requires app restart.</string>
     <string name="prevent_accidental_replay_summary">When attempting to play a song, it will not play if it is currently playing.</string>
     <string name="prevent_accidental_replay_title">Prevent accidental replays</string>
     <string name="queue_next_mode_title">\"Queue next\" mode</string>
@@ -508,12 +512,19 @@
     <string name="open_lyrics_editor">Open lyrics editor</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle songs</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle songs</string>
+    <string name="parallax">Parallax</string>
     <string name="past_three_months">Past three months</string>
     <string name="peek">Peek</string>
+    <string name="permission_battery_optimization_title">Battery Optimization</string>
+    <string name="permission_battery_optimization_summary">This permission is required for AudioDeck to keep the foreground service alive for longer in the background.</string>
     <string name="permission_bluetooth_denied">Nearby devices permission denied.</string>
     <string name="permission_bluetooth_description">The app needs nearby devices permission to check for bluetooth devices</string>
     <string name="permission_bluetooth_title">Nearby Devices</string>
     <string name="permission_exact_alarms_description">Permission to schedule exact alarms is required for the sleep timer to work properly</string>
+    <string name="permission_read_images_title">Read images (optional)</string>
+    <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders.
+        If you don\'t plan to use this feature, you can choose not to grant it.</string>
+    <string name="permission_read_images_denied">You must grant permission to read images from the device.</string>
     <string name="permission_exact_alarms_title">Schedule exact alarms (optional)</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage.</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>

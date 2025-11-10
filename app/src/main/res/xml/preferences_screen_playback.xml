@@ -78,7 +78,8 @@
 
     <PreferenceCategory
         app:title="@string/external_audio_header"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:isPreferenceVisible="true">
 
         <SwitchPreferenceCompat
             app:title="@string/resume_on_connect_title"

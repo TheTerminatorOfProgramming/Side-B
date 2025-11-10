@@ -17,27 +17,26 @@
 package com.ttop.audiodeck.ui.screen.info
 
 import android.app.Dialog
+import android.content.DialogInterface
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.core.view.isGone
-import androidx.fragment.app.DialogFragment
 import androidx.navigation.fragment.navArgs
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.databinding.FragmentSongDetailsBinding
-import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.resources.secondaryColor
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.toHtml
+import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -47,6 +46,9 @@ import kotlin.getValue
  * @author Christians M. A. (mardous)
  */
 class SongDetailFragment : BottomSheetDialogFragment(R.layout.fragment_song_details) {
+
+    val mainActivity: MainActivity
+        get() = requireActivity() as MainActivity
 
     private val navArgs: SongDetailFragmentArgs by navArgs()
     private val viewModel: InfoViewModel by viewModel()
@@ -86,6 +88,7 @@ class SongDetailFragment : BottomSheetDialogFragment(R.layout.fragment_song_deta
             if (detail == SongInfoResult.Empty) {
                 binding.empty.show()
             } else {
+                binding.detailsTitle.text = detail.title
                 //Fill media info
                 fillInfoView(R.id.title, R.string.title, detail.title)
                 fillInfoView(R.id.artist, R.string.artist, detail.artist)
@@ -125,7 +128,7 @@ class SongDetailFragment : BottomSheetDialogFragment(R.layout.fragment_song_deta
         } else {
             val hexColor = String.format("#%06X", 0xFFFFFF and playerViewModel.colorScheme.secondaryTextColor)
             val hexColor1 = String.format("#%06X", 0xFFFFFF and playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.6f))
-            val text = "<b><font color=$hexColor>${getString(titleRes)}:</font></b><font color=$hexColor1>$info</font>".toHtml()
+            val text = "<b><font color=$hexColor>${getString(titleRes)}: </font></b><font color=$hexColor1>$info</font>".toHtml()
             textView.setText(titleRes)
             textView.text = text
         }
@@ -134,5 +137,6 @@ class SongDetailFragment : BottomSheetDialogFragment(R.layout.fragment_song_deta
     override fun onDestroy() {
         super.onDestroy()
         _binding = null
+
     }
 }

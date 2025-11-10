@@ -73,16 +73,20 @@ class AdvancedPreferencesFragment : PreferencesScreenFragment(),    SharedPrefer
             true
         }
 
-    findPreference<Preference>(ROTATION_LOCK)?.setOnPreferenceChangeListener { _, _ ->
-        view.performHapticFeedback()
-        true
-    }
+        findPreference<Preference>(ROTATION_LOCK)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
 
-    findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.setOnPreferenceChangeListener { _, _ ->
-        view.performHapticFeedback()
-        true
+        findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
+        findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, _ ->
+            view.performHapticFeedback()
+            true
+        }
     }
-}
 
     private fun backupData(destination: Uri?) {
         if (destination != null) {

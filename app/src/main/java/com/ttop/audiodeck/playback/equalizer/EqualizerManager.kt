@@ -22,8 +22,13 @@ import android.content.Context
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.Equalizer
 import androidx.core.content.edit
-import com.ttop.audiodeck.core.model.equalizer.*
+import com.ttop.audiodeck.core.model.equalizer.EQPreset
 import com.ttop.audiodeck.core.model.equalizer.EQPreset.Companion.getEmptyPreset
+import com.ttop.audiodeck.core.model.equalizer.EqEffectState
+import com.ttop.audiodeck.core.model.equalizer.EqEffectUpdate
+import com.ttop.audiodeck.core.model.equalizer.EqPresetList
+import com.ttop.audiodeck.core.model.equalizer.EqState
+import com.ttop.audiodeck.core.model.equalizer.EqUpdate
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
@@ -34,6 +39,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.json.Json
 import java.util.Locale
 import java.util.UUID
+import kotlin.text.get
 
 /**
  * @author Christians M. A. (mardous)
@@ -60,11 +66,10 @@ class EqualizerManager internal constructor(context: Context) {
     private val _presetsFlow: MutableStateFlow<EqPresetList>
 
     var audioSessionId = AudioEffect.ERROR_BAD_VALUE
-        set(value) {
-            closeAudioEffectSession(EqualizerSession.SESSION_INTERNAL)
-            field = value
-            openAudioEffectSession(EqualizerSession.SESSION_INTERNAL)
-        }
+        private set
+
+    var isSessionActive = false
+        private set
 
     val eqStateFlow get() = _eqStateFlow
     val bassBoostFlow get() = _bassBoostFlow
@@ -114,11 +119,9 @@ class EqualizerManager internal constructor(context: Context) {
             it.debounce(100)
                 .onEach { newState ->
                     if (newState.isUsable) {
-                        closeAudioEffectSession(EqualizerSession.SESSION_EXTERNAL)
-                        openAudioEffectSession(EqualizerSession.SESSION_INTERNAL)
+                        eqSession.openInternalSession(audioSessionId, closeExternal = true)
                     } else {
-                        closeAudioEffectSession(EqualizerSession.SESSION_INTERNAL)
-                        openAudioEffectSession(EqualizerSession.SESSION_EXTERNAL)
+                        eqSession.openExternalSession(audioSessionId, closeInternal = true)
                     }
                 }
                 .launchIn(eqScope)
@@ -164,16 +167,8 @@ class EqualizerManager internal constructor(context: Context) {
         _presetReverbFlow.emit(initializePresetReverb())
     }
 
-    fun openAudioEffectSession(@EqualizerSession.SessionType sessionType: Int) {
-        eqSession.openEqualizerSession(sessionType, audioSessionId)
-    }
-
-    fun closeAudioEffectSession(@EqualizerSession.SessionType sessionType: Int) {
-        eqSession.closeEqualizerSessions(sessionType, audioSessionId)
-    }
-
     fun release() {
-        eqSession.closeEqualizerSessions(EqualizerSession.SESSION_INTERNAL, audioSessionId)
+        eqSession.closeExternalSession(audioSessionId)
         eqSession.release()
     }
 
@@ -391,6 +386,25 @@ class EqualizerManager internal constructor(context: Context) {
         eqSession.update()
     }
 
+    fun setSessionId(audioSessionId: Int) {
+        if (this.audioSessionId == audioSessionId)
+            return
+
+        val oldIsActive = this.isSessionActive
+        setSessionIsActiveImpl(
+            isActive = false,
+            isCloseSessions = this.audioSessionId != AudioEffect.ERROR_BAD_VALUE
+        )
+        this.audioSessionId = audioSessionId
+        if (oldIsActive && audioSessionId != AudioEffect.ERROR_BAD_VALUE) {
+            setSessionIsActiveImpl(isActive = true, isCloseSessions = false)
+        }
+    }
+
+    fun setSessionIsActive(isActive: Boolean) {
+        setSessionIsActiveImpl(isActive, false)
+    }
+
     suspend fun setTransientEqualizerState(enabled: Boolean, supported: Boolean = enabled) {
         setEqualizerState(
             update = EqUpdate(
@@ -526,6 +540,22 @@ class EqualizerManager internal constructor(context: Context) {
         )
     }
 
+    private fun setSessionIsActiveImpl(isActive: Boolean, isCloseSessions: Boolean) {
+        this.isSessionActive = isActive
+        if (isActive) {
+            if (eqState.isEnabled) {
+                eqSession.openInternalSession(audioSessionId, closeExternal = true)
+            } else {
+                eqSession.openExternalSession(audioSessionId, closeInternal = true)
+            }
+        } else {
+            if (isCloseSessions) {
+                eqSession.closeExternalSession(audioSessionId)
+                eqSession.closeInternalSession(audioSessionId)
+            }
+        }
+    }
+
     var numberOfBands: Int
         get() = mPreferences.getInt(Keys.NUM_BANDS, 5)
         set(numberOfBands) = mPreferences.edit {
@@ -558,7 +588,7 @@ class EqualizerManager internal constructor(context: Context) {
     }
 
     val centerFreqs: IntArray
-        get() = mPreferences.getString(Keys.CENTER_FREQUENCIES, EqualizerSession.getZeroedBandsString(numberOfBands))!!
+        get() = mPreferences.getString(Keys.CENTER_FREQUENCIES, EqualizerSession.Companion.getZeroedBandsString(numberOfBands))!!
             .split(DEFAULT_DELIMITER).toTypedArray().let { savedValue ->
                 val frequencies = IntArray(savedValue.size)
                 for (i in frequencies.indices) {
@@ -633,7 +663,7 @@ class EqualizerManager internal constructor(context: Context) {
 
         const val EQUALIZER_MAX_BANDS = 6
 
-        const val PREFERENCES_NAME = "AudioDeckAudioFX"
+        const val PREFERENCES_NAME = "BoomingAudioFX"
         private const val CUSTOM_PRESET_NAME = "Custom"
         private const val DEFAULT_DELIMITER = ";"
     }

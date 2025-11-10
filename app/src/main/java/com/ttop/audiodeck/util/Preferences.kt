@@ -36,6 +36,7 @@ import com.ttop.audiodeck.extensions.intRes
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.ui.component.transform.*
 import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.ui.screen.player.PlayerTransition
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -95,7 +96,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
 
     val swipeDownToDismiss: Boolean
-        get() = preferences.getBoolean(SWIPE_TO_DISMISS, false)
+        get() = preferences.getBoolean(SWIPE_DOWN_TO_DISMISS, false)
 
     var showLyricsOnCover: Boolean
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
@@ -150,17 +151,26 @@ object Preferences : KoinComponent {
     fun getNowPlayingImageCornerRadius(context: Context): Int =
         preferences.getInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, context.intRes(R.integer.now_playing_corner_radius))
 
-    val coverSwipingEffect: ViewPager.PageTransformer?
-        get() = when (preferences.nullString(COVER_SWIPING_EFFECT)) {
-            CoverSwipingEffect.CASCADING -> CascadingPageTransformer()
-            CoverSwipingEffect.DEPTH -> DepthTransformation()
-            CoverSwipingEffect.HINGE -> HingeTransformation()
-            CoverSwipingEffect.HORIZONTAL_FLIP -> HorizontalFlipTransformation()
-            CoverSwipingEffect.VERTICAL_FLIP -> VerticalFlipTransformation()
-            CoverSwipingEffect.STACK -> VerticalStackTransformer()
-            CoverSwipingEffect.ZOOM_OUT -> ZoomOutPageTransformer()
-            else -> null
+    fun getNowPlayingTransitionKey(nps: NowPlayingScreen) =
+        "player_${nps.name.lowercase()}_transition"
+
+    fun getNowPlayingTransition(nps: NowPlayingScreen): PlayerTransition {
+        val defaultTransition = nps.defaultTransition
+        val transitionName = preferences.nullString(getNowPlayingTransitionKey(nps))
+            ?: defaultTransition.name
+        if (nps.supportedTransitions.any { it.name == transitionName }) {
+            return transitionName.toEnum<PlayerTransition>() ?: defaultTransition
         }
+        return defaultTransition
+    }
+
+    fun setNowPlayingTransition(nps: NowPlayingScreen, transition: PlayerTransition) {
+        if (nps.supportedTransitions.contains(transition)) {
+            preferences.edit {
+                putString(getNowPlayingTransitionKey(nps), transition.name)
+            }
+        }
+    }
 
     val coverDoubleTapAction: NowPlayingAction
         get() = preferences.enumValue(COVER_DOUBLE_TAP_ACTION, NowPlayingAction.Nothing)
@@ -392,7 +402,7 @@ const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val OPEN_ON_PLAY = "open_on_play"
-const val SWIPE_TO_DISMISS = "swipe_to_dismiss"
+const val SWIPE_DOWN_TO_DISMISS  = "swipe_down_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val COVER_SWIPING_EFFECT = "cover_swiping_effect"
@@ -413,6 +423,7 @@ const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val RESUME_ON_CONNECT = "resume_on_connect"
 const val RESUME_ON_BLUETOOTH_CONNECT = "resume_on_bluetooth_connect"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
+const val MP3_INDEX_SEEKING = "mp3_index_seeking"
 const val AUTO_DOWNLOAD_METADATA_POLICY = "auto_download_metadata_policy"
 const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"

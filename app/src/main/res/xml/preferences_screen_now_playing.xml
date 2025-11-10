@@ -42,16 +42,6 @@
             app:layout="@layout/list_item_view_seekbar"
             app:key="now_playing_corner_radius"/>
 
-        <ListPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/album_cover_effect_title"
-            app:entries="@array/pref_cover_swiping_effect_entries"
-            app:entryValues="@array/pref_cover_swiping_effect_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="simple"
-            app:layout="@layout/list_item_view"
-            app:key="cover_swiping_effect" />
-
         <com.ttop.audiodeck.ui.component.preferences.dialog.ActionOnCoverPreference
             app:iconSpaceReserved="true"
             app:title="@string/double_tap_on_album_cover_title"

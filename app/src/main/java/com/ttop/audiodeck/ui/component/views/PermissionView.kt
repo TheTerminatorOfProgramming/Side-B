@@ -25,6 +25,8 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 
 class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
 
@@ -51,7 +53,7 @@ class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayou
         mGranted = a.getBoolean(R.styleable.PermissionView_granted, mGranted)
         a.recycle()
 
-        val contentView = View.inflate(getContext(), R.layout.permission_view, null)
+        val contentView = inflate(getContext(), R.layout.permission_view, null)
         mNumberView = contentView.findViewById(R.id.number)
         mTitleView = contentView.findViewById(R.id.title)
         mDescView = contentView.findViewById(R.id.text)
@@ -102,6 +104,8 @@ class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayou
     }
 
     private fun updateButton() {
+        mButton?.strokeColor = context.primaryColor().toColorStateList()
+        mNumberView?.setTextColor(context.primaryColor())
         if (mGranted) {
             mButton?.setIconResource(R.drawable.ic_check_24dp)
             mButton?.setText(R.string.granted)
