@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 

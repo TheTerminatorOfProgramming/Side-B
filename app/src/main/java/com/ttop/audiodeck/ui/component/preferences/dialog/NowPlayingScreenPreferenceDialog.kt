@@ -22,7 +22,6 @@ import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import android.util.TypedValue
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -39,12 +38,11 @@ import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.databinding.PreferenceDialogNowPlayingScreenBinding
 import com.ttop.audiodeck.databinding.PreferenceNowPlayingScreenItemBinding
 import com.ttop.audiodeck.extensions.dp
-import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
-import com.ttop.audiodeck.ui.screen.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.player.PlayerTransition
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlin.collections.getOrNull
@@ -81,11 +79,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             } else {
                 Preferences.setNowPlayingColorSchemeMode(currentItem!!, PlayerColorSchemeMode.AppTheme)
             }
-        }
-
-        binding.dividerSwitch.setOnCheckedChangeListener { _, isChecked ->
-            binding.dividerSwitch.performHapticFeedback()
-            Preferences.showDivider = isChecked
         }
 
         val dialogTitle = TextView(requireContext())
@@ -130,7 +123,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
     override fun onPageSelected(position: Int) {
         viewPagerPosition = position
         updateColorScheme()
-        updateDivider()
         updateTransition()
     }
 
@@ -143,14 +135,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             val selectedScheme = Preferences.getNowPlayingColorSchemeMode(currentItem)
             binding.schemeSwitch.isEnabled = supportedSchemes.size > 1
             binding.schemeSwitch.isChecked = selectedScheme != PlayerColorSchemeMode.AppTheme
-        }
-    }
-
-    private fun updateDivider() {
-        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
-        if (currentItem != null) {
-            binding.dividerSwitch.isEnabled = currentItem== NowPlayingScreen.Peek
-            binding.dividerSwitch.isChecked = Preferences.showDivider
         }
     }
 

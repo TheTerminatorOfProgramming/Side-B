@@ -8,7 +8,6 @@ AudioDeck requests the following permissions:
 | **READ\_MEDIA\_IMAGES**      | Allows the app to read image files (such as album covers) stored on the device.             | From 13         |
 | **POST\_NOTIFICATIONS**      | Required to show playback notifications on Android 13 or higher.                            | From 13         |
 | **SCHEDULE\_EXACT\_ALARM**   | Allows the sleep timer to work with precision on Android 12 and above.                      | From 12         |
-| **BLUETOOTH\_CONNECT**       | Replaces `BLUETOOTH` on Android 12+ for detecting and interacting with Bluetooth devices.   | From 12         |
 | **WRITE\_SETTINGS**          | Needed to set a song as ringtone directly from the app.                                     | Up to 10        |
 | **FOREGROUND\_SERVICE**      | Allows the app to run a foreground service, essential for continuous playback.              | All             |
 | **INTERNET**                 | Used to download artist images, artwork, lyrics, and check for updates.                     | All             |

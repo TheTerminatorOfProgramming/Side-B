@@ -20,6 +20,8 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
@@ -40,7 +42,6 @@ import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.REMEMBER_SHUFFLE_MODE
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -385,15 +386,11 @@ class PlayerViewModel(
         shuffleMode: OpenShuffleMode = OpenShuffleMode.Remember
     ) = viewModelScope.launch {
         mediaController?.let { controller ->
-            var shuffleModeEnabled = controller.shuffleModeEnabled
-            if (!preferences.getBoolean(REMEMBER_SHUFFLE_MODE, true)) {
-                shuffleModeEnabled = false
-            }
             val mediaItems = withContext(IO) { queue.toMediaItems() }
             val shuffleMode = when (shuffleMode) {
                 OpenShuffleMode.On -> true
                 OpenShuffleMode.Off -> false
-                OpenShuffleMode.Remember -> shuffleModeEnabled
+                OpenShuffleMode.Remember -> true
             }
             if (mediaItems.isNotEmpty()) {
                 controller.shuffleModeEnabled = shuffleMode

@@ -23,9 +23,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.extensions.plurals
 import com.ttop.audiodeck.util.FileUtil
 import java.io.File
+import java.util.Locale
 
 fun createAlbumArtThumbFile(): File =
     File(
@@ -103,3 +105,28 @@ fun Long.asReadableDuration(readableFormat: Boolean = false): String {
         }
     }
 }
+
+fun String?.asSectionName(sortMode: SortMode? = null): String {
+    if (this.isNullOrEmpty())
+        return ""
+
+    val title = normalizeForSorting(sortMode?.ignoreArticles == true)
+    return if (title.isEmpty()) "" else title[0].toString().lowercase()
+}
+
+fun String.normalizeForSorting(
+    ignoreArticles: Boolean,
+    language: String = "en"
+): String {
+    return if (ignoreArticles) {
+        val articles = ARTICLES_BY_LANGUAGE[language] ?: return this
+        val regex = Regex("^(${articles.joinToString("|")})\\s+", RegexOption.IGNORE_CASE)
+        return trim().replace(regex, "")
+    } else {
+        this
+    }
+}
+
+private val ARTICLES_BY_LANGUAGE = mapOf(
+    "en" to listOf("the", "a", "an"),
+)

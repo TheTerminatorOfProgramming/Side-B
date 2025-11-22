@@ -21,7 +21,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.edit
-import androidx.viewpager.widget.ViewPager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.core.model.CategoryInfo
@@ -34,9 +33,8 @@ import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.intRes
 import com.ttop.audiodeck.extensions.utilities.*
-import com.ttop.audiodeck.ui.component.transform.*
-import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
-import com.ttop.audiodeck.ui.screen.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.player.PlayerTransition
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -47,6 +45,18 @@ import java.io.File
 object Preferences : KoinComponent {
 
     private val preferences: SharedPreferences by inject()
+
+    val defaultCategories = listOf(
+        CategoryInfo(CategoryInfo.Category.Home, false),
+        CategoryInfo(CategoryInfo.Category.Songs, true),
+        CategoryInfo(CategoryInfo.Category.Albums, true),
+        CategoryInfo(CategoryInfo.Category.Artists, true),
+        CategoryInfo(CategoryInfo.Category.Playlists, true),
+        CategoryInfo(CategoryInfo.Category.Genres, false),
+        CategoryInfo(CategoryInfo.Category.Years, false),
+        CategoryInfo(CategoryInfo.Category.Folders, false),
+        CategoryInfo(CategoryInfo.Category.Settings, true)
+    )
 
     fun registerOnSharedPreferenceChangeListener(listener: OnSharedPreferenceChangeListener) {
         preferences.registerOnSharedPreferenceChangeListener(listener)
@@ -62,14 +72,9 @@ object Preferences : KoinComponent {
 
     var libraryCategories: List<CategoryInfo>
         get() = preferences.nullString(LIBRARY_CATEGORIES).deserialize(
-            getDefaultLibraryCategoryInfos()
+            defaultCategories
         )
         set(categories) = preferences.edit { putString(LIBRARY_CATEGORIES, categories.serialize()) }
-
-    fun getDefaultLibraryCategoryInfos() =
-        CategoryInfo.Category.entries.mapIndexed { index, category ->
-            CategoryInfo(category, index < CategoryInfo.MAX_VISIBLE_CATEGORIES - 1 || category == CategoryInfo.Category.Settings)
-        }
 
     var lastPage: Int
         get() = preferences.getInt(LAST_PAGE, 0)
@@ -220,11 +225,6 @@ object Preferences : KoinComponent {
             SelectedShuffleMode.SHUFFLE_SONGS -> GroupShuffleMode.BySong
             else -> GroupShuffleMode.FullRandom
         }
-
-    fun isResumeOnConnect(bluetooth: Boolean) = when {
-        bluetooth -> preferences.getBoolean(RESUME_ON_BLUETOOTH_CONNECT, false)
-        else -> preferences.getBoolean(RESUME_ON_CONNECT, false)
-    }
 
     val autoDownloadMetadataPolicy: String
         get() = preferences.requireString(AUTO_DOWNLOAD_METADATA_POLICY, "only_wifi")
@@ -417,11 +417,8 @@ const val PLAYBACK_SPEED = "playback_speed"
 const val PLAYBACK_PITCH = "playback_pitch"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
 const val SEARCH_AUTO_QUEUE = "search_auto_queue"
-const val REMEMBER_SHUFFLE_MODE = "remember_shuffle_mode"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
-const val RESUME_ON_CONNECT = "resume_on_connect"
-const val RESUME_ON_BLUETOOTH_CONNECT = "resume_on_bluetooth_connect"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
 const val MP3_INDEX_SEEKING = "mp3_index_seeking"
 const val AUTO_DOWNLOAD_METADATA_POLICY = "auto_download_metadata_policy"

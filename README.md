@@ -31,7 +31,6 @@
 - 🔊 **Built-in Equalizer** – Fine-tune your sound, customize your presets, and share them.
 - 🔄 **Gapless Playback** – Smooth transitions between songs with zero interruption.
 - 🧠 **Smart Playlists** – Auto-generated lists like *Recently Played*, *Most Played*, and *History*.
-- 🎧 **Bluetooth & Headset Controls** – Manage playback easily via connected devices.
 - 🚗 **Android Auto Integration** – Full hands-free experience on the road.
 - 🎨 **Material You Design** – Dynamic theming for a modern and personal interface.
 - 📂 **Folder Browsing** – Play songs directly from any folder.
@@ -53,6 +52,7 @@
 <img src="images\phone\original\phoneScreenshot (5).jpg" width="30%" />
 <img src="images\phone\original\phoneScreenshot (6).jpg" width="30%" />
 <img src="images\phone\original\phoneScreenshot (7).jpg" width="30%" />
+<img src="images\phone\original\phoneScreenshot (8).jpg" width="30%" />
 </div>
 
 ### Tablet
@@ -64,6 +64,7 @@
 <img src="images\tablet\original\tabletScreenshot (5).jpg" width="30%" />
 <img src="images\tablet\original\tabletScreenshot (6).jpg" width="30%" />
 <img src="images\tablet\original\tabletScreenshot (7).jpg" width="30%" />
+<img src="images\tablet\original\tabletScreenshot (8).jpg" width="30%" />
 </div>
 
 ### 💻 Tech Stack
@@ -123,7 +124,7 @@ Also thanks to:
 ```
 GNU General Public License - Version 3
 
-Copyright (C) 2025 Christians Martínez Alvarado
+Copyright (C) 2025 TheTerminatorOfProgramming
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

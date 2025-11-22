@@ -22,7 +22,7 @@ import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.extensions.isPowerSaveMode
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.PlayerTheme
 import com.ttop.audiodeck.R

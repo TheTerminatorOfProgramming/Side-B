@@ -71,24 +71,6 @@
                 app:buttonIcon="@drawable/ic_sd_card_24dp"/>
 
             <com.ttop.audiodeck.ui.component.views.PermissionView
-                android:id="@+id/nearby_devices"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:permissionTitle="@string/permission_bluetooth_title"
-                app:permissionDescription="@string/permission_bluetooth_description"
-                app:buttonText="@string/grant_access_action"
-                app:buttonIcon="@drawable/ic_bluetooth_connected_24dp"/>
-
-            <com.ttop.audiodeck.ui.component.views.PermissionView
-                android:id="@+id/battery_optimization"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:permissionTitle="@string/permission_battery_optimization_title"
-                app:permissionDescription="@string/permission_battery_optimization_summary"
-                app:buttonText="@string/grant_access_action"
-                app:buttonIcon="@drawable/ic_battery_24dp"/>
-
-            <com.ttop.audiodeck.ui.component.views.PermissionView
                 android:id="@+id/read_images"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

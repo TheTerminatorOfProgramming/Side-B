@@ -20,6 +20,7 @@ package com.ttop.audiodeck
 import androidx.preference.PreferenceManager
 import androidx.room.Room
 import com.ttop.audiodeck.coil.CustomArtistImageManager
+import com.ttop.audiodeck.coil.CustomPlaylistImageManager
 import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.audio.SoundSettings
@@ -101,6 +102,9 @@ private val mainModule = module {
     }
     single {
         CustomArtistImageManager(context = androidContext())
+    }
+    single {
+        CustomPlaylistImageManager(context = androidContext())
     }
     factory {
         AudioOutputObserver(context = androidContext())
@@ -218,7 +222,7 @@ private val dataModule = module {
 
 private val viewModule = module {
     viewModel {
-        LibraryViewModel(repository = get(), inclExclDao = get())
+        LibraryViewModel(repository = get(), inclExclDao = get(), customPlaylistImageManager = get())
     }
 
     viewModel {

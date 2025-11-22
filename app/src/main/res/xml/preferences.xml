@@ -4,10 +4,10 @@
 
     <Preference
         app:layout="@layout/layout_preference"
-        app:title="@string/appearance_title"
-        app:summary="@string/appearance_summary"
-        app:icon="@drawable/ic_palette_24dp"
-        app:key="appearance"/>
+        app:title="@string/library_title"
+        app:summary="@string/library_summary"
+        app:icon="@drawable/ic_library_music_24dp"
+        app:key="library"/>
 
     <Preference
         app:layout="@layout/layout_preference"
@@ -36,13 +36,6 @@
         app:summary="@string/metadata_summary"
         app:icon="@drawable/ic_image_24dp"
         app:key="metadata"/>
-
-    <Preference
-        app:layout="@layout/layout_preference"
-        app:title="@string/library_title"
-        app:summary="@string/library_summary"
-        app:icon="@drawable/ic_library_music_24dp"
-        app:key="library"/>
 
     <Preference
         app:layout="@layout/layout_preference"

@@ -76,11 +76,6 @@ class NowPlayingPreferencesFragment : PreferencesScreenFragment(), SharedPrefere
             view.performHapticFeedback()
             true
         }
-
-        findPreference<SwitchPreferenceCompat>(SHOW_DIVIDER)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
     }
 
     private fun updateNowPlayingScreen() {

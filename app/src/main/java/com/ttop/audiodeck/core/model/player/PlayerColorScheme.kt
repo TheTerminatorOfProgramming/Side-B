@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player
+package com.ttop.audiodeck.core.model.player
 
 import android.content.Context
 import android.graphics.Color

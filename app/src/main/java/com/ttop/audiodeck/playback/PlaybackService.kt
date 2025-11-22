@@ -3,9 +3,6 @@ package com.ttop.audiodeck.playback
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.bluetooth.BluetoothA2dp
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothProfile
 import android.content.*
 import android.os.*
 import androidx.annotation.OptIn
@@ -37,11 +34,8 @@ import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
-import com.ttop.audiodeck.extensions.isBluetoothA2dpConnected
-import com.ttop.audiodeck.extensions.isBluetoothA2dpDisconnected
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
-import com.ttop.audiodeck.playback.equalizer.EqualizerSession
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
@@ -87,7 +81,6 @@ class PlaybackService :
 
     private val pendingStartCommands = mutableListOf<Intent>()
     private val playerThread = HandlerThread("AudioDeck-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
-    private lateinit var notificationProvider: DefaultMediaNotificationProvider
     private lateinit var nm: NotificationManager
     private var mediaSession: MediaLibrarySession? = null
     private lateinit var player: AdvancedForwardingPlayer
@@ -99,9 +92,6 @@ class PlaybackService :
     private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
-
-    val isInTransientFocusLoss: Boolean
-        get() = player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
 
     val isPlaying: Boolean
         get() = player.isPlaying
@@ -219,22 +209,25 @@ class PlaybackService :
         })
         player.addListener(this)
 
-        notificationProvider = AudioDeckNotificationProvider(
-            this,
-            NOTIFICATION_ID,
-            CHANNEL_ID,
-            R.string.playing_notification_description
-        )
-
         mediaSession = with(MediaLibrarySession.Builder(this, player, this)) {
             setId(packageName)
             setSessionActivity(createSessionActivityIntent())
             setBitmapLoader(
                 CacheBitmapLoader(CoilBitmapLoader(serviceScope, this@PlaybackService, preferences))
             )
-            setMediaNotificationProvider(notificationProvider)
             build()
         }
+
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider(
+                this,
+                { _ -> NOTIFICATION_ID },
+                CHANNEL_ID,
+                R.string.playing_notification_description
+            ).apply {
+                setSmallIcon(R.drawable.icon_web)
+            }
+        )
 
         mediaStoreObserver.init(this)
 
@@ -264,25 +257,10 @@ class PlaybackService :
         audioOutputObserver.startObserver()
 
         prepareEqualizerAndSoundSettings()
-        registerReceivers()
     }
-
-//    override fun onTaskRemoved(rootIntent: Intent?) {
-//        if (!isPlaybackOngoing  &&  !isInTransientFocusLoss)) {
-//            pauseAllPlayersAndStopSelf()
-//        }
-//    }
 
     override fun onDestroy() {
         super.onDestroy()
-        if (bluetoothConnectedRegistered) {
-            unregisterReceiver(bluetoothReceiver)
-            bluetoothConnectedRegistered = false
-        }
-        if (headsetReceiverRegistered) {
-            unregisterReceiver(headsetReceiver)
-            headsetReceiverRegistered = false
-        }
         serviceScope.cancel()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
         audioOutputObserver.stopObserver()
@@ -303,7 +281,8 @@ class PlaybackService :
                 pendingStartCommands.add(intent)
             }
         }
-        return super.onStartCommand(intent, flags, startId)
+        super.onStartCommand(intent, flags, startId)
+        return START_STICKY
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -863,66 +842,6 @@ class PlaybackService :
         serviceScope.launch {
             soundSettings.balanceFlow.collect {
                 balanceProcessor.setBalance(it.value.left, it.value.right)
-            }
-        }
-    }
-
-    private fun registerReceivers() {
-        if (!bluetoothConnectedRegistered) {
-            ContextCompat.registerReceiver(this, bluetoothReceiver, bluetoothConnectedIntentFilter,
-                ContextCompat.RECEIVER_EXPORTED)
-            bluetoothConnectedRegistered = true
-        }
-
-        if (!headsetReceiverRegistered) {
-            ContextCompat.registerReceiver(this, headsetReceiver, headsetReceiverIntentFilter,
-                ContextCompat.RECEIVER_EXPORTED)
-            headsetReceiverRegistered = true
-        }
-    }
-
-    private var bluetoothConnectedRegistered = false
-    private val bluetoothConnectedIntentFilter = IntentFilter().apply {
-        addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
-        addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
-        addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
-    }
-    private val bluetoothReceiver: BroadcastReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent?) {
-            when (intent?.action) {
-                BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED -> {
-                    when (intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)) {
-                        BluetoothA2dp.STATE_CONNECTED -> if (Preferences.isResumeOnConnect(true)) {
-                            player.play()
-                        }
-                        BluetoothA2dp.STATE_DISCONNECTED -> player.pause()
-                    }
-                }
-                BluetoothDevice.ACTION_ACL_CONNECTED ->
-                    if (context.isBluetoothA2dpConnected() && Preferences.isResumeOnConnect(true)) { player.play() }
-                BluetoothDevice.ACTION_ACL_DISCONNECTED ->
-                    if (context.isBluetoothA2dpDisconnected()) { player.pause() }
-            }
-        }
-    }
-
-    private var receivedHeadsetConnected = false
-    private var headsetReceiverRegistered = false
-    private val headsetReceiverIntentFilter = IntentFilter(Intent.ACTION_HEADSET_PLUG)
-    private val headsetReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (Intent.ACTION_HEADSET_PLUG == intent.action && !isInitialStickyBroadcast) {
-                when (intent.getIntExtra("state", -1)) {
-                    0 -> player.pause()
-                    // Check whether the current song is empty which means the playing queue hasn't restored yet
-                    1 -> if (Preferences.isResumeOnConnect(false)) {
-                        if (currentSong != Song.emptySong) {
-                            player.play()
-                        } else {
-                            receivedHeadsetConnected = true
-                        }
-                    }
-                }
             }
         }
     }

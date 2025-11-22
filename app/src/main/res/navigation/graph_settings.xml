@@ -9,13 +9,6 @@
         android:name="com.ttop.audiodeck.ui.screen.settings.PreferencesScreenFragment"
         android:label="@string/settings_title">
         <action
-            android:id="@+id/action_to_appearancePreferences"
-            app:enterAnim="@anim/audiodeck_fragment_open_enter"
-            app:exitAnim="@anim/audiodeck_fragment_open_exit"
-            app:popEnterAnim="@anim/audiodeck_fragment_close_enter"
-            app:popExitAnim="@anim/audiodeck_fragment_close_exit"
-            app:destination="@+id/nav_interface_preferences"/>
-        <action
             android:id="@+id/action_to_nowPlayingPreferences"
             app:enterAnim="@anim/audiodeck_fragment_open_enter"
             app:exitAnim="@anim/audiodeck_fragment_open_exit"
@@ -58,10 +51,6 @@
             app:popExitAnim="@anim/audiodeck_fragment_close_exit"
             app:destination="@+id/nav_advanced_preferences"/>
     </fragment>
-    <fragment
-        android:id="@+id/nav_interface_preferences"
-        android:name="com.ttop.audiodeck.ui.screen.settings.AppearancePreferencesFragment"
-        android:label="@string/appearance_title"/>
     <fragment
         android:id="@+id/nav_now_playing_preferences"
         android:name="com.ttop.audiodeck.ui.screen.settings.NowPlayingPreferencesFragment"

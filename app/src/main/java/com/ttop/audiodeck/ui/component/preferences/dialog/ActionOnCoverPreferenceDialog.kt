@@ -69,6 +69,8 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
             actions.remove(NowPlayingAction.OpenPlayQueue)
             actions.remove(NowPlayingAction.OpenArtist)
             actions.remove(NowPlayingAction.OpenAlbum)
+            actions.remove(NowPlayingAction.SeekBackward)
+            actions.remove(NowPlayingAction.SeekForward)
         }
 
         if (!actions.contains(NowPlayingAction.Nothing)) {

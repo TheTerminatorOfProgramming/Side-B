@@ -3,4 +3,5 @@
 
     <dimen name="equalizer_top_padding">32dp</dimen>
     <dimen name="equalizer_edge_padding">32dp</dimen>
+    <dimen name="mini_player_height">70dp</dimen>
 </resources>

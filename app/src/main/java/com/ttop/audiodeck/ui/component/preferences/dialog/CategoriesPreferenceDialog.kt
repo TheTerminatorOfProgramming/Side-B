@@ -61,7 +61,7 @@ class CategoriesPreferenceDialog : DialogFragment() {
             .setNeutralButton(R.string.reset_action, null)
             .create { dialog ->
                 dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
-                    adapter.items = Preferences.getDefaultLibraryCategoryInfos()
+                    adapter.items = Preferences.defaultCategories
                         .toMutableList()
                 }
             }

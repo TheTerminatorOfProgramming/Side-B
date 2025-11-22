@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.player
+package com.ttop.audiodeck.core.model.player
 
 import androidx.viewpager.widget.ViewPager
 import com.ttop.audiodeck.R

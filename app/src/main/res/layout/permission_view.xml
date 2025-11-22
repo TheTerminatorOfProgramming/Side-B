@@ -39,7 +39,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
         app:layout_constraintEnd_toEndOf="parent"
-        tools:text="@string/permission_bluetooth_title"/>
+        tools:text="@string/permission_exact_alarms_title"/>
 
     <com.ttop.audiodeck.ui.component.views.BaselineGridTextView
         android:id="@+id/text"
@@ -53,7 +53,7 @@
         app:layout_constraintTop_toBottomOf="@+id/title"
         app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
         app:layout_constraintEnd_toEndOf="@+id/title"
-        tools:text="@string/permission_bluetooth_description"/>
+        tools:text="@string/permission_exact_alarms_description"/>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/button"

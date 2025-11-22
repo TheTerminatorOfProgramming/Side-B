@@ -25,12 +25,12 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentFullPlayerBinding
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
-import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.surfaceTintTarget
+import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.util.Preferences
 
 class FullPlayerFragment : AbsPlayerFragment(R.layout.fragment_full_player) {

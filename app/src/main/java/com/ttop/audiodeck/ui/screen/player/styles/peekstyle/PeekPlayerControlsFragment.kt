@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle
+package com.ttop.audiodeck.ui.screen.player.styles.peekstyle
 
 import android.annotation.SuppressLint
 import android.graphics.Color
@@ -30,13 +30,13 @@ import com.ttop.audiodeck.databinding.FragmentPeekPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
-import com.ttop.audiodeck.ui.screen.player.iconButtonTintTarget
-import com.ttop.audiodeck.ui.screen.player.tintTarget
+import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
+import com.ttop.audiodeck.core.model.player.tintTarget
 
 /**
  * @author Christians M. A. (mardous)

@@ -4,8 +4,27 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
+        app:title="@string/general_theme_title"
+        app:layout="@layout/preference_category_title">
+
+        <com.ttop.audiodeck.ui.component.preferences.ThemePreference
+            app:persistent="false"
+            app:layout="@layout/list_item_view_custom_widget_no_title"
+            app:widgetLayout="@layout/preference_widget_general_theme"
+            app:key="general_theme"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:title="@string/general_header"
         app:layout="@layout/preference_category_title">
+
+        <com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreference
+            app:title="@string/library_categories_title"
+            app:summary="@string/library_categories_summary"
+            app:layout="@layout/list_item_view"
+            app:persistent="false"
+            app:key="library_categories"/>
 
         <SwitchPreferenceCompat
             app:title="@string/trash_music_title"

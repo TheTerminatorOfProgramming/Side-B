@@ -71,7 +71,7 @@
 
             <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/playbackControlsFragment"
-                android:name="com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle.PeekPlayerControlsFragment"
+                android:name="com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerControlsFragment"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 tools:layout="@layout/fragment_peek_player_playback_controls" />

@@ -80,7 +80,6 @@ import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.screen.info.PlayInfoFragment
@@ -93,8 +92,8 @@ import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.defaultstyle.DefaultPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle.PeekPlayerFragment
-import com.ttop.audiodeck.util.COVER_SWIPING_EFFECT
+import com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerFragment
+import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -141,7 +140,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private var panelStateBefore: Int? = null
     private var panelStateCurrent: Int? = null
     val isBottomNavVisible: Boolean
-        get() = navigationView.isVisible && navigationView is BottomNavigationView
+        get() = navigationView.isVisible && navigationView is BottomNavigationView || navigationView.isVisible && navigationView is NavigationRailView
 
     val isBottomSheetHidden: Boolean
         get() = panelState == STATE_COLLAPSED && bottomSheetBehavior.peekHeight == 0
@@ -273,7 +272,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             ViewTreeObserver.OnGlobalLayoutListener {
             override fun onGlobalLayout() {
                 binding.sheetView.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                if (nowPlayingScreen == NowPlayingScreen.Peek ) {
+                if (nowPlayingScreen == NowPlayingScreen.Peek  ||  nowPlayingScreen == NowPlayingScreen.Simple) {
                     slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
                         height = ViewGroup.LayoutParams.WRAP_CONTENT
                     }
@@ -492,7 +491,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     setLightNavigationBar(isColorLight)
                     setLightStatusBar(false)
                 }
-                NowPlayingScreen.Peek ->  setLightNavigationBar(isColorLight)
+                NowPlayingScreen.Peek,
+                NowPlayingScreen.Simple->  setLightNavigationBar(isColorLight)
             }
         }
     }
@@ -511,10 +511,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             NOW_PLAYING_SCREEN -> {
                 chooseFragmentForTheme()
                 slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-                    height = if (nowPlayingScreen != NowPlayingScreen.Peek) {
-                        ViewGroup.LayoutParams.MATCH_PARENT
+                    height = if (nowPlayingScreen == NowPlayingScreen.Peek || nowPlayingScreen == NowPlayingScreen.Simple) {
+                          ViewGroup.LayoutParams.WRAP_CONTENT
                     } else {
-                        ViewGroup.LayoutParams.WRAP_CONTENT
+                        ViewGroup.LayoutParams.MATCH_PARENT
                     }
                 }
                 miniPlayerFragment?.setupButtonStyle()
@@ -564,6 +564,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
             NowPlayingScreen.Full -> FullPlayerFragment()
             NowPlayingScreen.Peek -> PeekPlayerFragment()
+            NowPlayingScreen.Simple -> SimplePlayerFragment()
             else -> DefaultPlayerFragment()
         }
 

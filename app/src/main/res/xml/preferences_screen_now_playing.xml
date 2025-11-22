@@ -13,13 +13,6 @@
             app:key="now_playing_screen" />
 
         <SwitchPreferenceCompat
-            app:title="@string/swipe_to_dismiss_title"
-            app:summary="@string/swipe_to_dismiss_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="swipe_to_dismiss" />
-
-        <SwitchPreferenceCompat
             app:title="@string/open_on_play_title"
             app:summary="@string/open_on_play_summary"
             app:defaultValue="false"

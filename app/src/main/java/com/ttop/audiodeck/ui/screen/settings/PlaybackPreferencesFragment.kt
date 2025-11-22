@@ -24,9 +24,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.util.IGNORE_AUDIO_FOCUS
 import com.ttop.audiodeck.util.PREVENT_ACCIDENTAL_REPLAY
-import com.ttop.audiodeck.util.REMEMBER_SHUFFLE_MODE
-import com.ttop.audiodeck.util.RESUME_ON_BLUETOOTH_CONNECT
-import com.ttop.audiodeck.util.RESUME_ON_CONNECT
 import com.ttop.audiodeck.util.SEARCH_AUTO_QUEUE
 
 /**
@@ -42,21 +39,6 @@ class PlaybackPreferencesFragment : PreferencesScreenFragment() {
 
         findPreference<SwitchPreferenceCompat>(SEARCH_AUTO_QUEUE)?.setOnPreferenceChangeListener { _, _ ->
             view.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(REMEMBER_SHUFFLE_MODE)?.setOnPreferenceChangeListener { _, _ ->
-           view.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(RESUME_ON_CONNECT)?.setOnPreferenceChangeListener { _, _ ->
-            view.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(RESUME_ON_BLUETOOTH_CONNECT)?.setOnPreferenceChangeListener { _, _ ->
-           view.performHapticFeedback()
             true
         }
 

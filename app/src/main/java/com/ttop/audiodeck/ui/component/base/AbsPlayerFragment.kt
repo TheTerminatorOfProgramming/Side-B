@@ -24,12 +24,8 @@ import android.content.ActivityNotFoundException
 import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.media.audiofx.AudioEffect
 import android.os.Bundle
 import android.view.*
-import android.view.MenuItem.SHOW_AS_ACTION_ALWAYS
-import android.view.MenuItem.SHOW_AS_ACTION_NEVER
-import android.widget.Toast
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.appcompat.content.res.AppCompatResources
@@ -76,11 +72,11 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
-import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
+import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
@@ -245,6 +241,24 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     override fun gestureDetected(gestureType: GestureType): Boolean {
         return when (gestureType) {
+            is GestureType.Tap -> onQuickActionEvent(NowPlayingAction.TogglePlayState)
+            is GestureType.LongPress -> {
+                view?.performHapticFeedback()
+                onQuickActionEvent(NowPlayingAction.Lyrics)
+            }
+            is GestureType.DoubleTap -> {
+                when (gestureType.type) {
+                    GestureType.DoubleTap.TYPE_LEFT_EDGE ->onQuickActionEvent(NowPlayingAction.SeekBackward)
+
+                    GestureType.DoubleTap.TYPE_RIGHT_EDGE -> onQuickActionEvent(NowPlayingAction.SeekForward)
+
+                    GestureType.DoubleTap.TYPE_CENTER -> {
+                        onQuickActionEvent(Preferences.coverDoubleTapAction)
+                    }
+
+                    else -> false
+                }
+            }
             is GestureType.Fling -> {
                 when (gestureType.direction) {
                     GestureType.Fling.DIRECTION_LEFT -> {
@@ -264,22 +278,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
                     else -> false
                 }
-            }
-
-            is GestureType.Tap -> {
-                onQuickActionEvent(NowPlayingAction.TogglePlayState)
-                true
-            }
-
-            is GestureType.DoubleTap -> {
-                onQuickActionEvent(Preferences.coverDoubleTapAction)
-                true
-            }
-
-            is GestureType.LongPress -> {
-                view?.performHapticFeedback()
-                onQuickActionEvent(NowPlayingAction.Lyrics)
-                true
             }
         }
     }
@@ -399,6 +397,16 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             NowPlayingAction.SoundSettings -> {
                 findNavController().navigate(R.id.nav_sound_settings)
+                true
+            }
+
+            NowPlayingAction.SeekBackward -> {
+                playerViewModel.seekBack()
+                true
+            }
+
+            NowPlayingAction.SeekForward -> {
+                playerViewModel.seekForward()
                 true
             }
 

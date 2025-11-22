@@ -21,9 +21,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeList
-import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
-import com.ttop.audiodeck.ui.screen.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeList
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.player.PlayerTransition
 
 enum class NowPlayingScreen(
     @param:StringRes
@@ -59,6 +59,14 @@ enum class NowPlayingScreen(
         supportsCoverLyrics = true,
         supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
+    ),
+    Simple(
+        R.string.simple,
+        R.drawable.classic,
+        R.layout.fragment_album_cover_peek,
+        supportsCoverLyrics = true,
+        supportsCarouselEffect = true,
+        supportsCustomCornerRadius = true
     );
 
     val defaultColorScheme: PlayerColorSchemeMode
@@ -68,7 +76,8 @@ enum class NowPlayingScreen(
         get() = when (this) {
             Default,
             Full,
-            Peek -> listOf(
+            Peek,
+            Simple -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.VibrantColor
             )
@@ -84,7 +93,8 @@ enum class NowPlayingScreen(
         get() = when (this) {
             Default,
             Full,
-            Peek -> listOf(
+            Peek,
+            Simple -> listOf(
                 PlayerTransition.Simple,
                 PlayerTransition.Cascading,
                 PlayerTransition.Depth,

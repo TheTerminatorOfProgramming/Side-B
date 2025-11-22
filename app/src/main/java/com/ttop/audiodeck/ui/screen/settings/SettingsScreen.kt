@@ -25,7 +25,6 @@ import com.ttop.audiodeck.R
  * @author Christians M. A. (mardous)
  */
 enum class SettingsScreen(@LayoutRes val layoutRes: Int, @IdRes val navAction: Int) {
-    Appearance(R.xml.preferences_screen_appearance, R.id.action_to_appearancePreferences),
     NowPlaying(R.xml.preferences_screen_now_playing, R.id.action_to_nowPlayingPreferences),
     Lyrics(R.xml.preferences_screen_lyrics, R.id.action_to_lyricsPreferences),
     Playback(R.xml.preferences_screen_playback, R.id.action_to_playbackPreferences),

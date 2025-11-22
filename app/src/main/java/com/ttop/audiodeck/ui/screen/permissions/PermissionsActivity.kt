@@ -1,16 +1,11 @@
 package com.ttop.audiodeck.ui.screen.permissions
 
-import android.Manifest
-import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.READ_MEDIA_IMAGES
-import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -20,7 +15,6 @@ import android.text.SpannableStringBuilder.SPAN_INCLUSIVE_INCLUSIVE
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.activity.OnBackPressedCallback
-import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -52,26 +46,11 @@ class PermissionsActivity : AbsBaseActivity() {
         binding.storageAccess.setButtonOnClickListener {
             requestPermissions()
         }
-        binding.batteryOptimization.setButtonOnClickListener {
-            if (!binding.batteryOptimization.isGranted()) {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                intent.data = ("package:" + applicationContext.packageName).toUri()
-                startSettingsActivity(intent)
-            }
-        }
         if (binding.readImages.isVisible) {
             binding.readImages.setButtonOnClickListener {
                 if (!binding.readImages.isGranted()) {
                     ActivityCompat.requestPermissions(this,
                         arrayOf(READ_MEDIA_IMAGES), PERMISSION_REQUEST)
-                }
-            }
-        }
-        if (binding.nearbyDevices.isVisible) {
-            binding.nearbyDevices.setButtonOnClickListener {
-                if (!binding.nearbyDevices.isGranted()) {
-                    ActivityCompat.requestPermissions(this,
-                        arrayOf(BLUETOOTH_CONNECT), BLUETOOTH_PERMISSION_REQUEST)
                 }
             }
         }
@@ -127,7 +106,6 @@ class PermissionsActivity : AbsBaseActivity() {
 
     private fun setupPermissionsVisibility() {
         binding.readImages.isVisible = true
-        binding.nearbyDevices.isVisible = true
         binding.scheduleExactAlarms.isVisible = true
     }
 
@@ -149,19 +127,12 @@ class PermissionsActivity : AbsBaseActivity() {
     }
 
     private fun checkPermissions() {
-        val pm = getSystemService(POWER_SERVICE) as PowerManager
-
         binding.storageAccess.setGranted(hasPermissions())
         binding.ringtone.setGranted(canWriteSettings())
-        binding.nearbyDevices.setGranted(hasNearbyDevicesPermission())
-        binding.batteryOptimization.setGranted(pm.isIgnoringBatteryOptimizations(applicationContext.packageName))
         binding.scheduleExactAlarms.setGranted(canScheduleExactAlarms())
         binding.readImages.setGranted(hasReadImagesPermission())
-        binding.finish.isEnabled = binding.storageAccess.isGranted() && binding.nearbyDevices.isGranted()
+        binding.finish.isEnabled = binding.storageAccess.isGranted()
     }
-
-    private fun hasNearbyDevicesPermission(): Boolean =
-        checkSelfPermission(BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun hasReadImagesPermission(): Boolean =
         checkSelfPermission(READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED

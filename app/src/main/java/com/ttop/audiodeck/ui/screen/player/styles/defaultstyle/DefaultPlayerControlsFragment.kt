@@ -31,13 +31,13 @@ import com.ttop.audiodeck.extensions.resources.centerPivot
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
-import com.ttop.audiodeck.ui.screen.player.iconButtonTintTarget
-import com.ttop.audiodeck.ui.screen.player.tintTarget
+import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
+import com.ttop.audiodeck.core.model.player.tintTarget
 
 /**
  * @author Christians M. A. (mardous)

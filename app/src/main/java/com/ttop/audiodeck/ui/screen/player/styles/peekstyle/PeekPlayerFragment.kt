@@ -15,10 +15,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.peekplayerstyle
+package com.ttop.audiodeck.ui.screen.player.styles.peekstyle
 
 import android.animation.AnimatorSet
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -32,20 +31,19 @@ import com.ttop.audiodeck.databinding.FragmentPeekPlayerBinding
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerColorSchemeMode
-import com.ttop.audiodeck.ui.screen.player.PlayerTintTarget
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.surfaceTintTarget
-import com.ttop.audiodeck.ui.screen.player.tintTarget
+import com.ttop.audiodeck.core.model.player.surfaceTintTarget
+import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.SHOW_DIVIDER
 
 /**
  * @author Christians M. A. (mardous)
  */
-class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), SharedPreferences.OnSharedPreferenceChangeListener {
+class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
 
     private var _binding: FragmentPeekPlayerBinding? = null
     private val binding get() = _binding!!
@@ -64,7 +62,6 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentPeekPlayerBinding.bind(view)
-        Preferences.registerOnSharedPreferenceChangeListener(this)
         setupToolbar()
         inflateMenuInView(playerToolbar)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
@@ -73,12 +70,6 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
             val displayCutout = insets.getInsets(Type.displayCutout())
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
             insets
-        }
-
-        if (Preferences.showDivider) {
-            binding.stroke.visibility = View.VISIBLE
-        }else {
-            binding.stroke.visibility = View.GONE
         }
     }
 
@@ -156,24 +147,8 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player), Sha
     }
 
     override fun onDestroyView() {
-        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroyView()
         _binding = null
-    }
-
-    override fun onSharedPreferenceChanged(
-        sharedPreferences: SharedPreferences?,
-        key: String?
-    ) {
-        when (key) {
-            SHOW_DIVIDER -> {
-                if (Preferences.showDivider) {
-                    binding.stroke.visibility = View.VISIBLE
-                } else {
-                    binding.stroke.visibility = View.GONE
-                }
-            }
-        }
     }
 
     override fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean) {

@@ -115,19 +115,6 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
             }
             hadPermissions = true
             onHasPermissionsChanged(true)
-        } else if (requestCode == BLUETOOTH_PERMISSION_REQUEST) {
-            for (grantResult in grantResults) {
-                if (grantResult != PackageManager.PERMISSION_GRANTED) {
-                    if (shouldShowRequestPermissionRationale(this, BLUETOOTH_CONNECT)) {
-                        // User has deny from permission dialog
-                        Snackbar.make(snackBarContainer, R.string.permission_bluetooth_denied, Snackbar.LENGTH_SHORT)
-                            .setAction(R.string.action_grant) {
-                                requestPermissions(this, arrayOf(BLUETOOTH_CONNECT), BLUETOOTH_PERMISSION_REQUEST)
-                            }
-                            .show()
-                    }
-                }
-            }
         }
     }
 
@@ -136,6 +123,5 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
 
     companion object {
         const val PERMISSION_REQUEST = 100
-        const val BLUETOOTH_PERMISSION_REQUEST = 101
     }
 }

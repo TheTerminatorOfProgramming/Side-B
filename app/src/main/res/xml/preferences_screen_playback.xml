@@ -42,13 +42,6 @@
         app:title="@string/shuffle_mode_header"
         app:layout="@layout/preference_category_title">
 
-        <SwitchPreferenceCompat
-            app:title="@string/remember_shuffle_mode_title"
-            app:summary="@string/remember_shuffle_mode_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="remember_shuffle_mode"/>
-
         <ListPreference
             app:title="@string/album_shuffle_mode_title"
             app:entries="@array/pref_album_shuffle_mode_entries"
@@ -69,33 +62,6 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory
-        app:title="@string/controls_header"
-        app:layout="@layout/preference_category_title"
-        app:isPreferenceVisible="false">
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/external_audio_header"
-        app:layout="@layout/preference_category_title"
-        app:isPreferenceVisible="true">
-
-        <SwitchPreferenceCompat
-            app:title="@string/resume_on_connect_title"
-            app:summary="@string/resume_on_connect_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="resume_on_connect"/>
-
-        <SwitchPreferenceCompat
-            app:title="@string/resume_on_bluetooth_connect_title"
-            app:summary="@string/resume_on_bluetooth_connect_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="resume_on_bluetooth_connect"/>
-
-    </PreferenceCategory>
     <PreferenceCategory
         app:title="@string/audio_focus_header"
         app:layout="@layout/preference_category_title">

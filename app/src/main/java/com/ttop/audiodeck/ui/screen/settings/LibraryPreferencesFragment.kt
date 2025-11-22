@@ -19,18 +19,23 @@ package com.ttop.audiodeck.ui.screen.settings
 
 import android.os.Bundle
 import android.view.View
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
+import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.ENABLE_HISTORY
+import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.LAST_ADDED_CUTOFF
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
 import com.ttop.audiodeck.util.WHITELIST_ENABLED
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -48,6 +53,17 @@ class LibraryPreferencesFragment : PreferencesScreenFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        findPreference<ThemePreference>(GENERAL_THEME)?.apply {
+            customCallback = object : ThemePreference.Callback {
+                override fun onThemeSelected(themeName: String) {
+                    Preferences.generalTheme = themeName
+                    view.performHapticFeedback()
+                    setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+                    restartActivity()
+                }
+            }
+        }
 
         findPreference<Preference>(LAST_ADDED_CUTOFF)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->

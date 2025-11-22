@@ -35,6 +35,7 @@ import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.dpToMargin
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -93,7 +94,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
             view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = if (resources.isTablet) {
                     if (playerViewModel.queue.isNotEmpty()) {
-                        dpToMargin(55)
+                        dpToMargin(70)
                     } else {
                         dpToMargin(0)
                     }

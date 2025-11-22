@@ -6,7 +6,6 @@ AudioDeck also includes smart playlist handling and deep folder-based browsing, 
 
 Additional features:
 
-* Headset and Bluetooth support
 * Android Auto integration
 * Monet-themed icon on Android 13+
 * Sleep timer

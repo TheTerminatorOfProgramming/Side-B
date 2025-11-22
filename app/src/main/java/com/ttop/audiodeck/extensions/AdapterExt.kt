@@ -30,7 +30,6 @@ import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.palette.PaletteProcessor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
-import com.ttop.audiodeck.ui.screen.player.PlayerColorScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
