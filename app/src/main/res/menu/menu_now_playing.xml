@@ -21,8 +21,7 @@
 		android:icon="@drawable/ic_playlist_add_24dp"
 		app:showAsAction="never"/>
 	<item
-		android:id="@+id/menu_go_to"
-		android:title="@string/go_to_label"
+        android:title="@string/go_to_label"
 		app:showAsAction="never">
 		<menu>
 			<item

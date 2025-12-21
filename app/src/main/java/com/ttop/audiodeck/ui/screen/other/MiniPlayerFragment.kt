@@ -21,8 +21,6 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.text.style.ForegroundColorSpan
 import android.view.View
-import android.widget.AdapterView
-import android.widget.AdapterView.OnItemLongClickListener
 import androidx.fragment.app.Fragment
 import coil3.request.Disposable
 import com.ttop.audiodeck.R

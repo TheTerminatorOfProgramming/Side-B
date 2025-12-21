@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.os.Bundle
-import android.os.PowerManager
 import android.provider.Settings
 import android.text.SpannableStringBuilder
 import android.text.SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE

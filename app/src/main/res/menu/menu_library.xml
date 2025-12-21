@@ -6,9 +6,7 @@
         android:title="@string/action_grid_size"
         app:showAsAction="never">
         <menu>
-            <group
-                android:id="@+id/group_grid_size"
-                android:checkableBehavior="single">
+            <group android:checkableBehavior="single">
                 <item
                     android:id="@+id/action_grid_size_1"
                     android:title="@string/grid_size_1"/>
@@ -41,9 +39,7 @@
         android:title="@string/action_view_type"
         app:showAsAction="never">
         <menu>
-            <group
-                android:id="@+id/group_view_type"
-                android:checkableBehavior="single">
+            <group android:checkableBehavior="single">
                 <item
                     android:id="@+id/action_view_type_normal"
                     android:title="@string/view_type_normal"

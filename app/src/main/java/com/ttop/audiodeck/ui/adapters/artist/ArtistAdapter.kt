@@ -28,6 +28,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.ArtistSortMode
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.isValidPosition
@@ -40,6 +41,7 @@ import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import java.util.Locale
 import kotlin.properties.Delegates
@@ -219,6 +221,12 @@ class ArtistAdapter(
                     return onArtistMenuItemClick(item)
                 }
             })
+            play?.setOnClickListener {
+                val artistSongs = with(SongSortMode.ArtistSongs) {
+                    artist.songs.sorted()
+                }
+                getViewModel<PlayerViewModel>()?.openQueue(artistSongs)
+            }
         }
     }
 

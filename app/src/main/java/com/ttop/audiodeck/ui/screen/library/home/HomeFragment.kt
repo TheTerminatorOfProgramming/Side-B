@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.library.home
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -39,7 +38,6 @@ import com.ttop.audiodeck.extensions.resources.addPaddingRelative
 import com.ttop.audiodeck.extensions.resources.destroyOnDetach
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.utilities.elevatedAccentColor
 import com.ttop.audiodeck.ui.*
 import com.ttop.audiodeck.ui.adapters.HomeAdapter

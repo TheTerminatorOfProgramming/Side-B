@@ -48,7 +48,6 @@ import com.ttop.audiodeck.core.model.about.Contribution
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.withAlpha
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
 @Composable

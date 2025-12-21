@@ -192,21 +192,21 @@
     <string name="saf_show_files_button">Show files</string>
 
     <!--Settings -->
-    <string name="about_summary">AudioDeck %s, touch for more info.</string>
+    <string name="about_summary">AudioDeck %s, touch for more info</string>
     <string name="about_title">About</string>
-    <string name="advanced_summary">Other settings for advanced users.</string>
+    <string name="advanced_summary">Other settings for advanced users</string>
     <string name="advanced_title">Advanced</string>
-    <string name="library_summary">Settings for playlists and exclusion/inclusion filters.</string>
+    <string name="library_summary">Library related settings</string>
     <string name="library_title">Library</string>
-    <string name="lyrics_preferences_summary">Adjust lyrics related options.</string>
+    <string name="lyrics_preferences_summary">Adjust lyrics related options</string>
     <string name="lyrics_preferences_title">Lyrics</string>
-    <string name="metadata_summary">Settings related to album and artists images.</string>
+    <string name="metadata_summary">Settings related to album and artists images</string>
     <string name="metadata_title">Metadata</string>
-    <string name="notification_summary">Customize the notification style.</string>
+    <string name="notification_summary">Customize the notification style</string>
     <string name="notification_title">Notification</string>
-    <string name="now_playing_summary">Customize the now playing screen.</string>
+    <string name="now_playing_summary">Customize the now playing screen</string>
     <string name="now_playing_title">Now playing</string>
-    <string name="playback_summary">Change sound settings.</string>
+    <string name="playback_summary">Change sound settings</string>
     <string name="playback_title">Playback</string>
     <string name="settings_title">Settings</string>
 
@@ -220,9 +220,15 @@
     <string name="general_header">General</string>
     <string name="images_header">Images</string>
     <string name="shuffle_mode_header">Shuffle mode</string>
+    <string name="visuals_header">Visuals</string>
 
     <!-- Interface preferences -->
     <string name="general_theme_title">Theme</string>
+    <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
+    <string name="instrumental_tracks_identifiers_summary">If a song\'s lyrics consist of only
+        one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
+    <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
+    <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers.</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="library_categories_title">Library categories</string>
     <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
@@ -368,7 +374,7 @@
     <string name="added_x_titles_to_playing_queue">Added %1$d titles to the playing queue.</string>
     <string name="advanced_shuffle_label">Advanced shuffle</string>
     <string name="album">Album</string>
-    <string name="album_artist">Album-artist</string>
+    <string name="album_artist">Album Artist</string>
     <string name="album_artists_label">Album artists</string>
     <string name="album_or_artist_empty">The title or artist is empty.</string>
     <string name="album_or_artist_shuffle_all">Shuffle all</string>
@@ -464,12 +470,12 @@
     <string name="inserted_one_song_into_playlist_x">Inserted one song into playlist %s.</string>
     <string name="inserted_x_songs_into_playlist_x">Inserted %1$d songs into playlist %2$s.</string>
     <string name="keyboard">Keyboard</string>
-    <string name="label_audio_header">Audio header</string>
     <string name="label_bit_rate">Bitrate</string>
+    <string name="label_channels">Channels</string>
     <string name="label_file_format">Format</string>
     <string name="label_file_path">File path</string>
     <string name="label_last_modified">Last modified</string>
-    <string name="label_loss_less">Loss Less</string>
+    <string name="label_lossless">Lossless</string>
     <string name="label_more_from_artist">More from artist</string>
     <string name="label_more_from_x">More from %s</string>
     <string name="label_never">Never</string>

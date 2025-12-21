@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="is_tablet_form">false</bool>
-    <bool name="tablet_control">true</bool>
     <bool name="rotation_lock">false</bool>
 </resources>

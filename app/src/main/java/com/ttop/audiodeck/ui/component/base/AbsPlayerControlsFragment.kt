@@ -163,6 +163,17 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         } else {
             onHide()
         }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            combine(
+                playerViewModel.progressFlow,
+                playerViewModel.durationFlow
+            ) { progress, duration -> ProgressState(progress, duration) }
+                .filter { progress -> progress.mayUpdateUI }
+                .collectLatest { progress ->
+                    onUpdateSlider(progress.progress, progress.total)
+                }
+        }
     }
 
     override fun onClick(view: View) {

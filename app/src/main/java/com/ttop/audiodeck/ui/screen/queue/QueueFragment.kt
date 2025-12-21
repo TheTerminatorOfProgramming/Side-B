@@ -42,7 +42,6 @@ import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songInfo
-import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.ISongCallback

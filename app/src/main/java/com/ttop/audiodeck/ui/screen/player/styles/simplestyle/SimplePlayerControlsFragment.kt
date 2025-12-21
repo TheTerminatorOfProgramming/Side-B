@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.screen.player.styles.simplestyle
 
 import android.annotation.SuppressLint
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar

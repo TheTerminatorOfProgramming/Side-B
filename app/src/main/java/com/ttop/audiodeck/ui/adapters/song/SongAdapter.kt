@@ -36,6 +36,7 @@ import com.ttop.audiodeck.extensions.isValidPosition
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
@@ -274,6 +275,7 @@ open class SongAdapter(
         }
 
         init {
+            play?.hide()
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = songMenuRes

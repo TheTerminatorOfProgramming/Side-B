@@ -8,9 +8,7 @@
     <item
         android:id="@+id/action_add_to_playlist"
         android:title="@string/action_add_to_playlist" />
-    <item
-        android:id="@+id/menu_go_to"
-        android:title="@string/go_to_label">
+    <item android:title="@string/go_to_label">
         <menu>
             <item
                 android:id="@+id/action_go_to_album"

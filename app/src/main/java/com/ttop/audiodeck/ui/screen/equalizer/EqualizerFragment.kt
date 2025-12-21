@@ -57,7 +57,6 @@ import com.ttop.audiodeck.ui.component.views.AnimSlider
 import com.ttop.audiodeck.ui.dialogs.InputDialog
 import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.util.Formatter
 import java.util.Locale

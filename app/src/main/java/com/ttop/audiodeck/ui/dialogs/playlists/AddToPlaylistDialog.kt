@@ -25,6 +25,7 @@ import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.DialogProgressRecyclerViewBinding
@@ -61,7 +62,9 @@ class AddToPlaylistDialog : DialogFragment(), AddToPlaylistAdapter.IAddToPlaylis
             .create {
                 libraryViewModel.playlistsAsync().observe(this) { playlists ->
                     binding.progressIndicator.hide()
-                    adapter.data(playlists)
+                    val sortedPlaylists = PlaylistSortMode.AllPlaylists.run { playlists.sorted() }
+
+                    adapter.data(sortedPlaylists)
                     binding.recyclerView.scheduleLayoutAnimation()
                 }
             }

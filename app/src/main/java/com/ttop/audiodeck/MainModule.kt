@@ -33,7 +33,6 @@ import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.data.remote.jsonHttpClient
 import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
-import com.ttop.audiodeck.data.remote.provideDefaultCache
 import com.ttop.audiodeck.data.remote.provideOkHttp
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
@@ -62,10 +61,7 @@ val networkModule = module {
         jsonHttpClient(okHttpClient = get())
     }
     factory {
-        provideDefaultCache()
-    }
-    factory {
-        provideOkHttp(context = get(), cache = get())
+        provideOkHttp(context = get())
     }
     single {
         DeezerService(client = get())
@@ -161,7 +157,7 @@ private val dataModule = module {
     } bind Repository::class
 
     single {
-        RealSongRepository(inclExclDao = get())
+        RealSongRepository(context = get(), inclExclDao = get())
     } bind SongRepository::class
 
     single {
@@ -213,6 +209,7 @@ private val dataModule = module {
     single {
         RealLyricsRepository(
             context = androidContext(),
+            preferences = get(),
             contentResolver = get(),
             lyricsDownloadService = get(),
             lyricsDao = get()

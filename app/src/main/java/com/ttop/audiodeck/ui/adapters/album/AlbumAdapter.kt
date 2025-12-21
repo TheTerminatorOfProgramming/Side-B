@@ -29,6 +29,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.AlbumSortMode
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
@@ -38,10 +39,12 @@ import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import java.util.Locale
 import kotlin.properties.Delegates
@@ -241,6 +244,13 @@ open class AlbumAdapter(
                     return callback?.albumMenuItemClick(album, item, sharedElements) ?: false
                 }
             })
+            play?.setOnClickListener {
+                val albumSongs = with(SongSortMode.AlbumSongs) {
+                    album.songs.sorted()
+                }
+                getViewModel<PlayerViewModel>()
+                    ?.openQueue(albumSongs, shuffleMode = OpenShuffleMode.Off)
+            }
         }
     }
 

@@ -127,10 +127,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INDEX_PREVIEW, false)
         set(value) = preferences.edit { putBoolean(INDEX_PREVIEW, value) }
 
-    var showDivider
-        get() = preferences.getBoolean(SHOW_DIVIDER, true)
-        set(value) = preferences.edit { putBoolean(SHOW_DIVIDER, value) }
-
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen) =
         "player_${nps.name.lowercase()}_color_scheme"
 
@@ -317,10 +313,6 @@ object Preferences : KoinComponent {
         get() = preferences.getInt(LAST_SLEEP_TIMER_VALUE, 30)
         set(value) = preferences.edit { putInt(LAST_SLEEP_TIMER_VALUE, value) }
 
-    var nextSleepTimerElapsedRealTime: Long
-        get() = preferences.getLong(NEXT_SLEEP_TIMER_ELAPSED_REALTIME, -1)
-        set(value) = preferences.edit { putLong(NEXT_SLEEP_TIMER_ELAPSED_REALTIME, value) }
-
     var isSleepTimerFinishMusic: Boolean
         get() = preferences.getBoolean(SLEEP_TIMER_FINISH_SONG, false)
         set(value) = preferences.edit { putBoolean(SLEEP_TIMER_FINISH_SONG, value) }
@@ -332,8 +324,6 @@ object Preferences : KoinComponent {
 
     inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
-
-    private fun appStr(resid: Int): String = appContext().getString(resid)
 }
 
 interface GeneralTheme {
@@ -342,18 +332,6 @@ interface GeneralTheme {
         const val BLACK = "black"
         const val MD3_PARTIAL = "md3_partial"
         const val MD3_FULL = "md3_full"
-    }
-}
-
-interface CoverSwipingEffect {
-    companion object {
-        const val CASCADING = "cascading"
-        const val DEPTH = "depth"
-        const val HINGE = "hinge"
-        const val HORIZONTAL_FLIP = "horizontal_flip"
-        const val VERTICAL_FLIP = "vertical_flip"
-        const val STACK = "stack"
-        const val ZOOM_OUT = "zoom-out"
     }
 }
 
@@ -405,7 +383,6 @@ const val OPEN_ON_PLAY = "open_on_play"
 const val SWIPE_DOWN_TO_DISMISS  = "swipe_down_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
-const val COVER_SWIPING_EFFECT = "cover_swiping_effect"
 const val COVER_DOUBLE_TAP_ACTION = "cover_double_tap_action"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_ALBUM_TITLE = "display_album_title"
@@ -447,7 +424,6 @@ const val START_DIRECTORY = "start_directory"
 const val SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN = "saved_artwork_copyright_notice_shown"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
 const val LAST_SLEEP_TIMER_VALUE = "last_sleep_timer_value"
-const val NEXT_SLEEP_TIMER_ELAPSED_REALTIME = "next_sleep_timer_elapsed_real_time"
 const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
@@ -456,4 +432,3 @@ const val INDEX_VISIBLE = "index_visible"
 const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"
 const val ROTATION_LOCK = "rotation_lock"
 const val INDEX_PREVIEW = "index_preview"
-const val SHOW_DIVIDER = "show_divider"

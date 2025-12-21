@@ -16,7 +16,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/advanced_title"
+        app:title="@string/visuals_header"
         app:layout="@layout/preference_category_title">
 
         <SeekBarPreference
@@ -59,6 +59,28 @@
             app:defaultValue="true"
             app:layout="@layout/list_item_view_switch"
             app:key="lyrics_progressive_coloring" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/advanced_title"
+        app:layout="@layout/preference_category_title">
+
+    <EditTextPreference
+        app:iconSpaceReserved="true"
+        app:title="@string/instrumental_tracks_identifiers_title"
+        app:summary="@string/instrumental_tracks_identifiers_summary"
+        app:layout="@layout/list_item_view"
+        app:defaultValue="@string/instrumental_identifiers"
+        app:key="instrumental_track_identifiers"/>
+
+    <SwitchPreferenceCompat
+        app:iconSpaceReserved="true"
+        app:title="@string/instrumental_tracks_mark_by_title_title"
+        app:summary="@string/instrumental_tracks_mark_by_title_summary"
+        app:layout="@layout/list_item_view_switch"
+        app:defaultValue="false"
+        app:key="mark_instrumental_tracks_by_title"/>
 
     </PreferenceCategory>
 

@@ -33,7 +33,6 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
@@ -41,7 +40,6 @@ import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.iconTint
-import com.ttop.audiodeck.extensions.resources.onVerticalScroll
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor

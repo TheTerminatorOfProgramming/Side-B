@@ -23,7 +23,6 @@ import android.view.View
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.util.*
 

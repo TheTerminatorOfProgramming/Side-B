@@ -33,8 +33,6 @@ import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.materialSharedAxis
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import java.util.Locale
 
@@ -83,6 +81,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), Na
     }
 
     override fun onDestroy() {
+        _binding = null
         super.onDestroy()
         childNavController?.removeOnDestinationChangedListener(this)
     }

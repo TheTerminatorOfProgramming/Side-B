@@ -24,13 +24,16 @@ import androidx.core.view.isGone
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
+import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.extensions.isValidPosition
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.media.isFavorites
+import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -118,6 +121,9 @@ class PlaylistAdapter(
                 override fun onMenuItemClick(item: MenuItem): Boolean =
                     callback?.playlistMenuItemClick(playlist, item) ?: false
             })
+            play?.setOnClickListener {
+                getViewModel<PlayerViewModel>()?.openQueue(playlist.songs.toSongs(), shuffleMode = OpenShuffleMode.Off)
+            }
         }
 
         private val playlist: PlaylistWithSongs

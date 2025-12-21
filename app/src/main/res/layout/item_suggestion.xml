@@ -24,6 +24,19 @@
         app:layout_constraintEnd_toEndOf="parent"
         tools:text="@string/last_added_label"/>
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/more"
+        style="@style/Widget.Material3.Button.IconButton.Filled"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        app:backgroundTint="?colorSurfaceContainer"
+        app:icon="@drawable/ic_arrow_drop_down_24dp"
+        app:iconTint="?colorOnSurface"
+        app:layout_constraintTop_toTopOf="@+id/heading_title"
+        app:layout_constraintBottom_toBottomOf="@+id/heading_title"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_view"
         android:layout_width="match_parent"

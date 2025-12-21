@@ -8,4 +8,5 @@
 	<string name="lastfm" translatable="false">Last.fm</string>
 	<string name="wikipedia" translatable="false">Wikipedia</string>
 	<string name="youtube" translatable="false">YouTube</string>
+    <string name="instrumental_identifiers" translatable="false">(Instrumental)</string>
 </resources>

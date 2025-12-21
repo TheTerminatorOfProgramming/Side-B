@@ -35,7 +35,6 @@ import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.dpToMargin
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel

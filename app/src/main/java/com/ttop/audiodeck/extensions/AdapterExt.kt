@@ -28,7 +28,10 @@ import com.google.android.material.card.MaterialCardView
 import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.palette.PaletteProcessor
+import com.ttop.audiodeck.extensions.resources.getPrimaryTextColor
+import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.toColorStateList
+import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -51,6 +54,9 @@ private fun MediaEntryViewHolder.setColor(color: PaletteColor) {
     text?.setTextColor(color.secondaryTextColor)
     imageText?.setTextColor(color.secondaryTextColor)
     menu?.iconTint = color.secondaryTextColor.toColorStateList()
+    play?.backgroundTintList = color.primaryTextColor.withAlpha(0.85f).toColorStateList()
+    play?.iconTint = getPrimaryTextColor(itemView.context, isDark = color.primaryTextColor.isColorLight)
+        .toColorStateList()
 }
 
 fun MediaEntryViewHolder.loadPaletteImage(

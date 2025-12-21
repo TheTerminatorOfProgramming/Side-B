@@ -77,17 +77,17 @@ class PlaybackService :
         )
     }
 
-    private lateinit var persistentStorage: PersistentStorage
-
     private val pendingStartCommands = mutableListOf<Intent>()
     private val playerThread = HandlerThread("AudioDeck-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
-    private lateinit var nm: NotificationManager
-    private var mediaSession: MediaLibrarySession? = null
-    private lateinit var player: AdvancedForwardingPlayer
-    private lateinit var customCommands: List<CommandButton>
 
     private val balanceProcessor = BalanceAudioProcessor()
     private val replayGainProcessor = ReplayGainAudioProcessor(ReplayGainMode.Off)
+
+    private lateinit var nm: NotificationManager
+    private lateinit var persistentStorage: PersistentStorage
+    private lateinit var customCommands: List<CommandButton>
+    private lateinit var player: AdvancedForwardingPlayer
+    private var mediaSession: MediaLibrarySession? = null
 
     private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
@@ -97,9 +97,7 @@ class PlaybackService :
         get() = player.isPlaying
 
     var currentSong = Song.emptySong
-        private set(value) {
-            field = value
-        }
+        private set
 
     private val shuffleCommand: CommandButton
         get() = if (player.shuffleModeEnabled) {
@@ -167,17 +165,17 @@ class PlaybackService :
                         override fun buildAudioSink(
                             context: Context,
                             enableFloatOutput: Boolean,
-                            enableAudioTrackPlaybackParams: Boolean
+                            enableAudioOutputPlaybackParams: Boolean
                         ): AudioSink {
                             return DefaultAudioSink.Builder(this@PlaybackService)
                                 .setAudioProcessors(arrayOf(replayGainProcessor, balanceProcessor))
                                 .setEnableFloatOutput(enableFloatOutput)
-                                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
                                 .build()
                         }
                     }
                         .setEnableAudioFloatOutput(soundSettings.audioFloatOutput)
-                    .setEnableAudioTrackPlaybackParams(true)
+                    .setEnableAudioOutputPlaybackParameters(true)
                 )
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
@@ -274,15 +272,19 @@ class PlaybackService :
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent != null) {
-            if (persistentStorage.restorationState.isRestored) {
-                   processCommand(intent)
-            } else {
-                pendingStartCommands.add(intent)
+        when (intent?.action) {
+            ACTION_NEXT,
+            ACTION_PREVIOUS,
+            ACTION_TOGGLE_PAUSE -> {
+                if (persistentStorage.restorationState.isRestored) {
+                    processCommand(intent)
+                } else {
+                    pendingStartCommands.add(intent)
+                }
+                return START_STICKY
             }
         }
-        super.onStartCommand(intent, flags, startId)
-        return START_STICKY
+        return super.onStartCommand(intent, flags, startId)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -593,7 +595,8 @@ class PlaybackService :
 
     override fun onPlaybackResumption(
         mediaSession: MediaSession,
-        controller: MediaSession.ControllerInfo
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean
     ): ListenableFuture<MediaItemsWithStartPosition> {
         if (persistentStorage.restorationState.isRestored) {
             return Futures.immediateFailedFuture(IllegalStateException("No MediaItems saved"))

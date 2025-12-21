@@ -14,7 +14,6 @@ import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.USE_FOLDER_ART
-import kotlin.text.toLong
 
 class SongMapper(private val preferences: SharedPreferences) : Mapper<Song, AudioCover> {
     override fun map(data: Song, options: Options): AudioCover? {

@@ -27,7 +27,6 @@ import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.extensions.plurals
 import com.ttop.audiodeck.util.FileUtil
 import java.io.File
-import java.util.Locale
 
 fun createAlbumArtThumbFile(): File =
     File(

@@ -21,10 +21,6 @@ import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.playback.toMediaItems
 import com.ttop.audiodeck.util.Preferences
-import kotlin.collections.get
-import kotlin.compareTo
-import kotlin.text.category
-import kotlin.toString
 
 class LibraryProvider(private val repository: Repository) {
 
