@@ -90,7 +90,7 @@ fun CoverLyricsScreen(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit_note_24dp),
-                    contentDescription = stringResource(R.string.open_lyrics_editor)
+                    contentDescription = stringResource(R.string.action_lyrics_editor)
                 )
             }
 

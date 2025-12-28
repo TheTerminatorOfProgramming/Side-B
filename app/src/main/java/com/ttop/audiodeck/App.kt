@@ -42,7 +42,6 @@ import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.error.ErrorActivity
 import com.ttop.audiodeck.ui.screen.settings.SettingsScreen
-import com.ttop.audiodeck.util.EXPERIMENTAL_UPDATES
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -68,9 +67,6 @@ class App : Application(), SingletonImageLoader.Factory {
         if (!prefs.getBoolean(PreferenceManager.KEY_HAS_SET_DEFAULT_VALUES, false)) {
             for (screen in SettingsScreen.entries) {
                 PreferenceManager.setDefaultValues(this, screen.layoutRes, true)
-            }
-            if (isExperimentalBuild()) {
-                prefs.edit { putBoolean(EXPERIMENTAL_UPDATES, true) }
             }
         }
 

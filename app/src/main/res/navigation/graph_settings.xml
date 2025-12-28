@@ -5,7 +5,7 @@
     app:startDestination="@id/nav_home_preferences">
     <fragment
         android:id="@+id/nav_home_preferences"
-        android:name="com.ttop.audiodeck.ui.screen.settings.PreferencesScreenFragment"
+        android:name="com.ttop.audiodeck.ui.screen.settings.PreferenceScreenFragment"
         android:label="@string/settings_title">
         <action
             android:id="@+id/action_to_nowPlayingPreferences"

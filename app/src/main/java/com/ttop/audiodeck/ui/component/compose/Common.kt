@@ -119,7 +119,8 @@ fun ActionButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    context: Context
+    context: Context,
+    enabled: Boolean
 ) {
     val composeColor1 = Color(context.primaryColor())
     Column(
@@ -127,7 +128,7 @@ fun ActionButton(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 4.dp)
     ) {
         Icon(
@@ -143,5 +144,21 @@ fun ActionButton(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+fun BlankActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(enabled = false, onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 4.dp)
+    ) {
     }
 }

@@ -33,309 +33,489 @@
             android:indeterminate="true"
             app:trackCornerRadius="16dp" />
 
-        <LinearLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/container"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:orientation="vertical"
             android:visibility="visible">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/image"
+                android:layout_width="0dp"
+                android:layout_height="73dp"
+                android:scaleType="centerCrop"
+                android:layout_marginTop="12dp"
+                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:shapeAppearanceOverlay="?shapeAppearanceCornerLarge"
+                tools:src="@tools:sample/backgrounds/scenic[2]"
+                tools:ignore="ContentDescription"/>
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/detailsTitle"
                 style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:paddingTop="8dp"
-                android:paddingBottom="8dp"
                 android:textStyle="bold"
                 android:textSize="25sp"
-                android:layout_marginBottom="8dp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/title"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
+                android:maxLines="1"
+                android:textColor="?colorPrimary"
+                android:layout_marginStart="10dp"
+                app:layout_constraintStart_toEndOf="@id/image"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
                 tools:text="@tools:sample/lorem" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/artist"
                 style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
+                android:layout_marginStart="10dp"
+                android:textStyle="bold"
                 android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/album"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:textColor="?colorPrimary"
+                app:layout_constraintStart_toEndOf="@id/image"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/detailsTitle"
                 android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/album_artist"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/year"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/track_number"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/disc_number"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/genre"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/composer"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/conductor"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/publisher"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/played"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/skipped"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/last_played"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/last_modified"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/length"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/size"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/path"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
                 tools:text="@tools:sample/lorem" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/audio_format"
                 style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/audio_bitrate"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/audio_sample_rate"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/audio_channels"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/audio_vbr"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/audio_lossless"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
+                android:layout_marginStart="10dp"
+                android:textStyle="bold"
                 android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
-
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/replay_gain"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
+                android:textColor="?colorPrimary"
+                app:layout_constraintStart_toEndOf="@id/image"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/artist"
                 tools:text="@tools:sample/lorem" />
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/comment"
-                style="?materialAlertDialogBodyTextStyle"
-                android:layout_width="match_parent"
+            <androidx.constraintlayout.widget.Guideline
+                android:id="@+id/guideline"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:textSize="16sp"
-                tools:text="@tools:sample/lorem" />
+                app:layout_constraintGuide_percent="0.5"
+                android:orientation="vertical"/>
 
-        </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editLyrics"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="2dp"
+                android:text="@string/edit_lyrics"
+                android:textColor="?colorSurface"
+                android:backgroundTint="?colorPrimary"
+                app:icon="@drawable/ic_lyrics_outline_24dp"
+                app:iconTint="?colorSurface"
+                app:layout_constraintTop_toBottomOf="@id/image"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/guideline"/>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editTags"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginStart="2dp"
+                android:text="@string/edit_tags"
+                android:backgroundTint="?colorPrimary"
+                android:textColor="?colorSurface"
+                app:icon="@drawable/ic_edit_24dp"
+                app:iconTint="?colorSurface"
+                app:layout_constraintTop_toBottomOf="@id/image"
+                app:layout_constraintStart_toEndOf="@id/guideline"
+                app:layout_constraintEnd_toEndOf="parent"/>
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/metaData"
+                        style="?materialAlertDialogBodyTextStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:textStyle="bold"
+                        android:textSize="25sp"
+                        android:ellipsize="end"
+                        android:textColor="?colorPrimary"
+                        android:gravity="center"
+                        android:text="@string/metadata_title"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/editLyrics"/>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/album_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="70dp"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginHorizontal="10dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/metaData" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/album"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/icon_album"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/album"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/album"
+                            android:textSize="18sp"
+                            android:gravity="center"
+                            android:layout_marginTop="12dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/album_artist_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="70dp"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginHorizontal="10dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/album_view" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/album_artist"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/icon_artist"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/album_artist"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/album_artist"
+                            android:gravity="center"
+                            android:textSize="18sp"
+                            android:layout_marginTop="15dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/genre_view"
+                        android:layout_width="0dp"
+                        android:layout_height="70dp"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="5dp"
+                        android:layout_marginStart="10dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/guideline"
+                        app:layout_constraintTop_toBottomOf="@id/album_artist_view" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/genre"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/icon_genre"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/genre"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/genre"
+                            android:gravity="center"
+                            android:textSize="18sp"
+                            android:layout_marginTop="15dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/year_view"
+                        android:layout_width="0dp"
+                        android:layout_height="70dp"
+                        android:layout_marginStart="5dp"
+                        android:layout_marginEnd="10dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toEndOf="@id/guideline"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="@id/genre_view" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/year"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/icon_year"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/year"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/year"
+                            android:textSize="18sp"
+                            android:gravity="center"
+                            android:layout_marginTop="15dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/track_view"
+                        android:layout_width="0dp"
+                        android:layout_height="70dp"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginEnd="5dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/guideline"
+                        app:layout_constraintTop_toBottomOf="@id/genre_view" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/track"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/ic_format_list_numbered_24dp"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/track"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/track"
+                            android:gravity="center"
+                            android:textSize="18sp"
+                            android:layout_marginTop="15dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/disc_view"
+                        android:layout_width="0dp"
+                        android:layout_height="70dp"
+                        android:layout_marginStart="5dp"
+                        android:layout_marginEnd="10dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toEndOf="@id/guideline"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="@id/track_view" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/disc"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/ic_format_list_numbered_24dp"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/disc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/disc"
+                            android:gravity="center"
+                            android:textSize="18sp"
+                            android:layout_marginTop="15dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/fileInfo"
+                        style="?materialAlertDialogBodyTextStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:textStyle="bold"
+                        android:textSize="25sp"
+                        android:ellipsize="end"
+                        android:textColor="?colorPrimary"
+                        android:gravity="center"
+                        android:text="@string/file_label"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/track_view" />
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/length_view"
+                        android:layout_width="0dp"
+                        android:layout_height="70dp"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginEnd="5dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/guideline"
+                        app:layout_constraintTop_toBottomOf="@id/fileInfo" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/length"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/ic_timer_24dp"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/length"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/length"
+                            android:textSize="18sp"
+                            android:gravity="center"
+                            android:layout_marginTop="15dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/size_view"
+                        android:layout_width="0dp"
+                        android:layout_height="70dp"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginStart="5dp"
+                        android:layout_marginEnd="10dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toEndOf="@id/guideline"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/fileInfo" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/size"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/ic_audio_file_24dp"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/size"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/size"
+                            android:gravity="center"
+                            android:textSize="18sp"
+                            android:layout_marginTop="15dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="2"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/file_path_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="140dp"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginBottom="20dp"
+                        android:layout_marginHorizontal="10dp"
+                        app:cardElevation="5dp"
+                        app:strokeColor="?colorPrimary"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/size_view" >
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/label_file_path"
+                            android:textStyle="bold"
+                            android:textSize="20sp"
+                            android:textColor="?colorPrimary"
+                            android:drawableStart="@drawable/ic_folder_24dp"
+                            android:drawableTint="?colorPrimary"
+                            android:layout_marginTop="8dp"
+                            android:layout_gravity="center_horizontal"/>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/file_path"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="5dp"
+                            android:text="@string/label_file_path"
+                            android:gravity="center"
+                            android:textSize="14sp"
+                            android:layout_marginTop="10dp"
+                            android:textColor="?colorPrimary"
+                            android:maxLines="3"
+                            android:layout_gravity="center"/>
+
+                    </com.google.android.material.card.MaterialCardView>
+                </androidx.constraintlayout.widget.ConstraintLayout>
     </FrameLayout>
 
 </com.google.android.material.card.MaterialCardView>

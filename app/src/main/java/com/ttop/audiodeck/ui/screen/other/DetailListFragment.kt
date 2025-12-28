@@ -111,7 +111,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
     private fun songs(songs: List<Song>, emptyMessageRes: Int = 0) {
         this.songList = songs
-        val subtitle = binding.subtitle as BaselineGridTextView
+        val subtitle = binding.subtitle
         subtitle.text = when (contentType) {
             ContentType.RecentSongs -> buildInfoString(
                 Preferences.getLastAddedCutoff(requireContext()).description,
@@ -228,7 +228,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             artistAdapter.dataSet = artists
             songs(artists.flatMap { it.songs })
             // Subtitle won't set automatically for albums and artists
-            val subtitle = binding.subtitle as BaselineGridTextView
+            val subtitle = binding.subtitle
             subtitle.text = plurals(R.plurals.x_artists, artists.size)
         }
     }
@@ -245,7 +245,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             albumAdapter.dataSet = albums
             songs(albums.flatMap { it.songs })
             // Subtitle won't set automatically for albums and artists
-            val subtitle = binding.subtitle as BaselineGridTextView
+            val subtitle = binding.subtitle
             subtitle.text = plurals(R.plurals.x_albums, albums.size)
         }
     }

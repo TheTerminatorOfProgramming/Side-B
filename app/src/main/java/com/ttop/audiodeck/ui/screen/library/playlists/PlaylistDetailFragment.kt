@@ -148,7 +148,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
                 playerViewModel.openAndShuffleQueue(it)
             }
         }
-        binding.searchAction?.setOnClickListener {
+        binding.searchAction.setOnClickListener {
             findNavController().navigate(
                 R.id.nav_search,
                 searchArgs(playlist.playlistEntity.searchFilter(requireContext()))

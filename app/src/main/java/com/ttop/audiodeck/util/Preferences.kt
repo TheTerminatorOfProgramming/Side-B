@@ -27,6 +27,7 @@ import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
+import com.ttop.audiodeck.core.model.action.OnClearQueueAction
 import com.ttop.audiodeck.core.model.player.NowPlayingInfo
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
@@ -205,6 +206,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(PREFER_ALBUM_ARTIST_NAME, false)
         set(value) = preferences.edit { putBoolean(PREFER_ALBUM_ARTIST_NAME, value) }
 
+    var clearQueueAction: OnClearQueueAction
+        get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, OnClearQueueAction.RemoveAllSongs)
+        set(value) = preferences.edit { putInt(ON_CLEAR_QUEUE_ACTION, value.ordinal) }
+
     val searchAutoQueue: Boolean
         get() = preferences.getBoolean(SEARCH_AUTO_QUEUE, false)
 
@@ -324,6 +329,9 @@ object Preferences : KoinComponent {
 
     inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
+
+    inline fun <reified T : Enum<T>> SharedPreferences.enumValueByOrdinal(key: String, defaultValue: T): T =
+        getInt(key, defaultValue.ordinal).toEnum<T>() ?: defaultValue
 }
 
 interface GeneralTheme {
@@ -394,6 +402,7 @@ const val PLAYBACK_SPEED = "playback_speed"
 const val PLAYBACK_PITCH = "playback_pitch"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
 const val SEARCH_AUTO_QUEUE = "search_auto_queue"
+const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
@@ -419,7 +428,6 @@ const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
 const val MINIMUM_SONG_DURATION = "minimum_song_duration"
 const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
-const val EXPERIMENTAL_UPDATES = "experimental_updates"
 const val START_DIRECTORY = "start_directory"
 const val SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN = "saved_artwork_copyright_notice_shown"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"

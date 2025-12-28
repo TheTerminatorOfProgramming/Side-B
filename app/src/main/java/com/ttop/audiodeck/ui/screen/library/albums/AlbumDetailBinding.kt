@@ -28,7 +28,7 @@ class AlbumDetailBinding(binding: FragmentAlbumDetailBinding) {
     val toolbar = binding.toolbar
     val image = binding.image
     val albumTitle = binding.albumTitle
-    val albumText = binding.albumText as BaselineGridTextView
+    val albumText = binding.albumText
     val playAction = binding.playAction
     val shuffleAction = binding.shuffleAction
     val searchAction = binding.searchAction

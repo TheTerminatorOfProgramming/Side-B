@@ -34,6 +34,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.ui.component.compose.BlankActionButton
 import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
@@ -128,19 +129,17 @@ fun AboutHeader(
 
         Row(modifier = Modifier.fillMaxWidth()) {
             ActionButton(
-                icon = R.drawable.ic_history_2_24dp,
-                label = stringResource(R.string.changelog),
-                modifier = Modifier.weight(1f),
-                onClick = onChangelogClick,
-                context = context
-            )
-
-            ActionButton(
                 icon = R.drawable.ic_github_circle_24dp,
                 label = stringResource(R.string.view_profile_on_github),
                 modifier = Modifier.weight(1f),
                 onClick = onGitHubClick,
-                context = context
+                context = context,
+                enabled = true
+            )
+
+            BlankActionButton(
+                modifier = Modifier.weight(1f),
+                onClick = onGitHubClick,
             )
 
             ActionButton(
@@ -148,7 +147,8 @@ fun AboutHeader(
                 label = stringResource(R.string.licenses),
                 modifier = Modifier.weight(1f),
                 onClick = onLicensesClick,
-                context = context
+                context = context,
+                enabled = true
             )
         }
     }

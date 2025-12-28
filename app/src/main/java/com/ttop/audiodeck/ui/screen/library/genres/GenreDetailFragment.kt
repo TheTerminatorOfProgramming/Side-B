@@ -121,7 +121,7 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
 
     fun songs(songs: List<Song>) {
         binding.progressIndicator.hide()
-        val subtitle = binding.subtitle as BaselineGridTextView
+        val subtitle = binding.subtitle
         subtitle.text = buildInfoString(
             songs.songCountStr(requireContext()),
             songs.songsDurationStr()

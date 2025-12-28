@@ -11,9 +11,13 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
 class AboutFragment : BottomSheetDialogFragment() {
+    val mainActivity: MainActivity
+        get() = requireActivity() as MainActivity
+
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -31,12 +35,13 @@ class AboutFragment : BottomSheetDialogFragment() {
             }
         }
 
-            return ComposeView(requireContext()).apply {
+        return ComposeView(requireContext()).apply {
+            val navController = mainActivity.findNavController(R.id.fragment_container)
             setContent {
                 AudioDeckTheme {
                     AboutScreen(
                         onNavigateToId = { destinationId ->
-                            findNavController().navigate(destinationId)
+                            navController.navigate(destinationId)
                         }
                     )
                 }

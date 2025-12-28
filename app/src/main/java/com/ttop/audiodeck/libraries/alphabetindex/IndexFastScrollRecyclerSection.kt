@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.Log
+import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.widget.SectionIndexer
@@ -476,10 +477,11 @@ class IndexFastScrollRecyclerSection(
         indexbarBackgroudAlpha =
             convertTransparentValueToBackgroundAlpha(recyclerView.mIndexBarTransparentValue)
         mDensity = context.resources.displayMetrics.density
-        mScaledDensity = context.resources.displayMetrics.scaledDensity
+        //mScaledDensity = context.resources.displayMetrics.scaledDensity
+        mScaledDensity = TypedValue.deriveDimension(TypedValue.COMPLEX_UNIT_DIP, 8f, context.resources.displayMetrics)
         mRecyclerView = recyclerView
         mRecyclerView.setLayoutManager(LinearLayoutManager(context))
-        setAdapter(mRecyclerView.getAdapter())
+        setAdapter(mRecyclerView.adapter)
         mIndexBarWidth = setIndexbarWidth * mDensity
         mIndexBarMarginLeft = setIndexbarMarginLeft * mDensity
         mIndexBarMarginRight = setIndexbarMarginRight * mDensity

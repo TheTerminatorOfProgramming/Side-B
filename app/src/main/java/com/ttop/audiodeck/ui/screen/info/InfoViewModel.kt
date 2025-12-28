@@ -173,9 +173,9 @@ class InfoViewModel(private val repository: Repository) : ViewModel() {
             },
             lossless = header?.let {
                 if (it.isLossless)
-                    context.getString(R.string.yes)
+                    context.getString(R.string.lossless)
                 else
-                    context.getString(R.string.no)
+                    context.getString(R.string.lossy)
             }
         )
     }

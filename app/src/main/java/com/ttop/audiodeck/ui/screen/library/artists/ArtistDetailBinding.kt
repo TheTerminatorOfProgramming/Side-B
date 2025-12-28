@@ -28,7 +28,7 @@ class ArtistDetailBinding(binding: FragmentArtistDetailBinding) {
     val toolbar = binding.toolbar
     val image = binding.image
     val artistTitle = binding.artistTitle
-    val artistText = binding.artistText as BaselineGridTextView
+    val artistText = binding.artistText
     val playAction = binding.playAction
     val shuffleAction = binding.shuffleAction
     val searchAction = binding.searchAction

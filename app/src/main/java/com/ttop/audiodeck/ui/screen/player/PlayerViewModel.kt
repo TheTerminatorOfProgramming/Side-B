@@ -20,6 +20,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.action.OnClearQueueAction
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
@@ -30,6 +31,8 @@ import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.local.room.PlaylistEntity
+import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.QueuePosition
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.toAudioFile
@@ -41,7 +44,9 @@ import com.ttop.audiodeck.playback.progress.ProgressObserver
 import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
+import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.Preferences.enumValueByOrdinal
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -404,7 +409,7 @@ class PlayerViewModel(
     fun openAndShuffleQueue(queue: List<Song>, startPlaying: Boolean = true) {
         var startPosition = 0
         if (queue.isNotEmpty()) {
-            startPosition = Random.Default.nextInt(queue.size)
+            startPosition = Random.nextInt(queue.size)
         }
         openQueue(queue, startPosition, startPlaying, OpenShuffleMode.On)
     }
@@ -467,6 +472,17 @@ class PlayerViewModel(
         }
     }
 
+    fun openPlaylist(
+        playlist: PlaylistEntity,
+        startPlaying: Boolean = true,
+        shuffleMode: OpenShuffleMode = OpenShuffleMode.Off
+    ) = viewModelScope.launch {
+        val songs = withContext(IO) {
+            repository.playlistSongs(playlist.playListId).toSongs()
+        }
+        openQueue(songs, startPlaying = startPlaying, shuffleMode = shuffleMode)
+    }
+
     fun queueNext(song: Song) {
         mediaController?.let { controller ->
             if (controller.currentTimeline.isEmpty) {
@@ -521,7 +537,29 @@ class PlayerViewModel(
     }
 
     fun clearQueue() {
-        mediaController?.clearMediaItems()
+        val action = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, OnClearQueueAction.RemoveAllSongs)
+        when (action) {
+            OnClearQueueAction.RemoveAllSongs -> {
+                mediaController?.clearMediaItems()
+            }
+
+            OnClearQueueAction.RemoveAllSongsExceptCurrentlyPlaying -> {
+                mediaController?.let { controller ->
+                    if (controller.mediaItemCount > 1) {
+                        val currentItem = controller.currentMediaItemIndex
+                        if (currentItem == C.INDEX_UNSET) return
+                        if (currentItem == 0) {
+                            controller.removeMediaItems(1, controller.mediaItemCount)
+                        } else {
+                            controller.removeMediaItems(0, currentItem)
+                            if (controller.mediaItemCount > 1) {
+                                controller.removeMediaItems(1, controller.mediaItemCount)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)

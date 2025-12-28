@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.data.remote
 
 import android.content.Context
-import com.ttop.audiodeck.appContext
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.compression.ContentEncoding

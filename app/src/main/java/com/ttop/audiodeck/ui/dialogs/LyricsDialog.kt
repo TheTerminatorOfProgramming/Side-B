@@ -45,7 +45,7 @@ class LyricsDialog : DialogFragment() {
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle(song.title)
             .setMessage(R.string.no_lyrics_found)
-            .setPositiveButton(R.string.open_lyrics_editor) { _: DialogInterface, _: Int ->
+            .setPositiveButton(R.string.action_lyrics_editor) { _: DialogInterface, _: Int ->
                 goToDestination(
                     requireActivity(),
                     R.id.nav_lyrics_editor,

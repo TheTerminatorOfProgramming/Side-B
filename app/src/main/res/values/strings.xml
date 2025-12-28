@@ -269,11 +269,18 @@
     <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header.
         Use only if seeking fails on some VBR files.
         Requires app restart.</string>
+    <string name="on_clear_queue_summary">What should happen when cleaning the play queue.</string>
+    <string name="on_clear_queue_title">When clearing the queue</string>
+    <string name="on_clear_queue_remove_all_songs_summary">The entire playing queue will be cleared.</string>
+    <string name="on_clear_queue_remove_all_songs_title">Remove all songs</string>
+    <string name="on_clear_queue_remove_all_songs_except_current_summary">Only the currently playing song will remain in the queue.</string>
+    <string name="on_clear_queue_remove_all_songs_except_current_title">Remove all songs except current</string>
     <string name="prevent_accidental_replay_summary">When attempting to play a song, it will not play if it is currently playing.</string>
     <string name="prevent_accidental_replay_title">Prevent accidental replays</string>
     <string name="queue_next_mode_title">\"Queue next\" mode</string>
     <string name="search_auto_queue_summary">When playing a song from the search screen, all other results will also be enqueued.</string>
     <string name="search_auto_queue_title">Enqueue all search results</string>
+
 
     <!-- Metadata preferences -->
     <string name="auto_download_metadata_title">Auto download metadata</string>
@@ -342,6 +349,7 @@
     <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_hierarchy_view">Hierarchy view</string>
     <string name="action_import_playlist">Import playlist…</string>
+    <string name="action_lyrics_editor">Lyrics editor</string>
     <string name="action_next">Next</string>
     <string name="action_play">Play</string>
     <string name="action_play_pause">Play/Pause</string>
@@ -372,7 +380,6 @@
     <string name="add_tracks_sequentially">Add tracks sequentially</string>
     <string name="added_title_to_playing_queue">"Added 1 title to the playing queue."</string>
     <string name="added_x_titles_to_playing_queue">Added %1$d titles to the playing queue.</string>
-    <string name="advanced_shuffle_label">Advanced shuffle</string>
     <string name="album">Album</string>
     <string name="album_artist">Album Artist</string>
     <string name="album_artists_label">Album artists</string>
@@ -416,6 +423,8 @@
     <string name="create_action">Create</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'.</string>
     <string name="currently_listening_to_x_by_x">I\'m listening to %1$s by %2$s</string>
+    <string name="edit_lyrics">Edit lyrics</string>
+    <string name="edit_tags">Edit tags</string>
     <string name="data_restored_successfully">Data restored successfully.</string>
     <string name="delete_action">Delete</string>
     <string name="delete_playlist_title">Delete playlist</string>
@@ -434,6 +443,7 @@
     <string name="empty_label">Empty</string>
     <string name="failed_to_save_playlist">Failed to save playlist.</string>
     <string name="favorites_label">Favorites</string>
+    <string name="file_label">File</string>
     <string name="folders_label">Folders</string>
     <string name="follow_system">Follow System (Dark)</string>
     <string name="follow_system_black">Follow System (Jet)</string>
@@ -487,6 +497,8 @@
     <string name="last_played">Last played</string>
     <string name="length">Length</string>
     <string name="list_end">List end</string>
+    <string name="lossless">Lossless</string>
+    <string name="lossy">Lossy</string>
     <string name="lyricist">Lyricist</string>
     <string name="lyrics">Lyrics</string>
     <string name="new_playlist_title">New playlist</string>
@@ -503,7 +515,6 @@
     <string name="no_songs_label">No songs</string>
     <string name="not_recently_played">Not Recently Played</string>
     <string name="only_on_wifi">Only Wi-Fi</string>
-    <string name="open_lyrics_editor">Open lyrics editor</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle songs</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle songs</string>
     <string name="parallax">Parallax</string>
@@ -523,7 +534,7 @@
     <string name="permission_ringtone_title">Ringtone (optional)</string>
     <string name="permissions_denied">Permissions denied</string>
     <string name="pick_from_local_storage">Pick from local storage</string>
-    <string name="play_info">Play info.</string>
+    <string name="play_info">Play info</string>
     <string name="playback_error_code">Playback error (%s).</string>
     <string name="played">Played</string>
     <string name="player_color_mode_app_theme_description">Use the app\'s color scheme</string>

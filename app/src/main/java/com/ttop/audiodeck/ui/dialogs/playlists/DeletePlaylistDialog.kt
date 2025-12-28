@@ -53,9 +53,7 @@ class DeletePlaylistDialog : DialogFragment() {
             .setTitle(titleRes)
             .setMessage(content)
             .setPositiveButton(R.string.delete_action) { _: DialogInterface, _: Int ->
-                libraryViewModel.deleteSongsFromPlaylist(playlists)
                 libraryViewModel.deletePlaylists(playlists)
-                libraryViewModel.forceReload(ReloadType.Playlists)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .create()
