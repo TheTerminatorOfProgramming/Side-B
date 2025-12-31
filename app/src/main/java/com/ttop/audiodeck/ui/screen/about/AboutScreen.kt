@@ -39,7 +39,6 @@ import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
 private const val GITHUB_URL = "$AUTHOR_GITHUB_URL/AudioDeck"
-private const val RELEASES_LINK = "$GITHUB_URL/releases"
 const val ISSUE_TRACKER_LINK = "$GITHUB_URL/issues"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,9 +70,6 @@ fun AboutScreen(
         ) {
             AboutHeader(
                 version = viewModel.appVersion,
-                onChangelogClick = {
-                    context.openUrl(RELEASES_LINK)
-                },
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },
@@ -88,7 +84,6 @@ fun AboutScreen(
 @Composable
 fun AboutHeader(
     version: String,
-    onChangelogClick: () -> Unit = {},
     onGitHubClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {

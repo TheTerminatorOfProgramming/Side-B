@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.adapters
 
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -203,6 +204,10 @@ class SearchAdapter(
                     setOnClickListener(object : OnClickMenu() {
                         override val popupMenuRes: Int
                             get() = menuRes
+
+                        override fun onPreparePopup(menu: Menu) {
+                            menu.removeItem(R.id.action_play)
+                        }
 
                         override fun onMenuItemClick(item: MenuItem): Boolean {
                             when (val data = dataSet[layoutPosition]) {

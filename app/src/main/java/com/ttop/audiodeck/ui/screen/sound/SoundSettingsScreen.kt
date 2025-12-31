@@ -2,6 +2,7 @@ package com.ttop.audiodeck.ui.screen.sound
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -30,8 +32,8 @@ import com.ttop.audiodeck.ui.component.compose.ShapedText
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
-import com.ttop.audiodeck.ui.component.compose.TitleEndText
-import com.ttop.audiodeck.ui.component.compose.TitledSection
+import com.ttop.audiodeck.ui.component.compose.TitleShapedText
+import com.ttop.audiodeck.ui.component.compose.TitledSurface
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -75,6 +77,7 @@ fun SoundSettingsSheet(
 
     if (showAudioOffloadDialog) {
         SoundOptionDescriptionDialog(
+            playerViewModel = playerViewModel,
             title = stringResource(R.string.enable_audio_offload_title),
             description = stringResource(R.string.enable_audio_offload_description)
         ) { showAudioOffloadDialog = false }
@@ -82,6 +85,7 @@ fun SoundSettingsSheet(
 
     if (showAudioFloatOutputDialog) {
         SoundOptionDescriptionDialog(
+            playerViewModel = playerViewModel,
             title = stringResource(R.string.enable_audio_float_output_title),
             description = stringResource(R.string.enable_audio_float_output_description)
         ) { showAudioFloatOutputDialog = false }
@@ -89,212 +93,228 @@ fun SoundSettingsSheet(
 
     if (showSkipSilenceDialog) {
         SoundOptionDescriptionDialog(
+            playerViewModel = playerViewModel,
             title = stringResource(R.string.skip_silence_title),
             description = stringResource(R.string.skip_silence_description)
         ) { showSkipSilenceDialog = false }
     }
 
-    CompositionLocalProvider(
-        LocalCardColor provides MaterialTheme.colorScheme.surfaceContainerLowest
-    ) {
-        BottomSheetDialogSurface(playerViewModel) {
+    BottomSheetDialogSurface(playerViewModel) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight()
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.sound_settings),
+                    color = Color(playerViewModel.colorScheme.primaryTextColor),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
 
-                TitledSection(playerViewModel, stringResource(R.string.sound_settings)) {
-                    AudioDeviceInfo(
-                        outputDevice = outputDevice,
-                        expanded = expandedSoundSettings,
-                        onExpandClick = {
-                            expandedSoundSettings = expandedSoundSettings.not()
-                        },
-                        playerViewModel = playerViewModel
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            LabeledSwitch(
-                                checked = audioOffload,
-                                text = stringResource(R.string.enable_audio_offload_title),
-                                textStyle = MaterialTheme.typography.bodyMedium,
-                                thumbColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                trackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                disabledThumbColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                                disabledTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                                icon = { SoundOptionInfoIcon(playerViewModel) { showAudioOffloadDialog = true } }
-                            ) { checked ->
-                                viewModel.setEnableAudioOffload(checked)
-                            }
-
-                            LabeledSwitch(
-                                checked = audioFloatOutput,
-                                text = stringResource(R.string.enable_audio_float_output_title),
-                                textStyle = MaterialTheme.typography.bodyMedium,
-                                thumbColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                trackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                disabledThumbColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                                disabledTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                                icon = { SoundOptionInfoIcon(playerViewModel) { showAudioFloatOutputDialog = true } }
-                            ) { checked ->
-                                viewModel.setEnableAudioFloatOutput(checked)
-                            }
-                            LabeledSwitch(
-                                checked = skipSilence,
-                                enabled = enableAudioEffects,
-                                text = stringResource(R.string.skip_silence_title),
-                                textStyle = MaterialTheme.typography.bodyMedium,
-                                thumbColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                trackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                disabledThumbColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                                disabledTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                                icon = { SoundOptionInfoIcon(playerViewModel) { showSkipSilenceDialog = true } }
-                            ) { checked ->
-                                viewModel.setEnableSkipSilences(checked)
-                            }
-                        }
+                AudioDeviceInfo(
+                    playerViewModel =  playerViewModel,
+                    outputDevice = outputDevice,
+                    expanded = expandedSoundSettings,
+                    onExpandClick = {
+                        expandedSoundSettings = expandedSoundSettings.not()
                     }
-                }
-
-                TitledSection(
-                    playerViewModel,
-                    text = stringResource(R.string.volume_label),
-                    modifier = Modifier.padding(top = 4.dp),
-                    titleEndContent = { TitleEndText(playerViewModel, "${volume.volumePercent.roundToInt()}%") }
                 ) {
-                    Slider(
-                        enabled = !volume.isFixed,
-                        value = volume.currentVolume.toFloat(),
-                        valueRange = volume.range,
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                            activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                            activeTickColor = Color (playerViewModel.colorScheme.surfaceColor),
-                            inactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor),
-                            inactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor),
-                            disabledThumbColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                            disabledActiveTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                            disabledActiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                            disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                            disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
-                        ),
-                        onValueChange = {
-                            viewModel.setVolume(it.toInt())
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        LabeledSwitch(
+                            checked = audioOffload,
+                            text = stringResource(R.string.enable_audio_offload_title),
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            thumbColor = Color (playerViewModel.colorScheme.surfaceColor),
+                            trackColor = Color (playerViewModel.colorScheme.primaryTextColor),
+                            disabledThumbColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                            disabledTrackColor = Color (playerViewModel.colorScheme.primaryTextColor.withAlpha(0.5f)),
+                            icon = { SoundOptionInfoIcon(playerViewModel) { showAudioOffloadDialog = true } }
+                        ) { checked ->
+                            viewModel.setEnableAudioOffload(checked)
+                        }
 
-                    AnimatedVisibility(
-                        visible = enableAudioEffects,
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                ShapedText(
-                                    text = "L",
-                                    textColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                    shape = RoundedCornerShape(4.dp),
-                                    shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                                Slider(
-                                    value = balance.left,
-                                    valueRange = balance.range,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                        activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                        activeTickColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                        inactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                        inactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                        disabledThumbColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                                        disabledActiveTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                                        disabledActiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                                        disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                                        disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
-                                    ),
-                                    onValueChange = {
-                                        viewModel.setBalance(left = it, apply = false)
-                                    },
-                                    onValueChangeFinished = {
-                                        viewModel.applyPendingState()
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                        LabeledSwitch(
+                            checked = audioFloatOutput,
+                            text = stringResource(R.string.enable_audio_float_output_title),
+                            thumbColor = Color (playerViewModel.colorScheme.surfaceColor),
+                            trackColor = Color (playerViewModel.colorScheme.primaryTextColor),
+                            disabledThumbColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                            disabledTrackColor = Color (playerViewModel.colorScheme.primaryTextColor.withAlpha(0.5f)),
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            icon = {
+                                SoundOptionInfoIcon(playerViewModel) {
+                                    showAudioFloatOutputDialog = true
+                                }
                             }
+                        ) { checked ->
+                            viewModel.setEnableAudioFloatOutput(checked)
+                        }
+
+                        LabeledSwitch(
+                            checked = skipSilence,
+                            enabled = enableAudioEffects,
+                            text = stringResource(R.string.skip_silence_title),
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            thumbColor = Color (playerViewModel.colorScheme.surfaceColor),
+                            trackColor = Color (playerViewModel.colorScheme.primaryTextColor),
+                            disabledThumbColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                            disabledTrackColor = Color (playerViewModel.colorScheme.primaryTextColor.withAlpha(0.5f)),
+                            icon = { SoundOptionInfoIcon(playerViewModel) { showSkipSilenceDialog = true } }
+                        ) { checked ->
+                            viewModel.setEnableSkipSilences(checked)
+                        }
+                    }
+                }
+
+                TitledSurface(
+                    playerViewModel,
+                    title = stringResource(R.string.volume_label),
+                    iconRes = R.drawable.ic_volume_up_24dp,
+                    titleEndContent = { TitleShapedText(playerViewModel, "${volume.volumePercent.roundToInt()}%") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Slider(
+                            enabled = !volume.isFixed,
+                            value = volume.currentVolume.toFloat(),
+                            valueRange = volume.range,
+                            onValueChange = {
+                                viewModel.setVolume(it.toInt())
+                            },
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                activeTickColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                inactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                inactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                disabledThumbColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
+                                disabledActiveTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
+                                disabledActiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                                disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                                disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        AnimatedVisibility(visible = enableAudioEffects) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
+                                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                ShapedText(
-                                    text = "R",
-                                    textColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                    shape = RoundedCornerShape(4.dp),
-                                    shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                                Slider(
-                                    value = balance.right,
-                                    valueRange = balance.range,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                        activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                                        activeTickColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                        inactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                        inactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor),
-                                        disabledThumbColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                                        disabledActiveTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
-                                        disabledActiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                                        disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
-                                        disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
-                                    ),
-                                    onValueChange = {
-                                        viewModel.setBalance(right = it, apply = false)
-                                    },
-                                    onValueChangeFinished = {
-                                        viewModel.applyPendingState()
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    ShapedText(
+                                        text = "L",
+                                        textColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                        shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                        shape = RoundedCornerShape(4.dp),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                    Slider(
+                                        value = balance.left,
+                                        valueRange = balance.range,
+                                        onValueChange = {
+                                            viewModel.setBalance(left = it, apply = false)
+                                        },
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                            activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                            activeTickColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                            inactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                            inactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                            disabledThumbColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
+                                            disabledActiveTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
+                                            disabledActiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                                            disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                                            disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
+                                        ),
+                                        onValueChangeFinished = {
+                                            viewModel.applyPendingState()
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    ShapedText(
+                                        text = "R",
+                                        textColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                        shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                        shape = RoundedCornerShape(4.dp),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                    Slider(
+                                        value = balance.right,
+                                        valueRange = balance.range,
+                                        onValueChange = {
+                                            viewModel.setBalance(right = it, apply = false)
+                                        },
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                            activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+                                            activeTickColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                            inactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                            inactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor),
+                                            disabledThumbColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
+                                            disabledActiveTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor.withAlpha(0.5f)),
+                                            disabledActiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                                            disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
+                                            disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
+                                        ),
+                                        onValueChangeFinished = {
+                                            viewModel.applyPendingState()
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                TitledSection(
+                TitledSurface(
                     playerViewModel,
-                    text = stringResource(R.string.tempo_label),
+                    title = stringResource(R.string.tempo_label),
+                    iconRes = R.drawable.ic_graphic_eq_24dp,
                     titleEndContent = {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TitleEndText(playerViewModel, tempo.formattedSpeed) {
+                            TitleShapedText(playerViewModel, tempo.formattedSpeed) {
                                 viewModel.setTempo(isFixedPitch = tempo.isFixedPitch.not())
                             }
 
                             AnimatedVisibility(visible = tempo.isFixedPitch.not()) {
-                                TitleEndText(playerViewModel, tempo.formattedPitch) {
+                                TitleShapedText(playerViewModel, tempo.formattedPitch) {
                                     viewModel.setTempo(isFixedPitch = true)
                                 }
                             }
                         }
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             IconButton(onClick = { viewModel.setTempo(speed = 1f) }) {
                                 Icon(
+                                    tint = Color(playerViewModel.colorScheme.primaryTextColor),
                                     painter = painterResource(R.drawable.ic_speed_24dp),
-                                    tint = Color (playerViewModel.colorScheme.secondaryTextColor),
                                     contentDescription = null
                                 )
                             }
@@ -302,6 +322,9 @@ fun SoundSettingsSheet(
                             Slider(
                                 value = tempo.speed,
                                 valueRange = tempo.speedRange,
+                                onValueChange = {
+                                    viewModel.setTempo(speed = it, apply = false)
+                                },
                                 colors = SliderDefaults.colors(
                                     thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
                                     activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
@@ -314,9 +337,6 @@ fun SoundSettingsSheet(
                                     disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
                                     disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
                                 ),
-                                onValueChange = {
-                                    viewModel.setTempo(speed = it, apply = false)
-                                },
                                 onValueChangeFinished = {
                                     viewModel.applyPendingState()
                                 },
@@ -330,8 +350,8 @@ fun SoundSettingsSheet(
                                 onClick = { viewModel.setTempo(pitch = 1f) }
                             ) {
                                 Icon(
+                                    tint = Color(playerViewModel.colorScheme.primaryTextColor),
                                     painter = painterResource(R.drawable.ic_graphic_eq_24dp),
-                                    tint = Color (playerViewModel.colorScheme.secondaryTextColor),
                                     contentDescription = null
                                 )
                             }
@@ -339,6 +359,10 @@ fun SoundSettingsSheet(
                             Slider(
                                 enabled = tempo.isFixedPitch.not(),
                                 value = tempo.actualPitch,
+                                valueRange = tempo.pitchRange,
+                                onValueChange = {
+                                    viewModel.setTempo(pitch = it, apply = false)
+                                },
                                 colors = SliderDefaults.colors(
                                     thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
                                     activeTrackColor = Color (playerViewModel.colorScheme.secondaryTextColor),
@@ -351,10 +375,6 @@ fun SoundSettingsSheet(
                                     disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
                                     disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
                                 ),
-                                valueRange = tempo.pitchRange,
-                                onValueChange = {
-                                    viewModel.setTempo(pitch = it, apply = false)
-                                },
                                 onValueChangeFinished = {
                                     viewModel.applyPendingState()
                                 },
@@ -367,14 +387,16 @@ fun SoundSettingsSheet(
                 AnimatedVisibility(visible = enableAudioEffects) {
                     var preamp by mutableFloatStateOf(replayGain.preamp)
 
-                    TitledSection(
+                    TitledSurface(
                         playerViewModel,
-                        text = stringResource(R.string.replay_gain),
+                        title = stringResource(R.string.replay_gain),
+                        iconRes = R.drawable.ic_sound_sampler_24dp,
                         titleEndContent = {
                             AnimatedVisibility(visible = replayGain.mode.isOn) {
-                                TitleEndText(playerViewModel, "%+.1f dB".format(Locale.ROOT,  preamp))
+                                TitleShapedText(playerViewModel, "%+.1f dB".format(Locale.ROOT, preamp))
                             }
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
                             ReplayGainModeSelector(replayGain, playerViewModel) {
@@ -443,18 +465,20 @@ private fun AudioDeviceInfo(
     modifier: Modifier = Modifier,
     onExpandClick: () -> Unit,
     expandableContent: @Composable () -> Unit
+
 ) {
     val colorScheme = playerViewModel.colorScheme
-    val shapeCornerRadius by animateFloatAsState(targetValue = if (expanded) 16f else 32f)
+    val shapeCornerRadius by animateDpAsState(targetValue = if (expanded) 12.dp else 16.dp)
     val shapeColor by animateColorAsState(
-        targetValue = Color(colorScheme.surfaceColor)
+        targetValue =Color (playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.25f)
     )
     val contentColor by animateColorAsState(
-        targetValue =Color(colorScheme.secondaryTextColor)
+        targetValue = Color(colorScheme.primaryTextColor)
     )
     val expandIconRotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f)
     Column(
         modifier = modifier
+            .fillMaxWidth()
             .clip(RoundedCornerShape(shapeCornerRadius))
             .background(shapeColor)
     ) {
@@ -499,6 +523,14 @@ private fun AudioDeviceInfo(
                     color = contentColor.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onExpandClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.rotate(expandIconRotation)
                 )
             }
         }
@@ -573,10 +605,10 @@ private fun ReplayGainModeSelector(
                 leadingIcon = {
                     ReplayGainModeIcon(
                         if (mode == replayGain.mode) {
-                    Color(playerViewModel.colorScheme.surfaceColor)
-                } else {
-                    Color(playerViewModel.colorScheme.secondaryTextColor)
-                }, mode
+                            Color(playerViewModel.colorScheme.surfaceColor)
+                        } else {
+                            Color(playerViewModel.colorScheme.secondaryTextColor)
+                        }, mode
                     )
                 }
             )
@@ -585,7 +617,7 @@ private fun ReplayGainModeSelector(
 }
 
 @Composable
-private fun SoundOptionInfoIcon(playerViewModel: PlayerViewModel, onClick: () -> Unit) {
+private fun SoundOptionInfoIcon(playerViewModel: PlayerViewModel, onClick: () -> Unit ) {
     IconButton(
         onClick = onClick,
         modifier = Modifier.size(20.dp)
@@ -593,26 +625,27 @@ private fun SoundOptionInfoIcon(playerViewModel: PlayerViewModel, onClick: () ->
         Icon(
             painter = painterResource(R.drawable.ic_info_24dp),
             contentDescription = null,
-            tint = Color(playerViewModel.colorScheme.secondaryTextColor),
+            tint = Color(playerViewModel.colorScheme.primaryTextColor),
             modifier = Modifier.size(16.dp)
         )
     }
 }
 
 @Composable
-private fun SoundOptionDescriptionDialog(title: String, description: String, onClose: () -> Unit) {
+private fun SoundOptionDescriptionDialog(playerViewModel: PlayerViewModel, title: String, description: String, onClose: () -> Unit) {
     AlertDialog(
         icon = {
             Icon(
+                tint = Color(playerViewModel.colorScheme.surfaceColor),
                 painter = painterResource(R.drawable.ic_info_24dp),
                 contentDescription = null
             )
         },
-        title = { Text(title) },
-        text = { Text(description) },
+        title = { Text(title, color = Color(playerViewModel.colorScheme.primaryTextColor)) },
+        text = { Text(description, color = Color(playerViewModel.colorScheme.primaryTextColor)) },
         confirmButton = {
             Button(onClose) {
-                Text(text = stringResource(R.string.close_action))
+                Text(text = stringResource(R.string.close_action), color = Color(playerViewModel.colorScheme.surfaceColor))
             }
         },
         onDismissRequest = onClose,

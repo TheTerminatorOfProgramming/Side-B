@@ -15,8 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.Fragment
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.util.color.NotificationColorUtil.changeColorLightness
 
 @Composable
 fun DialogListItem(
@@ -25,7 +29,8 @@ fun DialogListItem(
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     leadingIcon: Painter? = null,
-    subtitle: String? = null
+    subtitle: String? = null,
+    fragment : Fragment
 ) {
     val colors = MaterialTheme.colorScheme
     val shapeCornerRadius by animateDpAsState(
@@ -33,16 +38,16 @@ fun DialogListItem(
         animationSpec = tween(400)
     )
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) colors.primaryContainer.copy(alpha = .75f) else colors.surfaceContainerHighest,
+        targetValue = if (isSelected) Color(changeColorLightness(fragment.primaryColor(), -5)) else colors.surfaceContainerHighest,
         animationSpec = tween(200)
     )
-    val contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface
+    val contentColor = if (isSelected) colors.surfaceContainerHighest else colors.onSurface
     val borderWidth by animateDpAsState(
         targetValue = if (isSelected) 2.dp else 0.dp,
         animationSpec = tween(200)
     )
     val borderStroke = remember(isSelected, borderWidth) {
-        if (isSelected) BorderStroke(borderWidth, colors.primary) else null
+        if (isSelected) BorderStroke(borderWidth, colors.surfaceContainerHighest) else null
     }
     Surface(
         onClick = onClick,
@@ -71,20 +76,20 @@ fun DialogListItem(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = contentColor
                 )
             } else {
                 Column {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = contentColor
                     )
 
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = contentColor
                     )
                 }
             }

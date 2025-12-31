@@ -143,7 +143,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         gesturesController = PlayerGesturesController(
             context = view.context,
             acceptedGestures = setOf(
-                PlayerGesturesController.GestureType.Fling(GestureType.Fling.DIRECTION_UP),
+                GestureType.Fling(GestureType.Fling.DIRECTION_UP),
                 GestureType.Fling(GestureType.Fling.DIRECTION_LEFT),
                 GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT)
             ),
@@ -292,7 +292,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     protected abstract fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget>
 
     private fun applyColorScheme(scheme: PlayerColorScheme): AnimatorSet? {
-        colorAnimatorSet?.cancel()
+        cancelColorAnimator()
         colorAnimatorSet = AnimatorSet()
             .setDuration(scheme.mode.preferredAnimDuration)
             .apply {
@@ -311,9 +311,14 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         return colorAnimatorSet
     }
 
-    override fun onDestroyView() {
+    private fun cancelColorAnimator() {
         colorAnimatorSet?.cancel()
         colorAnimatorSet = null
+    }
+
+    override fun onDestroyView() {
+        cancelColorAnimator()
+        coverFragment = null
         super.onDestroyView()
     }
 

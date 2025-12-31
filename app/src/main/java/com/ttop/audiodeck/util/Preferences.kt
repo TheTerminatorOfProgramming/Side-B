@@ -27,7 +27,8 @@ import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
-import com.ttop.audiodeck.core.model.action.OnClearQueueAction
+import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.player.NowPlayingInfo
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
@@ -206,9 +207,23 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(PREFER_ALBUM_ARTIST_NAME, false)
         set(value) = preferences.edit { putBoolean(PREFER_ALBUM_ARTIST_NAME, value) }
 
-    var clearQueueAction: OnClearQueueAction
-        get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, OnClearQueueAction.RemoveAllSongs)
+    var clearQueueAction: QueueClearingBehavior
+        get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, QueueClearingBehavior.RemoveAllSongs)
         set(value) = preferences.edit { putInt(ON_CLEAR_QUEUE_ACTION, value.ordinal) }
+
+    var songClickAction: SongClickBehavior
+        get() = preferences.enumValueByOrdinal(ON_SONG_CLICK_ACTION, SongClickBehavior.PlayWholeList)
+        set(value) = preferences.edit { putInt(ON_SONG_CLICK_ACTION, value.ordinal) }
+
+    val playOptionAlwaysVisible: Boolean
+        get() = preferences.getBoolean(PLAY_OPTION_ALWAYS_VISIBLE, false)
+
+    val playOptionClickBehavior: SongClickBehavior
+        get() = if (preferences.getBoolean(PLAY_OPTION_PLAYS_WHOLE_LIST, false)) {
+            SongClickBehavior.PlayWholeList
+        } else {
+            SongClickBehavior.PlayOnlyThisSong
+        }
 
     val searchAutoQueue: Boolean
         get() = preferences.getBoolean(SEARCH_AUTO_QUEUE, false)
@@ -402,7 +417,10 @@ const val PLAYBACK_SPEED = "playback_speed"
 const val PLAYBACK_PITCH = "playback_pitch"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
 const val SEARCH_AUTO_QUEUE = "search_auto_queue"
+const val ON_SONG_CLICK_ACTION = "on_song_click_action"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
+const val PLAY_OPTION_ALWAYS_VISIBLE = "play_option_always_visible"
+const val PLAY_OPTION_PLAYS_WHOLE_LIST = "play_option_whole_list"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"

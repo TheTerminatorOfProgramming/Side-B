@@ -52,6 +52,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
+import com.google.android.material.progressindicator.BaseProgressIndicator
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.extensions.dip
@@ -61,6 +62,7 @@ import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.html.HtmlPlugin
+import com.google.android.material.R as M3R
 
 const val AUDIODECK_ANIM_TIME = 350L
 
@@ -446,6 +448,54 @@ fun NavigationBarView.hide() {
         }
         start()
     }
+}
+
+fun BaseProgressIndicator<*>.setWavy(isWavy: Boolean) {
+    val oldAmplitude = this.waveAmplitude
+    val newAmplitude = if (!isWavy) 0 else {
+        resources.getDimensionPixelSize(
+            M3R.dimen.m3_comp_progress_indicator_circular_active_indicator_wave_amplitude
+        )
+    }
+    val waveLength = if (isIndeterminate) wavelengthIndeterminate else wavelengthDeterminate
+    if (waveLength > 0) {
+        ValueAnimator.ofInt(oldAmplitude, newAmplitude).apply {
+            duration = AUDIODECK_ANIM_TIME
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { animator ->
+                waveAmplitude = animator.animatedValue as Int
+            }
+        }.start()
+    } else {
+        waveAmplitude = newAmplitude
+        setWavelength(if (!isWavy) 0 else {
+            resources.getDimensionPixelSize(
+                M3R.dimen.m3_comp_progress_indicator_circular_active_indicator_wave_wavelength
+            )
+        })
+    }
+}
+
+fun BaseProgressIndicator<*>.setAnimatedWave(isAnimatedWave: Boolean) {
+    waveSpeed = if (isAnimatedWave) {
+        resources.getDimensionPixelSize(R.dimen.m3e_progress_indicator_animation_speed)
+    } else 0
+}
+
+fun BaseProgressIndicator<*>.installWavyAnimatorCleanup() {
+    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewDetachedFromWindow(v: View) {
+            (getTag(R.id.id_wave_amplitude_animator) as? ValueAnimator)?.apply {
+                removeAllListeners()
+                removeAllUpdateListeners()
+                cancel()
+            }
+            setTag(R.id.id_wave_amplitude_animator, null)
+            removeOnAttachStateChangeListener(this)
+        }
+
+        override fun onViewAttachedToWindow(v: View) = Unit
+    })
 }
 
 typealias TrackingTouchListener = (Slider) -> Unit

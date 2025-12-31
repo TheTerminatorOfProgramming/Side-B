@@ -3,6 +3,9 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 import android.app.Dialog
 import android.os.Bundle
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -14,22 +17,27 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.ttop.audiodeck.core.model.action.OnClearQueueAction
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.ui.component.compose.DialogListItem
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.R
+
 
 /**
  * @author Christians M. A. (mardous)
  */
-class ClearQueueActionPreferenceDialog : DialogFragment() {
+class ClearQueueActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
+
+    val frag = fragment
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.on_clear_queue_title)
+            .setTitle(ContextCompat.getString(requireContext(), R.string.on_clear_queue_title))
             .setView(
                 ComposeView(requireContext()).apply {
                     setViewCompositionStrategy(
@@ -40,12 +48,12 @@ class ClearQueueActionPreferenceDialog : DialogFragment() {
                             var selectedAction by remember {
                                 mutableStateOf(Preferences.clearQueueAction)
                             }
-                            LaunchedEffect(selectedAction) {
-                                Preferences.clearQueueAction = selectedAction
-                            }
                             QueueDialogScreen(
                                 selected = selectedAction,
-                                onActionClick = { selectedAction = it }
+                                onActionClick = { action ->
+                                    selectedAction = action
+                                    Preferences.clearQueueAction = action
+                                }
                             )
                         }
                     }
@@ -57,24 +65,32 @@ class ClearQueueActionPreferenceDialog : DialogFragment() {
 
     @Composable
     private fun QueueDialogScreen(
-        selected: OnClearQueueAction,
-        onActionClick: (OnClearQueueAction) -> Unit
+        selected: QueueClearingBehavior,
+        onActionClick: (QueueClearingBehavior) -> Unit
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.wrapContentHeight()
         ) {
+            val actions = remember { QueueClearingBehavior.entries.toTypedArray() }
+            val firstVisibleIndex = actions.indexOfFirst { it.ordinal == selected.ordinal }
+                .coerceAtLeast(0)
+
+            val listState = rememberLazyListState(firstVisibleIndex)
             var maxItemHeight by remember { mutableIntStateOf(0) }
-            Column(
+
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
                     .padding(top = 24.dp)
-                    .padding(horizontal = 16.dp)
             ) {
-                OnClearQueueAction.entries.forEach { action ->
+                items(actions) { action ->
                     DialogListItem(
+                        fragment =  frag,
                         title = stringResource(action.titleRes),
                         subtitle = stringResource(action.summaryRes),
                         leadingIcon = painterResource(action.iconRes),

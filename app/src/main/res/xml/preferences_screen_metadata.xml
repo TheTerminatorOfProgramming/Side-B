@@ -33,7 +33,7 @@
 	</PreferenceCategory>
 
 	<PreferenceCategory
-		app:title="@string/image_header"
+		app:title="@string/images_header"
 		app:layout="@layout/preference_category_title">
 
         <SwitchPreferenceCompat

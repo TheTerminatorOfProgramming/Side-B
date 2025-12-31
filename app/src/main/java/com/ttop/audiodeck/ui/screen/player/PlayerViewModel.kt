@@ -20,7 +20,8 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
-import com.ttop.audiodeck.core.model.action.OnClearQueueAction
+import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
@@ -44,9 +45,7 @@ import com.ttop.audiodeck.playback.progress.ProgressObserver
 import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
-import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.Preferences.enumValueByOrdinal
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -483,6 +482,37 @@ class PlayerViewModel(
         openQueue(songs, startPlaying = startPlaying, shuffleMode = shuffleMode)
     }
 
+    fun openSongs(
+        position: Int,
+        songs: List<Song>,
+        behavior: SongClickBehavior
+    ) = viewModelScope.launch {
+        when (behavior) {
+            SongClickBehavior.PlayWholeList -> openQueue(songs, position)
+
+            SongClickBehavior.PlayOnlyThisSong -> {
+                val selectedSong = songs.getOrNull(position)
+                if (selectedSong != null) {
+                    openQueue(listOf(selectedSong))
+                }
+            }
+
+            SongClickBehavior.QueueNext -> {
+                val selectedSong = songs.getOrNull(position)
+                if (selectedSong != null) {
+                    queueNext(selectedSong)
+                }
+            }
+
+            SongClickBehavior.EnqueueAtEnd -> {
+                val selectedSong = songs.getOrNull(position)
+                if (selectedSong != null) {
+                    enqueue(selectedSong)
+                }
+            }
+        }
+    }
+
     fun queueNext(song: Song) {
         mediaController?.let { controller ->
             if (controller.currentTimeline.isEmpty) {
@@ -536,14 +566,13 @@ class PlayerViewModel(
         }
     }
 
-    fun clearQueue() {
-        val action = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, OnClearQueueAction.RemoveAllSongs)
-        when (action) {
-            OnClearQueueAction.RemoveAllSongs -> {
+    fun clearQueue(behavior: QueueClearingBehavior = Preferences.clearQueueAction) {
+        when (behavior) {
+            QueueClearingBehavior.RemoveAllSongs -> {
                 mediaController?.clearMediaItems()
             }
 
-            OnClearQueueAction.RemoveAllSongsExceptCurrentlyPlaying -> {
+            QueueClearingBehavior.RemoveAllSongsExceptCurrentlyPlaying -> {
                 mediaController?.let { controller ->
                     if (controller.mediaItemCount > 1) {
                         val currentItem = controller.currentMediaItemIndex

@@ -30,7 +30,6 @@ import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.toHtml
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.library.ReloadType
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class DeletePlaylistDialog : DialogFragment() {

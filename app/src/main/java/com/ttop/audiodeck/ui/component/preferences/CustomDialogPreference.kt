@@ -1,11 +1,11 @@
-package com.ttop.audiodeck.ui.component.preferences.dialog
+package com.ttop.audiodeck.ui.component.preferences
 
 import android.content.Context
 import android.util.AttributeSet
 import androidx.preference.DialogPreference
 import androidx.preference.R
 
-class ClearQueueActionPreference @JvmOverloads constructor(
+class CustomDialogPreference @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = R.attr.dialogPreferenceStyle,

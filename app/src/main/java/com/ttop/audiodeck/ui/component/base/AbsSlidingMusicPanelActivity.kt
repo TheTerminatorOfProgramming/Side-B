@@ -64,6 +64,7 @@ import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
+import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
@@ -88,7 +89,6 @@ import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerExperimentalFragment
-import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
 import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.defaultstyle.DefaultPlayerFragment
@@ -251,6 +251,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         clearNavigationViewGestures()
         bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback)
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
+        miniPlayerFragment = null
+        playerFragment = null
     }
 
     private fun setupNavigationView() {
@@ -589,7 +591,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             when (newState) {
                 STATE_EXPANDED -> onPanelExpanded()
                 STATE_COLLAPSED -> onPanelCollapsed()
-                STATE_HIDDEN -> playerViewModel.clearQueue()
+                STATE_HIDDEN -> playerViewModel.clearQueue(QueueClearingBehavior.RemoveAllSongs)
             }
         }
 

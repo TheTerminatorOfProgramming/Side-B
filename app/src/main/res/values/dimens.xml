@@ -14,7 +14,6 @@
     <dimen name="about_height">300dp</dimen>
     <dimen name="queue_height">400dp</dimen>
     <dimen name="shuffle_height">800dp</dimen>
-    <dimen name="details_height">800dp</dimen>
 
     <dimen name="icon_notification_size">32dp</dimen>
 
@@ -32,4 +31,6 @@
 
     <dimen name="equalizer_top_padding">16dp</dimen>
     <dimen name="equalizer_edge_padding">16dp</dimen>
+
+    <dimen name="m3e_progress_indicator_animation_speed">2.5dp</dimen>
 </resources>

@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.screen.library.albums
 
 import com.ttop.audiodeck.databinding.FragmentAlbumDetailBinding
-import com.ttop.audiodeck.ui.component.views.BaselineGridTextView
 
 /**
  * @author Christians M. A. (mardous)

@@ -31,7 +31,6 @@ import com.ttop.audiodeck.data.local.room.PlayCountEntity
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.local.room.SongEntity
-import com.ttop.audiodeck.data.mapper.toSong
 import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.data.remote.deezer.DeezerService

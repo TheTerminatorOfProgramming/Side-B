@@ -180,7 +180,6 @@
     <string name="app_shortcut_top_tracks_short">Top Tracks</string>
 
     <!-- About page -->
-    <string name="changelog">Changelog</string>
     <string name="licenses">Licenses</string>
     <string name="view_profile_on_github">View profile on GitHub</string>
 
@@ -212,13 +211,12 @@
 
     <!-- Preference headers -->
     <string name="album_cover_header">Cover</string>
-    <string name="image_header">Images</string>
+    <string name="images_header">Images</string>
     <string name="audio_focus_header">Audio focus</string>
     <string name="backup_restore_header">Backup/restore</string>
     <string name="display_header">Display</string>
     <string name="exclusion_header">Exclusions</string>
     <string name="general_header">General</string>
-    <string name="images_header">Images</string>
     <string name="shuffle_mode_header">Shuffle mode</string>
     <string name="visuals_header">Visuals</string>
 
@@ -269,12 +267,24 @@
     <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header.
         Use only if seeking fails on some VBR files.
         Requires app restart.</string>
-    <string name="on_clear_queue_summary">What should happen when cleaning the play queue.</string>
     <string name="on_clear_queue_title">When clearing the queue</string>
     <string name="on_clear_queue_remove_all_songs_summary">The entire playing queue will be cleared.</string>
     <string name="on_clear_queue_remove_all_songs_title">Remove all songs</string>
     <string name="on_clear_queue_remove_all_songs_except_current_summary">Only the currently playing song will remain in the queue.</string>
     <string name="on_clear_queue_remove_all_songs_except_current_title">Remove all songs except current</string>
+    <string name="on_song_click_enqueue_at_end_summary">The selected song will be added to the end of the current queue.</string>
+    <string name="on_song_click_enqueue_at_end_title">Enqueue at end</string>
+    <string name="on_song_click_play_only_this_song_summary">The current queue will be cleared and replaced with the selected song.</string>
+    <string name="on_song_click_play_only_this_song_title">Play only this song</string>
+    <string name="on_song_click_play_whole_list_summary">The current queue will be replaced with all songs from the list/album/folder.</string>
+    <string name="on_song_click_play_whole_list_title">Play whole list</string>
+    <string name="on_song_click_queue_next_summary">The selected song will be added to the next position in the queue.</string>
+    <string name="on_song_click_queue_next_title">Queue next</string>
+    <string name="on_song_click_title">When selecting a song</string>
+    <string name="play_option_always_visible_summary">If enabled, the \"Play\" option will always appear in a song\'s menu, regardless of tap behavior settings.</string>
+    <string name="play_option_always_visible_title">Keep \"Play\" option visible</string>
+    <string name="play_option_whole_list_summary">If enabled, selecting \"Play\" from a song\'s menu will start playback of the entire playlist. If disabled, only the chosen song will play.</string>
+    <string name="play_option_whole_list_title">"Play" option plays whole list</string>
     <string name="prevent_accidental_replay_summary">When attempting to play a song, it will not play if it is currently playing.</string>
     <string name="prevent_accidental_replay_title">Prevent accidental replays</string>
     <string name="queue_next_mode_title">\"Queue next\" mode</string>
@@ -423,8 +433,6 @@
     <string name="create_action">Create</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'.</string>
     <string name="currently_listening_to_x_by_x">I\'m listening to %1$s by %2$s</string>
-    <string name="edit_lyrics">Edit lyrics</string>
-    <string name="edit_tags">Edit tags</string>
     <string name="data_restored_successfully">Data restored successfully.</string>
     <string name="delete_action">Delete</string>
     <string name="delete_playlist_title">Delete playlist</string>
@@ -485,14 +493,12 @@
     <string name="label_file_format">Format</string>
     <string name="label_file_path">File path</string>
     <string name="label_last_modified">Last modified</string>
-    <string name="label_lossless">Lossless</string>
     <string name="label_more_from_artist">More from artist</string>
     <string name="label_more_from_x">More from %s</string>
     <string name="label_never">Never</string>
     <string name="label_none">None</string>
     <string name="label_nothing">Nothing</string>
     <string name="label_sampling_rate">Sampling rate</string>
-    <string name="label_variable_bitrate">Variable Bitrate</string>
     <string name="last_added_label">Last added</string>
     <string name="last_played">Last played</string>
     <string name="length">Length</string>
@@ -501,6 +507,7 @@
     <string name="lossy">Lossy</string>
     <string name="lyricist">Lyricist</string>
     <string name="lyrics">Lyrics</string>
+    <string name="metadata_label">Metadata</string>
     <string name="new_playlist_title">New playlist</string>
     <string name="next_song_x">Next • %1$s</string>
     <string name="next_song_x_by_artist_x">Next • %1$s by %2$s</string>

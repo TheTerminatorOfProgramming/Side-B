@@ -16,35 +16,67 @@
  */
 package com.ttop.audiodeck.ui.screen.info
 
-import android.app.Dialog
 import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.TextView
-import androidx.annotation.IdRes
-import androidx.core.view.isGone
+import android.view.ViewGroup
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation.fragment.navArgs
-import coil3.request.Disposable
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.databinding.FragmentSongDetailsBinding
-import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.extensions.resources.show
-import com.ttop.audiodeck.extensions.resources.toColorStateList
-import com.ttop.audiodeck.extensions.resources.withAlpha
-import com.ttop.audiodeck.extensions.toHtml
+import com.ttop.audiodeck.extensions.utilities.DEFAULT_INFO_DELIMITER
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToDestination
-import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
+import com.ttop.audiodeck.ui.component.compose.ErrorView
+import com.ttop.audiodeck.ui.component.compose.SmallHeader
+import com.ttop.audiodeck.ui.component.compose.TitledSurface
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
@@ -52,10 +84,17 @@ import kotlin.getValue
 /**
  * @author Christians M. A. (mardous)
  */
-class SongDetailFragment : BottomSheetDialogFragment(R.layout.fragment_song_details) {
+data class SongInfoUiState(
+    val isLoading: Boolean,
+    val isSuccess: Boolean,
+    val info: SongInfo = SongInfo.Empty
+) {
+    companion object {
+        val Empty = SongInfoUiState(isLoading = false, isSuccess = false)
+    }
+}
 
-    val mainActivity: MainActivity
-        get() = requireActivity() as MainActivity
+class SongDetailFragment : BottomSheetDialogFragment() {
 
     private val navArgs: SongDetailFragmentArgs by navArgs()
     private val viewModel: InfoViewModel by viewModel()
@@ -65,118 +104,428 @@ class SongDetailFragment : BottomSheetDialogFragment(R.layout.fragment_song_deta
     private val song: Song
         get() = navArgs.extraSong
 
-    private var _binding: FragmentSongDetailsBinding? = null
-    private val binding get() = _binding!!
-
-    private var disposable: Disposable? = null
-
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
-        dialog.setOnShowListener {
-            dialog.behavior.apply {
-                peekHeight = dip(R.dimen.details_height)
-                maxHeight = peekHeight
-            }
-        }
-        return dialog
-    }
-
-    override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        _binding = FragmentSongDetailsBinding.bind(view)
-
-        binding.cardView.setCardBackgroundColor(playerViewModel.colorScheme.surfaceColor.toColorStateList())
-        binding.cardView.strokeColor = playerViewModel.colorScheme.secondaryTextColor
-
-        binding.editLyrics.setOnClickListener {
-            goToDestination(
-                requireActivity(),
-                R.id.nav_lyrics_editor,
-                LyricsEditorFragmentArgs.Builder(song)
-                    .build()
-                    .toBundle()
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
-        }
-
-        binding.editTags.setOnClickListener {
-            val tagEditor =
-                Intent(requireContext(), SongTagEditorActivity::class.java)
-            tagEditor.putExtra(
-                AbsTagEditorActivity.EXTRA_TARGET,
-                EditTarget.song(song)
-            )
-            startActivity(tagEditor)
-        }
-
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.currentSongFlow.collect { currentSong ->
-                disposable = binding.image.songImage(currentSong)
-            }
-        }
-
-        viewModel.songDetail(requireContext(), song).observe(this) { detail ->
-            binding.progressIndicator.hide()
-            if (detail == SongInfoResult.Empty) {
-                binding.empty.show()
-            } else {
-                binding.detailsTitle.text = detail.title
-                //Fill media info
-                //fillInfoView(R.id.title, R.string.title, detail.title)
-                fillInfoView(R.id.artist, detail.artist)
-
-               fillInfoView(R.id.album, detail.album)
-                fillInfoView(R.id.album_artist,detail.albumArtist)
-                fillInfoView(R.id.genre, detail.genre)
-                fillInfoView(R.id.year, detail.albumYear)
-                fillInfoView(R.id.track, detail.trackNumber)
-                fillInfoView(R.id.disc, detail.discNumber)
-
-                /* fillInfoView(R.id.composer, R.string.composer, detail.composer)
-                fillInfoView(R.id.conductor, R.string.conductor, detail.conductor)
-                fillInfoView(R.id.publisher, R.string.publisher, detail.publisher)*/
-
-                //Fill playback stats
-                //fillInfoView(R.id.played, detail.playCount)
-                //fillInfoView(R.id.skipped, detail.skipCount)
-                //fillInfoView(R.id.last_played, detail.lastPlayedDate)
-
-                //Fill file info
-               fillInfoView(R.id.length, detail.trackLength)
-                fillInfoView(R.id.size, detail.fileSize)
-                fillInfoView(R.id.file_path,  detail.filePath)
-                /*fillInfoView(R.id.replay_gain, R.string.replay_gain, detail.replayGain)
-                fillInfoView(R.id.last_modified, R.string.label_last_modified, detail.dateModified)
-                fillInfoView(R.id.comment, R.string.comment, detail.comment)*/
-
-                // Audio Header Info
-                detail.audioHeaderInfo?.let { info ->
-                    fillInfoView(R.id.audio_format, info.format + " • " + info.lossless)
-                    /*fillInfoView(R.id.audio_bitrate, R.string.label_bit_rate, info.bitrate)
-                    fillInfoView(R.id.audio_sample_rate, R.string.label_sampling_rate, info.sampleRate)
-                    fillInfoView(R.id.audio_channels, R.string.label_channels, info.channels)
-                    fillInfoView(R.id.audio_vbr, R.string.label_variable_bitrate, info.vbr)
-                    fillInfoView(R.id.audio_lossless, R.string.label_lossless, info.lossless)*/
+            setContent {
+                AudioDeckTheme {
+                    SongInfoScreen(
+                        viewModel = viewModel,
+                        song = song,
+                        onLyricsEditorClick = {
+                            goToDestination(
+                                requireActivity(),
+                                R.id.nav_lyrics_editor,
+                                LyricsEditorFragmentArgs.Builder(song)
+                                    .build()
+                                    .toBundle()
+                            )
+                        },
+                        onTagEditorClick = {
+                            val tagEditor =
+                                Intent(requireContext(), SongTagEditorActivity::class.java)
+                            tagEditor.putExtra(
+                                AbsTagEditorActivity.EXTRA_TARGET,
+                                EditTarget.song(song)
+                            )
+                            startActivity(tagEditor)
+                        }
+                    )
                 }
-                binding.container.show()
             }
         }
     }
 
-    private fun fillInfoView(@IdRes idRes: Int, info: String?) {
-        val textView = binding.container.findViewById<TextView>(idRes)
-        if (info.isNullOrEmpty()) {
-            textView.isGone = true
-        } else {
-            textView.text = info
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun SongInfoScreen(
+        viewModel: InfoViewModel,
+        song: Song,
+        onTagEditorClick: () -> Unit,
+        onLyricsEditorClick: () -> Unit
+    ) {
+        val context = LocalContext.current
+        val uiState by viewModel.songInfoUiState.collectAsState()
+
+        LaunchedEffect(Unit) {
+            viewModel.refreshSongInfo(context, song)
+        }
+
+        BottomSheetDialogSurface(playerViewModel) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+                    .nestedScroll(rememberNestedScrollInteropConnection())
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    // Header containing basic song's info
+                    SmallHeader(
+                        playerViewModel,
+                        title = uiState.info.title.orEmpty(),
+                        subtitle = uiState.info.artist.orEmpty(),
+                        additionalInfo = uiState.info.audioHeaderInfo?.let {
+                            if (it.lossless) {
+                                it.format + DEFAULT_INFO_DELIMITER + getString(R.string.lossless)
+                            } else {
+                                it.format.orEmpty() + DEFAULT_INFO_DELIMITER + getString(R.string.lossy)
+                            }
+                        },
+                        imageModel = song,
+                        showIndeterminateIndicator = uiState.isLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    // Related actions
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                       Button(
+                           colors = ButtonColors(
+                               containerColor = Color (playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.25f),
+                               contentColor = Color (playerViewModel.colorScheme.primaryTextColor),
+                               disabledContainerColor = Color (playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.5f),
+                               disabledContentColor = Color (playerViewModel.colorScheme.primaryTextColor)),
+                           onClick = onLyricsEditorClick,
+                            enabled = uiState.isLoading.not(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                tint =  Color(playerViewModel.colorScheme.primaryTextColor),
+                                painter = painterResource(R.drawable.ic_lyrics_outline_24dp),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(R.string.action_lyrics_editor),
+                                color =  Color(playerViewModel.colorScheme.primaryTextColor))
+                        }
+
+                        Button(
+                            colors = ButtonColors(
+                                containerColor = Color (playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.25f),
+                                contentColor = Color (playerViewModel.colorScheme.primaryTextColor),
+                                disabledContainerColor = Color (playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.5f),
+                                disabledContentColor = Color (playerViewModel.colorScheme.primaryTextColor)),
+                            onClick = onTagEditorClick,
+                            enabled = uiState.isLoading.not(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                tint =  Color(playerViewModel.colorScheme.primaryTextColor),
+                                painter = painterResource(R.drawable.ic_edit_24dp),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(R.string.action_tag_editor),
+                                color =  Color(playerViewModel.colorScheme.primaryTextColor))
+                        }
+                    }
+
+                    if (!uiState.isLoading) {
+                        if (uiState.isSuccess) {
+                            // Info sections
+                            MetadataInfoSection(uiState.info, Modifier.fillMaxWidth())
+                            FileInfoSection(uiState.info, Modifier.fillMaxWidth())
+                            PlayInfoSection(uiState.info, Modifier.fillMaxWidth())
+                        } else {
+                            ErrorView(
+                                iconRes = R.drawable.ic_error_24dp,
+                                text = stringResource(R.string.could_not_load_the_song_information),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        _binding = null
+    @Composable
+    private fun MetadataInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
+        TitledSurface(
+            playerViewModel,
+            iconRes = R.drawable.ic_info_24dp,
+            title = stringResource(R.string.metadata_label),
+            collapsible = true,
+            modifier = modifier
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                InfoView(
+                    iconRes = R.drawable.ic_album_24dp,
+                    title = stringResource(R.string.album),
+                    content = songInfo.album,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
+                InfoView(
+                    iconRes = R.drawable.ic_artist_24dp,
+                    title = stringResource(R.string.artist),
+                    content = songInfo.albumArtist,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 2
+                ) {
+                    InfoView(
+                        iconRes = R.drawable.ic_radio_24dp,
+                        title = stringResource(R.string.genre),
+                        content = songInfo.genre,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    InfoView(
+                        iconRes = R.drawable.ic_event_24dp,
+                        title = stringResource(R.string.year),
+                        content = songInfo.albumYear,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    InfoView(
+                        iconRes = R.drawable.ic_format_list_numbered_24dp,
+                        title = stringResource(R.string.track),
+                        content = songInfo.trackNumber,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    InfoView(
+                        iconRes = R.drawable.ic_format_list_numbered_24dp,
+                        title = stringResource(R.string.disc),
+                        content = songInfo.discNumber,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                InfoView(
+                    iconRes = R.drawable.ic_person_24dp,
+                    title = stringResource(R.string.composer),
+                    content = songInfo.composer,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                InfoView(
+                    iconRes = R.drawable.ic_headphones_24dp,
+                    title = stringResource(R.string.conductor),
+                    content = songInfo.conductor,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                InfoView(
+                    iconRes = R.drawable.ic_music_note_24dp,
+                    title = stringResource(R.string.publisher),
+                    content = songInfo.publisher,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    @Composable
+    fun FileInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
+        TitledSurface(
+            playerViewModel,
+            iconRes = R.drawable.ic_play_circle_24dp,
+            title = stringResource(R.string.play_info),
+            collapsible = true,
+            modifier = modifier
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    InfoView(
+                        iconRes = R.drawable.ic_play_24dp,
+                        title = stringResource(R.string.played),
+                        content = songInfo.playCount,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    InfoView(
+                        iconRes = R.drawable.ic_next_24dp,
+                        title = stringResource(R.string.skipped),
+                        content = songInfo.skipCount,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                InfoView(
+                    iconRes = R.drawable.ic_history_24dp,
+                    title = stringResource(R.string.last_played),
+                    content = songInfo.lastPlayedDate,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun PlayInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
+        TitledSurface(
+            playerViewModel,
+            iconRes = R.drawable.ic_audio_file_24dp,
+            title = stringResource(R.string.file_label),
+            collapsible = true,
+            modifier = modifier
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 2
+                ) {
+                    InfoView(
+                        iconRes = R.drawable.ic_timer_24dp,
+                        title = stringResource(R.string.length),
+                        content = songInfo.trackLength,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    InfoView(
+                        iconRes = R.drawable.ic_audio_file_24dp,
+                        title = stringResource(R.string.size),
+                        content = songInfo.fileSize,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    songInfo.audioHeaderInfo?.let { headerInfo ->
+                        InfoView(
+                            iconRes = R.drawable.ic_graphic_eq_24dp,
+                            title = stringResource(R.string.label_bit_rate),
+                            content = if (headerInfo.variableBitrate) {
+                                "${headerInfo.bitrate}"
+                            } else {
+                                headerInfo.bitrate
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        InfoView(
+                            iconRes = R.drawable.ic_edit_audio_24dp,
+                            title = stringResource(R.string.label_channels),
+                            content = headerInfo.channels,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        InfoView(
+                            iconRes = R.drawable.ic_equalizer_24dp,
+                            title = stringResource(R.string.label_sampling_rate),
+                            content = headerInfo.sampleRate,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                InfoView(
+                    iconRes = R.drawable.ic_folder_24dp,
+                    title = stringResource(R.string.label_file_path),
+                    content = songInfo.filePath,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                InfoView(
+                    iconRes = R.drawable.ic_history_24dp,
+                    title = stringResource(R.string.label_last_modified),
+                    content = songInfo.dateModified,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                InfoView(
+                    iconRes = R.drawable.ic_comment_24dp,
+                    title = stringResource(R.string.comment),
+                    content = songInfo.comment,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                InfoView(
+                    iconRes = R.drawable.ic_volume_up_24dp,
+                    title = stringResource(R.string.replay_gain),
+                    content = songInfo.replayGain,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun InfoView(
+        title: String,
+        content: String?,
+        @DrawableRes iconRes: Int = 0,
+        modifier: Modifier = Modifier
+    ) {
+        if (!content.isNullOrEmpty()) {
+            Column(
+                modifier = modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color (playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.25f))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    modifier = Modifier.wrapContentSize(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (iconRes != 0) {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            tint = Color(playerViewModel.colorScheme.primaryTextColor),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color(playerViewModel.colorScheme.primaryTextColor)
+                    )
+                }
+
+                Text(
+                    text = content,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(playerViewModel.colorScheme.primaryTextColor)
+                )
+            }
+        }
     }
 }

@@ -20,6 +20,8 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 import android.app.Dialog
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,10 +30,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,9 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.compose.DialogListItem
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.COVER_DOUBLE_TAP_ACTION
@@ -60,7 +64,9 @@ import org.koin.android.ext.android.get
 /**
  * @author Christians M. A. (mardous)
  */
-class ActionOnCoverPreferenceDialog : DialogFragment() {
+class ActionOnCoverPreferenceDialog(fragment: Fragment) : DialogFragment() {
+
+    val frag = fragment
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val prefKey = requireArguments().getString(EXTRA_KEY)
@@ -69,8 +75,15 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
         val allActions = NowPlayingAction.entries.toMutableList()
         removeActionsForPrefKey(prefKey, allActions)
 
+        val titleView = TextView(context)
+        titleView.text = arguments?.getCharSequence(EXTRA_TITLE)
+        titleView.textSize = 20f
+        titleView.setGravity(Gravity.CENTER)
+        titleView.setPadding(20, 20, 20, 20)
+        titleView.setTextColor(requireContext().primaryColor())
+
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(arguments?.getCharSequence(EXTRA_TITLE))
+            .setCustomTitle(titleView)
             .setView(
                 ComposeView(requireContext()).apply {
                     setViewCompositionStrategy(
@@ -81,15 +94,15 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
                             var currentAction by remember {
                                 mutableStateOf(getCurrentAction(prefKey))
                             }
-                            LaunchedEffect(currentAction) {
-                                get<SharedPreferences>().edit {
-                                    putString(prefKey, currentAction.name)
-                                }
-                            }
                             DialogScreen(
                                 actions = allActions,
                                 selected = currentAction,
-                                onActionClick = { action -> currentAction = action }
+                                onActionClick = { action ->
+                                    currentAction = action
+                                    get<SharedPreferences>().edit {
+                                        putString(prefKey, action.name)
+                                    }
+                                }
                             )
                         }
                     }
@@ -109,8 +122,14 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.wrapContentHeight()
         ) {
+            val firstVisibleIndex = actions.indexOfFirst { it.ordinal == selected.ordinal }
+                .coerceAtLeast(0)
+
+            val listState = rememberLazyListState(firstVisibleIndex)
             var maxItemHeight by remember { mutableIntStateOf(0) }
+
             LazyColumn(
+                state = listState,
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
@@ -120,6 +139,7 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
             ) {
                 items(actions) { action ->
                     DialogListItem(
+                        fragment = frag,
                         title = stringResource(action.titleRes),
                         leadingIcon = painterResource(action.iconRes),
                         isSelected = action == selected,
@@ -174,8 +194,8 @@ class ActionOnCoverPreferenceDialog : DialogFragment() {
         private const val EXTRA_KEY = "extra_key"
         private const val EXTRA_TITLE = "extra_title"
 
-        fun newInstance(preference: String, title: CharSequence): ActionOnCoverPreferenceDialog {
-            return ActionOnCoverPreferenceDialog().apply {
+        fun newInstance(preference: String, title: CharSequence, fragment: Fragment): ActionOnCoverPreferenceDialog {
+            return ActionOnCoverPreferenceDialog(fragment).apply {
                 arguments = bundleOf(EXTRA_KEY to preference, EXTRA_TITLE to title)
             }
         }

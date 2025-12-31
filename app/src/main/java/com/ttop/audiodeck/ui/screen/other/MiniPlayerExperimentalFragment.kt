@@ -26,11 +26,12 @@ import coil3.request.Disposable
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
-import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerExperimentalBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.extensions.resources.accentColor
+import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
+import com.ttop.audiodeck.extensions.resources.setAnimatedWave
+import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
@@ -62,6 +63,7 @@ class MiniPlayerExperimentalFragment : Fragment(R.layout.fragment_mini_player_ex
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMiniPlayerExperimentalBinding.bind(view)
+        binding.progressBar.installWavyAnimatorCleanup()
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
                 disposable = binding.image.songImage(currentSong)
@@ -90,11 +92,18 @@ class MiniPlayerExperimentalFragment : Fragment(R.layout.fragment_mini_player_ex
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
+        setUpProgressStyle()
 
         view.setOnLongClickListener{
             playerViewModel.clearQueue()
             return@setOnLongClickListener true
         }
+    }
+
+    fun setUpProgressStyle() {
+        val isWavy = playerViewModel.isPlaying
+        binding.progressBar.setAnimatedWave(isWavy)
+        binding.progressBar.setWavy(isWavy)
     }
 
     private fun setUpButtons() {
@@ -144,5 +153,6 @@ class MiniPlayerExperimentalFragment : Fragment(R.layout.fragment_mini_player_ex
         } else {
             binding.actionPlayPause.setIconResource(R.drawable.ic_play_24dp)
         }
+        setUpProgressStyle()
     }
 }

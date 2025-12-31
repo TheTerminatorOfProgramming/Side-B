@@ -153,9 +153,10 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         materialSharedAxis(view)
         preparePreferences()
 
-        onUpdateCoverActions()
-        onUpdateNowPlayingScreen()
 
+        onUpdateNowPlayingScreen()
+        onUpdateCoverActions()
+        onUpdateQueuePreferences()
     }
 
     fun preparePreferences() {
@@ -166,6 +167,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
                     Preferences.generalTheme = themeName
                     view?.performHapticFeedback()
                     setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+
                     restartActivity()
                 }
             }
@@ -358,19 +360,17 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     }
 
     override fun onDisplayPreferenceDialog(preference: Preference) {
-        val dialogFragment: DialogFragment? = when (preference) {
-            is NowPlayingExtraInfoPreference -> NowPlayingExtraInfoPreferenceDialog()
-            is CategoriesPreference -> CategoriesPreferenceDialog()
-            is ClearQueueActionPreference -> ClearQueueActionPreferenceDialog()
-            is NowPlayingScreenPreference -> NowPlayingScreenPreferenceDialog()
-            is ActionOnCoverPreference -> ActionOnCoverPreferenceDialog.newInstance(
-                preference.key,
-                preference.title!!
-            )
-
+        val dialogFragment: DialogFragment? = when (preference.key) {
+            LIBRARY_CATEGORIES -> CategoriesPreferenceDialog()
+            NOW_PLAYING_SCREEN -> NowPlayingScreenPreferenceDialog()
+            EXTRA_INFO -> NowPlayingExtraInfoPreferenceDialog()
+            ON_SONG_CLICK_ACTION -> SongClickActionPreferenceDialog(this)
+            ON_CLEAR_QUEUE_ACTION -> ClearQueueActionPreferenceDialog(this)
+            COVER_DOUBLE_TAP_ACTION-> {
+                ActionOnCoverPreferenceDialog.newInstance(preference.key, preference.title!!, this)
+            }
             else -> null
         }
-
         if (dialogFragment != null) {
             dialogFragment.show(
                 childFragmentManager,
@@ -446,7 +446,16 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
             COVER_DOUBLE_TAP_ACTION -> onUpdateCoverActions()
             ROTATION_LOCK -> autoRotate()
+            ON_SONG_CLICK_ACTION,
+            ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
         }
+    }
+
+    private fun onUpdateQueuePreferences() {
+        findPreference<Preference>(ON_SONG_CLICK_ACTION)
+            ?.summary = getString(Preferences.songClickAction.titleRes)
+        findPreference<Preference>(ON_CLEAR_QUEUE_ACTION)
+            ?.summary = getString(Preferences.clearQueueAction.titleRes)
     }
 
     override fun onDestroyView() {

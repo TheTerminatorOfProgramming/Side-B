@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -65,8 +64,8 @@ import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.component.compose.TitleText
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -97,13 +96,9 @@ fun ShuffleModeBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(bottom = 16.dp)
                 .padding(horizontal = 16.dp)
                 .nestedScroll(rememberNestedScrollInteropConnection())
         ) {
-            BottomSheetDefaults.DragHandle(
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -155,7 +150,7 @@ private fun ShuffleModeItem(
         animationSpec = tween(500)
     )
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = .75f),
+        color = Color (context.surfaceColor()),
         shape = RoundedCornerShape(4.dp),
         modifier = modifier.clickable(enabled = isEnabled, onClick = onClick)
     ) {
@@ -179,12 +174,12 @@ private fun ShuffleModeItem(
                     Icon(
                         painter = painterResource(mode.iconRes),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = Color (context.primaryColor()),
                     )
                 }
             }
             Column {
-                TitleText(
+               Text(
                     text = stringResource(mode.titleRes),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -194,7 +189,7 @@ private fun ShuffleModeItem(
                 Text(
                     text = stringResource(mode.descriptionRes),
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color (context.primaryColor()),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

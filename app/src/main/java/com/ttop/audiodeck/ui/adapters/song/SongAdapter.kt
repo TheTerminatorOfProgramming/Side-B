@@ -28,6 +28,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
@@ -37,6 +38,7 @@ import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.hide
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
@@ -243,11 +245,22 @@ open class SongAdapter(
         protected val sharedElements: Array<Pair<View, String>>?
             get() = if (image != null && image.isVisible) arrayOf(image to image.transitionName) else null
 
+        protected val songClickBehavior: SongClickBehavior
+            get() = Preferences.songClickAction
+
         @CallSuper
         protected open fun onPrepareSongMenu(menu: Menu) {
+            menu.findItem(R.id.action_play)
+                ?.isVisible = !songClickBehavior.isAbleToPlay || Preferences.playOptionAlwaysVisible
         }
 
         protected open fun onSongMenuItemClick(item: MenuItem): Boolean {
+            if (item.itemId == R.id.action_play) {
+                val playerViewModel = activity.getViewModel<PlayerViewModel>()
+                val playOptionBehavior = Preferences.playOptionClickBehavior
+                playerViewModel.openSongs(layoutPosition, dataSet, playOptionBehavior)
+                return true
+            }
             return callback?.songMenuItemClick(song, item, sharedElements) ?: false
         }
 
@@ -258,14 +271,22 @@ open class SongAdapter(
             if (isInQuickSelectMode) {
                 toggleChecked(layoutPosition)
             } else {
+                val songClickBehavior = Preferences.songClickAction
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
                 if (Preferences.preventReplay) {
                     if (playerViewModel.currentSong.filePath != dataSet[layoutPosition].filePath)
                     {
-                        playerViewModel.openQueue(dataSet, layoutPosition)
+                        playerViewModel.openSongs(layoutPosition, dataSet, songClickBehavior)
+                        if (songClickBehavior == SongClickBehavior.EnqueueAtEnd ||
+                            songClickBehavior == SongClickBehavior.QueueNext) {
+                            activity.showToast(R.string.added_title_to_playing_queue)
+                        }
                     }
                 }else {
-                    playerViewModel.openQueue(dataSet, layoutPosition)
+                    playerViewModel.openSongs(layoutPosition, dataSet, songClickBehavior)
+                    if (!songClickBehavior.isAbleToPlay) {
+                        activity.showToast(R.string.added_title_to_playing_queue)
+                    }
                 }
             }
         }
