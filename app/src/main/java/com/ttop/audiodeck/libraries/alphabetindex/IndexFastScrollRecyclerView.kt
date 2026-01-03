@@ -17,6 +17,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import dev.chrisbanes.insetter.applyInsetter
@@ -249,7 +251,17 @@ class IndexFastScrollRecyclerView : RecyclerView {
             // This line here is necessary else the attributes won't be updated if a value is passed from XML
             mScroller = IndexFastScrollRecyclerSection(context, this)
             mScroller?.setIndexBarVisibility(mEnabled)
-            mScroller?.setIndexTextSize(17)
+            mScroller?.setIndexTextSize(
+                if (resources.isTablet) {
+                    if (resources.isLandscape) {
+                        6
+                    } else {
+                        8
+                    }
+                } else {
+                    17
+                }
+            )
             mScroller?.setIndexBarTextColor(context.primaryColor())
             mScroller?.setPreviewTextColor(context.primaryColor())
             mScroller?.setPreviewColor(context.surfaceColor())
