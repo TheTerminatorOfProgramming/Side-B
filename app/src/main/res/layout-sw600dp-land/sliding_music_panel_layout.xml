@@ -49,7 +49,7 @@
 
         <fragment
             android:id="@+id/mini_player_container"
-            android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerExperimentalFragment"
+            android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
             android:layout_width="match_parent"
             android:layout_height="@dimen/mini_player_height"
             tools:layout="@layout/fragment_mini_player"/>

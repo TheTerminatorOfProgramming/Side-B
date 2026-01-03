@@ -43,7 +43,7 @@ import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-class OldMiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
+class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     View.OnClickListener, SkipButtonTouchHandler.Callback {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
@@ -97,16 +97,10 @@ class OldMiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
 
     private fun setUpButtons() {
         setupButtonStyle()
-        binding.actionNext?.show()
-        binding.actionPrevious?.show()
-        binding.actionNext?.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_NEXT, this))
-        binding.actionPrevious?.setOnTouchListener(SkipButtonTouchHandler(DIRECTION_PREVIOUS, this))
         binding.actionPlayPause.setOnClickListener(this)
     }
 
     fun setupButtonStyle() {
-        binding.actionNext?.setIconResource(R.drawable.ic_next_24dp)
-        binding.actionPrevious?.setIconResource(R.drawable.ic_previous_24dp)
         updatePlayPause(playerViewModel.isPlaying)
     }
 

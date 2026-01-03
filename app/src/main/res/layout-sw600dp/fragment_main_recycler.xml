@@ -70,7 +70,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginHorizontal="100dp"
+        android:layout_marginEnd="100dp"
+        android:layout_marginStart="20dp"
         android:contentDescription="@string/shuffle_all_label"
         app:shapeAppearance="@drawable/fab_round"
         app:srcCompat="@drawable/ic_shuffle_24dp"/>

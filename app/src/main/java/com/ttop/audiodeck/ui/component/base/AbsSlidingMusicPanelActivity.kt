@@ -88,7 +88,7 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.ui.screen.other.MiniPlayerExperimentalFragment
+import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
 import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.defaultstyle.DefaultPlayerFragment
@@ -122,7 +122,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private lateinit var bottomSheetBehavior: BottomSheetBehavior<FrameLayout>
     private lateinit var nowPlayingScreen: NowPlayingScreen
 
-    private var miniPlayerFragment: MiniPlayerExperimentalFragment? = null
+    private var miniPlayerFragment: MiniPlayerFragment? = null
     private var windowInsets: WindowInsetsCompat? = null
 
     var isInOneTabMode: Boolean = false
