@@ -355,6 +355,7 @@ interface GeneralTheme {
         const val BLACK = "black"
         const val MD3_PARTIAL = "md3_partial"
         const val MD3_FULL = "md3_full"
+        const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
 

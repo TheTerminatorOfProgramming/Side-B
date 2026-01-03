@@ -153,7 +153,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         materialSharedAxis(view)
         preparePreferences()
 
-
         onUpdateNowPlayingScreen()
         onUpdateCoverActions()
         onUpdateQueuePreferences()

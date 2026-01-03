@@ -27,6 +27,8 @@ import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resources.*
 import com.ttop.audiodeck.ui.component.compose.color.onThis
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
 
@@ -51,7 +53,7 @@ typealias PlayerColorSchemeList = List<PlayerColorSchemeMode>
 @Immutable
 data class PlayerColorScheme(
     val mode: Mode,
-    val isDark: Boolean,
+    val appThemeToken: AppThemeToken,
     @param:ColorInt val surfaceColor: Int,
     @param:ColorInt val emphasisColor: Int,
     @param:ColorInt val primaryTextColor: Int,
@@ -81,11 +83,21 @@ data class PlayerColorScheme(
         )
     }
 
+    class AppThemeToken(private val isDark: Boolean) {
+        fun isValid(context: Context): Boolean {
+            return context.isNightMode == isDark  && Preferences.generalTheme == GeneralTheme.UNUSED
+        }
+
+        companion object {
+            val None = AppThemeToken(isDark = false)
+        }
+    }
+
     companion object {
 
         val Unspecified = PlayerColorScheme(
             mode = Mode.VibrantColor,
-            isDark = false,
+            appThemeToken = AppThemeToken.None,
             surfaceColor = Color.TRANSPARENT,
             emphasisColor = Color.TRANSPARENT,
             primaryTextColor = Color.TRANSPARENT,
@@ -107,7 +119,9 @@ data class PlayerColorScheme(
             val secondaryControlColor = controlColor.withAlpha(0.2f)
             return PlayerColorScheme(
                 mode = mode,
-                isDark = context.isNightMode,
+                appThemeToken = AppThemeToken(
+                    isDark = context.isNightMode
+                ),
                 surfaceColor = context.surfaceColor(),
                 emphasisColor = context.primaryColor(),
                 primaryTextColor = context.textColorPrimary(),
@@ -126,7 +140,7 @@ data class PlayerColorScheme(
         fun vibrantColorScheme(color: PaletteColor): PlayerColorScheme {
             return PlayerColorScheme(
                 mode = Mode.VibrantColor,
-                isDark = !color.backgroundColor.isColorLight,
+                appThemeToken = AppThemeToken.None,
                 surfaceColor = color.backgroundColor,
                 emphasisColor = color.backgroundColor,
                 primaryTextColor = color.primaryTextColor,

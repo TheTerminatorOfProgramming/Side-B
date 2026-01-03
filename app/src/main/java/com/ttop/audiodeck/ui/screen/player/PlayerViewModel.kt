@@ -650,7 +650,7 @@ class PlayerViewModel(
         color: PaletteColor
     ) = viewModelScope.launch(Dispatchers.Default) {
         val currentScheme = colorScheme.mode.takeIf { it == PlayerColorSchemeMode.AppTheme }
-        if (currentScheme == mode && colorScheme.isDark == context.isNightMode)
+        if (currentScheme == mode && colorScheme.appThemeToken.isValid(context))
             return@launch
 
         val result = runCatching {
