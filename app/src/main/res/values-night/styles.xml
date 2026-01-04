@@ -19,6 +19,8 @@
         <item name="actionBarTheme">@style/MyActionBarTheme</item>
         <item name="windowActionModeOverlay">true</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="MyActionBarTheme" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
@@ -57,6 +59,8 @@
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="Theme.AudioDeck.FollowSystem_Black" parent="Theme.AudioDeck.Base.Adaptive">
@@ -64,6 +68,8 @@
         <item name="colorSurface">@android:color/black</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="MyActionBarThemeMD3" parent="ThemeOverlay.AppCompat.Dark.ActionBar">

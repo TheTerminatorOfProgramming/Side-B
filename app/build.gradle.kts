@@ -20,8 +20,8 @@ android {
         targetSdk = 36
 
         applicationId = namespace
-        versionCode = 20260103
-        versionName = "2026.01.03"
+        versionCode = 20260104
+        versionName = "2026.01.04"
     }
 
     val signingProperties = getProperties("keystore.properties")

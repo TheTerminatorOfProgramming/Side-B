@@ -36,8 +36,8 @@ class IndexFastScrollRecyclerView : RecyclerView {
     var mIndexBarWidth = 24f
     var mIndexBarMarginLeft = 0f
     var mIndexBarMarginRight = 0f
-    var mIndexBarMarginTop = 0f
-    var mIndexBarMarginBottom = 0f
+    var mIndexBarMarginTop = 15f
+    var mIndexBarMarginBottom = 15f
     var mPreviewPadding = 0
     var mIndexBarCornerRadius = 5
     var mIndexBarTransparentValue = 0.6.toFloat()
@@ -254,21 +254,42 @@ class IndexFastScrollRecyclerView : RecyclerView {
             mScroller?.setIndexTextSize(
                 if (resources.isTablet) {
                     if (resources.isLandscape) {
-                        6
+                        5
                     } else {
-                        8
+                        6
                     }
                 } else {
-                    17
+                    15
                 }
             )
             mScroller?.setIndexBarTextColor(context.primaryColor())
             mScroller?.setPreviewTextColor(context.primaryColor())
             mScroller?.setPreviewColor(context.surfaceColor())
-            mScroller?.setIndexBarHorizontalMargin(15f)
         }
         mScroller?.setIndexBarWidth(100f)
         mScroller?.setIndexBarVibration(true)
+        mScroller?.setIndexBarTopMargin(
+            if (resources.isTablet) {
+                if (resources.isLandscape) {
+                    10f
+                } else {
+                    100f
+                }
+            } else {
+                15f
+            }
+        )
+        mScroller?.setIndexBarBottomMargin(
+            if (resources.isTablet) {
+                if (resources.isLandscape) {
+                    10f
+                } else {
+                    100f
+                }
+            } else {
+                15f
+            }
+        )
     }
 
     override fun draw(canvas: Canvas) {

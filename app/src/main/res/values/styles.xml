@@ -5,12 +5,16 @@
         <item name="android:windowBackground">?colorSurface</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="Theme.AudioDeck.FollowSystem_Black" parent="Theme.AudioDeck.Base.Adaptive">
         <item name="android:windowBackground">?colorSurface</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="Theme.AudioDeck.Base.Adaptive" parent="Theme.Material3.DayNight.NoActionBar">
@@ -26,6 +30,8 @@
         <item name="actionBarTheme">@style/MyActionBarTheme</item>
         <item name="windowActionModeOverlay">false</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="ThemeOverlay.Material3.MD3.Light" parent="@style/ThemeOverlay.Material3.Light">
@@ -68,6 +74,8 @@
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="Theme.AudioDeck.MD3.Partial" parent="@style/Theme.Material3.DynamicColors.DayNight">
@@ -90,6 +98,8 @@
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
     <style name="ThemeOverlay.Material3.MD3" parent="@style/ThemeOverlay.Material3.Dark">
@@ -300,4 +310,5 @@
         <item name="cornerSizeBottomLeft">30dp</item>
         <item name="cornerSizeBottomRight">30dp</item>
     </style>
+
 </resources>

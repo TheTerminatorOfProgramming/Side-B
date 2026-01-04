@@ -156,6 +156,10 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         onUpdateNowPlayingScreen()
         onUpdateCoverActions()
         onUpdateQueuePreferences()
+
+        if (listView != null) {
+            listView.isVerticalScrollBarEnabled = false
+        }
     }
 
     fun preparePreferences() {

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.view.marginTop
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -39,7 +40,7 @@ class SongClickActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
         titleView.text = ContextCompat.getString(requireContext(), R.string.on_song_click_title)
         titleView.textSize = 20f
         titleView.setGravity(Gravity.CENTER)
-        titleView.setPadding(20, 20, 20, 20)
+        titleView.setPadding(20, 50, 20, 20)
         titleView.setTextColor(requireContext().primaryColor())
 
         return MaterialAlertDialogBuilder(requireContext())

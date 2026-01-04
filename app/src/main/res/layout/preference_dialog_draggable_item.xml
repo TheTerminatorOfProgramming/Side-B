@@ -46,6 +46,7 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
 		android:minWidth="0dp"
+        app:buttonTint="?colorPrimary"
         android:background="@null"
         android:clickable="false"
         android:focusable="false"

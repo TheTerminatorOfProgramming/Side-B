@@ -35,6 +35,7 @@ class CategoryInfoAdapter(
         holder.title.text = holder.title.resources.getString(categoryInfo.category.titleRes)
         holder.checkBox.isChecked = categoryInfo.visible
 
+
         if (holder.title.text == holder.itemView.context.getString(R.string.settings_title)) {
             holder.checkBox.isChecked = true
             holder.itemView.isEnabled = false
