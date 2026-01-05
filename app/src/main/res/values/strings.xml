@@ -291,8 +291,7 @@
     <string name="search_auto_queue_summary">When playing a song from the search screen, all other results will also be enqueued.</string>
     <string name="search_auto_queue_title">Enqueue all search results</string>
 
-
-    <!-- Metadata preferences -->
+    <!-- Lyrics/Metadata preferences -->
     <string name="auto_download_metadata_title">Auto download metadata</string>
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files.</string>
     <string name="delete_downloaded_lyrics_title">Delete downloaded lyrics</string>
@@ -304,6 +303,10 @@
     <string name="online_artist_images_summary">This depends on your metadata download policy.</string>
     <string name="online_artist_images_title">Download artist images</string>
     <string name="preferred_image_size_title">Preferred image size</string>
+    <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding.
+        This optimizes the file parsing process but in some cases could result in unusual characters in song lyrics.
+        It might require an app restart</string>
+    <string name="treat_all_lyrics_files_as_utf8_title">Treat all lyrics files as UTF-8</string>
     <string name="use_folder_album_cover_summary">If the audio file does not contain an embedded cover. Images might take a bit more of time to load.</string>
     <string name="use_folder_album_cover_title">Use folder images</string>
 
@@ -360,10 +363,8 @@
     <string name="action_hierarchy_view">Hierarchy view</string>
     <string name="action_import_playlist">Import playlist…</string>
     <string name="action_lyrics_editor">Lyrics editor</string>
-    <string name="action_next">Next</string>
     <string name="action_play">Play</string>
     <string name="action_play_pause">Play/Pause</string>
-    <string name="action_previous">Previous</string>
     <string name="action_queue_next">Queue next</string>
     <string name="action_remove_from_favorites">Remove from Favorites</string>
     <string name="action_remove_from_playing_queue">Remove from playing queue</string>

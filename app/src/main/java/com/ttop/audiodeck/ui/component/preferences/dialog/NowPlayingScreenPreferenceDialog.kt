@@ -21,7 +21,9 @@ import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
-import android.util.TypedValue
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -81,11 +83,13 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             }
         }
 
-        val dialogTitle = TextView(requireContext())
-        dialogTitle.text = ContextCompat.getString(requireContext(), R.string.now_playing_screen_title)
-        dialogTitle.setTextColor(requireActivity().primaryColor())
-        dialogTitle.setPadding(40, 30,0,0)
-        dialogTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
+        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.now_playing_screen_title))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
 
         val theme = when (Preferences.generalTheme) {
             GeneralTheme.AUTO -> R.style.DialogTheme
@@ -110,7 +114,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         }
         updateTransition()
         return MaterialAlertDialogBuilder(requireContext(), theme)
-            .setCustomTitle(dialogTitle)
+            .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 Preferences.nowPlayingScreen = NowPlayingScreen.entries[viewPagerPosition]

@@ -96,7 +96,7 @@
         app:layout="@layout/preference_category_title">
 
         <com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
-            app:iconSpaceReserved="true"
+            app:icon="@drawable/ic_whitelist_24dp"
             app:title="@string/whitelist_title"
             app:summary="@string/whitelist_summary"
             app:defaultValue="true"
@@ -104,7 +104,7 @@
             app:key="whitelist_enabled"/>
 
         <com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
-            app:iconSpaceReserved="true"
+            app:icon="@drawable/ic_blacklist_24dp"
             app:title="@string/blacklist_title"
             app:summary="@string/blacklist_summary"
             app:defaultValue="true"

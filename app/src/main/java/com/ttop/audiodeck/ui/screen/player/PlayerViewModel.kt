@@ -37,7 +37,6 @@ import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.QueuePosition
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.toAudioFile
-import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.utilities.DEFAULT_INFO_DELIMITER
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.getQueueItems

@@ -82,6 +82,14 @@
         app:defaultValue="false"
         app:key="mark_instrumental_tracks_by_title"/>
 
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/treat_all_lyrics_files_as_utf8_title"
+            app:summary="@string/treat_all_lyrics_files_as_utf8_summary"
+            app:layout="@layout/list_item_view_switch"
+            app:defaultValue="true"
+            app:key="force_utf8_encoding_for_lyrics"/>
+
     </PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

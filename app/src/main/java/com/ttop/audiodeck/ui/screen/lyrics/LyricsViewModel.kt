@@ -27,8 +27,6 @@ class LyricsViewModel(
     private val lyricsRepository: LyricsRepository
 ) : ViewModel(), OnSharedPreferenceChangeListener {
 
-    private val silentHandler = CoroutineExceptionHandler { _, _ -> }
-
     private val _lyricsResult = MutableStateFlow(LyricsResult.Empty)
     val lyricsResult = _lyricsResult.asStateFlow()
 
@@ -56,9 +54,12 @@ class LyricsViewModel(
         song: Song,
         allowDownload: Boolean = false,
         fromEditor: Boolean = false
-    ) = liveData(Dispatchers.IO + silentHandler) {
+    ) = liveData(Dispatchers.IO) {
         emit(LyricsResult(id = song.id, loading = true))
-        emit(lyricsRepository.allLyrics(song, allowDownload, fromEditor))
+        val lyricsResult = runCatching {
+            lyricsRepository.allLyrics(song, allowDownload, fromEditor)
+        }
+        emit(lyricsResult.getOrDefault(LyricsResult(song.id, loading = false)))
     }
 
     fun getLyrics(song: Song) = liveData(Dispatchers.IO) {
@@ -94,18 +95,21 @@ class LyricsViewModel(
 
     fun updateSong(song: Song) {
         lyricsJob?.cancel()
+
+        if (song == Song.emptySong) {
+            _lyricsResult.value = LyricsResult.Empty
+            return
+        }
+
+        _lyricsResult.value = LyricsResult(id = song.id, loading = true)
+
         lyricsJob = viewModelScope.launch {
-            if (song == Song.emptySong) {
-                _lyricsResult.value = LyricsResult.Empty
-            } else {
-                _lyricsResult.value = LyricsResult(id = song.id, loading = true)
-                val result = withContext(Dispatchers.IO + silentHandler) {
+            val lyrics = withContext(Dispatchers.IO) {
+                runCatching {
                     lyricsRepository.allLyrics(song, allowDownload = true, fromEditor = false)
                 }
-                if (isActive) {
-                    _lyricsResult.value = result
-                }
             }
+            _lyricsResult.value = lyrics.getOrDefault(LyricsResult(song.id, loading = false))
         }
     }
 

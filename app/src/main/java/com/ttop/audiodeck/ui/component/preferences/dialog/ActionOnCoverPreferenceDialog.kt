@@ -20,8 +20,9 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 import android.app.Dialog
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.TextView
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,15 +76,16 @@ class ActionOnCoverPreferenceDialog(fragment: Fragment) : DialogFragment() {
         val allActions = NowPlayingAction.entries.toMutableList()
         removeActionsForPrefKey(prefKey, allActions)
 
-        val titleView = TextView(context)
-        titleView.text = arguments?.getCharSequence(EXTRA_TITLE)
-        titleView.textSize = 20f
-        titleView.setGravity(Gravity.CENTER)
-        titleView.setPadding(20, 20, 20, 20)
-        titleView.setTextColor(requireContext().primaryColor())
+        val title = SpannableString(arguments?.getCharSequence(EXTRA_TITLE))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
 
         return MaterialAlertDialogBuilder(requireContext())
-            .setCustomTitle(titleView)
+            .setTitle(title)
             .setView(
                 ComposeView(requireContext()).apply {
                     setViewCompositionStrategy(

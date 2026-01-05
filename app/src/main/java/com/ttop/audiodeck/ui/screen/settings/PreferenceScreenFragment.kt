@@ -275,6 +275,16 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<SwitchPreferenceCompat>(PLAY_OPTION_ALWAYS_VISIBLE)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(PLAY_OPTION_PLAYS_WHOLE_LIST)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
         //LYRICS
         findPreference<SwitchPreferenceCompat>(PROGRESSIVE_COLORING)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
@@ -285,6 +295,16 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             ?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
             lyricsViewModel.deleteLyrics()
             showToast(R.string.lyrics_cleared)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("mark_instrumental_tracks_by_title")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
             true
         }
 

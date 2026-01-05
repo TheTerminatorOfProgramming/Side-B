@@ -2,8 +2,9 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 
 import android.app.Dialog
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.TextView
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -39,15 +40,16 @@ class ClearQueueActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
     val frag = fragment
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val titleView = TextView(context)
-        titleView.text = ContextCompat.getString(requireContext(), R.string.on_clear_queue_title)
-        titleView.textSize = 20f
-        titleView.setGravity(Gravity.CENTER)
-        titleView.setPadding(20, 50, 20, 20)
-        titleView.setTextColor(requireContext().primaryColor())
+        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.on_clear_queue_title))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
 
         return MaterialAlertDialogBuilder(requireContext())
-            .setCustomTitle(titleView)
+            .setTitle(title)
             .setView(
                 ComposeView(requireContext()).apply {
                     setViewCompositionStrategy(
