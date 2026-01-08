@@ -31,8 +31,5 @@
     <dimen name="lyrics_editor_padding_horizontal">16dp</dimen>
     <dimen name="lyrics_editor_padding_vertical">16dp</dimen>
 
-    <dimen name="equalizer_top_padding">16dp</dimen>
-    <dimen name="equalizer_edge_padding">16dp</dimen>
-
     <dimen name="m3e_progress_indicator_animation_speed">2.5dp</dimen>
 </resources>

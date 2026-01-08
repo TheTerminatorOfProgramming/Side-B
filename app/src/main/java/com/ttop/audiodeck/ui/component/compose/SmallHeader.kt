@@ -24,7 +24,7 @@ import kotlin.let
 fun SmallHeader(
     playerViewModel: PlayerViewModel,
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     additionalInfo: String? = null,
     imageModel: Any? = null,
     imagePlaceholderIconRes: Int = R.drawable.ic_music_note_24dp,
@@ -54,6 +54,7 @@ fun SmallHeader(
                 fontWeight = FontWeight.Bold,
                 color =  Color(playerViewModel.colorScheme.primaryTextColor),
             )
+            if (!subtitle.isNullOrEmpty()) {
             Text(
                 text = subtitle,
                 maxLines = 2,
@@ -61,12 +62,13 @@ fun SmallHeader(
                 style = MaterialTheme.typography.bodyLarge,
                 color =  Color(playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.8f),
             )
-            additionalInfo?.let {
+            }
+            if (!additionalInfo.isNullOrEmpty()) {
                 Spacer(Modifier.heightIn(2.dp))
                 ShapedText(
                     textColor = Color (playerViewModel.colorScheme.surfaceColor),
                     shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-                    text = it,
+                    text = additionalInfo,
                     style = MaterialTheme.typography.bodySmall,
                     shape = RoundedCornerShape(4.dp)
                 )

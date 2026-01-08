@@ -33,6 +33,9 @@ interface InclExclDao {
     suspend fun insertPath(blackListStoreEntity: InclExclEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWhitelistPath(whiteListStoreEntity: InclExclEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPaths(blackListStoreEntities: List<InclExclEntity>)
 
     @Delete

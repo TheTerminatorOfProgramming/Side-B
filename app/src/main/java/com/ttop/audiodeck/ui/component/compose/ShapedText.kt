@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.ui.component.compose
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @Composable
@@ -43,6 +46,20 @@ fun TitleShapedText(playerViewModel: PlayerViewModel, text: String, onClick: (()
         textColor = Color (playerViewModel.colorScheme.surfaceColor),
         style = MaterialTheme.typography.bodySmall,
         shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
+        modifier = Modifier.clickable(
+            enabled = onClick != null,
+            onClick = { onClick?.invoke() }
+        )
+    )
+}
+
+@Composable
+fun EqualizerTitleShapedText(context: Context, text: String, onClick: (() -> Unit)? = null) {
+    ShapedText(
+        text = text,
+        textColor = Color (context.surfaceColor()),
+        style = MaterialTheme.typography.bodySmall,
+        shapeColor = Color (context.primaryColor()),
         modifier = Modifier.clickable(
             enabled = onClick != null,
             onClick = { onClick?.invoke() }

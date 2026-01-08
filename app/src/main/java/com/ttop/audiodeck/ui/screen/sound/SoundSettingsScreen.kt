@@ -35,6 +35,7 @@ import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.TitleShapedText
 import com.ttop.audiodeck.ui.component.compose.TitledSurface
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.theme.CornerRadiusTokens
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -62,14 +63,9 @@ fun SoundSettingsSheet(
         derivedStateOf { audioOffload.not() && audioFloatOutput.not() }
     }
 
-    val balanceState by viewModel.balanceFlow.collectAsState()
-    val balance = balanceState.value
-
-    val tempoState by viewModel.tempoFlow.collectAsState()
-    val tempo = tempoState.value
-
-    val replayGainState by viewModel.replayGainStateFlow.collectAsState()
-    val replayGain = replayGainState.value
+    val balance by viewModel.balanceFlow.collectAsState()
+    val tempo by viewModel.tempoFlow.collectAsState()
+    val replayGain by viewModel.replayGainStateFlow.collectAsState()
 
     var showAudioOffloadDialog by remember { mutableStateOf(false) }
     var showAudioFloatOutputDialog by remember { mutableStateOf(false) }
@@ -226,7 +222,7 @@ fun SoundSettingsSheet(
                                         value = balance.left,
                                         valueRange = balance.range,
                                         onValueChange = {
-                                            viewModel.setBalance(left = it, apply = false)
+                                            viewModel.setBalance(left = it)
                                         },
                                         colors = SliderDefaults.colors(
                                             thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
@@ -240,9 +236,6 @@ fun SoundSettingsSheet(
                                             disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
                                             disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
                                         ),
-                                        onValueChangeFinished = {
-                                            viewModel.applyPendingState()
-                                        },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
@@ -262,7 +255,7 @@ fun SoundSettingsSheet(
                                         value = balance.right,
                                         valueRange = balance.range,
                                         onValueChange = {
-                                            viewModel.setBalance(right = it, apply = false)
+                                            viewModel.setBalance(right = it)
                                         },
                                         colors = SliderDefaults.colors(
                                             thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
@@ -276,9 +269,6 @@ fun SoundSettingsSheet(
                                             disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
                                             disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
                                         ),
-                                        onValueChangeFinished = {
-                                            viewModel.applyPendingState()
-                                        },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
@@ -323,7 +313,7 @@ fun SoundSettingsSheet(
                                 value = tempo.speed,
                                 valueRange = tempo.speedRange,
                                 onValueChange = {
-                                    viewModel.setTempo(speed = it, apply = false)
+                                    viewModel.setTempo(speed = it)
                                 },
                                 colors = SliderDefaults.colors(
                                     thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
@@ -337,9 +327,6 @@ fun SoundSettingsSheet(
                                     disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
                                     disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
                                 ),
-                                onValueChangeFinished = {
-                                    viewModel.applyPendingState()
-                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -361,7 +348,7 @@ fun SoundSettingsSheet(
                                 value = tempo.actualPitch,
                                 valueRange = tempo.pitchRange,
                                 onValueChange = {
-                                    viewModel.setTempo(pitch = it, apply = false)
+                                    viewModel.setTempo(pitch = it)
                                 },
                                 colors = SliderDefaults.colors(
                                     thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
@@ -375,9 +362,6 @@ fun SoundSettingsSheet(
                                     disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
                                     disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
                                 ),
-                                onValueChangeFinished = {
-                                    viewModel.applyPendingState()
-                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -385,26 +369,24 @@ fun SoundSettingsSheet(
                 }
 
                 AnimatedVisibility(visible = enableAudioEffects) {
-                    var preamp by mutableFloatStateOf(replayGain.preamp)
-
                     TitledSurface(
                         playerViewModel,
                         title = stringResource(R.string.replay_gain),
                         iconRes = R.drawable.ic_sound_sampler_24dp,
                         titleEndContent = {
                             AnimatedVisibility(visible = replayGain.mode.isOn) {
-                                TitleShapedText(playerViewModel, "%+.1f dB".format(Locale.ROOT, preamp))
+                                TitleShapedText(playerViewModel, "%+.1f dB".format(Locale.ROOT, replayGain.preamp))
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
                             ReplayGainModeSelector(replayGain, playerViewModel) {
-                                viewModel.setReplayGain(mode = it, apply = true)
+                                viewModel.setReplayGain(mode = it)
                             }
 
                             AnimatedVisibility(
-                                visible = replayGainState.isEnabled,
+                                visible = replayGain.mode.isOn,
                                 modifier = Modifier.padding(top = 8.dp)
                             ) {
                                 Row(
@@ -420,9 +402,11 @@ fun SoundSettingsSheet(
                                     }
 
                                     Slider(
-                                        value = preamp,
+                                        value = replayGain.preamp,
                                         onValueChange = {
-                                            preamp = it
+                                            viewModel.setReplayGain(
+                                                preamp = (it / 0.2f).roundToInt() * 0.2f
+                                            )
                                         },
                                         colors = SliderDefaults.colors(
                                             thumbColor = Color (playerViewModel.colorScheme.secondaryTextColor),
@@ -436,11 +420,6 @@ fun SoundSettingsSheet(
                                             disabledInactiveTrackColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f)),
                                             disabledInactiveTickColor = Color (playerViewModel.colorScheme.surfaceColor.withAlpha(0.5f))
                                         ),
-                                        onValueChangeFinished = {
-                                            viewModel.setReplayGain(
-                                                preamp = (preamp / 0.2f).roundToInt() * 0.2f
-                                            )
-                                        },
                                         valueRange = -15f..15f,
                                         steps = 30 - 1,
                                         modifier = Modifier.fillMaxWidth()
@@ -468,7 +447,9 @@ private fun AudioDeviceInfo(
 
 ) {
     val colorScheme = playerViewModel.colorScheme
-    val shapeCornerRadius by animateDpAsState(targetValue = if (expanded) 12.dp else 16.dp)
+    val shapeCornerRadius by animateDpAsState(
+        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium
+    )
     val shapeColor by animateColorAsState(
         targetValue =Color (playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.25f)
     )

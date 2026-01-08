@@ -58,6 +58,7 @@ class LibraryViewModel(
     init {
         viewModelScope.launch(IO) {
             initializeBlacklist()
+            initializeWhitelist()
             deleteMissingContent()
         }
     }
@@ -503,6 +504,13 @@ class LibraryViewModel(
         if (!Preferences.initializedBlacklist) {
             repository.initializeBlacklist()
             Preferences.initializedBlacklist = true
+        }
+    }
+
+    private suspend fun initializeWhitelist() {
+        if (!Preferences.initializedWhitelist) {
+            repository.initializeWhitelist()
+            Preferences.initializedWhitelist = true
         }
     }
 

@@ -53,6 +53,7 @@ interface SongRepository {
     fun song(cursor: Cursor?): Song
     fun song(songId: Long): Song
     suspend fun initializeBlacklist()
+    suspend fun initializeWhitelist()
 }
 
 class RealSongRepository(
@@ -188,6 +189,15 @@ class RealSongRepository(
         )
         for (path in excludedPaths) {
             inclExclDao.insertPath(InclExclEntity(path.getCanonicalPathSafe(), InclExclDao.BLACKLIST))
+        }
+    }
+
+    override suspend fun initializeWhitelist() {
+        val excludedPaths = listOf(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+        )
+        for (path in excludedPaths) {
+            inclExclDao.insertWhitelistPath(InclExclEntity(path.getCanonicalPathSafe(), InclExclDao.WHITELIST))
         }
     }
 

@@ -20,6 +20,10 @@ package com.ttop.audiodeck.ui.dialogs
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
@@ -30,6 +34,7 @@ import com.ttop.audiodeck.databinding.DialogSleepTimerBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.media.asReadableDuration
 import com.ttop.audiodeck.extensions.requireAlertDialog
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.util.Preferences
@@ -90,8 +95,17 @@ class SleepTimerDialog : DialogFragment(), SleepTimer.TickListener {
         }
 
         updateTimeDisplayTime()
+
+        val title = SpannableString( ContextCompat.getString(requireContext(), R.string.action_sleep_timer))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.action_sleep_timer)
+            .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(R.string.sleep_timer_set_action) { _: DialogInterface, _: Int ->
                 Preferences.isSleepTimerFinishMusic = binding.shouldFinishLastSong.isChecked

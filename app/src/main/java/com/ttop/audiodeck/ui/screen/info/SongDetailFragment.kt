@@ -176,7 +176,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     SmallHeader(
                         playerViewModel,
                         title = uiState.info.title.orEmpty(),
-                        subtitle = uiState.info.artist.orEmpty(),
+                        subtitle = uiState.info.artist,
                         additionalInfo = uiState.info.audioHeaderInfo?.let {
                             if (it.lossless) {
                                 it.format + DEFAULT_INFO_DELIMITER + getString(R.string.lossless)
@@ -242,7 +242,9 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     if (!uiState.isLoading) {
                         if (uiState.isSuccess) {
                             // Info sections
-                            MetadataInfoSection(uiState.info, Modifier.fillMaxWidth())
+                            if (!uiState.info.isMissingMetadata) {
+                                MetadataInfoSection(uiState.info, Modifier.fillMaxWidth())
+                            }
                             FileInfoSection(uiState.info, Modifier.fillMaxWidth())
                             PlayInfoSection(uiState.info, Modifier.fillMaxWidth())
                         } else {
