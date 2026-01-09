@@ -4,7 +4,11 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutManager
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -22,6 +26,7 @@ import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.isValidCategory
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.playback.Playback
@@ -108,9 +113,25 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     }
 
     fun scanAllPaths() {
+        val title = SpannableString( ContextCompat.getString(this, R.string.scan_media))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        val text = SpannableString( ContextCompat.getString(this, R.string.scan_media_message))
+        text.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.scan_media)
-            .setMessage(R.string.scan_media_message)
+            .setTitle(title)
+            .setMessage(text)
             .setPositiveButton(R.string.scan_media_positive) { _, _ ->
                 libraryViewModel.scanAllPaths(this).observe(this) {
                     // TODO show detailed info about scanned songs

@@ -70,6 +70,7 @@ fun AboutScreen(
         ) {
             AboutHeader(
                 version = viewModel.appVersion,
+                formalVersion = "v1.9.0",
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },
@@ -84,6 +85,7 @@ fun AboutScreen(
 @Composable
 fun AboutHeader(
     version: String,
+    formalVersion: String,
     onGitHubClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {
@@ -113,6 +115,12 @@ fun AboutHeader(
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = formalVersion,
+                style = MaterialTheme.typography.bodySmall,
+                color = composeColor1,
+                maxLines = 1
             )
             Text(
                 text = version,

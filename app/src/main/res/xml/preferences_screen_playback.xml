@@ -37,7 +37,8 @@
             app:key="search_auto_queue"/>
 
         <SwitchPreferenceCompat
-            app:title="Clear queue when it ends"
+            app:title="@string/clear_queue_when_ends_title"
+            app:summary="@string/clear_queue_when_ends_summary"
             app:defaultValue="true"
             app:layout="@layout/list_item_view_switch"
             app:key="clear_queue_on_end"/>

@@ -285,6 +285,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_END)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
         //LYRICS
         findPreference<SwitchPreferenceCompat>(PROGRESSIVE_COLORING)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()

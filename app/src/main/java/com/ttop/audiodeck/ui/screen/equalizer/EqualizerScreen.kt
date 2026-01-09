@@ -158,7 +158,8 @@ fun EqualizerScreen(
             onConfirm = { selectedPresets ->
                 eqViewModel.importPresets(selectedPresets)
                 showImportDialog = false
-            }
+            },
+            context = context
         )
     }
 
@@ -213,7 +214,8 @@ fun EqualizerScreen(
             onConfirm = { selectedPresets ->
                 eqViewModel.generateExportData(selectedPresets)
                 showExportDialog = false
-            }
+            },
+            context = context
         )
     }
 
@@ -228,7 +230,8 @@ fun EqualizerScreen(
             onConfirm = { selectedPresets ->
                 eqViewModel.sharePresets(context, selectedPresets)
                 showSharePresetDialog = false
-            }
+            },
+            context = context
         )
     }
 
@@ -329,7 +332,8 @@ fun EqualizerScreen(
             },
             onEdit = { preset -> editPresetState = Pair(preset, true) },
             onDelete = { preset -> deletePresetState = Pair(preset, true) },
-            onDismiss = { showPresetSelectorDialog = false }
+            onDismiss = { showPresetSelectorDialog = false },
+            context = context
         )
     }
 
@@ -818,18 +822,23 @@ private fun PresetSelectorDialog(
     onSelect: (EQPreset) -> Unit,
     onEdit: (EQPreset) -> Unit,
     onDelete: (EQPreset) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    context: Context
 ) {
     ModalBottomSheet(
-        onDismissRequest = onDismiss
+        onDismissRequest = onDismiss,
+        dragHandle = null,
+        containerColor =  Color(context.surfaceColor())
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 24.dp)
         ) {
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = stringResource(R.string.select_preset),
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color =Color(context.primaryColor())
             )
 
             Spacer(Modifier.height(24.dp))
@@ -845,7 +854,8 @@ private fun PresetSelectorDialog(
                         isCustomPreset = preset.isCustom,
                         onClick = { onSelect(preset) },
                         onEditClick = { onEdit(preset) },
-                        onDeleteClick = { onDelete(preset) }
+                        onDeleteClick = { onDelete(preset) },
+                        context = context
                     )
                 }
             }
@@ -861,7 +871,8 @@ private fun PresetCheckDialog(
     confirmButton: String,
     presets: List<EQPreset>,
     onDismiss: () -> Unit,
-    onConfirm: (List<EQPreset>) -> Unit
+    onConfirm: (List<EQPreset>) -> Unit,
+    context: Context
 ) {
     val selectedPresets = remember { mutableStateListOf<EQPreset>().apply { addAll(presets) } }
 
@@ -897,7 +908,8 @@ private fun PresetCheckDialog(
                                         selectedPresets.add(preset)
                                     }
                                 },
-                                isSelected = isChecked
+                                isSelected = isChecked,
+                                context = context
                             )
                         }
                     }
@@ -927,14 +939,14 @@ private fun EqualizerPresetItem(
     onClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    modifier: Modifier = Modifier,
     isCurrentPreset: Boolean = false,
     isCustomPreset: Boolean = false,
+    context: Context
 ) {
     DialogListItemSurface(
         onClick = onClick,
         isSelected = isCurrentPreset,
-        modifier = modifier
+        context = context
     ) {
         Row(
             modifier = Modifier

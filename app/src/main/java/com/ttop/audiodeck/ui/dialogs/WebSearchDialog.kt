@@ -20,6 +20,10 @@ package com.ttop.audiodeck.ui.dialogs
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import androidx.core.content.ContextCompat
 import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -29,6 +33,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONG
 import com.ttop.audiodeck.extensions.media.searchQuery
 import com.ttop.audiodeck.extensions.openWeb
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.extensions.withArgs
 
@@ -39,6 +44,14 @@ class WebSearchDialog : DialogFragment() {
 
         val engines = WebSearchEngine.entries.toTypedArray()
         val titles = engines.map { getString(it.nameRes) }.toTypedArray()
+
+        val title = SpannableString( ContextCompat.getString(requireContext(), R.string.where_do_you_want_to_search))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
 
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.where_do_you_want_to_search)

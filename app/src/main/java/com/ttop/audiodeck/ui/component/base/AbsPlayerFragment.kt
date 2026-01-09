@@ -66,7 +66,6 @@ import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.dialogs.LyricsDialog
-import com.ttop.audiodeck.ui.dialogs.SleepTimerDialog
 import com.ttop.audiodeck.ui.dialogs.WebSearchDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
@@ -80,6 +79,8 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
+import com.ttop.audiodeck.extensions.navigation.findActivityNavController
+import com.ttop.audiodeck.extensions.navigation.songDetailArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
@@ -399,7 +400,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             }
 
             NowPlayingAction.SleepTimer -> {
-                SleepTimerDialog().show(childFragmentManager, "SLEEP_TIMER")
+              findActivityNavController(R.id.fragment_container)
+                    .navigate(R.id.nav_sleep_timer)
                 true
             }
 

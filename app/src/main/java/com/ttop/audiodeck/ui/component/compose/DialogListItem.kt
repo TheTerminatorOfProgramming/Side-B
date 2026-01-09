@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.ui.component.compose
 
+import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -12,9 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.Fragment
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.theme.BorderStrokeTokens
 import com.ttop.audiodeck.ui.theme.CornerRadiusTokens
 
@@ -26,12 +29,12 @@ fun DialogListItem(
     isSelected: Boolean = false,
     leadingIcon: Painter? = null,
     subtitle: String? = null,
-    fragment: Fragment
+    context: Context
 ) {
     DialogListItemSurface(
         onClick = onClick,
         isSelected = isSelected,
-        modifier = modifier
+        context = context
     ) {
         Row(
             modifier = modifier
@@ -80,12 +83,13 @@ fun DialogListItemWithCheckBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
-    subtitle: String? = null
+    subtitle: String? = null,
+    context: Context
 ) {
     DialogListItemSurface(
         onClick = onClick,
         isSelected = isSelected,
-        modifier = modifier
+        context = context
     ) {
         Row(
             modifier = modifier
@@ -127,26 +131,25 @@ fun DialogListItemWithCheckBox(
 @Composable
 fun DialogListItemSurface(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     isSelected: Boolean = false,
+    context: Context,
     content: @Composable () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     val shapeCornerRadius by animateDpAsState(
         targetValue = if (isSelected) CornerRadiusTokens.SurfaceLargest else CornerRadiusTokens.SurfaceLarge,
         animationSpec = tween(400)
     )
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) colors.primaryContainer.copy(alpha = .75f) else colors.surfaceContainerHighest,
+        targetValue = if (isSelected) Color(context.primaryColor()) else Color(context.primaryColor()) .copy(0.6f),
         animationSpec = tween(200)
     )
-    val contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface
+    val contentColor = if (isSelected) Color(context.surfaceColor()) else Color(context.surfaceColor()) .copy(0.6f)
     val borderWidth by animateDpAsState(
         targetValue = if (isSelected) BorderStrokeTokens.Medium else BorderStrokeTokens.None,
         animationSpec = tween(200)
     )
     val borderStroke = remember(isSelected, borderWidth) {
-        if (isSelected) BorderStroke(borderWidth, colors.primary) else null
+        if (isSelected) BorderStroke(borderWidth, Color(context.primaryColor())) else null
     }
     Surface(
         onClick = onClick,

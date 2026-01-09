@@ -21,15 +21,20 @@ import android.app.Dialog
 import android.content.DialogInterface
 import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.files.saveTreeUri
+import com.ttop.audiodeck.extensions.resources.primaryColor
 
 class SAFDialog : DialogFragment() {
 
@@ -52,9 +57,25 @@ class SAFDialog : DialogFragment() {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.saf_access_required_title))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        val text = SpannableString(ContextCompat.getString(requireContext(), R.string.saf_access_required_message))
+        text.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         return MaterialAlertDialogBuilder(requireActivity())
-            .setTitle(R.string.saf_access_required_title)
-            .setMessage(R.string.saf_access_required_message)
+            .setTitle(title)
+            .setMessage(text)
             .setPositiveButton(R.string.saf_show_files_button, null)
             .create { dialog ->
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {

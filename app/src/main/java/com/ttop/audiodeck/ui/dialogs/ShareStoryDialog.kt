@@ -25,6 +25,10 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import androidx.core.content.ContextCompat
 import androidx.core.os.BundleCompat
 import androidx.core.view.drawToBitmap
 import androidx.core.view.isVisible
@@ -38,6 +42,7 @@ import com.ttop.audiodeck.databinding.DialogShareToStoriesBinding
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.toJPG
 import com.ttop.audiodeck.util.FileUtil
 import org.koin.android.ext.android.inject
@@ -51,6 +56,14 @@ class ShareStoryDialog : DialogFragment() {
     private val mediaStoreWriter: MediaStoreWriter by inject()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.share_to_stories))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         val song = BundleCompat.getParcelable(requireArguments(), EXTRA_SONG, Song::class.java)!!
         _binding = DialogShareToStoriesBinding.inflate(layoutInflater)
         binding.songTitle.text = song.title
@@ -60,7 +73,7 @@ class ShareStoryDialog : DialogFragment() {
             binding.songArtist.text = song.displayArtistName()
         }
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.share_to_stories)
+            .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(R.string.action_share) { _: DialogInterface, _: Int ->
                 shareStory()

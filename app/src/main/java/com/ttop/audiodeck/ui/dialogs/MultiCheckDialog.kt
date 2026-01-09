@@ -22,8 +22,12 @@ import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import android.os.Parcelable
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.CheckBox
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -32,6 +36,7 @@ import com.ttop.audiodeck.databinding.DialogMultiCheckBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.resources.hide
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.adapters.SimpleItemAdapter
 import kotlinx.parcelize.Parcelize
@@ -68,8 +73,17 @@ open class MultiCheckDialog : DialogFragment(), SimpleItemAdapter.Callback<Strin
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = adapter
+
+        val title = SpannableString(actualConfig.title)
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(actualConfig.title)
+            .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(actualConfig.positiveText, null)
             .setNegativeButton(android.R.string.cancel, null)

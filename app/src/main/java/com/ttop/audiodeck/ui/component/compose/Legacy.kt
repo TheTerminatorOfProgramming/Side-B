@@ -41,3 +41,18 @@ fun ShuffleBottomSheetDialogSurface(
         content = content
     )
 }
+
+@Composable
+fun SleepTimerBottomSheetDialogSurface(
+    playerViewModel: PlayerViewModel,
+    modifier: Modifier = Modifier,
+    content: @Composable (() -> Unit)
+) {
+    Surface(
+        modifier = modifier,
+        color = Color(playerViewModel.colorScheme.surfaceColor),
+        border = BorderStroke(4.dp, Color (playerViewModel.colorScheme.primaryTextColor)),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        content = content
+    )
+}

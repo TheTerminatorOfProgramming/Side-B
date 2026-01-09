@@ -256,6 +256,8 @@
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
+    <string name="clear_queue_when_ends_title">Clear queue when it ends</string>
+    <string name="clear_queue_when_ends_summary">Clear the playing queue when it is finished</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
     <string name="mp3_index_seeking_title">MP3 index seeking</string>

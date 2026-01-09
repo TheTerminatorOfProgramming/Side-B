@@ -27,7 +27,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Process
 import android.provider.MediaStore
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -39,6 +42,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
 import androidx.core.app.ShareCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -60,6 +64,7 @@ import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.resources.animateToggle
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.requestInputMethod
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.screen.MainActivity
@@ -224,9 +229,17 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun downloadLyrics() {
+        val text = SpannableString( ContextCompat.getString(requireContext(), R.string.connection_unavailable))
+        text.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         if (!requireContext().isOnline(false)) {
             MaterialAlertDialogBuilder(requireContext())
-                .setMessage(R.string.connection_unavailable)
+                .setMessage(text)
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
             return
@@ -289,11 +302,19 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun showSongTagsInput(song: Song, titleRes: Int, onInput: (title: String, artistName: String) -> Unit) {
+        val titlea= SpannableString( ContextCompat.getString(requireContext(), titleRes))
+        titlea.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            titlea.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         val dialogBinding = DialogSongSearchBinding.inflate(layoutInflater)
         dialogBinding.titleInput.setText(song.title)
         dialogBinding.artistInput.setText(song.albumArtistName())
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(titleRes)
+            .setTitle(titlea)
             .setView(dialogBinding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 val title = dialogBinding.titleInput.text?.toString()
@@ -309,11 +330,19 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun showLyricsSelector(downloadedLyrics: DownloadedLyrics) {
+        val title = SpannableString( ContextCompat.getString(requireContext(), R.string.choose_lyrics))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         val dialogBinding = DialogLyricsSelectorBinding.inflate(layoutInflater)
         dialogBinding.plainLyrics.setOnClickListener { dialogBinding.plainLyricsCheck.animateToggle() }
         dialogBinding.syncedLyrics.setOnClickListener { dialogBinding.syncedLyricsCheck.animateToggle() }
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.choose_lyrics)
+            .setTitle(title)
             .setView(dialogBinding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 if (dialogBinding.plainLyricsCheck.isChecked) {
@@ -333,8 +362,16 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun downloadError() {
+        val text =  SpannableString( ContextCompat.getString(requireContext(), R.string.cannot_download_lyrics))
+        text.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         MaterialAlertDialogBuilder(requireContext())
-            .setMessage(R.string.cannot_download_lyrics)
+            .setMessage(text)
             .setPositiveButton(R.string.yes) { _: DialogInterface, _: Int ->
                 searchLyrics()
             }
@@ -343,9 +380,7 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun saveLyrics() {
-        val lyricsResult = lyricsResult.load()
-        if (lyricsResult == null)
-            return
+        val lyricsResult = lyricsResult.load() ?: return
 
         lyricsViewModel.saveLyrics(
             song = song,
@@ -405,11 +440,25 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
     }
 
     private fun importSyncedLyrics(song: Song) {
+        val title = SpannableString( ContextCompat.getString(requireContext(), R.string.action_import_synchronized_lyrics))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        val text = SpannableString( getString(R.string.do_you_want_to_import_lrc_lyrics_for_song_x, song.title).toHtml())
+        text.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.action_import_synchronized_lyrics)
-            .setMessage(
-                getString(R.string.do_you_want_to_import_lrc_lyrics_for_song_x, song.title).toHtml()
-            )
+            .setTitle(title)
+            .setMessage(text)
             .setPositiveButton(R.string.yes) { _: DialogInterface, _: Int ->
                 try {
                     importLyricsLauncher.launch(arrayOf("application/*"))
