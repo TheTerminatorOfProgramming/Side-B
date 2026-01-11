@@ -678,7 +678,7 @@
     <string name="x_has_been_set_as_ringtone">Set %s as your ringtone</string>
     <string name="x_has_been_set_as_ringtone_and_as_alarm">Set %s as your ringtone and as alarm alert</string>
     <string name="x_selected">%d selected</string>
-    <string name="x_will_be_set_as_ringtone"><![CDATA[Will set <b>%s</b> as your ringtone]]></string>
+    <string name="x_will_be_set_as_ringtone"><![CDATA[Set <b>%s</b> as your ringtone]]></string>
     <string name="year">Year</string>
     <string name="yes">Yes</string>
     <string name="yesterday">Yesterday</string>

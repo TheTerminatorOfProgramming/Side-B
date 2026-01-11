@@ -19,9 +19,7 @@ import kotlin.getValue
 
 class SleepTimerFragment: BottomSheetDialogFragment() {
     private val playerViewModel: PlayerViewModel by activityViewModel()
-
     private val viewModel: SleepTimerViewModel by viewModel()
-
     private val sleepTimer: SleepTimer by inject()
 
     override fun onCreateView(

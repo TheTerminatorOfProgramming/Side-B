@@ -66,10 +66,8 @@ import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.dialogs.LyricsDialog
-import com.ttop.audiodeck.ui.dialogs.WebSearchDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
-import com.ttop.audiodeck.ui.dialogs.songs.ShareSongDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -222,8 +220,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             }
 
             R.id.action_share_now_playing -> {
-                ShareSongDialog.create(playerViewModel.currentSong)
-                    .show(childFragmentManager, "SHARE_SONG")
+                findActivityNavController(R.id.fragment_container)
+                    .navigate(R.id.nav_share)
                 true
             }
 
@@ -347,7 +345,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             }
 
             NowPlayingAction.WebSearch -> {
-                WebSearchDialog.create(currentSong).show(childFragmentManager, "WEB_SEARCH_DIALOG")
+                findNavController() .navigate(R.id.nav_web_search, songDetailArgs(currentSong))
                 true
             }
 

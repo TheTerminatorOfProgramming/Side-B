@@ -151,7 +151,6 @@ class RealArtistRepository(
         return sortArtists(artists)
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     override fun similarAlbumArtists(artist: Artist): List<Artist> {
         val genreNames = artist.songs.mapNotNull { it.genreName }.distinct()
         if (genreNames.isEmpty()) {

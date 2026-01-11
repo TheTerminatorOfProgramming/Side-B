@@ -67,7 +67,6 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     private fun createDeleteRequest(uris: List<Uri>): PendingIntent {
         return if (Preferences.trashMusicFiles) {
             MediaStore.createTrashRequest(requireActivity().contentResolver, uris, true)

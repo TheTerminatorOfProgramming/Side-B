@@ -40,7 +40,6 @@ import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.DeletePlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.EditPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
-import com.ttop.audiodeck.ui.dialogs.songs.SetRingtoneDialog
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.AlbumTagEditorActivity
@@ -103,7 +102,8 @@ fun Song.onSongMenu(
         }
 
         R.id.action_set_as_ringtone -> {
-            SetRingtoneDialog.create(this).show(fragment.childFragmentManager, "SET_RINGTONE")
+            fragment.findActivityNavController(R.id.fragment_container)
+                .navigate(R.id.nav_ringtone, songDetailArgs(this))
             true
         }
 

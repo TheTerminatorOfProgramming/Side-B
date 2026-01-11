@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.playback.SleepTimer
-import com.ttop.audiodeck.ui.component.compose.SleepTimerBottomSheetDialogSurface
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.TitleShapedText
 import com.ttop.audiodeck.ui.component.compose.TitledSurface
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -58,7 +58,7 @@ fun SleepTimerBottomSheet(
         R.string.sleep_timer_set_action
     )) }
 
-    SleepTimerBottomSheetDialogSurface(playerViewModel) {
+    BottomSheetDialogSurface(playerViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

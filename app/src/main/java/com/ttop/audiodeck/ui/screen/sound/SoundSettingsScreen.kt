@@ -110,6 +110,7 @@ fun SoundSettingsSheet(
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                     text = stringResource(R.string.sound_settings),
                     color = Color(playerViewModel.colorScheme.primaryTextColor),
                     style = MaterialTheme.typography.titleLarge,
