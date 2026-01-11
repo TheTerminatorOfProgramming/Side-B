@@ -15,6 +15,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -25,6 +26,7 @@ import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.isValidCategory
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
@@ -113,33 +115,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     }
 
     fun scanAllPaths() {
-        val title = SpannableString( ContextCompat.getString(this, R.string.scan_media))
-        title.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        val text = SpannableString( ContextCompat.getString(this, R.string.scan_media_message))
-        text.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            text.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(text)
-            .setPositiveButton(R.string.scan_media_positive) { _, _ ->
-                libraryViewModel.scanAllPaths(this).observe(this) {
-                    // TODO show detailed info about scanned songs
-                    showToast(R.string.scan_finished)
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        findNavController(R.id.fragment_container)
+            .navigate(R.id.nav_scan_media)
     }
 
     private fun setupNavigationController() {

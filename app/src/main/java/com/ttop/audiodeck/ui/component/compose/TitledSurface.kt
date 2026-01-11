@@ -114,6 +114,32 @@ fun TitledSurfaceNoEndContent(
 }
 
 @Composable
+fun TitledSurfaceNoEndContentContext(
+    context: Context,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var expanded by remember { mutableStateOf(true) }
+    val animatedRadius by animateDpAsState(
+        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium,
+        tween(500, easing = FastOutSlowInEasing)
+    )
+
+    LowestSurface(
+        color = Color (context.surfaceColor()),
+        cornerRadius = animatedRadius,
+        modifier = modifier
+    ) {
+        AnimatedVisibility(
+            visible = expanded,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = 12.dp)
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
 fun TitledSurfaceWithContext(
     context: Context,
     title: String,
