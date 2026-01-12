@@ -49,7 +49,7 @@ import com.ttop.audiodeck.ui.screen.library.search.SearchViewModel
 import com.ttop.audiodeck.ui.screen.library.years.YearDetailViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.screen.sleeptimer.SleepTimerViewModel
+import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerViewModel
 import com.ttop.audiodeck.ui.screen.sound.SoundSettingsViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import org.koin.android.ext.koin.androidContext

@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.sleeptimer
+package com.ttop.audiodeck.ui.dialogs.compose.sharesong
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,18 +9,14 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
 
-class SleepTimerFragment: BottomSheetDialogFragment() {
+class ShareSongFragment: BottomSheetDialogFragment() {
+
     private val playerViewModel: PlayerViewModel by activityViewModel()
-    private val viewModel: SleepTimerViewModel by viewModel()
-    private val sleepTimer: SleepTimer by inject()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -41,11 +37,8 @@ class SleepTimerFragment: BottomSheetDialogFragment() {
         return ComposeView(requireContext()).apply {
             setContent {
                 AudioDeckTheme {
-                    SleepTimerBottomSheet(
-                        timerViewModel = viewModel,
-                        playerViewModel = playerViewModel,
-                        context = requireContext(),
-                        sleepTimer = sleepTimer
+                    ShareSongBottomSheet(
+                        playerViewModel = playerViewModel
                     )
                 }
             }

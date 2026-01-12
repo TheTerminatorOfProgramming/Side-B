@@ -365,6 +365,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 } else {
                     LyricsDialog.create(currentSong).show(childFragmentManager, "LYRICS_DIALOG")
                 }
+
                 true
             }
 

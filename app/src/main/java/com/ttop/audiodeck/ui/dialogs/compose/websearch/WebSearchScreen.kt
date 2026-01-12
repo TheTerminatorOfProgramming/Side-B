@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.websearch
+package com.ttop.audiodeck.ui.dialogs.compose.websearch
 
 import android.content.Context
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp

@@ -1,6 +1,5 @@
-package com.ttop.audiodeck.ui.screen.sharesong
+package com.ttop.audiodeck.ui.dialogs.compose.sharesong
 
-import android.content.Context
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

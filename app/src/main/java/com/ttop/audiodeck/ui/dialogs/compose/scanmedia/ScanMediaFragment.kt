@@ -1,22 +1,16 @@
-package com.ttop.audiodeck.ui.screen.scanmedia
+package com.ttop.audiodeck.ui.dialogs.compose.scanmedia
 
 import android.os.Bundle
-import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
-import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.ringtone.RingtoneBottomSheet
-import com.ttop.audiodeck.ui.screen.ringtone.RingtoneFragmentArgs
-import com.ttop.audiodeck.ui.screen.ringtone.RingtonePermissionBottomSheet
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue

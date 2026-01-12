@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.sleeptimer
+package com.ttop.audiodeck.ui.dialogs.compose.sleeptimer
 
 import android.content.Context
 import androidx.compose.foundation.interaction.MutableInteractionSource

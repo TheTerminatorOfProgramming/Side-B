@@ -545,16 +545,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             USE_FOLDER_ART -> {
                 if (preferences.getBoolean(key, false)) {
                     if ( checkSelfPermission(READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                        MaterialAlertDialogBuilder(this)
-                            .setMessage(R.string.permission_read_images_denied)
-                            .setPositiveButton(R.string.action_grant) { _, _ ->
-                                startActivity(
-                                    Intent()
-                                        .setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                        .setData(Uri.fromParts("package", packageName, null))
-                                )
-                            }
-                            .show()
+                        findNavController(R.id.fragment_container)
+                            .navigate(R.id.nav_read_images_permission)
                     }
                 }
             }

@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.ringtone
+package com.ttop.audiodeck.ui.dialogs.compose.ringtone
 
 import android.os.Bundle
 import android.provider.Settings

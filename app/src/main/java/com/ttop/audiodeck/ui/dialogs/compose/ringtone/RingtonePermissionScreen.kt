@@ -1,6 +1,9 @@
-package com.ttop.audiodeck.ui.screen.scanmedia
+package com.ttop.audiodeck.ui.dialogs.compose.ringtone
 
-import androidx.appcompat.app.AppCompatActivity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,21 +27,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.component.compose.TitledSurfaceNoEndContentContext
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.component.compose.TitledSurfaceWithContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanMediaBottomSheet(
-    libraryViewModel: LibraryViewModel,
-    owner: AppCompatActivity
+fun RingtonePermissionBottomSheet(
+    song: Song?
 ) {
     val context = LocalContext.current
 
@@ -58,13 +61,14 @@ fun ScanMediaBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
-                    text = stringResource(R.string.scan_media),
+                    text = stringResource(R.string.permissions_denied),
                     color = Color(context.primaryColor()),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
 
-                TitledSurfaceNoEndContentContext(
+                TitledSurfaceWithContext(
+                    title = "",
                     modifier = Modifier.fillMaxWidth(),
                     context = context
                 ) {
@@ -74,16 +78,18 @@ fun ScanMediaBottomSheet(
                     ) {
 
                         Text(
-                            text = stringResource(R.string.scan_media_message),
+                            text = AnnotatedString.fromHtml(stringResource(R.string.permission_request_write_settings, song!!.title)),
                             color = Color(context.primaryColor()),
                             modifier = Modifier.padding(start = 8.dp) // Add spacing between checkbox and text
                         )
 
                         Button(
                             onClick = {
-                                libraryViewModel.scanAllPaths(context).observe(owner) {
-                                    // TODO show detailed info about scanned songs
-                                    context.showToast(R.string.scan_finished)
+                                try {
+                                    context.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                                        data = Uri.fromParts("package", context.packageName, null)
+                                    })
+                                } catch (_: ActivityNotFoundException) {
                                 }
                             },
                             modifier = Modifier
@@ -97,7 +103,7 @@ fun ScanMediaBottomSheet(
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
                             Text(
-                                text = stringResource(R.string.scan_media_positive)
+                                text = stringResource(R.string.action_grant)
                             )
                         }
                     }

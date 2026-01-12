@@ -1,28 +1,26 @@
-package com.ttop.audiodeck.ui.screen.websearch
+package com.ttop.audiodeck.ui.dialogs.compose.sleeptimer
 
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
-import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
 
-class WebSearchFragment: BottomSheetDialogFragment() {
+class SleepTimerFragment: BottomSheetDialogFragment() {
     private val playerViewModel: PlayerViewModel by activityViewModel()
-
-    private val navArgs: WebSearchFragmentArgs by navArgs()
-
-    private val song: Song
-        get() = navArgs.extraSong
+    private val viewModel: SleepTimerViewModel by viewModel()
+    private val sleepTimer: SleepTimer by inject()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -43,10 +41,11 @@ class WebSearchFragment: BottomSheetDialogFragment() {
         return ComposeView(requireContext()).apply {
             setContent {
                 AudioDeckTheme {
-                    WebSearchBottomSheet(
+                    SleepTimerBottomSheet(
+                        timerViewModel = viewModel,
                         playerViewModel = playerViewModel,
-                        song = song,
-                        context =  requireActivity()
+                        context = requireContext(),
+                        sleepTimer = sleepTimer
                     )
                 }
             }

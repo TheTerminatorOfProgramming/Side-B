@@ -150,19 +150,19 @@
 
     <dialog
         android:id="@+id/nav_sleep_timer"
-        android:name="com.ttop.audiodeck.ui.screen.sleeptimer.SleepTimerFragment"
+        android:name="com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerFragment"
         android:label="SleepTimerFragment">
     </dialog>
 
     <dialog
         android:id="@+id/nav_share"
-        android:name="com.ttop.audiodeck.ui.screen.sharesong.ShareSongFragment"
+        android:name="com.ttop.audiodeck.ui.dialogs.compose.sharesong.ShareSongFragment"
         android:label="ShareSongFragment">
     </dialog>
 
     <dialog
         android:id="@+id/nav_ringtone"
-        android:name="com.ttop.audiodeck.ui.screen.ringtone.RingtoneFragment"
+        android:name="com.ttop.audiodeck.ui.dialogs.compose.ringtone.RingtoneFragment"
         android:label="RingtoneFragment">
         <argument
             android:name="extraSong"
@@ -171,7 +171,7 @@
 
     <dialog
         android:id="@+id/nav_web_search"
-        android:name="com.ttop.audiodeck.ui.screen.websearch.WebSearchFragment"
+        android:name="com.ttop.audiodeck.ui.dialogs.compose.websearch.WebSearchFragment"
         android:label="WebSearchFragment">
         <argument
             android:name="extraSong"
@@ -180,8 +180,14 @@
 
     <dialog
         android:id="@+id/nav_scan_media"
-        android:name="com.ttop.audiodeck.ui.screen.scanmedia.ScanMediaFragment"
+        android:name="com.ttop.audiodeck.ui.dialogs.compose.scanmedia.ScanMediaFragment"
         android:label="ScanMediaFragment">
+    </dialog>
+
+    <dialog
+        android:id="@+id/nav_read_images_permission"
+        android:name="com.ttop.audiodeck.ui.dialogs.compose.readimages.ReadImagesFragment"
+        android:label="ReadImagesFragment">
     </dialog>
 
     <fragment
