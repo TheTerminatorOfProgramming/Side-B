@@ -1066,6 +1066,7 @@ fun EqualizerScreen(
                                         }
                                     ) {
                                         Icon(
+                                            tint = playerViewModel.colorScheme.surface,
                                             painter = painterResource(R.drawable.ic_restart_alt_24dp),
                                             contentDescription = null
                                         )
