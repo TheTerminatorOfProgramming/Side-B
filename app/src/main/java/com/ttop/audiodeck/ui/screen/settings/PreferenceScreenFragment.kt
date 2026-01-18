@@ -285,7 +285,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_END)?.setOnPreferenceChangeListener { _, _ ->
+        findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_COMPLETION)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }

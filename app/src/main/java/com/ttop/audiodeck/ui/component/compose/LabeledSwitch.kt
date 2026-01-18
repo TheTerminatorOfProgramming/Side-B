@@ -9,12 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @Composable
 fun LabeledSwitch(
@@ -24,10 +24,8 @@ fun LabeledSwitch(
     modifier: Modifier = Modifier,
     maxLines: Int = 2,
     textStyle: TextStyle = LocalTextStyle.current,
-    trackColor: Color,
-    thumbColor: Color,
-    disabledTrackColor: Color,
-    disabledThumbColor: Color,
+    playerViewModel: PlayerViewModel,
+    switchColors: SwitchColors,
     icon: @Composable (() -> Unit)? = null,
     onStateChange: (Boolean) -> Unit
 ) {
@@ -50,7 +48,7 @@ fun LabeledSwitch(
         ) {
             Text(
                 text = text,
-                color = trackColor,
+                color = playerViewModel.colorScheme.surface,
                 maxLines = maxLines,
                 style = textStyle
             )
@@ -60,24 +58,7 @@ fun LabeledSwitch(
         Switch(
             checked = checked,
             enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedIconColor = trackColor,
-                checkedThumbColor =thumbColor,
-                checkedTrackColor = trackColor,
-                uncheckedIconColor = trackColor,
-                uncheckedThumbColor = thumbColor,
-                uncheckedTrackColor = trackColor,
-                disabledCheckedIconColor = trackColor,
-                disabledCheckedThumbColor = disabledThumbColor,
-                disabledCheckedTrackColor = disabledTrackColor,
-                disabledUncheckedIconColor = trackColor,
-                disabledUncheckedThumbColor = disabledThumbColor,
-                disabledUncheckedTrackColor = disabledTrackColor,
-                checkedBorderColor = Color.Transparent,
-                uncheckedBorderColor = Color.Transparent,
-                disabledCheckedBorderColor = Color.Transparent,
-                disabledUncheckedBorderColor = Color.Transparent
-            ),
+           colors = switchColors,
             onCheckedChange = {
                 onStateChange(it)
             },
@@ -85,6 +66,7 @@ fun LabeledSwitch(
                 if (checked) {
                     Icon(
                         painter = painterResource(R.drawable.ic_check_24dp),
+                        tint = playerViewModel.colorScheme.surface,
                         contentDescription = null,
                         modifier = Modifier.size(SwitchDefaults.IconSize)
                     )

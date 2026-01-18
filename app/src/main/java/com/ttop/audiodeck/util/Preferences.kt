@@ -333,18 +333,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_WHITELIST, value) }
 
-    var lastSleepTimerValue: Int
-        get() = preferences.getInt(LAST_SLEEP_TIMER_VALUE, 30)
-        set(value) = preferences.edit { putInt(LAST_SLEEP_TIMER_VALUE, value) }
-
-    var isSleepTimerFinishMusic: Boolean
-        get() = preferences.getBoolean(SLEEP_TIMER_FINISH_SONG, false)
-        set(value) = preferences.edit { putBoolean(SLEEP_TIMER_FINISH_SONG, value) }
-
-    var clearQueueOnEnd: Boolean
-        get() = preferences.getBoolean(CLEAR_QUEUE_ON_END, true)
-        set(value) = preferences.edit { putBoolean(CLEAR_QUEUE_ON_END, value) }
-
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -459,8 +447,6 @@ const val START_DIRECTORY = "start_directory"
 const val SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN = "saved_artwork_copyright_notice_shown"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
 const val INITIALIZED_WHITELIST = "initialized_whitelist"
-const val LAST_SLEEP_TIMER_VALUE = "last_sleep_timer_value"
-const val SLEEP_TIMER_FINISH_SONG = "sleep_timer_finish_music"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"
@@ -468,4 +454,4 @@ const val INDEX_VISIBLE = "index_visible"
 const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"
 const val ROTATION_LOCK = "rotation_lock"
 const val INDEX_PREVIEW = "index_preview"
-const val CLEAR_QUEUE_ON_END = "clear_queue_on_end"
+const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"

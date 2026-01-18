@@ -29,7 +29,6 @@ import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.zipOutputStream
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.util.m3u.M3UWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -124,12 +123,10 @@ object BackupHelper : KoinComponent {
 
     private fun getSettingsZipItems(context: Context): List<ZipItem> {
         val sharedPrefPath = File(context.filesDir.parentFile, "shared_prefs")
-        return listOf(
-            "${context.packageName}_preferences.xml",
-            "${EqualizerManager.PREFERENCES_NAME}.xml"
-        ).map {
-            ZipItem(SETTINGS_PATH.child(it), File(sharedPrefPath, it).absolutePath)
-        }
+        return listOf("${context.packageName}_preferences.xml")
+            .map {
+                ZipItem(SETTINGS_PATH.child(it), File(sharedPrefPath, it).absolutePath)
+            }
     }
 
     private fun getCustomArtistZipItems(context: Context): List<ZipItem> {

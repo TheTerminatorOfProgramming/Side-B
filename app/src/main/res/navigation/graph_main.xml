@@ -161,15 +161,6 @@
     </dialog>
 
     <dialog
-        android:id="@+id/nav_ringtone"
-        android:name="com.ttop.audiodeck.ui.dialogs.compose.ringtone.RingtoneFragment"
-        android:label="RingtoneFragment">
-        <argument
-            android:name="extraSong"
-            app:argType="com.ttop.audiodeck.data.model.Song" />
-    </dialog>
-
-    <dialog
         android:id="@+id/nav_web_search"
         android:name="com.ttop.audiodeck.ui.dialogs.compose.websearch.WebSearchFragment"
         android:label="WebSearchFragment">

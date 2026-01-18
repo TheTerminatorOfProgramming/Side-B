@@ -21,10 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.WebSearchEngine
 import com.ttop.audiodeck.data.model.Song
@@ -32,7 +34,7 @@ import com.ttop.audiodeck.extensions.media.searchQuery
 import com.ttop.audiodeck.extensions.openWeb
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
-import com.ttop.audiodeck.ui.component.compose.TitledSurfaceNoEndContent
+import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +46,7 @@ fun WebSearchBottomSheet(
 ) {
     val engines = WebSearchEngine.entries.toTypedArray()
 
-    BottomSheetDialogSurface(playerViewModel) {
+    BottomSheetDialogSurface(playerViewModel = playerViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -61,13 +63,16 @@ fun WebSearchBottomSheet(
                 Text(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                     text = stringResource(R.string.web_search),
-                    color = Color(playerViewModel.colorScheme.primaryTextColor),
+                    color = playerViewModel.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
 
-                TitledSurfaceNoEndContent(
-                    playerViewModel,
+                TitledCard(
+                    title = song!!.title,
+                    playerViewModel = playerViewModel,
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -77,7 +82,7 @@ fun WebSearchBottomSheet(
                         Button(
                             onClick = {
                               context.startActivity(
-                                    song!!.searchQuery(engines[0]).openWeb().toChooser(context.getString(R.string.web_search))
+                                    song.searchQuery(engines[0]).openWeb().toChooser(context.getString(R.string.web_search))
                                 )
                             },
                             modifier = Modifier
@@ -85,8 +90,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                                contentColor = Color(playerViewModel.colorScheme.surfaceColor)
+                                containerColor = playerViewModel.colorScheme.surface,
+                                contentColor = playerViewModel.colorScheme.onSurface
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -98,7 +103,7 @@ fun WebSearchBottomSheet(
                         Button(
                             onClick = {
                                 context.startActivity(
-                                    song!!.searchQuery(engines[1]).openWeb().toChooser(context.getString(R.string.web_search))
+                                    song.searchQuery(engines[1]).openWeb().toChooser(context.getString(R.string.web_search))
                                 )
                             },
                             modifier = Modifier
@@ -106,8 +111,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                                contentColor = Color(playerViewModel.colorScheme.surfaceColor)
+                                containerColor = playerViewModel.colorScheme.surface,
+                                contentColor = playerViewModel.colorScheme.onSurface
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -119,7 +124,7 @@ fun WebSearchBottomSheet(
                         Button(
                             onClick = {
                                 context.startActivity(
-                                    song!!.searchQuery(engines[2]).openWeb().toChooser(context.getString(R.string.web_search))
+                                    song.searchQuery(engines[2]).openWeb().toChooser(context.getString(R.string.web_search))
                                 )
                             },
                             modifier = Modifier
@@ -127,8 +132,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                                contentColor = Color(playerViewModel.colorScheme.surfaceColor)
+                                containerColor = playerViewModel.colorScheme.surface,
+                                contentColor = playerViewModel.colorScheme.onSurface
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -140,7 +145,7 @@ fun WebSearchBottomSheet(
                         Button(
                             onClick = {
                                 context.startActivity(
-                                    song!!.searchQuery(engines[3]).openWeb().toChooser(context.getString(R.string.web_search))
+                                    song.searchQuery(engines[3]).openWeb().toChooser(context.getString(R.string.web_search))
                                 )
                             },
                             modifier = Modifier
@@ -148,8 +153,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                                contentColor = Color(playerViewModel.colorScheme.surfaceColor)
+                                containerColor = playerViewModel.colorScheme.surface,
+                                contentColor = playerViewModel.colorScheme.onSurface
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {

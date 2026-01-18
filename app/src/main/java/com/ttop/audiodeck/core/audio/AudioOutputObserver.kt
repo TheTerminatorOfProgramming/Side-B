@@ -39,13 +39,10 @@ import com.ttop.audiodeck.core.model.equalizer.VolumeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
+class AudioOutputObserver(context: Context) {
 
-    private val _volumeStateFlow = MutableStateFlow(VolumeState.Unspecified)
-    val volumeStateFlow = _volumeStateFlow.asStateFlow()
-
-    private val _audioDeviceFlow = MutableStateFlow(AudioDevice.UnknownDevice)
-    val audioDeviceFlow = _audioDeviceFlow.asStateFlow()
+    private val _audioDevice = MutableStateFlow(AudioDevice.UnknownDevice)
+    val audioDevice = _audioDevice.asStateFlow()
 
     private var mediaRouter = MediaRouter.getInstance(context)
     var audioManager = context.getSystemService<AudioManager>()
@@ -54,24 +51,11 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     private var isObserving = false
 
     init {
-        requestVolume()
         requestAudioDevice()
-    }
-
-    override fun onReceive(context: Context, intent: Intent?) {
-        val action = intent?.action ?: return
-        if (action == VOLUME_CHANGED_ACTION || action == Intent.ACTION_HEADSET_PLUG) {
-            requestVolume()
-        }
     }
 
     fun startObserver() {
         if (!isObserving) try {
-            val filter = IntentFilter().apply {
-                addAction(VOLUME_CHANGED_ACTION)
-                addAction(Intent.ACTION_HEADSET_PLUG)
-            }
-            ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_EXPORTED)
             audioManager?.registerAudioDeviceCallback(audioDeviceCallback, null)
             this.isObserving = true
         } catch (e: Throwable) {
@@ -81,7 +65,6 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
 
     fun stopObserver() {
         if (isObserving) try {
-            context.unregisterReceiver(this)
             audioManager?.unregisterAudioDeviceCallback(audioDeviceCallback)
             this.isObserving = false
         } catch (e: Throwable) {
@@ -96,6 +79,7 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
         if (isConnected && route.isEnabled && route.supportsControlCategory(MediaControlIntent.CATEGORY_LIVE_AUDIO)) {
             audioDevice = AudioDevice(
                 type = route.getMediaRouteType(),
+                id = route.id,
                 productName = route.name
             )
         }
@@ -106,43 +90,27 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
             ?.let { chosen ->
                 AudioDevice(
                     type = chosen.getDeviceType(),
+                    id = chosen.address,
                     productName = chosen.productName
                 )
             } ?: AudioDevice.UnknownDevice
     }
 
-    private fun requestVolume() {
-        audioManager?.let {
-            _volumeStateFlow.value = VolumeState(
-                currentVolume = it.getStreamVolume(AudioManager.STREAM_MUSIC),
-                maxVolume = getStreamMaxVolume(it, AudioManager.STREAM_MUSIC),
-                minVolume = getStreamMinVolume(it, AudioManager.STREAM_MUSIC),
-                isFixed = it.isVolumeFixed
-            )
-        }
-    }
-
     private fun requestAudioDevice() {
-        _audioDeviceFlow.value = getCurrentAudioDevice()
-        _volumeStateFlow.value = volumeStateFlow.value.copy(
-            isFixed = audioManager?.isVolumeFixed == true
-        )
+        _audioDevice.value = getCurrentAudioDevice()
     }
 
     private val audioDeviceCallback: AudioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
             requestAudioDevice()
-            requestVolume()
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
             requestAudioDevice()
-            requestVolume()
         }
     }
 
     companion object {
         private const val TAG = "AudioOutputObserver"
-        private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
     }
 }

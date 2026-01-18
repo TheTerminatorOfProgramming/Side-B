@@ -67,67 +67,81 @@
     <string name="shuffle_mode_recently_added_description">Favors songs recently added to your library.</string>
 
     <!-- Equalizer -->
+    <string name="autoeq_label">AutoEq</string>
+    <string name="autoeq_profile_x_deleted">AutoEq profile \"%s\" deleted.</string>
+    <string name="balance_left">Left</string>
+    <string name="continue_action">Continue</string>
     <string name="action_external_eq">External EQ</string>
-    <string name="are_you_sure_you_want_to_delete_preset_x">Are you sure you want to delete preset \"%s\"?</string>
-    <string name="are_you_sure_you_want_to_reset_the_equalizer">Are you sure you want to reset the equalizer?
-        \n\nThis will clear all your presets.</string>
+    <string name="an_unexpected_error_occurred">An unexpected error occurred.</string>
+    <string name="are_you_sure_you_want_to_reset_the_equalizer">Are you sure you want to reset the equalizer?\n\nThis will clear all your profiles.</string>
     <string name="audio_offload_is_enabled">Audio Offload is Enabled</string>
+    <string name="autoeq_profile_imported_successfully">AutoEq profile imported successfully.</string>
+    <string name="autoeq_profiles_title">AutoEq Profiles</string>
+    <string name="balance_right">Right</string>
+    <string name="band_configuration_changed_successfully">The band configuration was successfully changed.</string>
+    <string name="band_configuration_could_not_be_changed">The band configuration could not be changed.</string>
     <string name="bassboost_label">BassBoost</string>
-    <string name="configuration_exported_successfully">Configuration exported successfully.</string>
-    <string name="could_not_create_configurations_file">Couldn\'t create configurations file.</string>
-    <string name="could_not_export_configuration">Couldn\'t export configuration.</string>
-    <string name="could_not_save_preset">Couldn\'t save preset.</string>
+    <string name="change_band_count_message">Changing the number of bands will reset the current profile to its initial state.
+        Any other profiles saved for the current band configuration cannot be used with the new band configuration.
+        \n\nDo you want to continue?</string>
+    <string name="change_band_count_title">Change band count</string>
     <string name="custom">Custom</string>
-    <string name="delete_preset">Delete preset</string>
-    <string name="enable_audio_float_output_title">High-Precision Audio Output</string>
+    <string name="delete_profile_label">Delete profile</string>
+    <string name="delete_profile_x">Delete profile \"%s\"?</string>
     <string name="enable_audio_float_output_description">Enables 32-bit floating-point audio for better sound quality.
         Keep in mind this will turn off features like ReplayGain, skip silence, and volume balance.
         It might use a bit more battery, and you’ll need to restart the app for it to take effect.</string>
-    <string name="enable_audio_offload_title">Audio Offload</string>
+    <string name="enable_audio_float_output_title">High-Precision Audio Output</string>
     <string name="enable_audio_offload_description">Allows the device to process audio directly through its hardware, reducing CPU usage and saving battery.
-        This feature is only supported on certain devices. Some effects or features may not work while it\’s enabled.
-        A restart is required for changes to take effect.</string>
+        This feature is only supported on certain devices. Some effects or features may not work while it\’s enabled.A restart is required for changes to take effect.</string>
+    <string name="enable_audio_offload_title">Audio Offload</string>
     <string name="enable_equalizer">Enable EQ</string>
-    <string name="export_configuration">Export configuration</string>
-    <string name="import_configuration">Import configuration</string>
-    <string name="imported_x_presets">Imported %d presets.</string>
+    <string name="eq_profile_title">Profile</string>
+    <string name="eq_profiles_title">EQ Profiles</string>
+    <string name="equalizer_label">Equalizer</string>
+    <string name="export_profiles">Export profiles</string>
+    <string name="graphic_eq_band_count">%d-band</string>
+    <string name="graphic_eq_label">Graphic EQ</string>
+    <string name="import_autoeq_profile">Import AutoEq profile</string>
+    <string name="import_profiles">Import profiles</string>
+    <string name="imported_x_profiles">Imported %d profiles.</string>
     <string name="loudness_enhancer">Amplifier</string>
-    <string name="manual_adjustment_title">Manual adjustment</string>
-    <string name="no_preset_imported">No preset imported.</string>
+    <string name="no_autoeq_profiles">No AutoEq profiles have been imported.</string>
+    <string name="no_profile_imported">No profile imported.</string>
     <string name="not_supported">Not supported</string>
-    <string name="please_enter_a_name_for_this_preset">Please, enter a name for this preset.</string>
-    <string name="please_enter_a_new_name_for_this_preset">Please, enter a new name for this preset.</string>
-    <string name="preset_title">Preset</string>
-    <string name="preset_name">Preset name</string>
-    <string name="preset_name_is_empty">Preset name is empty</string>
-    <string name="preset_not_renamed">Preset not renamed.</string>
-    <string name="preset_renamed">Preset renamed.</string>
-    <string name="preset_saved_successfully">Preset saved successfully.</string>
-    <string name="preset_x_deleted">Preset %s deleted.</string>
-    <string name="rename_preset">Rename preset</string>
-    <string name="replace_preset_with_same_name">Replace preset with same name</string>
+    <string name="please_enter_a_name_for_this_profile">Please, enter a name for this profile.</string>
+    <string name="please_enter_a_new_name_for_this_profile">Please, enter a new name for this profile.</string>
+    <string name="profile_name">Profile name</string>
+    <string name="profile_renamed">Profile renamed.</string>
+    <string name="profile_saved_successfully">Profile saved successfully.</string>
+    <string name="profile_x_deleted">Profile \"%s\" deleted.</string>
+    <string name="profiles_exported_successfully">Profiles exported successfully.</string>
+    <string name="rename_profile_label">Rename profile</string>
+    <string name="replace_profile_with_same_name">Replace profile with same name</string>
+    <string name="reset_balance">Reset balance</string>
     <string name="reset_equalizer">Reset equalizer</string>
-    <string name="save_preset">Save preset</string>
-    <string name="select_a_file_containing_audiodeck_eq_presets">Select a file containing AudioDeck EQ presets.</string>
-    <string name="select_a_file_to_save_exported_configurations">Select a file to save exported configurations.</string>
-    <string name="select_configurations_to_export">Select configurations to export:</string>
-    <string name="select_configurations_to_import">Select configurations to import:</string>
-    <string name="select_configurations_to_share">Select configurations to share:</string>
-    <string name="select_preset">Select preset</string>
-    <string name="share_configuration">Share configuration</string>
-    <string name="share_eq_configuration">Share EQ configuration</string>
+    <string name="reset_tempo">Reset tempo</string>
+    <string name="save_profile_label">Save profile</string>
+    <string name="select_a_file_containing_autoeq_params">Select a file containing AutoEq (GraphicEq) params.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing Booming Music EQ Profiles.</string>
+    <string name="select_a_file_to_save_the_exported_profiles">Select a file to save the exported profiles.</string>
+    <string name="select_profile">Select profile</string>
+    <string name="select_profiles_to_export">Select profiles to export:</string>
+    <string name="select_profiles_to_import">Select profiles to import:</string>
+    <string name="select_profiles_to_share">Select profiles to share:</string>
+    <string name="share_eq_profiles">Share EQ Profiles</string>
+    <string name="share_profiles">Share profiles</string>
+    <string name="skip_silence_description">Automatically skip silent sections during playback.Ideal for podcasts and recordings.</string>
     <string name="skip_silence_title">Skip Silence</string>
-    <string name="skip_silence_description">Automatically skip silent sections during playback.
-        Ideal for podcasts and recordings.</string>
     <string name="sound_settings">Sound settings</string>
-    <string name="tempo_label">Tempo</string>
+    <string name="speed_and_pitch_label">Speed and pitch</string>
     <string name="that_name_is_already_in_use">That name is already in use.</string>
-    <string name="there_are_no_saved_configurations">There are no saved configurations.</string>
-    <string name="there_is_nothing_to_export">There is nothing to export.</string>
+    <string name="the_profile_could_not_be_renamed">The profile could not be renamed</string>
+    <string name="the_profile_could_not_be_saved">The profile could not be saved.</string>
     <string name="there_is_nothing_to_import">There is nothing to import.</string>
+    <string name="unlock_pitch_adjustment">Unlock pitch adjustment</string>
     <string name="virtualizer_label">Virtualizer</string>
     <string name="volume_label">Volume</string>
-    <string name="equalizer_label">Equalizer</string>
 
     <!-- Lyrics viewer -->
     <string name="action_hide_lyrics">Hide lyrics</string>
@@ -158,15 +172,20 @@
 
     <!-- Sleep timer -->
     <string name="action_sleep_timer">Sleep timer</string>
-    <string name="sleep_timer_cancel_current_timer">Cancel current timer</string>
-    <string name="sleep_timer_cancel_current_timer_x">Cancel current timer (%s)</string>
+    <string name="sleep_timer_cancel_current_timer">Cancel</string>
     <string name="sleep_timer_canceled">Sleep timer canceled.</string>
     <string name="sleep_timer_finish_current_music">Finish last song</string>
     <string name="sleep_timer_set">Sleep timer set for %d minutes from now.</string>
-    <string name="sleep_timer_set_action">Set</string>
+    <string name="sleep_timer_set_action">Start</string>
     <string name="sleep_timer_stop_after_this_track">Stop after this track</string>
     <string name="sleep_timer_stop_after_x">Stop after %s</string>
     <string name="sleep_timer_stop_after_x_canceled">Stop after %s: canceled</string>
+    <string name="sleep_timer_waiting_pending_quit">Waiting for the current track to finish</string>
+    <string name="sleep_timer_x_mins">%d mins</string>
+    <string name="sleep_timer_15_mins">15 mins</string>
+    <string name="sleep_timer_30_mins">30 mins</string>
+    <string name="sleep_timer_45_mins">45 mins</string>
+    <string name="sleep_timer_1_hour">1 hour</string>
 
     <!-- App shortcuts -->
     <string name="app_shortcut_favorites_short">Favorites</string>
@@ -256,8 +275,8 @@
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
-    <string name="clear_queue_when_ends_title">Clear queue when it ends</string>
-    <string name="clear_queue_when_ends_summary">Clear the playing queue when it is finished</string>
+    <string name="clear_queue_on_completion_title">Clear queue when playback finishes</string>
+    <string name="clear_queue_on_completion_summary">Automatically remove all songs from the queue after the last track finishes playing.</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
     <string name="mp3_index_seeking_title">MP3 index seeking</string>
@@ -344,7 +363,6 @@
     <string name="action_add_to_favorites">Add to Favorites</string>
     <string name="action_add_to_playing_queue">Add to queue</string>
     <string name="action_add_to_playlist">Add to playlist</string>
-    <string name="action_cancel">Cancel</string>
     <string name="action_clear_history">Clear history</string>
     <string name="action_delete">Delete playlist</string>
     <string name="action_delete_from_device">Delete from device</string>
@@ -371,7 +389,6 @@
     <string name="action_scan">Scan</string>
     <string name="action_seek_backward">Seek backward</string>
     <string name="action_seek_forward">Seek forward</string>
-    <string name="action_set_as_ringtone">Set as ringtone</string>
     <string name="action_set_as_start_directory">Set as start directory</string>
     <string name="action_share">Share</string>
     <string name="action_shuffle_play">Shuffle play</string>
@@ -420,7 +437,6 @@
     <string name="conductor">Conductor</string>
     <string name="configure_action">Configure</string>
     <string name="connection_unavailable">Connection unavailable.</string>
-    <string name="could_not_create_the_story">Couldn\'t create the story.</string>
     <string name="could_not_download_album_cover">"Couldn\u2019t download a matching album cover."</string>
     <string name="could_not_import_the_playlist_x">Couldn\'t import the playlist \"%s\"</string>
     <string name="could_not_load_the_song_information">"Couldn't load the song information."</string>
@@ -535,9 +551,6 @@
     <string name="permission_external_storage_denied">You must grant permission to access external storage.</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_title">Storage Access</string>
-    <string name="permission_request_write_settings"><![CDATA[You must allow AudioDeck to modify the system settings in order to set <b>%s</b> as your ringtone]]></string>
-    <string name="permission_ringtone_description">The app needs permission to access your device settings in order to set music as Ringtone</string>
-    <string name="permission_ringtone_title">Ringtone (optional)</string>
     <string name="permissions_denied">Permissions denied</string>
     <string name="pick_from_local_storage">Pick from local storage</string>
     <string name="play_info">Play info</string>
@@ -611,7 +624,6 @@
     <string name="select_songs_title">Select songs</string>
     <string name="select_storage_title">Select storage</string>
     <string name="set_artist_image">Set Artist image</string>
-    <string name="share_to_stories">Share to stories</string>
     <string name="show_album_artists">Only album artists</string>
     <string name="show_total_duration">Show total duration</string>
     <string name="shuffle_albums_ordered_songs">Shuffle albums, ordered songs</string>
@@ -663,7 +675,6 @@
     <string name="unknown_year">Unknown Year</string>
     <string name="unplayable_file">Couldn\'t play this song.</string>
     <string name="update_image">Update image</string>
-    <string name="use_also_as_alarm_alert">Use also as alarm alert</string>
     <string name="various_artists">Various Artists</string>
     <string name="vertical_flip">Vertical Flip</string>
     <string name="view_type_card">Card</string>
@@ -673,12 +684,7 @@
     <string name="view_type_normal">Normal</string>
     <string name="web_search">Web Search</string>
     <string name="welcome_to_x">Welcome to %s</string>
-    <string name="what_do_you_want_to_share">What do you want to share?</string>
-    <string name="where_do_you_want_to_search">Where do you want to search?</string>
-    <string name="x_has_been_set_as_ringtone">Set %s as your ringtone</string>
-    <string name="x_has_been_set_as_ringtone_and_as_alarm">Set %s as your ringtone and as alarm alert</string>
     <string name="x_selected">%d selected</string>
-    <string name="x_will_be_set_as_ringtone"><![CDATA[Set <b>%s</b> as your ringtone]]></string>
     <string name="year">Year</string>
     <string name="yes">Yes</string>
     <string name="yesterday">Yesterday</string>

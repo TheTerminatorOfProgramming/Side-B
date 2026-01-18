@@ -1,68 +1,73 @@
 package com.ttop.audiodeck.ui.component.compose
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @Composable
 fun ShapedText(
     text: String,
-    style: TextStyle = LocalTextStyle.current,
-    textColor: Color = MaterialTheme.colorScheme.onTertiaryContainer,
-    shape: Shape = RoundedCornerShape(50),
-    shapeColor: Color = MaterialTheme.colorScheme.tertiaryContainer,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    color: Color = contentColorFor(containerColor),
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    shape: Shape = MaterialTheme.shapes.small,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    Text(
-        text = text,
-        color = textColor,
-        style = style,
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .clip(shape)
-            .background(shapeColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    )
+            .background(containerColor)
+            .clickable(
+                enabled = enabled && onClick != null,
+                onClick = { onClick?.invoke() }
+            )
+            .padding(4.dp)
+    ) {
+        Text(
+            text = text,
+            style = style,
+            color = color,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TitleShapedText(playerViewModel: PlayerViewModel, text: String, onClick: (() -> Unit)? = null) {
-    ShapedText(
-        text = text,
-        textColor = Color (playerViewModel.colorScheme.surfaceColor),
-        style = MaterialTheme.typography.bodySmall,
-        shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
-        modifier = Modifier.clickable(
-            enabled = onClick != null,
-            onClick = { onClick?.invoke() }
-        )
-    )
-}
+fun TitleShapedText(
+    modifier: Modifier = Modifier,
+    text: String,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    color: Color = contentColorFor(containerColor),
+    enabled: Boolean = true,
+    onClick: () -> Unit = {},
 
-@Composable
-fun EqualizerTitleShapedText(context: Context, text: String, onClick: (() -> Unit)? = null) {
+) {
     ShapedText(
         text = text,
-        textColor = Color (context.surfaceColor()),
-        style = MaterialTheme.typography.bodySmall,
-        shapeColor = Color (context.primaryColor()),
-        modifier = Modifier.clickable(
-            enabled = onClick != null,
-            onClick = { onClick?.invoke() }
-        )
+        style = MaterialTheme.typography.bodyMediumEmphasized,
+        color = color,
+        containerColor = containerColor,
+        enabled = enabled,
+        onClick = onClick,
+        modifier = modifier
     )
 }

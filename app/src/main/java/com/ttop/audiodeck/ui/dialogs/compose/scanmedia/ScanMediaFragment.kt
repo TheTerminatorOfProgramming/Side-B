@@ -11,12 +11,15 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 
 open class ScanMediaFragment: BottomSheetDialogFragment() {
     private val libraryViewModel: LibraryViewModel by activityViewModel()
+
+    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     protected val mainActivity: MainActivity
         get() = requireActivity() as MainActivity
@@ -31,7 +34,7 @@ open class ScanMediaFragment: BottomSheetDialogFragment() {
             bottomSheetDialog.behavior.apply {
                 isFitToContents = true
                 skipCollapsed = true
-                peekHeight = dip(R.dimen.shuffle_height)
+                peekHeight = dip(R.dimen.sheet_height)
                 //isDraggable = false
                 maxHeight = peekHeight
             }
@@ -42,6 +45,7 @@ open class ScanMediaFragment: BottomSheetDialogFragment() {
                 AudioDeckTheme {
                     ScanMediaBottomSheet(
                         libraryViewModel = libraryViewModel,
+                        playerViewModel,
                         mainActivity
                     )
                 }

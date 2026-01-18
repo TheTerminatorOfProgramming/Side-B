@@ -1,214 +1,162 @@
 package com.ttop.audiodeck.ui.component.compose
 
-import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.CornerRadiusTokens
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TitledSurface(
-    playerViewModel: PlayerViewModel,
+fun SwitchCard(
+    onCheckedChange: (Boolean) -> Unit,
+    checked: Boolean,
     title: String,
+    style: TextStyle = MaterialTheme.typography.titleMedium,
+    fontSize: TextUnit,
+    textAlign: TextAlign?,
     @DrawableRes iconRes: Int = 0,
+    playerViewModel: PlayerViewModel,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    collapsible: Boolean = false,
-    color: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    titleEndContent: @Composable RowScope.() -> Unit = {},
-    content: @Composable () -> Unit
+    switchColors: SwitchColors,
+    content: @Composable ((PaddingValues) -> Unit)
 ) {
-    var expanded by remember { mutableStateOf(true) }
-    val animatedRadius by animateDpAsState(
-        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium,
-        tween(500, easing = FastOutSlowInEasing)
-    )
-
-    LowestSurface(
-        color = Color (playerViewModel.colorScheme.surfaceColor),
-        cornerRadius = animatedRadius,
-        modifier = modifier
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(animatedRadius))
-                .clickable(enabled = collapsible, onClick = { expanded = !expanded })
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
-        ) {
-            if (iconRes != 0) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = Color(playerViewModel.colorScheme.primaryTextColor),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                color = Color(playerViewModel.colorScheme.primaryTextColor),
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
+    TitledCard(
+        onTitleClick = { onCheckedChange(!checked) },
+        expanded = checked,
+        collapsible = enabled,
+        title = title,
+        style = style,
+        fontSize = fontSize,
+        textAlign = textAlign,
+        playerViewModel =  playerViewModel,
+        titleEndContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors = switchColors
             )
-                titleEndContent()
-        }
-
-        AnimatedVisibility(
-            visible = expanded,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-fun TitledSurfaceNoEndContent(
-    playerViewModel: PlayerViewModel,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    var expanded by remember { mutableStateOf(true) }
-    val animatedRadius by animateDpAsState(
-        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium,
-        tween(500, easing = FastOutSlowInEasing)
+        },
+        iconRes = iconRes,
+        modifier = modifier,
+        content = content
     )
-
-    LowestSurface(
-        color = Color (playerViewModel.colorScheme.surfaceColor),
-        cornerRadius = animatedRadius,
-        modifier = modifier
-    ) {
-        AnimatedVisibility(
-            visible = expanded,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = 12.dp)
-        ) {
-            content()
-        }
-    }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TitledSurfaceNoEndContentContext(
-    context: Context,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    var expanded by remember { mutableStateOf(true) }
-    val animatedRadius by animateDpAsState(
-        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium,
-        tween(500, easing = FastOutSlowInEasing)
-    )
-
-    LowestSurface(
-        color = Color (context.surfaceColor()),
-        cornerRadius = animatedRadius,
-        modifier = modifier
-    ) {
-        AnimatedVisibility(
-            visible = expanded,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = 12.dp)
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-fun TitledSurfaceWithContext(
-    context: Context,
+fun TitledCard(
     title: String,
+    style: TextStyle = MaterialTheme.typography.titleMedium,
+    fontSize: TextUnit,
+    textAlign: TextAlign?,
     @DrawableRes iconRes: Int = 0,
     modifier: Modifier = Modifier,
     collapsible: Boolean = false,
-    titleEndContent: @Composable RowScope.() -> Unit = {},
-    content: @Composable () -> Unit
+    playerViewModel: PlayerViewModel,
+    titleEndContent: @Composable (RowScope.() -> Unit) = {},
+    content: @Composable ((PaddingValues) -> Unit)
 ) {
     var expanded by remember { mutableStateOf(true) }
-    val animatedRadius by animateDpAsState(
-        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium,
-        tween(500, easing = FastOutSlowInEasing)
-    )
 
-    LowestSurface(
-        color = Color (context.surfaceColor()),
-        cornerRadius = animatedRadius,
+    TitledCard(
+        onTitleClick = { expanded = !expanded },
+        expanded = expanded,
+        collapsible = collapsible,
+        title = title,
+        titleEndContent = titleEndContent,
+        style = style,
+        fontSize = fontSize,
+        textAlign = textAlign,
+        iconRes = iconRes,
+        playerViewModel = playerViewModel,
+        modifier = modifier,
+        content = content
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TitledCard(
+    onTitleClick: () -> Unit,
+    expanded: Boolean,
+    collapsible: Boolean,
+    title: String,
+    style: TextStyle = MaterialTheme.typography.titleMedium,
+    fontSize: TextUnit = TextUnit.Unspecified,
+    textAlign: TextAlign ? = null,
+    @DrawableRes iconRes: Int? = null,
+    modifier: Modifier = Modifier,
+    playerViewModel: PlayerViewModel,
+    titleEndContent: @Composable RowScope.() -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = playerViewModel.colorScheme.onSurface),
+
         modifier = modifier
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(animatedRadius))
-                .clickable(enabled = collapsible, onClick = { expanded = !expanded })
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
+                .align(Alignment.CenterHorizontally)
+                .clickable(enabled = collapsible, onClick = onTitleClick)
+                .padding(16.dp)
         ) {
-            if (iconRes != 0) {
+
+            if (iconRes != null && iconRes != 0) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    tint = Color(context.primaryColor()),
-                    modifier = Modifier.size(18.dp)
+                    tint = playerViewModel.colorScheme.surface,
                 )
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
             Text(
-                color = Color(context.primaryColor()),
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
+                style = style,
+                fontSize = fontSize,
+                textAlign =textAlign,
+                modifier = Modifier.weight(1f),
+                color = playerViewModel.colorScheme.surface
             )
             titleEndContent()
         }
 
-        AnimatedVisibility(
-            visible = expanded,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-        ) {
-            content()
+        AnimatedVisibility(visible = expanded) {
+            content(PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp))
         }
     }
-}
-
-@Composable
-fun LowestSurface(
-    color: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    cornerRadius: Dp = CornerRadiusTokens.SurfaceSmall,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(color),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        content = content
-    )
 }

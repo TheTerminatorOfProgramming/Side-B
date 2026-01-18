@@ -20,6 +20,7 @@ package com.ttop.audiodeck.ui.screen.player.styles.simplestyle
 import android.animation.AnimatorSet
 import android.os.Bundle
 import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
@@ -81,8 +82,9 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.setShowAsAction(R.id.action_favorite)
-        menu.setShowAsAction(R.id.action_sleep_timer)
+        menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.setShowAsAction(R.id.action_sleep_timer, MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.setShowAsAction(R.id.action_equalizer, MenuItem.SHOW_AS_ACTION_ALWAYS)
 
         if (Preferences.coverDoubleTapAction == NowPlayingAction.SleepTimer) {
             playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = false

@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,7 +51,7 @@ fun SmallHeader(
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color =  Color(playerViewModel.colorScheme.primaryTextColor),
+                color =  playerViewModel.colorScheme.onSurface,
             )
             if (!subtitle.isNullOrEmpty()) {
             Text(
@@ -60,15 +59,15 @@ fun SmallHeader(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge,
-                color =  Color(playerViewModel.colorScheme.primaryTextColor).copy(alpha = 0.8f),
+                color =  playerViewModel.colorScheme.onSurface.copy(alpha = 0.8f),
             )
             }
             if (!additionalInfo.isNullOrEmpty()) {
                 Spacer(Modifier.heightIn(2.dp))
                 ShapedText(
-                    textColor = Color (playerViewModel.colorScheme.surfaceColor),
-                    shapeColor = Color (playerViewModel.colorScheme.secondaryTextColor),
                     text = additionalInfo,
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    color = playerViewModel.colorScheme.surface,
                     style = MaterialTheme.typography.bodySmall,
                     shape = RoundedCornerShape(4.dp)
                 )

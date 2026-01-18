@@ -29,6 +29,9 @@ import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
+import com.ttop.audiodeck.extensions.resources.setAnimatedWave
+import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
@@ -59,6 +62,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMiniPlayerBinding.bind(view)
+        binding.progressBar.installWavyAnimatorCleanup()
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
                 disposable = binding.image.songImage(currentSong)
@@ -87,7 +91,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
-
+        setUpProgressStyle()
         view.setOnLongClickListener{
             playerViewModel.clearQueue()
             return@setOnLongClickListener true
@@ -97,6 +101,11 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     private fun setUpButtons() {
         setupButtonStyle()
         binding.actionPlayPause.setOnClickListener(this)
+    }
+
+    fun setUpProgressStyle() {
+        binding.progressBar.setAnimatedWave(playerViewModel.isPlaying)
+        binding.progressBar.setWavy(playerViewModel.isPlaying)
     }
 
     fun setupButtonStyle() {
@@ -135,5 +144,6 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         } else {
             binding.actionPlayPause.setIconResource(R.drawable.ic_play_24dp)
         }
+        setUpProgressStyle()
     }
 }

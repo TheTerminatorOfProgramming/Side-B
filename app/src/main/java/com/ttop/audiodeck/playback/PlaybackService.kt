@@ -28,12 +28,10 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.ttop.audiodeck.coil.CoilBitmapLoader
-import com.ttop.audiodeck.core.audio.SoundSettings
 import com.ttop.audiodeck.data.local.MediaStoreObserver
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.library.LibraryProvider
@@ -65,7 +63,6 @@ class PlaybackService :
     private val sleepTimer: SleepTimer by inject()
     private val equalizerManager: EqualizerManager by inject()
     private val audioOutputObserver: AudioOutputObserver by inject()
-    private val soundSettings: SoundSettings by inject()
     private val repository: Repository by inject()
 
     private val libraryProvider = LibraryProvider(repository)
@@ -80,8 +77,8 @@ class PlaybackService :
     private val pendingStartCommands = mutableListOf<Intent>()
     private val playerThread = HandlerThread("AudioDeck-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
 
-    private val balanceProcessor = BalanceAudioProcessor()
-    private val replayGainProcessor = ReplayGainAudioProcessor(ReplayGainMode.Off)
+    private val balanceProcessor: BalanceAudioProcessor by inject()
+    private val replayGainProcessor: ReplayGainAudioProcessor by inject()
 
     private lateinit var nm: NotificationManager
     private lateinit var persistentStorage: PersistentStorage
@@ -168,14 +165,13 @@ class PlaybackService :
                             enableAudioOutputPlaybackParams: Boolean
                         ): AudioSink {
                             return DefaultAudioSink.Builder(this@PlaybackService)
-                                .setAudioProcessors(arrayOf(replayGainProcessor, balanceProcessor))
+                                .setAudioProcessors(arrayOf(balanceProcessor, replayGainProcessor))
                                 .setEnableFloatOutput(enableFloatOutput)
                                 .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
                                 .build()
                         }
                     }
-                        .setEnableAudioFloatOutput(soundSettings.audioFloatOutput)
-                    .setEnableAudioOutputPlaybackParameters(true)
+                        .setEnableAudioFloatOutput(equalizerManager.audioFloatOutput.value)
                 )
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
@@ -188,7 +184,7 @@ class PlaybackService :
                             }
                     )
                 )
-                .setSkipSilenceEnabled(soundSettings.skipSilence)
+                .setSkipSilenceEnabled(equalizerManager.skipSilence.value)
                 .setHandleAudioBecomingNoisy(true)
                 .setMaxSeekToPreviousPositionMs(maxSeekToPreviousMs)
                 .setSeekBackIncrementMs(seekInterval)
@@ -617,11 +613,10 @@ class PlaybackService :
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
-        //EXPERIMENTAL
-        if (Preferences.clearQueueOnEnd && playbackState == Player.STATE_ENDED) {
+        if (player.playbackState == Player.STATE_ENDED &&
+            preferences.getBoolean(CLEAR_QUEUE_ON_COMPLETION, false)) {
             player.exoPlayer.clearMediaItems()
         }
-        //ENDS
         refreshMediaButtonCustomLayout()
     }
 
@@ -793,17 +788,18 @@ class PlaybackService :
     }
 
     private fun prepareEqualizerAndSoundSettings() {
-        serviceScope.launch(IO) {
+        serviceScope.launch {
             equalizerManager.initializeEqualizer()
         }
         serviceScope.launch {
-            audioOutputObserver.volumeStateFlow.collect { volume ->
+            equalizerManager.volumeState.collect { volume ->
+                player.volume = volume.currentVolume
                 if (persistentStorage.restorationState.isRestored) {
                     // don't handle volume changes until our player is fully restored
-                    if (isPlaying && volume.currentVolume < 1) {
+                    if (isPlaying && volume.currentVolume <= 0f) {
                         player.pause()
                         pausedByZeroVolume = true
-                    } else if (pausedByZeroVolume && volume.currentVolume >= 1) {
+                    } else if (pausedByZeroVolume && volume.currentVolume >= 0.1f) {
                         player.play()
                         pausedByZeroVolume = false
                     }
@@ -811,7 +807,7 @@ class PlaybackService :
             }
         }
         serviceScope.launch {
-            soundSettings.audioOffloadFlow.collect { audioOffloadingEnabled ->
+            equalizerManager.audioOffload.collect { audioOffloadingEnabled ->
                 player.trackSelectionParameters = player.trackSelectionParameters
                     .buildUpon()
                     .setAudioOffloadPreferences(
@@ -825,40 +821,16 @@ class PlaybackService :
                             .build()
                     )
                     .build()
-                equalizerManager.setTransientEqualizerState(
-                    isEnabled = !audioOffloadingEnabled,
-                    isDisabledByAudioOffload = audioOffloadingEnabled
-                )
             }
         }
         serviceScope.launch {
-            soundSettings.skipSilenceFlow.collect {
+            equalizerManager.skipSilence.collect {
                 player.exoPlayer.skipSilenceEnabled = it
             }
         }
         serviceScope.launch {
-            soundSettings.replayGainStateFlow.collect {
-                if (replayGainProcessor.mode != it.mode) {
-                    replayGainProcessor.mode = it.mode
-                }
-                if (replayGainProcessor.preAmpGain != it.preamp) {
-                    replayGainProcessor.preAmpGain = it.preamp
-                }
-                if (replayGainProcessor.preAmpGainWithoutTag != it.preampWithoutGain) {
-                    replayGainProcessor.preAmpGainWithoutTag = it.preampWithoutGain
-                }
-            }
-        }
-        serviceScope.launch {
-            soundSettings.tempoFlow.collect {
-                player.playbackParameters = player.playbackParameters
-                    .withSpeed(it.speed)
-                    .withPitch(it.actualPitch)
-            }
-        }
-        serviceScope.launch {
-            soundSettings.balanceFlow.collect {
-                balanceProcessor.setBalance(it.left, it.right)
+            equalizerManager.tempoState.collect {
+                player.playbackParameters = PlaybackParameters(it.speed, it.actualPitch)
             }
         }
     }

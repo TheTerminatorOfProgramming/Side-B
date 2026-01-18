@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +38,7 @@ fun ShareSongBottomSheet(
 ) {
     val context = LocalContext.current
 
-    BottomSheetDialogSurface(playerViewModel) {
+    BottomSheetDialogSurface(playerViewModel = playerViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -56,7 +55,7 @@ fun ShareSongBottomSheet(
                 Text(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                     text = stringResource(R.string.action_share),
-                    color = Color(playerViewModel.colorScheme.primaryTextColor),
+                    color = playerViewModel.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -70,8 +69,8 @@ fun ShareSongBottomSheet(
                     enabled = true,
                     shape = RoundedCornerShape(30.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                        contentColor = Color(playerViewModel.colorScheme.surfaceColor)
+                        containerColor = playerViewModel.colorScheme.onSurface,
+                        contentColor = playerViewModel.colorScheme.surface
                     ),
                     interactionSource = remember { MutableInteractionSource() }
                 ) {
@@ -89,8 +88,8 @@ fun ShareSongBottomSheet(
                     enabled = true,
                     shape = RoundedCornerShape(30.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                        contentColor = Color(playerViewModel.colorScheme.surfaceColor)
+                        containerColor = playerViewModel.colorScheme.onSurface,
+                        contentColor = playerViewModel.colorScheme.surface
                     ),
                     interactionSource = remember { MutableInteractionSource() }
                 ) {

@@ -15,11 +15,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.defaultstyle
+package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 
 import android.animation.AnimatorSet
 import android.os.Bundle
 import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
@@ -27,7 +28,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.updatePadding
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.FragmentDefaultPlayerBinding
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
@@ -38,17 +38,18 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.databinding.FragmentClassicPlayerBinding
 import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
  */
-class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player) {
+class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player) {
 
-    private var _binding: FragmentDefaultPlayerBinding? = null
+    private var _binding: FragmentClassicPlayerBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var controlsFragment: DefaultPlayerControlsFragment
+    private lateinit var controlsFragment: ClassicPlayerControlsFragment
 
     override val playerControlsFragment: AbsPlayerControlsFragment
         get() = controlsFragment
@@ -61,7 +62,7 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentDefaultPlayerBinding.bind(view)
+        _binding = FragmentClassicPlayerBinding.bind(view)
         setupToolbar()
         inflateMenuInView(playerToolbar)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
@@ -91,8 +92,9 @@ class DefaultPlayerFragment : AbsPlayerFragment(R.layout.fragment_default_player
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.setShowAsAction(R.id.action_favorite)
-        menu.setShowAsAction(R.id.action_sleep_timer)
+        menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.setShowAsAction(R.id.action_sleep_timer, MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.setShowAsAction(R.id.action_equalizer, MenuItem.SHOW_AS_ACTION_ALWAYS)
 
         if (Preferences.coverDoubleTapAction == NowPlayingAction.SleepTimer) {
             playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = false

@@ -141,7 +141,6 @@ class ActionOnCoverPreferenceDialog(fragment: Fragment) : DialogFragment() {
             ) {
                 items(actions) { action ->
                     DialogListItem(
-                        context = frag.requireActivity(),
                         title = stringResource(action.titleRes),
                         leadingIcon = painterResource(action.iconRes),
                         isSelected = action == selected,

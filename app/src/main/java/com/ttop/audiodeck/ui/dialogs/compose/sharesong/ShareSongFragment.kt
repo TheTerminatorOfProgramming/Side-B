@@ -28,7 +28,7 @@ class ShareSongFragment: BottomSheetDialogFragment() {
             bottomSheetDialog.behavior.apply {
                 isFitToContents = true
                 skipCollapsed = true
-                peekHeight = dip(R.dimen.shuffle_height)
+                peekHeight = dip(R.dimen.sheet_height)
                 //isDraggable = false
                 maxHeight = peekHeight
             }

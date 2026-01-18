@@ -101,12 +101,6 @@ fun Song.onSongMenu(
             true
         }
 
-        R.id.action_set_as_ringtone -> {
-            fragment.findActivityNavController(R.id.fragment_container)
-                .navigate(R.id.nav_ringtone, songDetailArgs(this))
-            true
-        }
-
         R.id.action_share -> {
             fragment.startActivity(
                 fragment.requireContext()

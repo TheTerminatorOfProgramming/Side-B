@@ -98,7 +98,6 @@ class SongClickActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
             ) {
                 items(actions) { action ->
                     DialogListItem(
-                       context = frag.requireActivity(),
                         title = stringResource(action.titleRes),
                         subtitle = stringResource(action.summaryRes),
                         leadingIcon = painterResource(action.iconRes),

@@ -9,9 +9,13 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.getValue
 
 open class ReadImagesFragment: BottomSheetDialogFragment() {
+    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -23,7 +27,7 @@ open class ReadImagesFragment: BottomSheetDialogFragment() {
             bottomSheetDialog.behavior.apply {
                 isFitToContents = true
                 skipCollapsed = true
-                peekHeight = dip(R.dimen.shuffle_height)
+                peekHeight = dip(R.dimen.sheet_height)
                 //isDraggable = false
                 maxHeight = peekHeight
             }
@@ -32,7 +36,9 @@ open class ReadImagesFragment: BottomSheetDialogFragment() {
         return ComposeView(requireContext()).apply {
             setContent {
                 AudioDeckTheme {
-                    ReadImagesPermissionBottomSheet()
+                    ReadImagesPermissionBottomSheet(
+                        playerViewModel
+                    )
                 }
             }
         }

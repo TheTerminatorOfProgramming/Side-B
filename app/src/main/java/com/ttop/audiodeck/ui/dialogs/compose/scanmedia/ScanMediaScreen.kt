@@ -25,19 +25,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.component.compose.TitledSurfaceNoEndContentContext
+import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanMediaBottomSheet(
     libraryViewModel: LibraryViewModel,
+    playerViewModel: PlayerViewModel,
     owner: AppCompatActivity
 ) {
     val context = LocalContext.current
@@ -64,9 +67,13 @@ fun ScanMediaBottomSheet(
                     fontWeight = FontWeight.Bold
                 )
 
-                TitledSurfaceNoEndContentContext(
+                TitledCard(
+                    title = stringResource(R.string.eq_profile_title),
+                    iconRes = R.drawable.ic_equalizer_24dp,
+                    playerViewModel = playerViewModel,
+                    fontSize = TextUnit.Unspecified,
+                    textAlign = null,
                     modifier = Modifier.fillMaxWidth(),
-                    context = context
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),

@@ -45,10 +45,11 @@ class EqualizerFragment : Fragment() {
     ): View {
         return ComposeView(requireContext()).apply {
             setContent {
-                AudioDeckTheme() {
+                AudioDeckTheme {
                     EqualizerScreen(
                         libraryViewModel = libraryViewModel,
                         eqViewModel = equalizerViewModel,
+                        playerViewModel = playerViewModel,
                         onBackClick = { findNavController().navigateUp() }
                     )
                 }

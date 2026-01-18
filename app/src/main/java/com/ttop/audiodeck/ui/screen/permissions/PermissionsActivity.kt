@@ -16,7 +16,6 @@ import android.text.style.StyleSpan
 import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.getSystemService
-import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
@@ -58,13 +57,6 @@ class PermissionsActivity : AbsBaseActivity() {
                 if (!binding.scheduleExactAlarms.isGranted()) {
                     startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                 }
-            }
-        }
-        binding.ringtone.setButtonOnClickListener {
-            if (!binding.ringtone.isGranted()) {
-                val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-                intent.data = ("package:" + applicationContext.packageName).toUri()
-                startSettingsActivity(intent)
             }
         }
         binding.finish.setOnClickListener {
@@ -127,7 +119,6 @@ class PermissionsActivity : AbsBaseActivity() {
 
     private fun checkPermissions() {
         binding.storageAccess.setGranted(hasPermissions())
-        binding.ringtone.setGranted(canWriteSettings())
         binding.scheduleExactAlarms.setGranted(canScheduleExactAlarms())
         binding.readImages.setGranted(hasReadImagesPermission())
         binding.finish.isEnabled = binding.storageAccess.isGranted()

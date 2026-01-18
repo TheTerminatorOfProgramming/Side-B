@@ -451,29 +451,37 @@ fun NavigationBarView.hide() {
 }
 
 fun BaseProgressIndicator<*>.setWavy(isWavy: Boolean) {
-    val oldAmplitude = this.waveAmplitude
+    val oldAmplitude = waveAmplitude
     val newAmplitude = if (!isWavy) 0 else {
         resources.getDimensionPixelSize(
             M3R.dimen.m3_comp_progress_indicator_circular_active_indicator_wave_amplitude
         )
     }
+
     val waveLength = if (isIndeterminate) wavelengthIndeterminate else wavelengthDeterminate
-    if (waveLength > 0) {
-        ValueAnimator.ofInt(oldAmplitude, newAmplitude).apply {
-            duration = AUDIODECK_ANIM_TIME
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { animator ->
-                waveAmplitude = animator.animatedValue as Int
-            }
-        }.start()
-    } else {
-        waveAmplitude = newAmplitude
-        setWavelength(if (!isWavy) 0 else {
-            resources.getDimensionPixelSize(
-                M3R.dimen.m3_comp_progress_indicator_circular_active_indicator_wave_wavelength
-            )
-        })
+
+    (getTag(R.id.id_wave_amplitude_animator) as? ValueAnimator)?.apply {
+        removeAllUpdateListeners()
+        removeAllListeners()
+        cancel()
     }
+    setTag(R.id.id_wave_amplitude_animator, null)
+
+    if (waveLength <= 0 || oldAmplitude == newAmplitude) {
+        waveAmplitude = newAmplitude
+        return
+    }
+
+    val animator = ValueAnimator.ofInt(oldAmplitude, newAmplitude).apply {
+        duration = AUDIODECK_ANIM_TIME
+        interpolator = DecelerateInterpolator()
+        addUpdateListener {
+            waveAmplitude = it.animatedValue as Int
+        }
+    }
+
+    setTag(R.id.id_wave_amplitude_animator, animator)
+    animator.start()
 }
 
 fun BaseProgressIndicator<*>.setAnimatedWave(isAnimatedWave: Boolean) {

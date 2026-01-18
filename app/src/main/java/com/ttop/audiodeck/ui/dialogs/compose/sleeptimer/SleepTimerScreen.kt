@@ -1,198 +1,401 @@
+@file:SuppressLint("LocalContextGetResourceValueCall")
+
 package com.ttop.audiodeck.ui.dialogs.compose.sleeptimer
 
-import android.content.Context
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import android.annotation.SuppressLint
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.resources.withAlpha
-import com.ttop.audiodeck.playback.SleepTimer
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
-import com.ttop.audiodeck.ui.component.compose.TitleShapedText
-import com.ttop.audiodeck.ui.component.compose.TitledSurface
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.ui.theme.SliderTokens
 import kotlin.math.round
 
-@OptIn(ExperimentalMaterial3Api::class)
+data class SleepTimerUiState(
+    val isRunning: Boolean,
+    val waitingFor: SleepTimerWaitingFor?,
+    val isFinishMusic: Boolean,
+    val timerValue: Float
+)
+
+sealed class SleepTimerWaitingFor {
+    class Countdown(val formattedTimeUntilFinish: String) : SleepTimerWaitingFor()
+    object PendingQuit : SleepTimerWaitingFor()
+}
+
+sealed class SleepTimerEvent {
+    class Set(val minutes: Long) : SleepTimerEvent()
+    object Canceled : SleepTimerEvent()
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SleepTimerBottomSheet(
-    playerViewModel: PlayerViewModel,
-    timerViewModel: SleepTimerViewModel,
-    context: Context,
-    sleepTimer: SleepTimer
+    viewModel: SleepTimerViewModel,
+    playerViewModel: PlayerViewModel
 ) {
-    var sliderPosition by remember { mutableFloatStateOf(Preferences.lastSleepTimerValue.toFloat()) }
-    var checkedState by remember { mutableStateOf(Preferences.isSleepTimerFinishMusic) }
-    var buttonText by remember { mutableStateOf(if (sleepTimer.isRunning) context.getString(R.string.sleep_timer_cancel_current_timer) else context.getString(
-        R.string.sleep_timer_set_action
-    )) }
+    val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
+
+    val uiState by viewModel.uiState.collectAsState()
+    val sleepTimerEvent by viewModel.sleepTimerEvent.collectAsState(null)
+
+    LaunchedEffect(sleepTimerEvent) {
+        sleepTimerEvent?.let { event ->
+            when (event) {
+                SleepTimerEvent.Canceled -> {
+                    context.showToast(R.string.sleep_timer_canceled)
+                }
+                is SleepTimerEvent.Set -> {
+                    context.showToast(context.getString(R.string.sleep_timer_set, event.minutes))
+                }
+            }
+        }
+    }
+
+    val colors = MaterialTheme.colorScheme
+    val animatedButtonContentColor by animateColorAsState(
+        targetValue = playerViewModel.colorScheme.surface,
+        animationSpec = tween(300)
+    )
+    val animatedButtonColor by animateColorAsState(
+        targetValue = playerViewModel.colorScheme.onSurface,
+        animationSpec = tween(300)
+    )
+    val animatedButtonRadius by animateDpAsState(
+        targetValue = if (uiState.isRunning) 16.dp else 50.dp,
+        animationSpec = tween(300)
+    )
+    val animatedButtonPaddingHorizontal by animateDpAsState(
+        targetValue = if (uiState.isRunning) 56.dp else 32.dp
+    )
+    val animatedButtonPaddingVertical by animateDpAsState(
+        targetValue = if (uiState.isRunning) 24.dp else 16.dp
+    )
+
+    var sliderPosition by remember(uiState.timerValue) { mutableFloatStateOf(uiState.timerValue) }
 
     BottomSheetDialogSurface(playerViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
+            Text(
+                text = stringResource(R.string.action_sleep_timer),
+                color = playerViewModel.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(top = 16.dp)
                     .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    text = stringResource(R.string.action_sleep_timer),
-                    color = Color(playerViewModel.colorScheme.primaryTextColor),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
 
-                TitledSurface(
-                    playerViewModel,
-                    title = "",
-                    titleEndContent = {
-                        TitleShapedText(
-                            playerViewModel,
-                            "${round(sliderPosition).toInt()} mins"
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Slider(
-                            steps = 16,
-                            value = sliderPosition,
-                            onValueChange = {
-                                sliderPosition = round(it)
-                                Preferences.lastSleepTimerValue = round(it).toInt()
-                            }, // This updates the state and triggers recomposition
-                            valueRange = 5f..90f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color(playerViewModel.colorScheme.secondaryTextColor),
-                                activeTrackColor = Color(playerViewModel.colorScheme.secondaryTextColor),
-                                activeTickColor = Color(playerViewModel.colorScheme.surfaceColor),
-                                inactiveTrackColor = Color(playerViewModel.colorScheme.surfaceColor),
-                                inactiveTickColor = Color(playerViewModel.colorScheme.surfaceColor),
-                                disabledThumbColor = Color(
-                                    playerViewModel.colorScheme.secondaryTextColor.withAlpha(
-                                        0.5f
-                                    )
-                                ),
-                                disabledActiveTrackColor = Color(
-                                    playerViewModel.colorScheme.secondaryTextColor.withAlpha(
-                                        0.5f
-                                    )
-                                ),
-                                disabledActiveTickColor = Color(
-                                    playerViewModel.colorScheme.surfaceColor.withAlpha(
-                                        0.5f
-                                    )
-                                ),
-                                disabledInactiveTrackColor = Color(
-                                    playerViewModel.colorScheme.surfaceColor.withAlpha(
-                                        0.5f
-                                    )
-                                ),
-                                disabledInactiveTickColor = Color(
-                                    playerViewModel.colorScheme.surfaceColor.withAlpha(
-                                        0.5f
-                                    )
-                                )
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    Text(
+                        text = when (val waitingFor = uiState.waitingFor) {
+                            is SleepTimerWaitingFor.Countdown -> {
+                                waitingFor.formattedTimeUntilFinish
+                            }
+                            is SleepTimerWaitingFor.PendingQuit -> {
+                                stringResource(R.string.sleep_timer_waiting_pending_quit)
+                            }
+                            else -> {
+                                stringResource(R.string.sleep_timer_x_mins, sliderPosition.toInt())
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = playerViewModel.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .align(Alignment.End)
+                    )
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically // Aligns the checkbox and text vertically in the center
-                        ) {
-                            Checkbox(
-                                checked = checkedState, // Current state
-                                onCheckedChange = { isChecked ->
-                                    checkedState = isChecked // Update the state when clicked
-                                    Preferences.isSleepTimerFinishMusic = isChecked
-                                },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                                    uncheckedColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                                    checkmarkColor = Color(playerViewModel.colorScheme.surfaceColor),
+                    Slider(
+                        value = sliderPosition,
+                        onValueChange = { sliderPosition = round(it) },
+                        onValueChangeFinished = {
+                            viewModel.setTimerState(value = sliderPosition)
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.SegmentFrequentTick
+                            )
+                        },
+                        valueRange = 1f..90f,
+                        track = { sliderState ->
+                            SliderDefaults.Track(
+                                sliderState = sliderState,
+                                modifier = Modifier.height(SliderTokens.MediumTrackHeight),
+                                colors = SliderColors(
+                                    thumbColor = playerViewModel.colorScheme.onSurface,
+                                    activeTrackColor = playerViewModel.colorScheme.onSurface,
+                                    activeTickColor = playerViewModel.colorScheme.surface,
+                                    inactiveTrackColor = playerViewModel.colorScheme.surface,
+                                    inactiveTickColor = playerViewModel.colorScheme.surface,
+                                    disabledThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledActiveTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledActiveTickColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                                    disabledInactiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                                    disabledInactiveTickColor = playerViewModel.colorScheme.surface.copy(0.5f)
                                 )
                             )
+                        },
+                        colors = SliderColors(
+                            thumbColor = playerViewModel.colorScheme.onSurface,
+                            activeTrackColor = playerViewModel.colorScheme.onSurface,
+                            activeTickColor = playerViewModel.colorScheme.surface,
+                            inactiveTrackColor = playerViewModel.colorScheme.surface,
+                            inactiveTickColor = playerViewModel.colorScheme.surface,
+                            disabledThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                            disabledActiveTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                            disabledActiveTickColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                            disabledInactiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                            disabledInactiveTickColor = playerViewModel.colorScheme.surface.copy(0.5f)
+                        ),
+                        enabled = uiState.isRunning.not(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                sliderPosition = 15f
+                                viewModel.setTimerState(value = sliderPosition)
+                            },
+                            shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                            enabled = uiState.isRunning.not(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = playerViewModel.colorScheme.onSurface,
+                                contentColor = playerViewModel.colorScheme.surface
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Text(
-                                text = context.getString(R.string.sleep_timer_finish_current_music),
-                                color = Color(playerViewModel.colorScheme.primaryTextColor),
-                                modifier = Modifier.padding(start = 8.dp) // Add spacing between checkbox and text
+                                text = stringResource(R.string.sleep_timer_15_mins),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        Button(
+                        OutlinedButton(
                             onClick = {
-                                if (sleepTimer.isRunning) timerViewModel.cancelTimer(
-                                    context,
-                                    sleepTimer
-                                ) else timerViewModel.startTimer(context, sleepTimer)
-                                buttonText =
-                                    if (sleepTimer.isRunning) context.getString(R.string.sleep_timer_cancel_current_timer) else context.getString(
-                                        R.string.sleep_timer_set_action
-                                    )
+                                sliderPosition = 30f
+                                viewModel.setTimerState(value = sliderPosition)
                             },
-                            modifier = Modifier
-                                .align(Alignment.End),
-                            enabled = true,
-                            shape = RoundedCornerShape(30.dp),
+                            shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                            enabled = uiState.isRunning.not(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(playerViewModel.colorScheme.primaryTextColor),
-                                contentColor = Color(playerViewModel.colorScheme.surfaceColor)
+                                containerColor = playerViewModel.colorScheme.onSurface,
+                                contentColor = playerViewModel.colorScheme.surface
                             ),
-                            interactionSource = remember { MutableInteractionSource() }
+                            modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = buttonText
+                                text = stringResource(R.string.sleep_timer_30_mins),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+
+                        OutlinedButton(
+                            onClick = {
+                                sliderPosition = 45f
+                                viewModel.setTimerState(value = sliderPosition)
+                            },
+                            shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                            enabled = uiState.isRunning.not(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = playerViewModel.colorScheme.onSurface,
+                                contentColor = playerViewModel.colorScheme.surface
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.sleep_timer_45_mins),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                sliderPosition = 60f
+                                viewModel.setTimerState(value = sliderPosition)
+                            },
+                            shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                            enabled = uiState.isRunning.not(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = playerViewModel.colorScheme.onSurface,
+                                contentColor = playerViewModel.colorScheme.surface
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.sleep_timer_1_hour),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50))
+                        .background(color = playerViewModel.colorScheme.onSurface)
+                        .toggleable(
+                            enabled = uiState.isRunning.not(),
+                            value = uiState.isFinishMusic,
+                            role = Role.Switch,
+                            onValueChange = { isChecked ->
+                                viewModel.setTimerState(isFinishMusic = isChecked)
+                            }
+                        )
+                        .padding(vertical = 16.dp)
+                        .padding(start = 24.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.sleep_timer_finish_current_music),
+                        color = playerViewModel.colorScheme.surface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Switch(
+                        checked = uiState.isFinishMusic,
+                        colors = SwitchDefaults.colors(
+                            checkedIconColor = playerViewModel.colorScheme.surface,
+                            checkedThumbColor =playerViewModel.colorScheme.onSurface,
+                            checkedTrackColor = playerViewModel.colorScheme.surface,
+                            uncheckedIconColor = playerViewModel.colorScheme.surface,
+                            uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                            uncheckedTrackColor = playerViewModel.colorScheme.surface,
+                            disabledCheckedIconColor = playerViewModel.colorScheme.surface,
+                            disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                            disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                            disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
+                            disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                            disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                            checkedBorderColor = Color.Transparent,
+                            uncheckedBorderColor = Color.Transparent,
+                            disabledCheckedBorderColor = Color.Transparent,
+                            disabledUncheckedBorderColor = Color.Transparent
+                        ),
+                        onCheckedChange = null,
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        if (uiState.isRunning) {
+                            viewModel.cancelTimer()
+                        } else {
+                            viewModel.startTimer()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = animatedButtonColor,
+                        contentColor = animatedButtonContentColor,
+                    ),
+                    contentPadding = PaddingValues(
+                        horizontal = animatedButtonPaddingHorizontal,
+                        vertical = animatedButtonPaddingVertical
+                    ),
+                    shape = RoundedCornerShape(animatedButtonRadius),
+                ) {
+                    if (uiState.isRunning) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close_24dp),
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    }
+                    Text(
+                        text = if (uiState.isRunning) {
+                            stringResource(R.string.sleep_timer_cancel_current_timer)
+                        } else {
+                            stringResource(R.string.sleep_timer_set_action)
+                        },
+                    )
+                }
+            }
         }
     }
 }

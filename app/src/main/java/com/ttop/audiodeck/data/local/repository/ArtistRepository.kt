@@ -17,10 +17,8 @@
 
 package com.ttop.audiodeck.data.local.repository
 
-import android.os.Build
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.AudioColumns
-import androidx.annotation.RequiresApi
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.data.local.MediaQueryDispatcher

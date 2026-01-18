@@ -4,11 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutManager
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import androidx.annotation.OptIn
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -18,7 +14,6 @@ import androidx.media3.session.SessionResult
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.ttop.audiodeck.R
@@ -26,9 +21,7 @@ import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.isValidCategory
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.playback.Playback
@@ -172,13 +165,20 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_lyrics_editor,
                 R.id.nav_play_info,
                 R.id.nav_about,
-                R.id.nav_licenses -> {
+                R.id.nav_licenses,
+                R.id.nav_equalizer-> {
                     setBottomNavVisibility(visible = false, hideBottomSheet = true)
                 }
 
-                R.id.nav_settings -> setBottomNavVisibility(visible = false, hideBottomSheet = false)
+                R.id.nav_settings-> setBottomNavVisibility(
+                    visible = false,
+                    hideBottomSheet = false
+                )
 
-                else -> setBottomNavVisibility(visible = false, animate = true) // Hide Bottom Navigation Bar
+                else -> setBottomNavVisibility(
+                    visible = false,
+                    animate = true
+                ) // Hide Bottom Navigation Bar
             }
         }
     }

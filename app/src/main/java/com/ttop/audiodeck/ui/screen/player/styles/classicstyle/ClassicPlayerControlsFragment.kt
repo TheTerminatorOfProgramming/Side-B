@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.defaultstyle
+package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 
 import android.graphics.Color
 import android.os.Bundle
@@ -26,7 +26,6 @@ import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.FragmentDefaultPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.resources.centerPivot
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
@@ -38,13 +37,14 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
 
 /**
  * @author Christians M. A. (mardous)
  */
-class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_default_player_playback_controls) {
+class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_classic_player_playback_controls) {
 
-    private var _binding: FragmentDefaultPlayerPlaybackControlsBinding? = null
+    private var _binding: FragmentClassicPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
 
     override val repeatButton: MaterialButton
@@ -73,7 +73,7 @@ class DefaultPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentDefaultPlayerPlaybackControlsBinding.bind(view)
+        _binding = FragmentClassicPlayerPlaybackControlsBinding.bind(view)
         binding.playPauseButton.doOnLayout { it.centerPivot() }
         binding.text.setOnClickListener(this)
         binding.playPauseButton.setOnClickListener(this)

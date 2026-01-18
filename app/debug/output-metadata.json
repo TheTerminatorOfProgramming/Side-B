@@ -11,9 +11,9 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 20260108,
-      "versionName": "2026.01.08 DEBUG",
-      "outputFile": "AudioDeck-2026.01.08-debug.apk"
+      "versionCode": 20260118,
+      "versionName": "2026.01.18 DEBUG",
+      "outputFile": "AudioDeck-2026.01.18-debug.apk"
     }
   ],
   "elementType": "File",

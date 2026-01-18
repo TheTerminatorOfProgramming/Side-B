@@ -23,7 +23,6 @@ import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.coil.CustomPlaylistImageManager
 import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
-import com.ttop.audiodeck.core.audio.SoundSettings
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MediaStoreWriter
@@ -36,6 +35,8 @@ import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.provideOkHttp
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
+import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
+import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 import com.ttop.audiodeck.ui.screen.about.AboutViewModel
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
 import com.ttop.audiodeck.ui.screen.info.InfoViewModel
@@ -50,8 +51,8 @@ import com.ttop.audiodeck.ui.screen.library.years.YearDetailViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerViewModel
-import com.ttop.audiodeck.ui.screen.sound.SoundSettingsViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
+import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
@@ -86,10 +87,17 @@ private val mainModule = module {
         SleepTimer(context = androidContext())
     }
     single {
-        EqualizerManager(context = androidContext())
+        BalanceAudioProcessor()
     }
     single {
-        SoundSettings(context = androidContext())
+        ReplayGainAudioProcessor()
+    }
+    single {
+        EqualizerManager(
+            context = androidContext(),
+            balanceProcessor = get(),
+            replayGainProcessor = get()
+        )
     }
     single {
         MediaStoreWriter(context = androidContext(), contentResolver = get())
@@ -231,12 +239,15 @@ private val viewModule = module {
         EqualizerViewModel(
             contentResolver = get(),
             equalizerManager = get(),
+            audioOutputObserver = get(),
             mediaStoreWriter = get()
         )
     }
 
     viewModel {
         SleepTimerViewModel(
+            application = androidApplication(),
+            sleepTimer = get()
         )
     }
 
@@ -282,10 +293,6 @@ private val viewModule = module {
 
     viewModel {
         InfoViewModel(repository = get())
-    }
-
-    viewModel {
-        SoundSettingsViewModel(audioOutputObserver = get(), soundSettings = get())
     }
 
     viewModel {
