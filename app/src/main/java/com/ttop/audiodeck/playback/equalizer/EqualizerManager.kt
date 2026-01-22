@@ -269,13 +269,18 @@ class EqualizerManager(
     init {
         _eqState.debounce(100)
             .onEach { newState ->
-                if (eqEngine == null && eqSession.id != NO_SESSION_ID) {
+                val isOffload = newState.disabledByAudioOffload
+                if (eqEngine == null && eqSession.id != NO_SESSION_ID && !isOffload) {
                     eqEngine = createEngine(eqSession.id, newState.preferredBandCount)
                 }
-                if (newState.isUsable) {
-                    setSession(eqSession.copy(type = SessionType.Internal))
+                if (!isOffload) {
+                    if (newState.isUsable) {
+                        setSession(eqSession.copy(type = SessionType.Internal), newState)
+                    } else {
+                        setSession(eqSession.copy(type = SessionType.External), newState)
+                    }
                 } else {
-                    setSession(eqSession.copy(type = SessionType.External))
+                    setSessionIsActive(false, newState)
                 }
             }
             .launchIn(eqScope)
@@ -289,19 +294,14 @@ class EqualizerManager(
 
         _replayGainState.debounce(50)
             .onEach { state ->
-                if (eqState.value.supported) {
-                    if (state.mode.isOn) {
-                        eqEngine?.setInputGain(state.preamp)
-                    } else {
-                        eqEngine?.setInputGain(0f)
-                    }
-                    replayGainProcessor.mode = ReplayGainMode.Off
-                    replayGainProcessor.preAmpGain = 0f
-                    replayGainProcessor.preAmpGainWithoutTag = 0f
-                } else {
+                if (state.mode.isOn) {
                     replayGainProcessor.mode = state.mode
                     replayGainProcessor.preAmpGain = state.preamp
                     replayGainProcessor.preAmpGainWithoutTag = state.preampWithoutGain
+                } else {
+                    replayGainProcessor.mode = ReplayGainMode.Off
+                    replayGainProcessor.preAmpGain = 0f
+                    replayGainProcessor.preAmpGainWithoutTag = 0f
                 }
             }
             .flowOn(Dispatchers.Main)
@@ -574,8 +574,8 @@ class EqualizerManager(
                 context.eqDataStore.edit {
                     it[Keys.PRESET] = Json.encodeToString(eqProfile)
                 }
+                applyChangesToEngine(profile = eqProfile)
             }
-            update()
         }
     }
 
@@ -603,16 +603,16 @@ class EqualizerManager(
                 }
             }
             if (fromUser) {
-                update()
+                applyChangesToEngine(profile = profile)
             }
         }
     }
 
-    fun setSessionId(audioSessionId: Int) {
+    fun setSessionId(audioSessionId: Int, eqState: EqState = this.eqState.value) {
         setSession(
-            eqSession.copy(
+            newSession = eqSession.copy(
                 id = audioSessionId,
-                type = if (eqState.value.enabled) {
+                type = if (eqState.enabled) {
                     SessionType.Internal
                 } else {
                     SessionType.External
@@ -621,64 +621,62 @@ class EqualizerManager(
         )
     }
 
-    fun setSessionIsActive(isActive: Boolean) {
+    fun setSessionIsActive(isActive: Boolean, eqState: EqState = this.eqState.value) {
         setSession(
             eqSession.copy(
                 active = isActive,
-                type = if (eqState.value.enabled) {
+                type = if (eqState.enabled) {
                     SessionType.Internal
                 } else {
                     SessionType.External
                 }
-            )
+            ),
+            eqState = eqState
         )
     }
 
-    private fun setSession(newSession: EqSession) {
+    private fun setSession(newSession: EqSession, eqState: EqState = this.eqState.value) {
         val oldSession = this.eqSession
         if (newSession == oldSession)
             return
 
         this.eqSession = newSession
-        if (newSession.type != oldSession.type || newSession.id != oldSession.id) {
-            when (oldSession.type) {
-                SessionType.Internal -> {
-                    eqEngine?.setEnabled(false)
-                    if (eqState.value.disabledByAudioOffload) {
-                        eqEngine?.release()
-                        eqEngine = null
-                    }
-                }
-
-                SessionType.External -> {
-                    if (oldSession.id != NO_SESSION_ID) {
-                        val intent = Intent(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
-                            .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                            .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, oldSession.id)
-
-                        context.sendBroadcast(intent)
-                    }
+        when (oldSession.type) {
+            SessionType.Internal -> {
+                eqEngine?.setEnabled(false)
+                if (eqState.disabledByAudioOffload) {
+                    eqEngine?.release()
+                    eqEngine = null
                 }
             }
 
-            if (newSession.active && newSession.id != NO_SESSION_ID) {
-                when (newSession.type) {
-                    SessionType.Internal -> {
-                        if (newSession.id != this.eqEngine?.sessionId) {
-                            eqEngine?.release()
-                            eqEngine = createEngine(newSession.id, eqState.value.preferredBandCount)
-                        }
-                        eqEngine?.setEnabled(true)
-                    }
+            SessionType.External -> {
+                if (oldSession.id != NO_SESSION_ID) {
+                    val intent = Intent(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
+                        .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+                        .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, oldSession.id)
 
-                    SessionType.External -> {
-                        val intent = Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
-                            .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, newSession.id)
-                            .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                            .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                    context.sendBroadcast(intent)
+                }
+            }
+        }
 
-                        context.sendBroadcast(intent)
+        if (!eqState.disabledByAudioOffload && newSession.active && newSession.id != NO_SESSION_ID) {
+            when (newSession.type) {
+                SessionType.Internal -> {
+                    if (newSession.id != this.eqEngine?.sessionId) {
+                        eqEngine?.release()
+                        eqEngine = createEngine(newSession.id, eqState.preferredBandCount)
                     }
+                    eqEngine?.setEnabled(true)
+                }
+                SessionType.External -> {
+                    val intent = Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+                        .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, newSession.id)
+                        .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+                        .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+
+                    context.sendBroadcast(intent)
                 }
             }
         }
@@ -696,7 +694,11 @@ class EqualizerManager(
                 }
             }
         }
-        update()
+        if (newProfile != null) {
+            applyChangesToEngine(state = state, profile = newProfile)
+        } else {
+            applyChangesToEngine(state = state)
+        }
     }
 
     suspend fun setLoudnessGain(state: LoudnessGainState) {
@@ -704,7 +706,7 @@ class EqualizerManager(
             prefs[Keys.LOUDNESS_ENABLED] = state.enabled
             prefs[Keys.LOUDNESS_GAIN] = state.gainInDb
         }
-        update()
+        applyChangesToEngine(loudnessGainState = state)
     }
 
     suspend fun setBassBoost(state: BassBoostState) {
@@ -712,6 +714,7 @@ class EqualizerManager(
             prefs[Keys.BASS_BOOST_ENABLED] = state.enabled
             prefs[Keys.BASS_BOOST_STRENGTH] = state.strength
         }
+        applyChangesToEngine(bassBoostState = state)
     }
 
     suspend fun setVirtualizer(state: VirtualizerState) {
@@ -719,6 +722,7 @@ class EqualizerManager(
             prefs[Keys.VIRTUALIZER_ENABLED] = state.enabled
             prefs[Keys.VIRTUALIZER_STRENGTH] = state.strength
         }
+        applyChangesToEngine(virtualizerState = state)
     }
 
     suspend fun setBandCount(
@@ -815,7 +819,7 @@ class EqualizerManager(
             val frequencies = bandCapabilities.getFrequencies(currentBandCount)
             val profile = EqProfile(
                 name = profile.name,
-                levels = profile.getBandGains(frequencies),
+                levels = profile.getBandGains(frequencies, bandCapabilities.bandRange),
                 isCustom = true,
                 isAutoEq = true
             )
@@ -858,84 +862,86 @@ class EqualizerManager(
         )
     }
 
-    private fun update() {
-        runCatching {
-            eqEngine?.let { engine ->
-                applyEngine(engine, false)
-            }
-        }.onFailure {
-            Log.e(TAG, "EQ update error", it)
-        }
-    }
-
     private fun createEngine(sessionId: Int, bandCount: Int): EQEngine? {
         return runCatching {
             DynamicsProcessingEngine(sessionId, bandCount)
-        }.onSuccess {
-            applyEngine(it, true)
+        }.onSuccess { newEngine ->
+            applyChangesToEngine(engine = newEngine)
+            setBandCapabilities(newEngine.bandCapabilities)
         }.onFailure {
             Log.e(TAG, "Failed to open EQ session", it)
         }.getOrNull()
     }
 
-    private fun applyEngine(engine: EQEngine, updateBandCapabilities: Boolean) {
-        val state = eqState.value
-        if (state.isUsable) {
-            applyEqualizer(engine)
-            applyVirtualizer(engine)
-            applyBassBoost(engine)
-            applyLoudness(engine)
-        } else {
-            disableAll(engine)
-        }
-        if (updateBandCapabilities) {
-            setBandCapabilities(engine.bandCapabilities)
+    private fun applyChangesToEngine(
+        engine: EQEngine? = this.eqEngine,
+        state: EqState = this.eqState.value,
+        profile: EqProfile = this.eqCurrentProfile.value,
+        bassBoostState: BassBoostState = this.bassBoostState.value,
+        virtualizerState: VirtualizerState = this.virtualizerState.value,
+        loudnessGainState: LoudnessGainState = this.loudnessGainState.value
+    ) {
+        engine?.let {
+            applyEngine(
+                engine = it,
+                state = state,
+                profile = profile,
+                bassBoostState = bassBoostState,
+                virtualizerState = virtualizerState,
+                loudnessGainState = loudnessGainState
+            )
         }
     }
 
-    private fun applyEqualizer(engine: EQEngine) {
-        engine.setEnabled(true)
-        engine.setProfile(eqCurrentProfile.value)
-    }
-
-    private fun applyVirtualizer(engine: EQEngine) {
+    private fun applyEngine(
+        engine: EQEngine,
+        state: EqState,
+        profile: EqProfile,
+        bassBoostState: BassBoostState,
+        virtualizerState: VirtualizerState,
+        loudnessGainState: LoudnessGainState
+    ) {
         runCatching {
-            val state = virtualizerState.value
             if (state.isUsable) {
-                engine.setVirtualizerState(state)
+                // Apply EQ
+                engine.setEnabled(true)
+                engine.setProfile(profile)
+
+                // Apply Bass Boost
+                runCatching {
+                    if (bassBoostState.isUsable) {
+                        engine.setBassBoostState(bassBoostState)
+                    } else {
+                        engine.setBassBoostState(BassBoostState.Unspecified)
+                    }
+                }.onFailure { Log.e(TAG, "Error setting up bass boost!", it) }
+
+                // Apply Virtualizer
+                runCatching {
+                    if (virtualizerState.isUsable) {
+                        engine.setVirtualizerState(virtualizerState)
+                    } else {
+                        engine.setVirtualizerState(VirtualizerState.Unspecified)
+                    }
+                }.onFailure { Log.e(TAG, "Error setting up virtualizer!", it) }
+
+                // Apply Loudness Enhancer
+                runCatching {
+                    if (loudnessGainState.isUsable) {
+                        engine.setLoudnessGainState(loudnessGainState)
+                    } else {
+                        engine.setLoudnessGainState(LoudnessGainState.Unspecified)
+                    }
+                }.onFailure { Log.e(TAG, "Error setting up loudness enhancer!", it) }
             } else {
+                engine.setEnabled(false)
                 engine.setVirtualizerState(VirtualizerState.Unspecified)
-            }
-        }.onFailure { Log.e(TAG, "Error setting up virtualizer!", it) }
-    }
-
-    private fun applyBassBoost(engine: EQEngine) {
-        runCatching {
-            val state = bassBoostState.value
-            if (state.isUsable) {
-                engine.setBassBoostState(state)
-            } else {
                 engine.setBassBoostState(BassBoostState.Unspecified)
-            }
-        }.onFailure { Log.e(TAG, "Error setting up bass boost!", it) }
-    }
-
-    private fun applyLoudness(engine: EQEngine) {
-        runCatching {
-            val state = loudnessGainState.value
-            if (state.isUsable) {
-                engine.setLoudnessGainState(state)
-            } else {
                 engine.setLoudnessGainState(LoudnessGainState.Unspecified)
             }
-        }.onFailure { Log.e(TAG, "Error setting up loudness enhancer!", it) }
-    }
-
-    private fun disableAll(engine: EQEngine) {
-        engine.setEnabled(false)
-        engine.setVirtualizerState(VirtualizerState.Unspecified)
-        engine.setBassBoostState(BassBoostState.Unspecified)
-        engine.setLoudnessGainState(LoudnessGainState.Unspecified)
+        }.onFailure {
+            Log.e(TAG, "Error setting up EQ engine", it)
+        }
     }
 
     suspend fun resetConfiguration() {

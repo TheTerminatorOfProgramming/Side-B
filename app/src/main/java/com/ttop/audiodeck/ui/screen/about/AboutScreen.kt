@@ -70,7 +70,7 @@ fun AboutScreen(
         ) {
             AboutHeader(
                 version = viewModel.appVersion,
-                formalVersion = "v1.9.1",
+                formalVersion = "v2.0.0",
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },

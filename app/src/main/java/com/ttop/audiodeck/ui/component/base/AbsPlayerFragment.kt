@@ -79,6 +79,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
@@ -229,9 +230,13 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 if (currentFragment(R.id.fragment_container) is EqualizerFragment) {
                     (activity as? MainActivity)?.collapsePanel()
                 } else {
-                   goToDestination(
-                        requireActivity(),
-                        R.id.nav_equalizer
+                    goToDestination(
+                        activity = requireActivity(),
+                        destinationId = R.id.nav_equalizer,
+                        args = EqualizerFragmentArgs.Builder()
+                            .setFromPlayer(true)
+                            .build()
+                            .toBundle()
                     )
                 }
                 true

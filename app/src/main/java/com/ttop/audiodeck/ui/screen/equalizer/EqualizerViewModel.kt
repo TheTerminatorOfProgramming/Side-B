@@ -8,6 +8,7 @@ import android.content.Intent
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mardous.booming.ui.screen.equalizer.AutoEqImportRequest
@@ -25,6 +26,7 @@ import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqProfile
 import com.ttop.audiodeck.data.local.MediaStoreWriter
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
+import com.ttop.audiodeck.extensions.MIME_TYPE_PLAIN_TEXT
 import com.ttop.audiodeck.extensions.files.getContentUri
 import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.extensions.resolveActivity
@@ -341,17 +343,25 @@ class EqualizerViewModel(
         context: Context,
         uri: Uri?
     ) = viewModelScope.launch(Dispatchers.IO) {
-        val result = if (uri == null || uri.path?.endsWith(".txt", ignoreCase = true) == false) {
+        val result = if (uri == null) {
             AutoEqImportRequest(false, R.string.there_is_nothing_to_import)
         } else {
-            val parseResult = runCatching {
-                AutoEqTxtParser.parse(context, uri)
-            }
-            val profile = parseResult.getOrNull()
-            if (parseResult.isFailure || profile == null) {
+            val mimeType = context.contentResolver.getType(uri)
+            if (mimeType == null || mimeType != MIME_TYPE_PLAIN_TEXT) {
                 AutoEqImportRequest(false, R.string.there_is_nothing_to_import)
             } else {
-                AutoEqImportRequest(true, profile = profile)
+                val parseResult = runCatching {
+                    AutoEqTxtParser.parse(context, uri)
+                }
+                val profile = parseResult.getOrNull()
+                if (parseResult.isFailure || profile == null) {
+                    parseResult.exceptionOrNull()?.let {
+                        Log.e("EqualizerViewModel", "AutoEq profile parsing failed!", it)
+                    }
+                    AutoEqImportRequest(false, R.string.there_is_nothing_to_import)
+                } else {
+                    AutoEqImportRequest(true, profile = profile)
+                }
             }
         }
         _autoEqImportRequestEvent.send(result)

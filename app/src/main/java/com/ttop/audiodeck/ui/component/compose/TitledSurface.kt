@@ -121,7 +121,6 @@ private fun TitledCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = playerViewModel.colorScheme.onSurface),
-
         modifier = modifier
     ) {
         Row(

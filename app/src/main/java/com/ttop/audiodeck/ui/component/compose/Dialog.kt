@@ -9,10 +9,12 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @Composable
 fun ConfirmDialog(
@@ -31,14 +34,20 @@ fun ConfirmDialog(
     message: String,
     confirmButton: String,
     dismissButton: String = stringResource(android.R.string.cancel),
+    playerViewModel: PlayerViewModel,
     title: String? = null,
     icon: Painter? = null
 ) {
     AlertDialog(
+        containerColor = playerViewModel.colorScheme.surface,
+        iconContentColor = playerViewModel.colorScheme.onSurface,
+        titleContentColor = playerViewModel.colorScheme.onSurface,
+        textContentColor = playerViewModel.colorScheme.onSurface,
         onDismissRequest = onDismiss,
         icon = {
             icon?.let {
                 Icon(
+                    tint = playerViewModel.colorScheme.onSurface,
                     painter = it,
                     contentDescription = null
                 )
@@ -49,12 +58,28 @@ fun ConfirmDialog(
         },
         text = { Text(message) },
         confirmButton = {
-            Button(onClick = onConfirm) {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonColors(
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    contentColor = playerViewModel.colorScheme.surface,
+                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContentColor = playerViewModel.colorScheme.surface,
+                )
+            ) {
                 Text(confirmButton)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonColors(
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    contentColor = playerViewModel.colorScheme.surface,
+                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContentColor = playerViewModel.colorScheme.surface,
+                )
+            ) {
                 Text(dismissButton)
             }
         }
@@ -69,6 +94,7 @@ fun InputDialog(
     checkBoxPrompt: String,
     confirmButton: String,
     dismissButton: String = stringResource(android.R.string.cancel),
+    playerViewModel: PlayerViewModel,
     title: String? = null,
     icon: Painter? = null,
     inputHint: String? = null,
@@ -84,6 +110,7 @@ fun InputDialog(
         message = message,
         confirmButton = confirmButton,
         dismissButton = dismissButton,
+        playerViewModel = playerViewModel,
         title = title,
         icon = icon,
         inputHint = inputHint,
@@ -106,6 +133,7 @@ fun InputDialog(
     message: String,
     confirmButton: String,
     dismissButton: String = stringResource(android.R.string.cancel),
+    playerViewModel: PlayerViewModel,
     title: String? = null,
     icon: Painter? = null,
     inputHint: String? = null,
@@ -120,10 +148,15 @@ fun InputDialog(
     val isInputValid = !isOverMaxLength && inputState.text.isNotBlank()
 
     AlertDialog(
+        containerColor = playerViewModel.colorScheme.surface,
+        iconContentColor = playerViewModel.colorScheme.onSurface,
+        titleContentColor = playerViewModel.colorScheme.onSurface,
+        textContentColor = playerViewModel.colorScheme.onSurface,
         onDismissRequest = onDismiss,
         icon = {
             icon?.let {
                 Icon(
+                    tint = playerViewModel.colorScheme.onSurface,
                     painter = it,
                     contentDescription = null
                 )
@@ -165,13 +198,27 @@ fun InputDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(inputState.text.toString()) },
+                colors = ButtonColors(
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    contentColor = playerViewModel.colorScheme.surface,
+                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContentColor = playerViewModel.colorScheme.surface,
+                ),
                 enabled = isInputValid
             ) {
                 Text(confirmButton)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonColors(
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    contentColor = playerViewModel.colorScheme.surface,
+                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContentColor = playerViewModel.colorScheme.surface,
+                ),
+            ) {
                 Text(dismissButton)
             }
         }

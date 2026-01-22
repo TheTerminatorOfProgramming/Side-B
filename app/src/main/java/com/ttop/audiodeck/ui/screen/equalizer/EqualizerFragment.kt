@@ -24,6 +24,7 @@ import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -37,6 +38,8 @@ class EqualizerFragment : Fragment() {
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val equalizerViewModel: EqualizerViewModel by viewModel()
     private val playerViewModel: PlayerViewModel by activityViewModel()
+
+    private val arguments: EqualizerFragmentArgs by navArgs()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -64,7 +67,7 @@ class EqualizerFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        if (playerViewModel.queue.isNotEmpty()) {
+        if (arguments.fromPlayer && playerViewModel.queue.isNotEmpty()) {
             (activity as? MainActivity)?.expandPanel()
         }
     }

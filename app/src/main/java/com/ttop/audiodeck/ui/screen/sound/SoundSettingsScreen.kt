@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,13 +25,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -276,6 +280,10 @@ fun SoundSettingsSheet(
                     titleEndContent = {
                         IconButton(
                             onClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.Confirm
+                                )
+                                viewModel.setVolume(1f)
                                 viewModel.setBalance(0f)
                             },
                             modifier = Modifier.size(30.dp)
@@ -474,6 +482,9 @@ fun SoundSettingsSheet(
                     titleEndContent = {
                         IconButton(
                             onClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.Confirm
+                                )
                                 viewModel.setTempo(isFixedPitch = tempo.isFixedPitch.not())
                             },
                             modifier = Modifier.size(30.dp)
@@ -492,6 +503,9 @@ fun SoundSettingsSheet(
                         Spacer(Modifier.width(8.dp))
                         IconButton(
                             onClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.Confirm
+                                )
                                 viewModel.setTempo(speed = 1f, pitch = 1f)
                             },
                             modifier = Modifier.size(30.dp)
@@ -583,7 +597,7 @@ fun SoundSettingsSheet(
                             )
 
                             SoundSettingsValueText(
-                                text = "%.1fx".format(Locale.US, tempoSpeed),
+                                text = "%.2fx".format(Locale.US, tempoSpeed),
                                 color = playerViewModel.colorScheme.surface,
                                 modifier = Modifier.widthIn(min = 48.dp)
                             )
@@ -594,9 +608,11 @@ fun SoundSettingsSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
                         ) {
+                            val sliderValue = if (tempo.isFixedPitch) tempoSpeed else tempoPitch
+
                             Slider(
                                 enabled = tempo.isFixedPitch.not(),
-                                value = if (tempo.isFixedPitch) tempoSpeed else tempoPitch,
+                                value = sliderValue,
                                 valueRange = tempo.pitchRange,
                                 onValueChange = { tempoPitch = it },
                                 onValueChangeFinished = {
@@ -660,7 +676,7 @@ fun SoundSettingsSheet(
                             )
 
                             SoundSettingsValueText(
-                                text = "%.1fx".format(Locale.US, tempoPitch),
+                                text = "%.2fx".format(Locale.US, sliderValue),
                                 color = if (tempo.isFixedPitch) {
                                     playerViewModel.colorScheme.onSurface
                                 } else {
@@ -669,10 +685,152 @@ fun SoundSettingsSheet(
                                 modifier = Modifier.widthIn(min = 48.dp)
                             )
                         }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ContextClick
+                                    )
+                                    viewModel.setTempo(speed = 0.5f)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = playerViewModel.colorScheme.surface,
+                                    contentColor = playerViewModel.colorScheme.onSurface
+                                ),
+                                shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                                contentPadding = PaddingValues(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.speed_0_5x),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ContextClick
+                                    )
+                                    viewModel.setTempo(speed = 0.8f)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = playerViewModel.colorScheme.surface,
+                                    contentColor = playerViewModel.colorScheme.onSurface
+                                ),
+                                shape = ShapeDefaults.Small,
+                                contentPadding = PaddingValues(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.speed_0_8x),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ContextClick
+                                    )
+                                    viewModel.setTempo(speed = 1.0f)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = playerViewModel.colorScheme.surface,
+                                    contentColor = playerViewModel.colorScheme.onSurface
+                                ),
+                                shape = ShapeDefaults.Small,
+                                contentPadding = PaddingValues(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.speed_1_0x),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ContextClick
+                                    )
+                                    viewModel.setTempo(speed = 1.2f)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = playerViewModel.colorScheme.surface,
+                                    contentColor = playerViewModel.colorScheme.onSurface
+                                ),
+                                shape = ShapeDefaults.Small,
+                                contentPadding = PaddingValues(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.speed_1_2x),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ContextClick
+                                    )
+                                    viewModel.setTempo(speed = 1.5f)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = playerViewModel.colorScheme.surface,
+                                    contentColor = playerViewModel.colorScheme.onSurface
+                                ),
+                                shape = ShapeDefaults.Small,
+                                contentPadding = PaddingValues(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.speed_1_5x),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ContextClick
+                                    )
+                                    viewModel.setTempo(speed = 2.0f)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = playerViewModel.colorScheme.surface,
+                                    contentColor = playerViewModel.colorScheme.onSurface
+                                ),
+                                shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                                contentPadding = PaddingValues(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.speed_2_0x),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }
@@ -796,9 +954,9 @@ private fun SoundOptionDescriptionDialog(title: String, description: String, onC
 
 @Composable
 private fun SoundSettingsValueText(
+    modifier: Modifier = Modifier,
     text: String,
     color: Color = MaterialTheme.colorScheme.secondary,
-    modifier: Modifier = Modifier
 ) {
     Text(
         text = text,

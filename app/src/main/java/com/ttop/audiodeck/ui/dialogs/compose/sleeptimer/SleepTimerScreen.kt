@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.SliderTokens
@@ -85,7 +83,6 @@ fun SleepTimerBottomSheet(
     viewModel: SleepTimerViewModel,
     playerViewModel: PlayerViewModel
 ) {
-    val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
 
     val uiState by viewModel.uiState.collectAsState()
@@ -94,17 +91,16 @@ fun SleepTimerBottomSheet(
     LaunchedEffect(sleepTimerEvent) {
         sleepTimerEvent?.let { event ->
             when (event) {
-                SleepTimerEvent.Canceled -> {
-                    context.showToast(R.string.sleep_timer_canceled)
+                is SleepTimerEvent.Canceled -> {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOff)
                 }
                 is SleepTimerEvent.Set -> {
-                    context.showToast(context.getString(R.string.sleep_timer_set, event.minutes))
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                 }
             }
         }
     }
 
-    val colors = MaterialTheme.colorScheme
     val animatedButtonContentColor by animateColorAsState(
         targetValue = playerViewModel.colorScheme.surface,
         animationSpec = tween(300)
@@ -131,7 +127,8 @@ fun SleepTimerBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = stringResource(R.string.action_sleep_timer),
@@ -177,10 +174,10 @@ fun SleepTimerBottomSheet(
                         value = sliderPosition,
                         onValueChange = { sliderPosition = round(it) },
                         onValueChangeFinished = {
-                            viewModel.setTimerState(value = sliderPosition)
                             hapticFeedback.performHapticFeedback(
                                 HapticFeedbackType.SegmentFrequentTick
                             )
+                            viewModel.setTimerState(value = sliderPosition)
                         },
                         valueRange = 1f..90f,
                         track = { sliderState ->
@@ -225,10 +222,13 @@ fun SleepTimerBottomSheet(
                     ) {
                         OutlinedButton(
                             onClick = {
-                                sliderPosition = 15f
-                                viewModel.setTimerState(value = sliderPosition)
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.ContextClick
+                                )
+                                viewModel.setTimerState(value = 15f)
                             },
                             shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                            contentPadding = PaddingValues(8.dp),
                             enabled = uiState.isRunning.not(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = playerViewModel.colorScheme.onSurface,
@@ -238,6 +238,7 @@ fun SleepTimerBottomSheet(
                         ) {
                             Text(
                                 text = stringResource(R.string.sleep_timer_15_mins),
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -245,8 +246,10 @@ fun SleepTimerBottomSheet(
 
                         OutlinedButton(
                             onClick = {
-                                sliderPosition = 30f
-                                viewModel.setTimerState(value = sliderPosition)
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.ContextClick
+                                )
+                                viewModel.setTimerState(value = 30f)
                             },
                             shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                             enabled = uiState.isRunning.not(),
@@ -271,10 +274,13 @@ fun SleepTimerBottomSheet(
 
                         OutlinedButton(
                             onClick = {
-                                sliderPosition = 45f
-                                viewModel.setTimerState(value = sliderPosition)
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.ContextClick
+                                )
+                                viewModel.setTimerState(value = 45f)
                             },
                             shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                            contentPadding = PaddingValues(8.dp),
                             enabled = uiState.isRunning.not(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = playerViewModel.colorScheme.onSurface,
@@ -284,6 +290,7 @@ fun SleepTimerBottomSheet(
                         ) {
                             Text(
                                 text = stringResource(R.string.sleep_timer_45_mins),
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -291,10 +298,13 @@ fun SleepTimerBottomSheet(
 
                         OutlinedButton(
                             onClick = {
-                                sliderPosition = 60f
-                                viewModel.setTimerState(value = sliderPosition)
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.ContextClick
+                                )
+                                viewModel.setTimerState(value = 60f)
                             },
                             shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                            contentPadding = PaddingValues(8.dp),
                             enabled = uiState.isRunning.not(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = playerViewModel.colorScheme.onSurface,
@@ -321,6 +331,15 @@ fun SleepTimerBottomSheet(
                             value = uiState.isFinishMusic,
                             role = Role.Switch,
                             onValueChange = { isChecked ->
+                                if (isChecked) {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ToggleOn
+                                    )
+                                } else {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.ToggleOff
+                                    )
+                                }
                                 viewModel.setTimerState(isFinishMusic = isChecked)
                             }
                         )
