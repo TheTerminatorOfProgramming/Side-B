@@ -27,20 +27,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarDuration
@@ -60,6 +67,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -72,6 +80,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ShareCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.LibraryMargin
+import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.equalizer.EqBand
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
 import com.ttop.audiodeck.core.model.equalizer.ReplayGainState
@@ -92,6 +102,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.component.compose.ConfirmDialog
+import com.ttop.audiodeck.ui.component.compose.DialogCheckBox
 import com.ttop.audiodeck.ui.component.compose.DialogListItemSurface
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithCheckBox
 import com.ttop.audiodeck.ui.component.compose.EmptyView
@@ -104,10 +115,7 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlin.compareTo
 import kotlin.math.roundToInt
-
-
 private const val PRESET_NAME_MAX_LENGTH = 48
 
 private enum class ProfilesMode(@StringRes val nameRes: Int) {
@@ -371,18 +379,11 @@ fun EqualizerScreen(
     }
 
     if (showProfileSaverDialog) {
-        InputDialog(
-            icon = painterResource(R.drawable.ic_save_24dp),
-            title = stringResource(R.string.save_profile_label),
-            message = stringResource(R.string.please_enter_a_name_for_this_profile),
-            inputHint = stringResource(R.string.profile_name),
-            inputMaxLength = PRESET_NAME_MAX_LENGTH,
-            checkBoxPrompt = stringResource(R.string.replace_profile_with_same_name),
-            confirmButton = stringResource(R.string.action_save),
-            playerViewModel = playerViewModel,
-            onConfirm = { profileName, canReplace ->
-                eqViewModel.saveProfile(profileName, canReplace)
+        ProfileSaverDialog(
+            onConfirm = { profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType> ->
+                eqViewModel.saveProfile(profileName, allowReplace, associatedDevices)
             },
+            playerViewModel = playerViewModel,
             onDismiss = { showProfileSaverDialog = false }
         )
     }
@@ -399,16 +400,12 @@ fun EqualizerScreen(
 
     editProfileState?.let { (targetProfile, showDialog) ->
         if (showDialog) {
-            InputDialog(
-                icon = painterResource(R.drawable.ic_edit_24dp),
-                title = stringResource(R.string.rename_profile_label),
-                message = stringResource(R.string.please_enter_a_new_name_for_this_profile),
-                inputHint = stringResource(R.string.profile_name),
-                inputPrefill = targetProfile.name,
-                inputMaxLength = PRESET_NAME_MAX_LENGTH,
-                confirmButton = stringResource(R.string.rename_action),
+            ProfileEditorDialog(
+                profile = targetProfile,
+                onConfirm = { newName, newAssociations ->
+                    eqViewModel.editProfile(targetProfile, newName, newAssociations)
+                },
                 playerViewModel = playerViewModel,
-                onConfirm = { input -> eqViewModel.renameProfile(targetProfile, input) },
                 onDismiss = { editProfileState = null }
             )
         }
@@ -495,7 +492,7 @@ fun EqualizerScreen(
             },
             onEditEqProfile = { profile -> editProfileState = Pair(profile, true) },
             onDeleteEqProfile = { profile -> deleteProfileState = Pair(profile, true) },
-            onDeleteAutoEqProfile = { eqViewModel.deleteAutoEqProfile(context, it) },
+            onDeleteAutoEqProfile = { eqViewModel.deleteAutoEqProfile(it) },
             onImportAutoEqProfile = { importProfiles(autoEq = true) },
             playerViewModel = playerViewModel,
             onDismiss = { showProfileSelectorDialog = false }
@@ -724,11 +721,11 @@ fun EqualizerScreen(
                                 modifier = Modifier.padding(cardContentPadding)
                             ) {
                                 val containerColor = if (eqState.isUsable) {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                    playerViewModel.colorScheme.surface
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)
+                                    playerViewModel.colorScheme.surface.copy(alpha = 0.7f)
                                 }
-                                val contentColor = contentColorFor(containerColor)
+                                val contentColor = playerViewModel.colorScheme.onSurface
 
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -755,6 +752,7 @@ fun EqualizerScreen(
 
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
+                                        tint = contentColor,
                                         contentDescription = null,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -764,7 +762,9 @@ fun EqualizerScreen(
                                     enabled = eqState.isUsable && eqCurrentProfile.isCustom,
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = playerViewModel.colorScheme.surface,
-                                        contentColor = playerViewModel.colorScheme.onSurface
+                                        contentColor = playerViewModel.colorScheme.onSurface,
+                                        disabledContainerColor =playerViewModel.colorScheme.surface.copy(0.7f),
+                                        disabledContentColor = playerViewModel.colorScheme.onSurface.copy(0.7f)
                                     ),
                                     onClick = { showProfileSaverDialog = true }
                                 ) {
@@ -1312,6 +1312,83 @@ private fun ProfileSelectorDialog(
 }
 
 @Composable
+private fun ProfileSaverDialog(
+    playerViewModel: PlayerViewModel,
+    onConfirm: (profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var allowReplace by remember { mutableStateOf(true) }
+    val associatedDevices = remember { mutableStateSetOf<AudioDeviceType>() }
+
+    InputDialog(
+        icon = painterResource(R.drawable.ic_save_24dp),
+        title = stringResource(R.string.save_profile_label),
+        message = stringResource(R.string.please_enter_a_name_for_this_profile),
+        inputHint = stringResource(R.string.profile_name),
+        inputMaxLength = PRESET_NAME_MAX_LENGTH,
+        playerViewModel = playerViewModel,
+        additionalContent = {
+            DialogCheckBox(
+                text = stringResource(R.string.replace_profile_with_same_name),
+                isChecked = allowReplace,
+                onValueChange = { allowReplace = it }
+            )
+
+            Spacer(Modifier.height(4.dp))
+
+            ProfileAssociationView(
+                isChecked = { associatedDevices.contains(it) },
+                playerViewModel = playerViewModel,
+                onDeviceStateChange = { device, isChecked ->
+                    if (isChecked)
+                        associatedDevices.add(device)
+                    else associatedDevices.remove(device)
+                }
+            )
+        },
+        confirmButton = stringResource(R.string.action_save),
+        onConfirm = { profileName ->
+            onConfirm(profileName, allowReplace, associatedDevices)
+        },
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
+private fun ProfileEditorDialog(
+    playerViewModel: PlayerViewModel,
+    profile: EqProfile,
+    onConfirm: (String, Set<AudioDeviceType>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val mutableAssociations = remember { mutableStateSetOf(*profile.associations.toTypedArray()) }
+
+    InputDialog(
+        icon = painterResource(R.drawable.ic_edit_24dp),
+        title = stringResource(R.string.edit_profile_label),
+        message = stringResource(R.string.please_enter_a_name_for_this_profile),
+        inputHint = stringResource(R.string.profile_name),
+        inputPrefill = profile.name,
+        inputMaxLength = PRESET_NAME_MAX_LENGTH,
+        playerViewModel = playerViewModel,
+        additionalContent = {
+            ProfileAssociationView(
+                isChecked = { mutableAssociations.contains(it) },
+                playerViewModel = playerViewModel,
+                onDeviceStateChange = { device, isChecked ->
+                    if (isChecked)
+                        mutableAssociations.add(device)
+                    else mutableAssociations.remove(device)
+                }
+            )
+        },
+        confirmButton = stringResource(R.string.action_save),
+        onConfirm = { input -> onConfirm(input, mutableAssociations) },
+        onDismiss = onDismiss
+    )
+}
+
+@Composable
 private fun ProfileCheckDialog(
     playerViewModel: PlayerViewModel,
     icon: Painter,
@@ -1383,6 +1460,83 @@ private fun ProfileCheckDialog(
         },
         onDismissRequest = onDismiss
     )
+}
+
+@Composable
+private fun ProfileAssociationView(
+    isChecked: (AudioDeviceType) -> Boolean,
+    onDeviceStateChange: (AudioDeviceType, Boolean) -> Unit,
+    playerViewModel: PlayerViewModel,
+    modifier: Modifier = Modifier
+) {
+    OutlinedCard(
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = playerViewModel.colorScheme.onSurface
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.use_with_devices_title),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = playerViewModel.colorScheme.surface,
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .padding(top = 12.dp)
+        )
+
+        HorizontalDivider(
+            modifier = Modifier.padding(top = 8.dp)
+        )
+
+        AudioDeviceType.entries
+            .filterNot { it == AudioDeviceType.Unknown }
+            .forEach { device ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = isChecked(device),
+                            onValueChange = { isChecked ->
+                                onDeviceStateChange(device, isChecked)
+                            },
+                            role = Role.Checkbox
+                        )
+                        .padding(12.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(device.iconRes),
+                        contentDescription = null,
+                        tint = playerViewModel.colorScheme.surface,
+                        modifier = Modifier.size(20.dp)
+                    )
+
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(device.nameRes),
+                            color = playerViewModel.colorScheme.surface,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1
+                        )
+                    }
+
+                    Checkbox(
+                        checked = isChecked(device),
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = playerViewModel.colorScheme.surface,
+                            uncheckedColor = playerViewModel.colorScheme.surface,
+                            checkmarkColor = playerViewModel.colorScheme.onSurface,
+                        ),
+                        onCheckedChange = null
+                    )
+                }
+            }
+    }
 }
 
 @Composable

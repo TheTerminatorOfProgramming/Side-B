@@ -833,6 +833,11 @@ class PlaybackService :
                 player.playbackParameters = PlaybackParameters(it.speed, it.actualPitch)
             }
         }
+        serviceScope.launch {
+            audioOutputObserver.audioDevice.collect {
+                equalizerManager.setCurrentDevice(it)
+            }
+        }
     }
 
 

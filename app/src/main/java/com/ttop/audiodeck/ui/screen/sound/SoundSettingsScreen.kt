@@ -28,6 +28,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -840,7 +842,6 @@ fun SoundSettingsSheet(
 private fun AudioDeviceInfo(
     outputDevice: AudioDevice,
     expanded: Boolean,
-    modifier: Modifier = Modifier,
     playerViewModel: PlayerViewModel,
     onExpandClick: () -> Unit,
     expandableContent: @Composable () -> Unit
@@ -848,18 +849,20 @@ private fun AudioDeviceInfo(
     val shapeCornerRadius by animateDpAsState(
         targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium
     )
-    val shapeColor by animateColorAsState(
+    val containerColor  by animateColorAsState(
         targetValue = playerViewModel.colorScheme.onSurface
     )
     val contentColor by animateColorAsState(
         targetValue = playerViewModel.colorScheme.surface
     )
     val expandIconRotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(shapeCornerRadius))
-            .background(shapeColor)
+    Card(
+        shape = RoundedCornerShape(shapeCornerRadius),
+        colors = CardDefaults.cardColors(
+            containerColor = containerColor,
+            contentColor = contentColor
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -889,7 +892,7 @@ private fun AudioDeviceInfo(
                     .weight(1f)
             ) {
                 Text(
-                    text = outputDevice.getDeviceName(LocalContext.current).toString(),
+                    text = outputDevice.getDeviceName(LocalContext.current),
                     color = contentColor,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,

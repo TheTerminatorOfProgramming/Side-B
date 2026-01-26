@@ -1,39 +1,61 @@
 package com.ttop.audiodeck.ui.screen.lyrics
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -42,8 +64,8 @@ import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.ranges.coerceIn
 
 private val TextStyle.minimumPadding: Dp
     get() = (lineHeight.value * 8).dp
@@ -53,8 +75,9 @@ fun LyricsView(
     state: LyricsViewState,
     settings: LyricsViewSettings,
     fadingEdges: FadingEdges,
+    contentColor: Color,
     isPowerSaveMode: Boolean,
-    hasGradientBackground: Boolean,
+    hasBackgroundEffects: Boolean,
     modifier: Modifier = Modifier,
     onLineClick: (Lyrics.Line) -> Unit
 ) {
@@ -65,7 +88,7 @@ fun LyricsView(
     val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
 
-    val disableAdvancedEffects = isPowerSaveMode || hasGradientBackground.not()
+    val disableAdvancedEffects = isPowerSaveMode || hasBackgroundEffects.not()
     var disableBlurEffect by remember { mutableStateOf(disableAdvancedEffects) }
     if (isInDragGesture) {
         disableBlurEffect = true
@@ -84,12 +107,13 @@ fun LyricsView(
                     listState.animateScrollBy(
                         value = activeItem.offset - targetOffset,
                         animationSpec = tween(
-                            run {
+                            durationMillis = run {
                                 (state.lyrics?.lines?.getOrNull(state.currentLineIndex + 1)?.startAt ?: 0) -
                                         (state.lyrics?.lines?.getOrNull(state.currentLineIndex)?.startAt ?: 0)
                             }.let {
                                 (it / 2).coerceIn(100, 1000).toInt()
-                            }
+                            },
+                            easing = FastOutSlowInEasing
                         )
                     )
                 } else {
@@ -116,10 +140,9 @@ fun LyricsView(
         val lines = state.lyrics?.lines ?: emptyList()
         itemsIndexed(lines, key = { _, line -> line.id }) { index, line ->
             LyricsLineView(
-                index = index,
-                selectedIndex = state.currentLineIndex,
                 selectedLine = index == state.currentLineIndex,
                 progressiveColoring = settings.progressiveColoring && isPowerSaveMode.not(),
+                contentColor = contentColor,
                 position = state.position,
                 line = line,
                 textStyle = textStyle,
@@ -133,18 +156,15 @@ fun LyricsView(
 
 @Composable
 private fun LyricsLineView(
-    index: Int,
-    selectedIndex: Int,
     selectedLine: Boolean,
     progressiveColoring: Boolean,
+    contentColor: Color,
     position: Long,
     line: Lyrics.Line,
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val localContentColor = LocalContentColor.current
-
     val animatedAlpha by animateFloatAsState(
         targetValue = if (selectedLine) 1f else .5f,
         animationSpec = tween(durationMillis = 400),
@@ -152,9 +172,9 @@ private fun LyricsLineView(
     )
 
     val color = if (selectedLine) {
-        localContentColor.copy(alpha = animatedAlpha)
+        contentColor.copy(alpha = animatedAlpha)
     } else {
-        localContentColor.copy(alpha = 0.5f)
+        contentColor.copy(alpha = 0.5f)
     }
 
     val scale by animateFloatAsState(
@@ -183,6 +203,7 @@ private fun LyricsLineView(
         if (line.isEmpty) {
             BubblesLine(
                 selectedLine = selectedLine,
+                color = color,
                 fontSize = textStyle.fontSize,
                 position = position,
                 startMillis = line.startAt,
@@ -212,8 +233,6 @@ private fun LyricsLineView(
                     }
             ) {
                 LyricsLineContentView(
-                    index = index,
-                    selectedIndex = selectedIndex,
                     content = line.content,
                     translatedContent = line.translation,
                     backgroundContent = false,
@@ -232,8 +251,6 @@ private fun LyricsLineView(
                         Spacer(modifier = Modifier.height(textStyle.minimumPadding * 2))
                     }
                     LyricsLineContentView(
-                        index = index,
-                        selectedIndex = selectedIndex,
                         content = line.content,
                         translatedContent = line.translation,
                         backgroundContent = true,
@@ -257,8 +274,6 @@ private fun LyricsLineView(
 
 @Composable
 fun LyricsLineContentView(
-    index: Int,
-    selectedIndex: Int,
     content: Lyrics.TextContent,
     translatedContent: Lyrics.TextContent?,
     backgroundContent: Boolean,
@@ -269,43 +284,42 @@ fun LyricsLineContentView(
     startMillis: Long,
     endMillis: Long,
     style: TextStyle,
-    align: TextAlign,
-    modifier: Modifier = Modifier
+    align: TextAlign
 ) {
+    val progressFraction = when {
+        position < startMillis -> 0f
+        position > endMillis -> 1f
+        else -> ((position - startMillis).toFloat() / (endMillis - startMillis).toFloat()).coerceIn(0f, 1f)
+    }
+
     val effectDuration = ((endMillis - startMillis) / 2).coerceAtMost(500).toInt()
-    val blurRadius by animateFloatAsState(
-        targetValue = if (index == selectedIndex) 0f else
-                (abs(index - selectedIndex).toFloat() + 1.5f).coerceIn(0f, 10f),
-        animationSpec = tween(effectDuration)
-    )
 
     val mainVocals = content.getVocals(backgroundContent)
     val mainText = content.getText(backgroundContent)
 
-    val mainProgressFraction = calculateLineProgress(mainVocals, position, startMillis, endMillis)
-        .coerceIn(0f, 1f)
-
     LyricsTextView(
         selectedLine = selectedLine,
         progressiveColoring = progressiveColoring,
-        progressFraction = mainProgressFraction,
+        effectDuration = effectDuration,
+        progressFraction = progressFraction,
         content = mainText,
         color = contentColor,
-        style = style.copy(shadow = Shadow.None),
+        style = style,
         align = align
     )
+
     if (translatedContent != null && !translatedContent.isEmpty) {
         val translatedText = translatedContent.getText(backgroundContent)
         LyricsTextView(
             selectedLine = selectedLine,
             progressiveColoring = progressiveColoring && mainVocals.isEmpty(),
-            progressFraction = mainProgressFraction,
+            effectDuration = effectDuration,
+            progressFraction = progressFraction,
             content = translatedText,
             color = contentColor,
             style = style.copy(
                 fontSize = style.fontSize / 1.40,
-                fontWeight = FontWeight.Normal,
-                shadow = Shadow.None
+                fontWeight = FontWeight.Normal
             ),
             align = align
         )
@@ -316,6 +330,7 @@ fun LyricsLineContentView(
 private fun LyricsTextView(
     selectedLine: Boolean,
     progressiveColoring: Boolean,
+    effectDuration: Int,
     progressFraction: Float,
     content: String,
     color: Color,
@@ -330,7 +345,9 @@ private fun LyricsTextView(
         label = "line-gradient-origin"
     )
 
-    val textStyle by remember(selectedLine, progressiveColoring, animatedOrigin) {
+    val shadow =Shadow.None
+
+    val textStyle by remember(color, selectedLine, progressiveColoring, animatedOrigin) {
         derivedStateOf {
             if (progressiveColoring) {
                 style.copy(
@@ -348,138 +365,16 @@ private fun LyricsTextView(
 
     Text(
         text = content,
-        style = textStyle,
+        style = textStyle.copy(
+            fontWeight = if (selectedLine) FontWeight.ExtraBold else FontWeight.Medium,
+            shadow = shadow
+        ),
         textAlign = align,
         modifier = modifier
             .onGloballyPositioned {
                 textHeight = it.size.height.toFloat()
             }
     )
-}
-
-@Composable
-private fun SyllableText(
-    selectedLine: Boolean,
-    progressFraction: Float,
-    content: String,
-    contentColor: Color,
-    style: TextStyle,
-    align: TextAlign,
-    modifier: Modifier = Modifier
-) {
-    val textMeasurer = rememberTextMeasurer()
-    var textWidth by remember { mutableIntStateOf(0) }
-
-    val textLayout = remember(textWidth) {
-        textMeasurer.measure(
-            text = content,
-            style = style,
-            constraints = Constraints(maxWidth = textWidth)
-        )
-    }
-
-    HorizontalReveal(
-        selectedLine = selectedLine,
-        textLayout = textLayout,
-        textAlign = align,
-        textWidth = textWidth,
-        progress = progressFraction
-    ) {
-        Text(
-            text = content,
-            style = style,
-            color = contentColor,
-            textAlign = align,
-            modifier = modifier
-                .onGloballyPositioned {
-                    textWidth = it.size.width
-                }
-        )
-    }
-}
-
-@Composable
-private fun HorizontalReveal(
-    textLayout: TextLayoutResult,
-    textAlign: TextAlign,
-    textWidth: Int,
-    selectedLine: Boolean,
-    progress: Float,
-    modifier: Modifier = Modifier,
-    rtl: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    val lineRect = rememberLineRect(textLayout)
-
-    Box(modifier = modifier) {
-        Box(modifier = modifier.alpha(.5f)) {
-            content()
-        }
-
-        if (selectedLine || progress > 0f && progress < 1f) {
-            val animatedProgress by animateFloatAsState(
-                targetValue = progress,
-                animationSpec = tween(durationMillis = 100, easing = LinearEasing)
-            )
-
-            Box(
-                modifier = Modifier
-                    .graphicsLayer {
-                        clip = true
-                        shape = RectangleShape
-                    }
-                    .drawWithCache {
-                        onDrawWithContent {
-                            val lineCount = textLayout.lineCount
-                            val scaledProgress = animatedProgress * lineCount
-                            val currentLine = scaledProgress.toInt()
-                                .coerceAtMost(lineCount - 1)
-
-                            fun Rect.getActualLeft() = when (textAlign) {
-                                TextAlign.Center -> (textWidth - width) / 2
-                                TextAlign.End -> (textWidth - width)
-                                else -> left
-                            }
-
-                            fun Rect.getActualRight() = when (textAlign) {
-                                TextAlign.Center,
-                                TextAlign.End -> (getActualLeft() + width)
-
-                                else -> width
-                            }
-
-                            for (i in 0 until currentLine) {
-                                val rect = lineRect[i]
-                                clipRect(
-                                    rect.getActualLeft(),
-                                    rect.top,
-                                    rect.getActualRight(),
-                                    rect.bottom
-                                ) {
-                                    this@onDrawWithContent.drawContent()
-                                }
-                            }
-
-                            val currentRect = lineRect[currentLine]
-                            val currentLeft = currentRect.getActualLeft()
-                            val currentRight = currentRect.getActualRight()
-
-                            val fraction = scaledProgress - currentLine
-                            val clipWidth = currentRect.width * fraction.coerceIn(0f, 1f)
-
-                            val left = if (!rtl) currentLeft else currentRight - clipWidth
-                            val right = if (!rtl) currentLeft + clipWidth else currentRight
-
-                            clipRect(left, currentRect.top, right, currentRect.bottom) {
-                                this@onDrawWithContent.drawContent()
-                            }
-                        }
-                    }
-            ) {
-                content()
-            }
-        }
-    }
 }
 
 @Composable
@@ -491,8 +386,8 @@ private fun LyricsLineBox(
     content: @Composable BoxScope.(transformOrigin: TransformOrigin) -> Unit
 ) {
     val transformOrigin = when (align) {
-        TextAlign.End -> TransformOrigin(1f, 1f)
-        TextAlign.Start -> TransformOrigin(0f, 1f)
+        TextAlign.End ->TransformOrigin(1f, 1f)
+        TextAlign.Start ->TransformOrigin(0f, 1f)
         else -> TransformOrigin.Center
     }
 
@@ -535,6 +430,7 @@ private fun LyricsLineBox(
 @Composable
 private fun BubblesLine(
     selectedLine: Boolean,
+    color: Color,
     fontSize: TextUnit,
     position: Long,
     startMillis: Long,
@@ -650,7 +546,8 @@ private fun BubblesLine(
                     containerHeight = bubblesContainerHeight,
                     animationProgress = firstBubbleProgress,
                     translationX = firstBubbleTranslationX,
-                    translationOffset = secondBubbleTranslationX
+                    translationOffset = secondBubbleTranslationX,
+                    color = color
                 )
 
                 Bubble(
@@ -658,7 +555,8 @@ private fun BubblesLine(
                     containerHeight = bubblesContainerHeight,
                     animationProgress = secondBubbleProgress,
                     translationX = secondBubbleTranslationX,
-                    translationOffset = thirdBubbleTranslationX
+                    translationOffset = thirdBubbleTranslationX,
+                    color = color
                 )
 
                 Bubble(
@@ -666,7 +564,8 @@ private fun BubblesLine(
                     containerHeight = bubblesContainerHeight,
                     animationProgress = thirdBubbleProgress,
                     translationX = thirdBubbleTranslationX,
-                    translationOffset = firstBubbleTranslationX
+                    translationOffset = firstBubbleTranslationX,
+                    color = color
                 )
             }
         }
@@ -680,7 +579,7 @@ private fun Bubble(
     animationProgress: Float,
     translationX: Float,
     translationOffset: Float,
-    color: Color = LocalContentColor.current,
+    color: Color,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -717,68 +616,4 @@ private fun Bubble(
                 )
             }
     )
-}
-
-@Composable
-private fun rememberLineRect(textLayout: TextLayoutResult): List<Rect> {
-    return remember(textLayout) {
-        (0 until textLayout.lineCount).map { i ->
-            Rect(
-                offset = Offset(
-                    x = textLayout.getLineLeft(i),
-                    y = textLayout.getLineTop(i)
-                ),
-                size = Size(
-                    width = textLayout.multiParagraph.getLineRight(i),
-                    height = textLayout.multiParagraph.getLineHeight(i)
-                )
-            )
-        }
-    }
-}
-
-private fun calculateLineProgress(
-    words: List<Lyrics.Word>,
-    position: Long,
-    startMillis: Long,
-    endMillis: Long
-): Float {
-    // by line if no words are available
-    if (words.isEmpty()) {
-        return when {
-            position < startMillis -> 0f
-            position > endMillis - 200L -> 1f // add buffer so lyric line animation completes
-            else -> (position - startMillis).toFloat() / (endMillis - startMillis).toFloat()
-        }
-    }
-
-    var completedWords = 0
-    var partialProgress = 0f
-    return when {
-        position < startMillis -> 0f
-        position > endMillis - 200L -> 1f // add buffer so lyric line animation completes
-        else -> {
-            for (i in words.indices) {
-                val word = words[i]
-                val start = word.startMillis
-                val end = word.endMillis
-                if (position < start) {
-                    break // we're before this word
-                } else if (position in (start..end)) {
-                    partialProgress = (position - start).toFloat() / word.durationMillis
-                    completedWords = i
-                    break
-                } else {
-                    completedWords++
-                }
-            }
-
-            val totalWords = words.size.toFloat()
-            var progress = (completedWords + partialProgress) / totalWords
-            if (progress > 0.95f) {
-                progress = 1f
-            }
-            progress.coerceIn(0f, 1f)
-        }
-    }
 }

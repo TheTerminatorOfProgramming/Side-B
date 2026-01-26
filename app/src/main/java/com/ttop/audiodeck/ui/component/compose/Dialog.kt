@@ -2,7 +2,10 @@ package com.ttop.audiodeck.ui.component.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -12,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -139,7 +143,7 @@ fun InputDialog(
     inputHint: String? = null,
     inputPrefill: String = "",
     inputMaxLength: Int = Int.MAX_VALUE,
-    additionalContent: @Composable (() -> Unit)? = null
+    additionalContent: @Composable (ColumnScope.() -> Unit)? = null
 ) {
     val inputState = rememberTextFieldState(initialText = inputPrefill)
 
@@ -167,7 +171,6 @@ fun InputDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
@@ -177,10 +180,24 @@ fun InputDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                Spacer(Modifier.height(8.dp))
+
                 OutlinedTextField(
                     state = inputState,
                     label = inputHint?.let { { Text(it) } },
                     isError = isOverMaxLength,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = playerViewModel.colorScheme.onSurface,
+                        focusedTextColor = playerViewModel.colorScheme.onSurface,
+                        focusedLabelColor = playerViewModel.colorScheme.onSurface,
+                        focusedPrefixColor = playerViewModel.colorScheme.onSurface,
+                        focusedSuffixColor = playerViewModel.colorScheme.onSurface,
+                        unfocusedBorderColor = playerViewModel.colorScheme.onSurface,
+                        unfocusedTextColor = playerViewModel.colorScheme.onSurface,
+                        unfocusedLabelColor = playerViewModel.colorScheme.onSurface,
+                        unfocusedPrefixColor = playerViewModel.colorScheme.onSurface,
+                        unfocusedSuffixColor = playerViewModel.colorScheme.onSurface,
+                    ),
                     suffix = {
                         if (inputMaxLength < Int.MAX_VALUE) {
                             Text("$inputLength/$inputMaxLength")
@@ -192,7 +209,9 @@ fun InputDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                additionalContent?.invoke()
+                Spacer(Modifier.height(8.dp))
+
+                additionalContent?.invoke(this)
             }
         },
         confirmButton = {

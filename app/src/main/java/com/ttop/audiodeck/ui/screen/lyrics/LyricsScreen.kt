@@ -74,7 +74,8 @@ fun CoverLyricsScreen(
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
                 isPowerSaveMode = isPowerSaveMode,
-                hasGradientBackground = false
+                playerViewModel = playerViewModel,
+                hasBackgroundEffects = false
             ) { playerViewModel.seekTo(it.startAt) }
 
             FilledIconButton(
@@ -141,13 +142,18 @@ private fun LyricsSurface(
     scrollState: ScrollState,
     textAlign: TextAlign?,
     isPowerSaveMode: Boolean,
-    hasGradientBackground: Boolean,
+    hasBackgroundEffects: Boolean,
     modifier: Modifier = Modifier,
+    playerViewModel: PlayerViewModel,
     onSeekToLine: (Lyrics.Line) -> Unit
 ) {
     CompositionLocalProvider(
         LocalContentColor provides contentColor
     ) {
+        val contentColor = when {
+            hasBackgroundEffects -> Color.White
+            else -> playerViewModel.colorScheme.onSurface
+        }
         Box(modifier) {
             if (result.loading) {
                 CircularProgressIndicator(
@@ -160,8 +166,9 @@ private fun LyricsSurface(
                             state = state,
                             settings = settings,
                             fadingEdges = fadingEdges,
+                            contentColor = contentColor,
                             isPowerSaveMode = isPowerSaveMode,
-                            hasGradientBackground = hasGradientBackground
+                            hasBackgroundEffects = hasBackgroundEffects
                         ) { onSeekToLine(it) }
                     }
 
