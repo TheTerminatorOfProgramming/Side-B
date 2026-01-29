@@ -298,7 +298,8 @@ fun SoundSettingsSheet(
                             )
                         }
                     },
-                    playerViewModel = playerViewModel,
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    textColor = playerViewModel.colorScheme.surface,
                     fontSize = TextUnit.Unspecified,
                     textAlign = null,
                     modifier = Modifier.fillMaxWidth()
@@ -520,7 +521,8 @@ fun SoundSettingsSheet(
                             )
                         }
                     },
-                    playerViewModel = playerViewModel,
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    textColor = playerViewModel.colorScheme.surface,
                     fontSize = TextUnit.Unspecified,
                     textAlign = null,
                     modifier = Modifier.fillMaxWidth()

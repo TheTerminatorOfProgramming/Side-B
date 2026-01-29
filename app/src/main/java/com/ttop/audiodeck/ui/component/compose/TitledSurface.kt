@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +44,8 @@ fun SwitchCard(
     fontSize: TextUnit,
     textAlign: TextAlign?,
     @DrawableRes iconRes: Int = 0,
-    playerViewModel: PlayerViewModel,
+    containerColor: Color,
+    textColor: Color,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     switchColors: SwitchColors,
@@ -57,7 +59,8 @@ fun SwitchCard(
         style = style,
         fontSize = fontSize,
         textAlign = textAlign,
-        playerViewModel =  playerViewModel,
+        containerColor = containerColor,
+        textColor = textColor,
         titleEndContent = {
             Switch(
                 checked = checked,
@@ -81,7 +84,8 @@ fun TitledCard(
     @DrawableRes iconRes: Int = 0,
     modifier: Modifier = Modifier,
     collapsible: Boolean = false,
-    playerViewModel: PlayerViewModel,
+    containerColor: Color,
+    textColor: Color,
     titleEndContent: @Composable (RowScope.() -> Unit) = {},
     content: @Composable ((PaddingValues) -> Unit)
 ) {
@@ -97,7 +101,8 @@ fun TitledCard(
         fontSize = fontSize,
         textAlign = textAlign,
         iconRes = iconRes,
-        playerViewModel = playerViewModel,
+        containerColor = containerColor,
+        textColor = textColor,
         modifier = modifier,
         content = content
     )
@@ -115,12 +120,13 @@ private fun TitledCard(
     textAlign: TextAlign ? = null,
     @DrawableRes iconRes: Int? = null,
     modifier: Modifier = Modifier,
-    playerViewModel: PlayerViewModel,
+    containerColor: Color,
+    textColor: Color,
     titleEndContent: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = playerViewModel.colorScheme.onSurface),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         modifier = modifier
     ) {
         Row(
@@ -137,7 +143,7 @@ private fun TitledCard(
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    tint = playerViewModel.colorScheme.surface,
+                    tint = textColor
                 )
             }
 
@@ -149,7 +155,7 @@ private fun TitledCard(
                 fontSize = fontSize,
                 textAlign =textAlign,
                 modifier = Modifier.weight(1f),
-                color = playerViewModel.colorScheme.surface
+                color = textColor
             )
             titleEndContent()
         }

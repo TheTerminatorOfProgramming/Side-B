@@ -711,9 +711,10 @@ fun EqualizerScreen(
                         TitledCard(
                             title = stringResource(R.string.eq_profile_title),
                             iconRes = R.drawable.ic_equalizer_24dp,
-                            playerViewModel = playerViewModel,
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
+                            containerColor = playerViewModel.colorScheme.onSurface,
+                            textColor = playerViewModel.colorScheme.surface,
                         ) { cardContentPadding ->
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -781,9 +782,10 @@ fun EqualizerScreen(
                         TitledCard(
                             title = stringResource(R.string.graphic_eq_label),
                             iconRes = R.drawable.ic_graphic_eq_24dp,
-                            playerViewModel = playerViewModel,
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
+                            containerColor = playerViewModel.colorScheme.onSurface,
+                            textColor = playerViewModel.colorScheme.surface,
                             titleEndContent = {
                                 if (eqBandCapabilities.hasMultipleBandConfigurations) {
                                     TitleShapedText(
@@ -859,6 +861,8 @@ fun EqualizerScreen(
                                 title = stringResource(R.string.virtualizer_label),
                                 iconRes = R.drawable.ic_headphones_24dp,
                                 enabled = eqState.isUsable,
+                                containerColor = playerViewModel.colorScheme.onSurface,
+                                textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
                                     checkedThumbColor =playerViewModel.colorScheme.onSurface,
@@ -879,7 +883,6 @@ fun EqualizerScreen(
                                 ),
                                 fontSize = TextUnit.Unspecified,
                                 textAlign = null,
-                                playerViewModel = playerViewModel
                             ) { cardContentPadding ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -929,6 +932,8 @@ fun EqualizerScreen(
                                 title = stringResource(R.string.bassboost_label),
                                 iconRes = R.drawable.ic_edit_audio_24dp,
                                 enabled = eqState.isUsable,
+                                containerColor = playerViewModel.colorScheme.onSurface,
+                                textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
                                     checkedThumbColor =playerViewModel.colorScheme.onSurface,
@@ -949,7 +954,6 @@ fun EqualizerScreen(
                                 ),
                                 fontSize = TextUnit.Unspecified,
                                 textAlign = null,
-                                playerViewModel = playerViewModel
                             ) { cardContentPadding ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -999,6 +1003,8 @@ fun EqualizerScreen(
                                 title = stringResource(R.string.loudness_enhancer),
                                 iconRes = R.drawable.ic_volume_up_24dp,
                                 enabled = eqState.isUsable,
+                                containerColor = playerViewModel.colorScheme.onSurface,
+                                textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
                                     checkedThumbColor =playerViewModel.colorScheme.onSurface,
@@ -1019,7 +1025,6 @@ fun EqualizerScreen(
                                 ),
                                 fontSize = TextUnit.Unspecified,
                                 textAlign = null,
-                                playerViewModel = playerViewModel
                             ) { cardContentPadding ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1067,7 +1072,8 @@ fun EqualizerScreen(
                     TitledCard(
                         title = stringResource(R.string.replay_gain),
                         iconRes = R.drawable.ic_sound_sampler_24dp,
-                        playerViewModel = playerViewModel,
+                        containerColor = playerViewModel.colorScheme.onSurface,
+                        textColor = playerViewModel.colorScheme.surface,
                         titleEndContent = {
                             AnimatedVisibility(visible = replayGain.mode.isOn) {
                                 TitleShapedText(

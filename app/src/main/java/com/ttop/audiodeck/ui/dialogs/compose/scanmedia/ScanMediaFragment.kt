@@ -45,7 +45,6 @@ open class ScanMediaFragment: BottomSheetDialogFragment() {
                 AudioDeckTheme {
                     ScanMediaBottomSheet(
                         libraryViewModel = libraryViewModel,
-                        playerViewModel,
                         mainActivity
                     )
                 }

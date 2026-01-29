@@ -60,17 +60,11 @@ fun WebSearchBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    text = stringResource(R.string.web_search),
-                    color = playerViewModel.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
 
                 TitledCard(
                     title = song!!.title,
-                    playerViewModel = playerViewModel,
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    textColor = playerViewModel.colorScheme.surface,
                     fontSize = 20.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),

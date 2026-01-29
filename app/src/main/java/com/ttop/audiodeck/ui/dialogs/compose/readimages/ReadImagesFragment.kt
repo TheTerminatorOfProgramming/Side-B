@@ -36,9 +36,7 @@ open class ReadImagesFragment: BottomSheetDialogFragment() {
         return ComposeView(requireContext()).apply {
             setContent {
                 AudioDeckTheme {
-                    ReadImagesPermissionBottomSheet(
-                        playerViewModel
-                    )
+                    ReadImagesPermissionBottomSheet()
                 }
             }
         }

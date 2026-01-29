@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,13 +36,11 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanMediaBottomSheet(
     libraryViewModel: LibraryViewModel,
-    playerViewModel: PlayerViewModel,
     owner: AppCompatActivity
 ) {
     val context = LocalContext.current
@@ -67,13 +67,12 @@ fun ScanMediaBottomSheet(
                     fontWeight = FontWeight.Bold
                 )
 
-                TitledCard(
-                    title = stringResource(R.string.eq_profile_title),
-                    iconRes = R.drawable.ic_equalizer_24dp,
-                    playerViewModel = playerViewModel,
-                    fontSize = TextUnit.Unspecified,
-                    textAlign = null,
-                    modifier = Modifier.fillMaxWidth(),
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(context.primaryColor()),
+                        contentColor = Color(context.surfaceColor())
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -82,33 +81,33 @@ fun ScanMediaBottomSheet(
 
                         Text(
                             text = stringResource(R.string.scan_media_message),
-                            color = Color(context.primaryColor()),
+                            color = Color(context.surfaceColor()),
                             modifier = Modifier.padding(start = 8.dp) // Add spacing between checkbox and text
                         )
-
-                        Button(
-                            onClick = {
-                                libraryViewModel.scanAllPaths(context).observe(owner) {
-                                    // TODO show detailed info about scanned songs
-                                    context.showToast(R.string.scan_finished)
-                                }
-                            },
-                            modifier = Modifier
-                                .align(Alignment.End),
-                            enabled = true,
-                            shape = RoundedCornerShape(30.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(context.primaryColor()),
-                                contentColor = Color(context.surfaceColor())
-                            ),
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.scan_media_positive)
-                            )
-                        }
                     }
                 }
+            }
+
+            Button(
+                onClick = {
+                    libraryViewModel.scanAllPaths(context).observe(owner) {
+                        context.showToast(R.string.scan_finished)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 16.dp),
+                enabled = true,
+                shape = RoundedCornerShape(30.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(context.primaryColor()),
+                    contentColor = Color(context.surfaceColor())
+                ),
+                interactionSource = remember { MutableInteractionSource() }
+            ) {
+                Text(
+                    text = stringResource(R.string.scan_media_positive)
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
