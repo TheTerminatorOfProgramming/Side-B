@@ -33,6 +33,7 @@ import androidx.fragment.app.Fragment
 import androidx.media3.common.Player
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
@@ -47,6 +48,7 @@ import com.ttop.audiodeck.ui.component.views.SquigglyProgress
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
+import com.ttop.audiodeck.extensions.getShapeAppearanceModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.flow.collectLatest
@@ -67,6 +69,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     val playerViewModel: PlayerViewModel by activityViewModel()
 
     protected var playerFragment: AbsPlayerFragment? = null
+    protected open val playPauseFab: FloatingActionButton? = null
     protected open val progressSlider: Slider? = null
     protected open val seekBar: SeekBar? = null
     protected open val repeatButton: MaterialButton? = null
@@ -150,6 +153,11 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onStart() {
         super.onStart()
+        playPauseFab?.shapeAppearanceModel = requireContext().getShapeAppearanceModel(
+            com.google.android.material.R.style.ShapeAppearance_Material3_Corner_Large,
+            R.style.CircularShapeAppearance
+        )
+
         songTotalTime?.setOnClickListener(this)
         songInfoView?.setOnLongClickListener(this)
         setUpProgressSlider()
@@ -285,7 +293,8 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     fun setMarquee(vararg textView: TextView?, marquee: Boolean) {
         if (isShown) {
-            textView.forEach { it?.setMarquee(marquee) }
+            val scrollingTextEnabled = Preferences.enableScrollingText
+            textView.forEach { it?.setMarquee(marquee && scrollingTextEnabled) }
         }
     }
 
@@ -294,7 +303,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
      */
     internal open fun onShow() {
         isShown = true
-        setMarquee(songTitleView, songArtistView, songInfoView, marquee = Preferences.enableScrollingText)
+        setMarquee(songTitleView, songArtistView, songInfoView, marquee = true)
     }
 
     /**

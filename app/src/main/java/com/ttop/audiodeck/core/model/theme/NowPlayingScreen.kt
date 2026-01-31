@@ -69,12 +69,16 @@ enum class NowPlayingScreen(
 
     val supportedColorSchemes: PlayerColorSchemeList
         get() = when (this) {
+            Full -> listOf(
+                PlayerColorSchemeMode.AppTheme,
+                PlayerColorSchemeMode.VibrantColor
+            )
             Default,
-            Full,
             Peek,
             Simple -> listOf(
                 PlayerColorSchemeMode.AppTheme,
-                PlayerColorSchemeMode.VibrantColor
+                PlayerColorSchemeMode.VibrantColor,
+                PlayerColorSchemeMode.Blur
             )
         }
 

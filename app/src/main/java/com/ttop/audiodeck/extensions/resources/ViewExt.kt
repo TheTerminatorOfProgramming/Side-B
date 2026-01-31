@@ -238,6 +238,7 @@ fun View.animateTintColor(
     fromColor: Int,
     toColor: Int,
     duration: Long = 300,
+    isForeground: Boolean = false,
     isIconButton: Boolean = false
 ): Animator {
     return ValueAnimator.ofArgb(fromColor, toColor).apply {
@@ -246,15 +247,22 @@ fun View.animateTintColor(
             val animatedColor = animation.animatedValue as Int
             val colorStateList = animatedColor.toColorStateList()
 
-            when (this@animateTintColor) {
+            if (isForeground) {
+                foregroundTintList = colorStateList
+            } else when (this@animateTintColor) {
                 is Toolbar -> colorizeToolbar(animatedColor)
                 is Slider -> applyColor(animatedColor)
                 is SeekBar -> applyColor(animatedColor)
                 is FloatingActionButton -> applyColor(animatedColor)
                 is MaterialButton -> applyColor(animatedColor, isIconButton)
+                is ImageButton -> {
+                    val imageTintList = getPrimaryTextColor(context, animatedColor.isColorLight)
+                    ImageViewCompat.setImageTintList(this@animateTintColor, imageTintList.toColorStateList())
+                    backgroundTintList = colorStateList
+                }
                 is ImageView -> ImageViewCompat.setImageTintList(this@animateTintColor, colorStateList)
                 is TextView -> applyColor(animatedColor)
-                else -> backgroundTintList = colorStateList
+                else -> foregroundTintList = colorStateList
             }
         }
     }

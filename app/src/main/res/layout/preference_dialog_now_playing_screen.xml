@@ -23,24 +23,20 @@
 
     </androidx.viewpager.widget.ViewPager>
 
-    <com.google.android.material.materialswitch.MaterialSwitch
-        android:id="@+id/schemeSwitch"
+    <Spinner
+        android:id="@+id/colorScheme"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
+        android:layout_marginTop="16dp"
         android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:layout_gravity="center"
-        android:textAppearance="?textAppearanceBody1"
-        android:text="@string/now_playing_screen_color_scheme"
-        android:textColor="?colorPrimary"
-        android:backgroundTint="?colorPrimary"/>
+        android:layout_marginEnd="24dp" />
 
     <Spinner
         android:id="@+id/transition"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
+        android:layout_marginTop="16dp"
         android:layout_marginStart="24dp"
         android:layout_marginEnd="24dp" />
+
 </LinearLayout>

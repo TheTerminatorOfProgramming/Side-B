@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.mardous.booming.ui.screen.equalizer
+package com.ttop.audiodeck.ui.screen.equalizer
 
 import android.net.Uri
 import androidx.annotation.StringRes

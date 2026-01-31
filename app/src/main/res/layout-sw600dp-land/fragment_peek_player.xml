@@ -48,6 +48,16 @@
             app:navigationIcon="@drawable/ic_volume_up_24dp"
             tools:menu="@menu/menu_now_playing" />
 
+        <ImageView
+            android:id="@+id/blur"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:foreground="@drawable/radial_gradient"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            tools:src="@tools:sample/backgrounds/scenic"/>
+
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/playerAlbumCoverFragment"
             android:name="com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment"

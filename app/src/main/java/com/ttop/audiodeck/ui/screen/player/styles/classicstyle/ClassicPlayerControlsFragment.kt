@@ -25,6 +25,7 @@ import android.widget.TextView
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.centerPivot
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
@@ -38,6 +39,7 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 
 /**
  * @author Christians M. A. (mardous)
@@ -46,6 +48,9 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
     private var _binding: FragmentClassicPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
+
+    override val playPauseFab: FloatingActionButton
+        get() = binding.playPauseButton
 
     override val repeatButton: MaterialButton
         get() = binding.repeatButton
@@ -62,13 +67,13 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     override val songTotalTime: TextView
         get() = binding.songTotalTime
 
-    override val songTitleView: TextView?
+    override val songTitleView: TextView
         get() = binding.title
 
-    override val songArtistView: TextView?
+    override val songArtistView: TextView
         get() = binding.text
 
-    override val songInfoView: TextView?
+    override val songInfoView: TextView
         get() = binding.songInfo
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -110,6 +115,8 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         } else {
             _binding?.playPauseButton?.setImageResource(R.drawable.ic_play_24dp)
         }
+
+        binding.playPauseButton.setColorFilter(playerViewModel.colorScheme.surfaceColor)
     }
 
     override fun onClick(view: View) {
@@ -133,12 +140,6 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val desiredState = intArrayOf(android.R.attr.state_pressed)
-        val oldPlayPauseCardColor = binding.playPauseCard.backgroundTintList?.defaultColor
-            ?: Color.TRANSPARENT
-        val oldPlayPauseColor = binding.playPauseButton.backgroundTintList?.defaultColor
-            ?: Color.TRANSPARENT
-
         val oldPrimaryTextColor = binding.title.currentTextColor
         val oldSecondaryTextColor = binding.text.currentTextColor
 
@@ -154,10 +155,11 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             scheme.secondaryTextColor,
             scheme.secondaryControlColor
         )
+
+        binding.playPauseButton.setColorFilter(scheme.surfaceColor)
+
         return listOfNotNull(
-            binding.playPauseCard.tintTarget(oldPlayPauseCardColor, scheme.primaryControlColor),
-            binding.playPauseButton.tintTarget(oldPlayPauseColor, scheme.surfaceColor),
-            binding.playPauseCard.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.playPauseButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.progressSlider.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.nextButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
             binding.previousButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),

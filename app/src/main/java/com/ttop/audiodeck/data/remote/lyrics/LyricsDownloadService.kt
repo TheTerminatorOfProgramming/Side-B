@@ -19,9 +19,9 @@ package com.ttop.audiodeck.data.remote.lyrics
 
 import android.util.Log
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.remote.lyrics.api.applemusic.AppleMusicLyricsApi
+import com.ttop.audiodeck.data.remote.lyrics.api.betterlyrics.BetterLyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.lrclib.LrcLibApi
-import com.ttop.audiodeck.data.remote.lyrics.api.spotify.SpotifyLyricsApi
+import com.ttop.audiodeck.data.remote.lyrics.api.simpmusic.SimpMusicLyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
 import com.ttop.audiodeck.data.remote.lyrics.model.toDownloadedLyrics
 import com.ttop.audiodeck.extensions.media.albumArtistName
@@ -32,8 +32,8 @@ class LyricsDownloadService(client: HttpClient) {
 
     private val lyricsApi = listOf(
         LrcLibApi(client),
-        AppleMusicLyricsApi(client),
-        SpotifyLyricsApi(client)
+        BetterLyricsApi(client),
+        SimpMusicLyricsApi(client)
     )
 
     @Throws(IOException::class)

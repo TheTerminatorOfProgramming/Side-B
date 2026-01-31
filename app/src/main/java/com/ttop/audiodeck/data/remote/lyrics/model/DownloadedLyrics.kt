@@ -20,6 +20,9 @@ package com.ttop.audiodeck.data.remote.lyrics.model
 import com.ttop.audiodeck.data.model.Song
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.div
+import kotlin.text.toDouble
+import kotlin.text.toInt
 
 /**
  * @author Christians M. A. (mardous)
@@ -34,7 +37,8 @@ data class DownloadedLyrics(
     @SerialName("albumName")
     val album: String,
     val instrumental: Boolean,
-    val duration: Double,
+    @SerialName("duration")
+    val durationInSeconds: Double,
     val plainLyrics: String?,
     val syncedLyrics: String?
 ) {
@@ -51,12 +55,12 @@ fun Song.toDownloadedLyrics(
     syncedLyrics: String? = null,
     instrumental: Boolean = false
 ) = DownloadedLyrics(
-    id.toInt(),
-    title,
-    artistName,
-    albumName,
-    instrumental,
-    (duration / 1000).toDouble(),
-    plainLyrics,
-    syncedLyrics
+    id = id.toInt(),
+    title = title,
+    artist = artistName,
+    album = albumName,
+    instrumental = instrumental,
+    durationInSeconds = (duration / 1000).toDouble(),
+    plainLyrics = plainLyrics,
+    syncedLyrics = syncedLyrics
 )

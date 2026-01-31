@@ -22,13 +22,19 @@ import android.graphics.Color
 import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import com.kyant.m3color.hct.Hct
+import com.kyant.m3color.scheme.SchemeContent
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resources.*
+import com.ttop.audiodeck.extensions.systemContrast
 import com.ttop.audiodeck.ui.component.compose.color.onThis
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.text.toDouble
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
 
@@ -54,6 +60,7 @@ typealias PlayerColorSchemeList = List<PlayerColorSchemeMode>
 data class PlayerColorScheme(
     val mode: Mode,
     val appThemeToken: AppThemeToken,
+    val blurToken: BlurToken,
     @param:ColorInt val surfaceColor: Int,
     @param:ColorInt val emphasisColor: Int,
     @param:ColorInt val primaryTextColor: Int,
@@ -80,7 +87,17 @@ data class PlayerColorScheme(
         VibrantColor(
             R.string.player_color_mode_vibrant_color_title,
             R.string.player_color_mode_vibrant_color_description
+        ),
+        Blur(
+            R.string.player_color_mode_blur_title,
+            R.string.player_color_mode_blur_description
         )
+    }
+
+    class BlurToken(val isBlur: Boolean, val blurRadius: Float) {
+        companion object {
+            val None = BlurToken(isBlur = false, blurRadius = 0f)
+        }
     }
 
     class AppThemeToken(private val isDark: Boolean) {
@@ -98,6 +115,7 @@ data class PlayerColorScheme(
         val Unspecified = PlayerColorScheme(
             mode = Mode.VibrantColor,
             appThemeToken = AppThemeToken.None,
+            blurToken = BlurToken.None,
             surfaceColor = Color.TRANSPARENT,
             emphasisColor = Color.TRANSPARENT,
             primaryTextColor = Color.TRANSPARENT,
@@ -122,6 +140,7 @@ data class PlayerColorScheme(
                 appThemeToken = AppThemeToken(
                     isDark = context.isNightMode
                 ),
+                blurToken = BlurToken.None,
                 surfaceColor = context.surfaceColor(),
                 emphasisColor = context.primaryColor(),
                 primaryTextColor = context.textColorPrimary(),
@@ -137,10 +156,11 @@ data class PlayerColorScheme(
          * @param color A [PaletteColor] with extracted media colors.
          * @return A raw [PlayerColorScheme] using unmodified colors.
          */
-        fun vibrantColorScheme(color: PaletteColor): PlayerColorScheme {
+        private fun vibrantColorScheme(color: PaletteColor): PlayerColorScheme {
             return PlayerColorScheme(
                 mode = Mode.VibrantColor,
                 appThemeToken = AppThemeToken.None,
+                blurToken = BlurToken.None,
                 surfaceColor = color.backgroundColor,
                 emphasisColor = color.backgroundColor,
                 primaryTextColor = color.primaryTextColor,
@@ -149,7 +169,30 @@ data class PlayerColorScheme(
             )
         }
 
-         fun autoColorScheme(
+        private suspend fun blurColorScheme(
+            baseContext: Context,
+            colorBackground: Int
+        ) = withContext(Dispatchers.IO) {
+            val sourceHct = Hct.fromInt(colorBackground)
+            val colorScheme = SchemeContent(
+                sourceHct,
+                baseContext.isNightMode,
+                baseContext.systemContrast.toDouble()
+            )
+            PlayerColorScheme(
+                mode = Mode.Blur,
+                appThemeToken = AppThemeToken.None,
+                blurToken = BlurToken(isBlur = true, blurRadius = 25f),
+                surfaceColor = colorScheme.surface,
+                emphasisColor = colorScheme.primary,
+                primaryTextColor = colorScheme.onSurface,
+                secondaryTextColor = colorScheme.onSurfaceVariant,
+                primaryControlColor = colorScheme.onSurface,
+                secondaryControlColor = colorScheme.onSurfaceVariant.withAlpha(0.7f),
+            )
+        }
+
+        suspend fun autoColorScheme(
             context: Context,
             color: PaletteColor,
             mode: PlayerColorSchemeMode
@@ -157,6 +200,7 @@ data class PlayerColorScheme(
             val colorScheme = when (mode) {
                 Mode.AppTheme -> themeColorScheme(context)
                 Mode.VibrantColor -> vibrantColorScheme(color)
+                Mode.Blur -> blurColorScheme(context, color.backgroundColor)
             }
             check(mode == colorScheme.mode)
             return colorScheme
