@@ -24,7 +24,7 @@ class LyricsViewState(val lyrics: Lyrics?) {
     private var shouldCrossfade by mutableStateOf(false)
 
     fun updatePosition(newPosition: Long) {
-        position = newPosition
+        position = (newPosition + (lyrics?.offset ?: 0))
 
         val newLineIndex = findLineIndexAt(position)
         val lineJump = abs(newLineIndex - currentLineIndex)

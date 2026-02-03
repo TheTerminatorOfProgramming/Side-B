@@ -140,11 +140,6 @@ fun AboutHeader(
                 enabled = true
             )
 
-            BlankActionButton(
-                modifier = Modifier.weight(1f),
-                onClick = onGitHubClick,
-            )
-
             ActionButton(
                 icon = R.drawable.ic_description_24dp,
                 label = stringResource(R.string.licenses),

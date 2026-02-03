@@ -22,6 +22,7 @@ import android.graphics.Color
 import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import androidx.core.content.ContextCompat
 import com.kyant.m3color.hct.Hct
 import com.kyant.m3color.scheme.SchemeContent
 import com.ttop.audiodeck.R
@@ -179,16 +180,23 @@ data class PlayerColorScheme(
                 baseContext.isNightMode,
                 baseContext.systemContrast.toDouble()
             )
+
+            val color = if (baseContext.isNightMode) {
+                ContextCompat.getColor(baseContext, android.R.color.white)
+            }else {
+                ContextCompat.getColor(baseContext, android.R.color.black)
+            }
+
             PlayerColorScheme(
                 mode = Mode.Blur,
                 appThemeToken = AppThemeToken.None,
                 blurToken = BlurToken(isBlur = true, blurRadius = 25f),
                 surfaceColor = colorScheme.surface,
-                emphasisColor = colorScheme.primary,
-                primaryTextColor = colorScheme.onSurface,
-                secondaryTextColor = colorScheme.onSurfaceVariant,
-                primaryControlColor = colorScheme.onSurface,
-                secondaryControlColor = colorScheme.onSurfaceVariant.withAlpha(0.7f),
+                emphasisColor = color,
+                primaryTextColor = color,
+                secondaryTextColor = color,
+                primaryControlColor = color,
+                secondaryControlColor = color.withAlpha(0.7f),
             )
         }
 

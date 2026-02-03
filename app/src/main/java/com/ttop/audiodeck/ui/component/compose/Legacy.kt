@@ -21,6 +21,7 @@ fun BottomSheetDialogSurface(
     Surface(
         modifier = modifier,
         color = playerViewModel.colorScheme.surface,
+        border = BorderStroke(4.dp, playerViewModel.colorScheme.primary),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         content = content
     )
