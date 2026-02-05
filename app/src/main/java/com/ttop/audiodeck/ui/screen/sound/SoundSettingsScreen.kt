@@ -158,6 +158,9 @@ fun SoundSettingsSheet(
                     expanded = expandedSoundSettings,
                     playerViewModel = playerViewModel,
                     onExpandClick = {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.Confirm
+                        )
                         expandedSoundSettings = expandedSoundSettings.not()
                     }
                 ) {
@@ -195,6 +198,9 @@ fun SoundSettingsSheet(
                             playerViewModel = playerViewModel,
                             icon = { SoundOptionInfoIcon { showAudioOffloadDialog = true } }
                         ) { checked ->
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.Confirm
+                            )
                             viewModel.setEnableAudioOffload(checked)
                         }
 
@@ -235,6 +241,9 @@ fun SoundSettingsSheet(
                                 }
                             }
                         ) { checked ->
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.Confirm
+                            )
                             viewModel.setEnableAudioFloatOutput(checked)
                         }
 
@@ -272,6 +281,9 @@ fun SoundSettingsSheet(
                             playerViewModel = playerViewModel,
                             icon = { SoundOptionInfoIcon { showSkipSilenceDialog = true } }
                         ) { checked ->
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.Confirm
+                            )
                             viewModel.setEnableSkipSilences(checked)
                         }
                     }

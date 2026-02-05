@@ -76,8 +76,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -133,6 +135,7 @@ fun EqualizerScreen(
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    val hapticFeedback = LocalHapticFeedback.current
 
     val hasSystemEqualizer = remember { eqViewModel.hasSystemEqualizer(context) }
 
@@ -701,6 +704,9 @@ fun EqualizerScreen(
                         ),
                         playerViewModel = playerViewModel,
                         onClick = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.Confirm
+                            )
                             eqViewModel.setEqualizerState(isEnabled = eqState.enabled.not())
                         }
                     )
@@ -767,7 +773,11 @@ fun EqualizerScreen(
                                         disabledContainerColor =playerViewModel.colorScheme.surface.copy(0.7f),
                                         disabledContentColor = playerViewModel.colorScheme.onSurface.copy(0.7f)
                                     ),
-                                    onClick = { showProfileSaverDialog = true }
+                                    onClick = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.Confirm
+                                        )
+                                        showProfileSaverDialog = true }
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_save_24dp),
@@ -856,7 +866,12 @@ fun EqualizerScreen(
                                 mutableFloatStateOf(virtualizer.strength)
                             }
                             SwitchCard(
-                                onCheckedChange = { eqViewModel.setVirtualizer(enabled = it) },
+                                onCheckedChange = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.Confirm
+                                    )
+                                    eqViewModel.setVirtualizer(enabled = it)
+                               },
                                 checked = virtualizer.enabled && eqState.enabled,
                                 title = stringResource(R.string.virtualizer_label),
                                 iconRes = R.drawable.ic_headphones_24dp,
@@ -927,7 +942,12 @@ fun EqualizerScreen(
                                 mutableFloatStateOf(bassBoost.strength)
                             }
                             SwitchCard(
-                                onCheckedChange = { eqViewModel.setBassBoost(enabled = it) },
+                                onCheckedChange = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.Confirm
+                                    )
+                                    eqViewModel.setBassBoost(enabled = it)
+                                },
                                 checked = bassBoost.enabled && eqState.enabled,
                                 title = stringResource(R.string.bassboost_label),
                                 iconRes = R.drawable.ic_edit_audio_24dp,
@@ -998,7 +1018,12 @@ fun EqualizerScreen(
                                 mutableFloatStateOf(loudnessGain.gainInDb)
                             }
                             SwitchCard(
-                                onCheckedChange = { eqViewModel.setLoudnessGain(enabled = it) },
+                                onCheckedChange = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.Confirm
+                                    )
+                                    eqViewModel.setLoudnessGain(enabled = it)
+                                },
                                 checked = loudnessGain.enabled && eqState.enabled,
                                 title = stringResource(R.string.loudness_enhancer),
                                 iconRes = R.drawable.ic_volume_up_24dp,
