@@ -146,7 +146,6 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
             binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.secondaryTextColor),
-            binding.stroke.surfaceTintTarget(scheme.primaryTextColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }
