@@ -13,6 +13,14 @@
             app:layout="@layout/list_item_view"
             app:key="clear_lyrics"/>
 
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_play_circle_24dp"
+            app:title="@string/resume_playing_on_lyric_selected_title"
+            app:summary="@string/resume_playing_on_lyric_selected_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view_switch"
+            app:key="resume_playing_on_lyric_selected"/>
+
     </PreferenceCategory>
 
     <PreferenceCategory

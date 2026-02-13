@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
@@ -25,15 +26,18 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
-import com.ttop.audiodeck.ui.component.compose.DialogListItem
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 class SongClickActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
 
     val frag = fragment
+    val playerViewModel = frag.getViewModel<PlayerViewModel>()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val title = SpannableString(ContextCompat.getString(requireContext(), R.string.on_song_click_title))
@@ -84,37 +88,20 @@ class SongClickActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
             val firstVisibleIndex = actions.indexOfFirst { it.ordinal == selected.ordinal }
                 .coerceAtLeast(0)
 
-            val listState = rememberLazyListState(firstVisibleIndex)
-            var maxItemHeight by remember { mutableIntStateOf(0) }
-
             LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                state = rememberLazyListState(firstVisibleIndex),
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
                     .padding(top = 24.dp)
             ) {
                 items(actions) { action ->
-                    DialogListItem(
+                    DialogListItemWithRadio(
+                        Color(frag.primaryColor()),
                         title = stringResource(action.titleRes),
                         subtitle = stringResource(action.summaryRes),
-                        leadingIcon = painterResource(action.iconRes),
                         isSelected = action == selected,
-                        onClick = { onActionClick(action) },
-                        modifier = Modifier
-                            .then(
-                                if (maxItemHeight > 0)
-                                    Modifier.height(with(LocalDensity.current) { maxItemHeight.toDp() })
-                                else Modifier
-                            )
-                            .onGloballyPositioned {
-                                val height = it.size.height
-                                if (height > maxItemHeight) {
-                                    maxItemHeight = height
-                                }
-                            }
+                        onClick = { onActionClick(action) }
                     )
                 }
             }

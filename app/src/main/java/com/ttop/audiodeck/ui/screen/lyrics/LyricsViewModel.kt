@@ -118,6 +118,7 @@ class LyricsViewModel(
         val lineSpacing = preferences.getInt(Key.LINE_SPACING, 40)
         val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
         val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 16)
+        val resumePlaying = preferences.getBoolean(Key.RESUME_PLAYING, true)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
@@ -133,7 +134,8 @@ class LyricsViewModel(
         return LyricsViewSettings(
             progressiveColoring = progressiveColoring,
             syncedStyle = syncedStyle,
-            unsyncedStyle = unsyncedStyle
+            unsyncedStyle = unsyncedStyle,
+            resumePlayback = resumePlaying
         )
     }
 
@@ -142,7 +144,8 @@ class LyricsViewModel(
             Key.LINE_SPACING,
             Key.PROGRESSIVE_COLORING,
             Key.SYNCED_FONT_SIZE,
-            Key.UNSYNCED_FONT_SIZE -> {
+            Key.UNSYNCED_FONT_SIZE,
+            Key.RESUME_PLAYING -> {
                 _playerLyricsViewSettings.value = createViewSettings()
             }
         }

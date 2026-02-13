@@ -430,14 +430,12 @@ class RealLyricsRepository(
 
     companion object {
         private const val TAG = "LyricsRepository"
-
         private const val BUFFER_SIZE = 4096
         private const val CACHE_SIZE = 50
         private const val INSTRUMENTAL_IDENTIFIER_MAX_LENGTH = 50
         private const val DEFAULT_INSTRUMENTAL_IDENTIFIER = "(Instrumental)"
         private const val INSTRUMENTAL_TRACK_IDENTIFIERS = "instrumental_track_identifiers"
         private const val MARK_INSTRUMENTAL_BY_TITLE = "mark_instrumental_tracks_by_title"
-
         private const val FORCE_UTF_8_ENCODING = "force_utf8_encoding_for_lyrics"
     }
 }

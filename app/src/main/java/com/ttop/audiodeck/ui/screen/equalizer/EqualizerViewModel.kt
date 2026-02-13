@@ -14,6 +14,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.audio.AutoEqTxtParser
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
+import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
 import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqProfile
 import com.ttop.audiodeck.data.local.MediaStoreWriter
@@ -112,6 +113,10 @@ class EqualizerViewModel(
                 eqState.value.copy(enabled = isEnabled)
             )
         }
+    }
+
+    fun setEngineMode(engineMode: EqEngineMode) = viewModelScope.launch(Dispatchers.IO) {
+        equalizerManager.setEngineMode(engineMode)
     }
 
     fun setLoudnessGain(

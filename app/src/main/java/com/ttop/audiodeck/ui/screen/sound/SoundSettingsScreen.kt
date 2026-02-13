@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ShapeDefaults
@@ -53,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -78,6 +81,7 @@ import com.ttop.audiodeck.ui.theme.CornerRadiusTokens
 import com.ttop.audiodeck.ui.theme.SliderTokens
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.theme.SurfaceColorTokens
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -852,6 +856,7 @@ fun SoundSettingsSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AudioDeviceInfo(
     outputDevice: AudioDevice,
@@ -861,7 +866,7 @@ private fun AudioDeviceInfo(
     expandableContent: @Composable () -> Unit
 ) {
     val shapeCornerRadius by animateDpAsState(
-        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceMedium
+        targetValue = if (expanded) CornerRadiusTokens.SurfaceSmall else CornerRadiusTokens.SurfaceLarge
     )
     val containerColor  by animateColorAsState(
         targetValue = playerViewModel.colorScheme.onSurface
@@ -879,58 +884,54 @@ private fun AudioDeviceInfo(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
                 .clickable(enabled = true, onClick = onExpandClick)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(start = 24.dp, end = 16.dp)
+                .padding(vertical = 16.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                color = contentColor.copy(alpha = .1f)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(outputDevice.type.iconRes),
-                        tint = contentColor,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
+            Icon(
+                painter = painterResource(outputDevice.type.iconRes),
+                tint = contentColor,
+                contentDescription = null
+            )
+
             Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .weight(1f)
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = outputDevice.getDeviceName(LocalContext.current),
+                    text = stringResource(R.string.listening_on),
                     color = contentColor,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
                 Text(
-                    text = stringResource(outputDevice.type.nameRes),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = outputDevice.getDeviceName(LocalContext.current),
+                    style = MaterialTheme.typography.bodyLargeEmphasized,
                     color = contentColor.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.rotate(expandIconRotation)
-            )
+            CompositionLocalProvider(
+                LocalRippleConfiguration provides null
+            ) {
+                IconButton(onExpandClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.rotate(expandIconRotation)
+                    )
+                }
+            }
         }
         AnimatedVisibility(visible = expanded) {
-
-        expandableContent()
+            expandableContent()
         }
     }
 }
@@ -984,4 +985,12 @@ private fun SoundSettingsValueText(
         textAlign = TextAlign.Center,
         modifier = modifier
     )
+}
+
+fun Modifier.noRippleClickable(onClick: () -> Unit): Modifier = composed {
+    this.clickable(
+        indication = null,
+        interactionSource = remember { MutableInteractionSource() }) {
+        onClick()
+    }
 }

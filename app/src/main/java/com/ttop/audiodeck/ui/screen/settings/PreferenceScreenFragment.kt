@@ -32,6 +32,7 @@ import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
@@ -54,6 +55,7 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key.Companion.PROGRESSIVE_COLORING
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -313,6 +315,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<SwitchPreferenceCompat>(RESUME_PLAYING)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
         //METADATA
         findPreference<Preference>(IGNORE_MEDIA_STORE)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->
@@ -387,7 +394,13 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             getString(R.string.about_summary, BuildConfig.VERSION_NAME)
     }
 
+    @Suppress("DEPRECATION")
     override fun onDisplayPreferenceDialog(preference: Preference) {
+        if (preference is ListPreference) {
+            val dialogFragment = SingleSelectionDialog.newInstance(preference.key)
+            dialogFragment.setTargetFragment(this, 0)
+            dialogFragment.show(parentFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+        } else {
         val dialogFragment: DialogFragment? = when (preference.key) {
             LIBRARY_CATEGORIES -> CategoriesPreferenceDialog()
             NOW_PLAYING_SCREEN -> NowPlayingScreenPreferenceDialog()
@@ -395,17 +408,15 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             ON_SONG_CLICK_ACTION -> SongClickActionPreferenceDialog(this)
             ON_CLEAR_QUEUE_ACTION -> ClearQueueActionPreferenceDialog(this)
             COVER_DOUBLE_TAP_ACTION-> {
-                ActionOnCoverPreferenceDialog.newInstance(preference.key, preference.title!!, this)
+                ActionOnCoverPreferenceDialog.newInstance(preference.key, this)
             }
             else -> null
         }
-        if (dialogFragment != null) {
-            dialogFragment.show(
-                childFragmentManager,
-                "androidx.preference.PreferenceFragment.DIALOG"
-            )
-        } else {
-            super.onDisplayPreferenceDialog(preference)
+            if (dialogFragment != null) {
+                dialogFragment.show(childFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+            } else {
+                super.onDisplayPreferenceDialog(preference)
+            }
         }
     }
 

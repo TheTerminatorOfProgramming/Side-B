@@ -4,8 +4,10 @@ package com.ttop.audiodeck.ui.screen.equalizer
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.contextaware.ContextAware
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.annotation.StringRes
@@ -93,6 +95,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.equalizer.EqBand
+import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
 import com.ttop.audiodeck.core.model.equalizer.ReplayGainState
 import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqProfile
@@ -100,17 +103,21 @@ import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.MIME_TYPE_PLAIN_TEXT
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.component.compose.ConfirmDialog
 import com.ttop.audiodeck.ui.component.compose.DialogCheckBox
-import com.ttop.audiodeck.ui.component.compose.DialogListItemSurface
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithCheckBox
+import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.InputDialog
 import com.ttop.audiodeck.ui.component.compose.MaterialSwitch
+import com.ttop.audiodeck.ui.component.compose.ShapeableDialogListItemSurface
 import com.ttop.audiodeck.ui.component.compose.SwitchCard
+import com.ttop.audiodeck.ui.component.compose.TipView
 import com.ttop.audiodeck.ui.component.compose.TitleShapedText
 import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -221,6 +228,7 @@ fun EqualizerScreen(
     var showShareProfileDialog by remember { mutableStateOf(false) }
     var showProfileSaverDialog by remember { mutableStateOf(false) }
     var showProfileSelectorDialog by remember { mutableStateOf(false) }
+    var showSetEngineDialog by remember { mutableStateOf(false) }
     var showResetEqDialog by remember { mutableStateOf(false) }
 
     var showImportDialog by remember { mutableStateOf(false) }
@@ -502,6 +510,20 @@ fun EqualizerScreen(
         )
     }
 
+    if (showSetEngineDialog) {
+        EngineSelectorDialog(
+            playerViewModel = playerViewModel,
+            currentEngine = eqState.engineMode,
+            onConfirm = {
+                eqViewModel.setEngineMode(it)
+                showSetEngineDialog = false
+            },
+            onDismiss = {
+                showSetEngineDialog = false
+            }
+        )
+    }
+
     if (showResetEqDialog) {
         ConfirmDialog(
             icon = painterResource(R.drawable.ic_restart_alt_24dp),
@@ -626,6 +648,27 @@ fun EqualizerScreen(
                     enabled = eqState.isUsable,
                     onClick = {
                         importProfiles(autoEq = true)
+                        expandedMenu = false
+                    }
+                )
+                DropdownMenuItem(
+                    colors = MenuItemColors(
+                        textColor = playerViewModel.colorScheme.onSurface,
+                        leadingIconColor = playerViewModel.colorScheme.onSurface,
+                        trailingIconColor = playerViewModel.colorScheme.onSurface,
+                        disabledTextColor = playerViewModel.colorScheme.onSurface.copy(0.25f),
+                        disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
+                        disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
+                        containerColor = playerViewModel.colorScheme.surface,
+                        disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
+                        selectedTextColor = playerViewModel.colorScheme.onSurface,
+                        selectedLeadingIconColor = playerViewModel.colorScheme.onSurface,
+                        selectedTrailingIconColor = playerViewModel.colorScheme.onSurface,
+                        selectedContainerColor = playerViewModel.colorScheme.onSurface,
+                    ),
+                    text = { Text(stringResource(R.string.set_eq_engine_title)) },
+                    onClick = {
+                        showSetEngineDialog = true
                         expandedMenu = false
                     }
                 )
@@ -789,6 +832,18 @@ fun EqualizerScreen(
                     }
 
                     item {
+                        val containerColor = if(eqState.isUsable) {
+                            playerViewModel.colorScheme.surface
+                        }else {
+                            playerViewModel.colorScheme.surface.copy(0.5f)
+                        }
+
+                        val contentColor = if(eqState.isUsable) {
+                            playerViewModel.colorScheme.onSurface
+                        }else {
+                            playerViewModel.colorScheme.onSurface.copy(0.5f)
+                        }
+
                         TitledCard(
                             title = stringResource(R.string.graphic_eq_label),
                             iconRes = R.drawable.ic_graphic_eq_24dp,
@@ -804,8 +859,8 @@ fun EqualizerScreen(
                                             eqState.preferredBandCount
                                         ),
                                         enabled = eqState.isUsable,
-                                        containerColor = playerViewModel.colorScheme.surface,
-                                        color = playerViewModel.colorScheme.onSurface,
+                                        containerColor =containerColor,
+                                        color = contentColor,
                                         onClick = {
                                             showBandCountSelector = showBandCountSelector.not()
                                         }
@@ -843,17 +898,26 @@ fun EqualizerScreen(
                                     )
                                 }
 
-                                eqBands.forEach { band ->
-                                    EQBandSlider(
-                                        enabled = eqState.isUsable,
-                                        band = band,
-                                        playerViewModel = playerViewModel,
-                                        onValueChange = { bandGain ->
-                                            eqViewModel.setCustomProfileBandGain(
-                                                band.index,
-                                                bandGain
-                                            )
-                                        }
+                                if (eqBands.isNotEmpty()) {
+                                    eqBands.forEach { band ->
+                                        EQBandSlider(
+                                            enabled = eqState.isUsable,
+                                            band = band,
+                                            playerViewModel = playerViewModel,
+                                            onValueChange = { bandGain ->
+                                                eqViewModel.setCustomProfileBandGain(
+                                                    band.index,
+                                                    bandGain
+                                                )
+                                            }
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = stringResource(R.string.eq_empty_bands),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.align(Alignment.CenterHorizontally)
                                     )
                                 }
                             }
@@ -1453,9 +1517,7 @@ private fun ProfileCheckDialog(
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn {
                     items(profiles) { profile ->
                         if (profile.isCustom.not()) {
                             val isChecked = selectedProfiles.contains(profile)
@@ -1469,7 +1531,9 @@ private fun ProfileCheckDialog(
                                         selectedProfiles.add(profile)
                                     }
                                 },
-                                isSelected = isChecked
+                                isSelected = isChecked,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
                             )
                         }
                     }
@@ -1578,9 +1642,9 @@ private fun EqualizerProfileItem(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
-    playerViewModel: PlayerViewModel
+    playerViewModel: PlayerViewModel,
 ) {
-    DialogListItemSurface(
+    ShapeableDialogListItemSurface(
         onClick = onClick,
         isSelected = isCurrentProfile,
         modifier = modifier
@@ -1651,7 +1715,7 @@ private fun AutoEqProfileItem(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    DialogListItemSurface(
+    ShapeableDialogListItemSurface(
         onClick = onClick,
         modifier = modifier
     ) {
@@ -1691,6 +1755,77 @@ private fun AutoEqProfileItem(
             }
         }
     }
+}
+
+@Composable
+private fun EngineSelectorDialog(
+    playerViewModel: PlayerViewModel,
+    currentEngine: EqEngineMode,
+    onConfirm: (EqEngineMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedMode by remember { mutableStateOf(currentEngine) }
+
+    AlertDialog(
+        containerColor = playerViewModel.colorScheme.surface,
+        icon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_equalizer_24dp),
+                tint = playerViewModel.colorScheme.onSurface,
+                contentDescription = null
+            )
+        },
+        title = { Text(
+            text = stringResource(R.string.set_eq_engine_title),
+            color = playerViewModel.colorScheme.onSurface) },
+        text = {
+            LazyColumn {
+                items(EqEngineMode.entries) { mode ->
+                    DialogListItemWithRadio(
+                        color = playerViewModel.colorScheme.onSurface,
+                        onClick = { selectedMode = mode },
+                        isSelected = mode == selectedMode,
+                        title = stringResource(mode.titleRes),
+                        subtitle = stringResource(mode.descriptionRes),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                    )
+                }
+
+                item {
+                    Spacer(Modifier.height(16.dp))
+                }
+
+                item {
+                    TipView(
+                        text = stringResource(R.string.set_eq_engine_reset_warning),
+                        containerColor = playerViewModel.colorScheme.onSurface,
+                        contentColor = playerViewModel.colorScheme.surface
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(selectedMode) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = playerViewModel.colorScheme.onSurface,
+                    contentColor = playerViewModel.colorScheme.surface
+                )) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = playerViewModel.colorScheme.onSurface
+                )) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+        onDismissRequest = onDismiss
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

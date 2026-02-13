@@ -168,7 +168,8 @@ private fun LyricsSurface(
                             fadingEdges = fadingEdges,
                             contentColor = contentColor,
                             isPowerSaveMode = isPowerSaveMode,
-                            hasBackgroundEffects = hasBackgroundEffects
+                            hasBackgroundEffects = hasBackgroundEffects,
+                            playerViewModel = playerViewModel
                         ) { onSeekToLine(it) }
                     }
 

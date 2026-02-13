@@ -63,6 +63,8 @@ import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.ranges.coerceIn
@@ -79,6 +81,7 @@ fun LyricsView(
     isPowerSaveMode: Boolean,
     hasBackgroundEffects: Boolean,
     modifier: Modifier = Modifier,
+    playerViewModel: PlayerViewModel,
     onLineClick: (Lyrics.Line) -> Unit
 ) {
     val density = LocalDensity.current
@@ -148,7 +151,12 @@ fun LyricsView(
                 textStyle = textStyle,
                 modifier = Modifier
                     .animateItem(placementSpec = tween(durationMillis = 1000)),
-                onClick = { onLineClick(line) }
+                onClick = {
+                    onLineClick(line)
+                    if  (settings.resumePlayback) {
+                        playerViewModel.resumePlayback(true)
+                    }
+                }
             )
         }
     }
