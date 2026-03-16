@@ -54,8 +54,8 @@ import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key.Companion.PROGRESSIVE_COLORING
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.PROGRESSIVE_COLORING
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -310,6 +310,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<SwitchPreferenceCompat>("ignore_blank_lines_in_lyrics")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
         findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
@@ -385,6 +390,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
         findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }

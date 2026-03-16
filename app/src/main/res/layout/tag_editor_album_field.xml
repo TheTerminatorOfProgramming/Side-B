@@ -10,6 +10,7 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/album_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent">
@@ -21,12 +22,14 @@
             android:gravity="center_vertical"
             android:hint="@string/album"
             android:inputType="text|textCapWords"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/album_artist_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -39,12 +42,14 @@
             android:gravity="center_vertical"
             android:hint="@string/album_artist"
             android:inputType="text|textCapWords"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/conductor_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -57,12 +62,14 @@
             android:gravity="center_vertical"
             android:hint="@string/conductor"
             android:inputType="text|textCapWords"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/publisher_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -75,18 +82,21 @@
             android:gravity="center_vertical"
             android:hint="@string/publisher"
             android:inputType="text|textCapWords"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/genre_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="4dp"
         app:endIconDrawable="@drawable/ic_arrow_drop_down_24dp"
         app:endIconMode="custom"
+        app:endIconTint="?colorPrimary"
         app:layout_constraintTop_toBottomOf="@+id/publisher_text_input_layout"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/year_text_input_layout">
@@ -98,12 +108,14 @@
             android:gravity="center_vertical"
             android:hint="@string/genre"
             android:inputType="text|textCapWords"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/year_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
@@ -118,12 +130,14 @@
             android:gravity="center_vertical"
             android:hint="@string/year"
             android:inputType="text|number"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/track_total_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -138,12 +152,14 @@
             android:gravity="center_vertical"
             android:hint="@string/track_total"
             android:inputType="text|number"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/disc_number_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -159,12 +175,14 @@
             android:gravity="center_vertical"
             android:hint="@string/disc"
             android:inputType="text|number"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/disc_total_text_input_layout"
+        style="@style/TextInputLayoutStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="@+id/disc_number_text_input_layout"
@@ -178,6 +196,7 @@
             android:gravity="center_vertical"
             android:hint="@string/disc_total"
             android:inputType="text|number"
+            android:textColor="?colorPrimary"
             tools:ignore="Autofill"/>
 
     </com.google.android.material.textfield.TextInputLayout>

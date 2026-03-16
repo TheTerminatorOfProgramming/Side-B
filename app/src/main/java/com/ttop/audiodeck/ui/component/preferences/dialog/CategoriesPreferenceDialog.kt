@@ -19,6 +19,8 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 
 import android.app.Dialog
 import android.content.DialogInterface
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -36,6 +38,8 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.adapters.preference.CategoryInfoAdapter
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
+import androidx.core.graphics.drawable.toDrawable
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 
 
 class CategoriesPreferenceDialog : DialogFragment() {
@@ -78,6 +82,7 @@ class CategoriesPreferenceDialog : DialogFragment() {
                     adapter.items = Preferences.defaultCategories
                         .toMutableList()
                 }
+                dialog.window?.setBackgroundDrawable(surfaceColor().toDrawable())
             }
     }
 

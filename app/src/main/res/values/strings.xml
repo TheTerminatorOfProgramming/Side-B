@@ -39,8 +39,8 @@
     <string name="audio_device_usb_device">USB Device</string>
     <string name="audio_device_usb_headset">USB Headset</string>
 
-    <!-- Listen now -->
-    <string name="for_you_label">For you</string>
+    <!-- Home -->
+    <string name="home_label">Home</string>
     <string name="no_suggestions">There are no suggestions for you</string>
     <string name="recent_albums">Recent albums</string>
     <string name="recent_artists">Recent artists</string>
@@ -181,6 +181,7 @@
     <string name="action_sleep_timer">Sleep timer</string>
     <string name="sleep_timer_cancel_current_timer">Cancel</string>
     <string name="sleep_timer_finish_current_music">Finish last song</string>
+    <string name="sleep_timer_music_fades_out">Music fades out</string>
     <string name="sleep_timer_set_action">Start</string>
     <string name="sleep_timer_stop_after_this_track">Stop after this track</string>
     <string name="sleep_timer_stop_after_x">Stop after %s</string>
@@ -191,6 +192,7 @@
     <string name="sleep_timer_30_mins">30 mins</string>
     <string name="sleep_timer_45_mins">45 mins</string>
     <string name="sleep_timer_1_hour">1 hour</string>
+    <string name="sleep_timer_2_hour">2 hour</string>
 
     <!-- App shortcuts -->
     <string name="app_shortcut_favorites_short">Favorites</string>
@@ -241,21 +243,8 @@
 
     <!-- Interface preferences -->
     <string name="general_theme_title">Theme</string>
-    <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
-    <string name="instrumental_tracks_identifiers_summary">If a song\'s lyrics consist of only
-        one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
-    <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
-    <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers.</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="library_categories_title">Library categories</string>
-    <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
-    <string name="lyrics_line_spacing_title">Line spacing</string>
-    <string name="lyrics_progressive_coloring_summary">Animate active lines with a gradual color transition instead of coloring them instantly.</string>
-    <string name="lyrics_progressive_coloring_title">Progressive lyrics coloring</string>
-    <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover.</string>
-    <string name="synced_font_size_title">Synced lyrics font size</string>
-    <string name="unsynced_font_size_summary">Adjust the font size for unsynced lyrics shown over the album cover.</string>
-    <string name="unsynced_font_size_title">Unsynced lyrics font size</string>
 
     <!-- Now playing preferences -->
     <string name="display_album_name_title">Display album name</string>
@@ -284,10 +273,6 @@
     <string name="clear_queue_on_completion_summary">Automatically remove all songs from the queue after the last track finishes playing.</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
-    <string name="mp3_index_seeking_title">MP3 index seeking</string>
-    <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header.
-        Use only if seeking fails on some VBR files.
-        Requires app restart.</string>
     <string name="on_clear_queue_title">When clearing the queue</string>
     <string name="on_clear_queue_remove_all_songs_summary">The entire playing queue will be cleared.</string>
     <string name="on_clear_queue_remove_all_songs_title">Remove all songs</string>
@@ -316,9 +301,20 @@
     <string name="auto_download_metadata_title">Auto download metadata</string>
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files.</string>
     <string name="delete_downloaded_lyrics_title">Delete downloaded lyrics</string>
+    <string name="ignore_blank_lines_summary">Ignore empty lines in LRC files instead of showing animated bubbles.</string>
+    <string name="ignore_blank_lines_title">Ignore blank lines</string>
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory.</string>
     <string name="ignore_media_store_album_covers_title">Ignore Media Store covers</string>
+    <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
+    <string name="instrumental_tracks_identifiers_summary">If a song\'s lyrics consist of only
+        one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
+    <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
+    <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers.</string>
     <string name="lyrics_cleared">Lyrics cleared.</string>
+    <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
+    <string name="lyrics_line_spacing_title">Line spacing</string>
+    <string name="lyrics_progressive_coloring_summary">Animate active lines with a gradual color transition instead of coloring them instantly.</string>
+    <string name="lyrics_progressive_coloring_title">Progressive lyrics coloring</string>
     <string name="online_album_covers_title">Download missing album covers</string>
     <string name="online_album_covers_summary">Downloaded images are not saved to files, they are visible only within the app. This depends on your metadata download policy.</string>
     <string name="online_artist_images_summary">This depends on your metadata download policy.</string>
@@ -326,10 +322,14 @@
     <string name="preferred_image_size_title">Preferred image size</string>
     <string name="resume_playing_on_lyric_selected_summary">Resume playing when synced lyric is selected.</string>
     <string name="resume_playing_on_lyric_selected_title">Resume playback</string>
+    <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover.</string>
+    <string name="synced_font_size_title">Synced lyrics font size</string>
     <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding.
         This optimizes the file parsing process but in some cases could result in unusual characters in song lyrics.
         It might require an app restart</string>
     <string name="treat_all_lyrics_files_as_utf8_title">Treat all lyrics files as UTF-8</string>
+    <string name="unsynced_font_size_summary">Adjust the font size for unsynced lyrics shown over the album cover.</string>
+    <string name="unsynced_font_size_title">Unsynced lyrics font size</string>
     <string name="use_folder_album_cover_summary">If the audio file does not contain an embedded cover. Images might take a bit more of time to load.</string>
     <string name="use_folder_album_cover_title">Use folder images</string>
 
@@ -360,10 +360,16 @@
     <string name="backup_data_title">Backup app data</string>
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
     <string name="index_preview_title">Index preview</string>
+    <string name="mp3_index_seeking_title">MP3 index seeking</string>
+    <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header.
+        Use only if seeking fails on some VBR files.
+        Requires app restart.</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_summary">Lock the device\'s orientation. Useful in cases where music stops when rotating the device due to certain manufacturer policies.</string>
     <string name="rotation_lock_title">Rotation lock</string>
+    <string name="voice_search_title">Voice search as default</string>
+    <string name="voice_search_summary">Use voice search as default search method.</string>
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -554,7 +560,7 @@
     <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders.
         If you don\'t plan to use this feature, you can choose not to grant it.</string>
     <string name="permission_read_images_denied">You must grant permission to read images from this device.</string>
-    <string name="permission_exact_alarms_title">Schedule exact alarms (optional)</string>
+    <string name="permission_exact_alarms_title">Schedule exact alarms</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage.</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_title">Storage Access</string>

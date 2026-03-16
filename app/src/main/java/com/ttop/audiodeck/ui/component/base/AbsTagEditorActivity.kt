@@ -3,6 +3,7 @@ package com.ttop.audiodeck.ui.component.base
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.net.Uri
@@ -29,7 +30,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.databinding.ActivityTagEditorBinding
 import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.resources.iconTint
+import com.ttop.audiodeck.extensions.resources.onSurfaceColor
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import org.jaudiotagger.tag.reference.GenreTypes
 
@@ -78,6 +84,9 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
         binding.actionSave.setOnClickListener(this@AbsTagEditorActivity)
         binding.appBar.setupStatusBarForeground()
         binding.appBar.isLiftOnScroll = false
+
+        binding.actionSave.backgroundTintList = ColorStateList.valueOf(primaryColor())
+        binding.actionSave.iconTint(surfaceColor())
     }
 
     override fun onDestroy() {

@@ -209,7 +209,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
     }
 
     private fun showAlbum(album: Album) {
-        if (album.songs.isEmpty()) {
+        if (album == Album.empty || album.songs.isEmpty()) {
             findNavController().navigateUp()
             return
         }

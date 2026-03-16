@@ -333,6 +333,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_WHITELIST, value) }
 
+    var voiceSearchAsDefault: Boolean
+        get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
+        set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -455,3 +459,4 @@ const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"
 const val ROTATION_LOCK = "rotation_lock"
 const val INDEX_PREVIEW = "index_preview"
 const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
+const val VOICE_SEARCH_DEFAULT = "voice_search_default"

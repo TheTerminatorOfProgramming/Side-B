@@ -57,6 +57,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -112,7 +113,7 @@ class ActionOnCoverPreferenceDialog(fragment: Fragment) : DialogFragment() {
         onActionClick: (NowPlayingAction) -> Unit
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Color(frag.surfaceColor()),
             modifier = Modifier.wrapContentHeight()
         ) {
             val firstVisibleIndex = actions.indexOfFirst { it.ordinal == selected.ordinal }

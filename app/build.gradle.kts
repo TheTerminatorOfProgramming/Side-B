@@ -1,10 +1,10 @@
+import com.android.build.api.variant.impl.VariantOutputImpl
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android)
     alias(libs.plugins.android.safeargs)
     id("kotlin-parcelize")
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -20,8 +20,8 @@ android {
         targetSdk = 36
 
         applicationId = namespace
-        versionCode = 20260213
-        versionName = "2026.02.13"
+        versionCode = 20260311
+        versionName = "2026.03.11"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -67,10 +67,13 @@ android {
         includeInApk = false
         includeInBundle = false
     }
-    applicationVariants.all {
-        outputs.all {
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "AudioDeck-${defaultConfig.versionName}-${name}.apk"
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach {
+            // https://issuetracker.google.com/issues/480062612
+            (it as VariantOutputImpl).outputFileName = "AudioDeck-${it.versionName.get()}-${variant.flavorName}-${variant.buildType}.apk"
         }
     }
 }

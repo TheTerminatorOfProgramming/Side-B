@@ -70,7 +70,7 @@
             app:layout="@layout/list_item_view_switch"
             app:key="display_extra_info" />
 
-        <ListPreference
+        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:iconSpaceReserved="true"
             app:title="@string/select_extra_info_title"
             app:summary="@string/select_extra_info_summary"

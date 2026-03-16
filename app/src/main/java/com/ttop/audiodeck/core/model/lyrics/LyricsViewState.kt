@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.lyrics
+package com.ttop.audiodeck.core.model.lyrics
 
 import androidx.compose.runtime.*
 import com.ttop.audiodeck.data.model.lyrics.Lyrics

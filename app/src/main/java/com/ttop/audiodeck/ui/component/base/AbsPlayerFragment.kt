@@ -75,7 +75,6 @@ import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.dialogs.LyricsDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
@@ -430,8 +429,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             NowPlayingAction.Lyrics -> {
                 if (coverFragment?.isAllowedToLoadLyrics == true) {
                     coverFragment?.toggleLyrics()
-                } else {
-                    LyricsDialog.create(currentSong).show(childFragmentManager, "LYRICS_DIALOG")
                 }
 
                 true

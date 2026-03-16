@@ -11,10 +11,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.local.repository.LyricsRepository
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,10 +61,6 @@ class LyricsViewModel(
             lyricsRepository.allLyrics(song, allowDownload, fromEditor)
         }
         emit(lyricsResult.getOrDefault(LyricsResult(song.id, loading = false)))
-    }
-
-    fun getLyrics(song: Song) = liveData(Dispatchers.IO) {
-        emit(lyricsRepository.embeddedLyrics(song, requirePlainText = true))
     }
 
     fun shareSyncedLyrics(song: Song) = liveData(Dispatchers.IO) {

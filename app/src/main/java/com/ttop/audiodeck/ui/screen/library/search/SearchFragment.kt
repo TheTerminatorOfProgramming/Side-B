@@ -56,6 +56,7 @@ import com.ttop.audiodeck.ui.ISearchCallback
 import com.ttop.audiodeck.ui.adapters.SearchAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.*
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import net.yslibrary.android.keyboardvisibilityevent.KeyboardVisibilityEvent
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -176,6 +177,10 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             viewModel.updateFilter(arguments?.let {
                 BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
             })
+        }
+
+        if (Preferences.voiceSearchAsDefault) {
+            startVoiceSearch()
         }
     }
 

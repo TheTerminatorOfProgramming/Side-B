@@ -38,10 +38,6 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
     private var hadPermissions = false
     private var permissionDeniedMessage: String? = null
 
-    protected fun setPermissionDeniedMessage(message: String) {
-        permissionDeniedMessage = message
-    }
-
     private fun getPermissionDeniedMessage(): String {
         return permissionDeniedMessage ?: getString(R.string.permissions_denied)
     }

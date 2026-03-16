@@ -26,6 +26,9 @@ import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.PlayerTheme
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
+import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
 
 @Composable
 fun CoverLyricsScreen(

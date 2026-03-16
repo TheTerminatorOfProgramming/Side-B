@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.lyrics
+package com.ttop.audiodeck.core.model.lyrics
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Immutable

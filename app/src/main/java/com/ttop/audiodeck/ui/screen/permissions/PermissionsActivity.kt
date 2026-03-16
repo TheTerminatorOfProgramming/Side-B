@@ -110,18 +110,11 @@ class PermissionsActivity : AbsBaseActivity() {
         }
     }
 
-    private fun startSettingsActivity(intent: Intent) {
-        try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-        }
-    }
-
     private fun checkPermissions() {
         binding.storageAccess.setGranted(hasPermissions())
         binding.scheduleExactAlarms.setGranted(canScheduleExactAlarms())
         binding.readImages.setGranted(hasReadImagesPermission())
-        binding.finish.isEnabled = binding.storageAccess.isGranted()
+        binding.finish.isEnabled = binding.storageAccess.isGranted() && binding.scheduleExactAlarms.isGranted()
     }
 
     private fun hasReadImagesPermission(): Boolean =
@@ -129,6 +122,4 @@ class PermissionsActivity : AbsBaseActivity() {
 
     private fun canScheduleExactAlarms(): Boolean =
         getSystemService<AlarmManager>()?.canScheduleExactAlarms() == true
-
-    private fun canWriteSettings(): Boolean = Settings.System.canWrite(this)
 }

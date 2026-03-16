@@ -310,4 +310,10 @@
         <item name="cornerSizeBottomLeft">30dp</item>
         <item name="cornerSizeBottomRight">30dp</item>
     </style>
+
+    <style name="TextInputLayoutStyle" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxStrokeColor">@color/text_input_colors</item>
+        <item name="boxStrokeWidth">2dp</item>
+        <item name="android:textColorHint">?colorPrimary</item>
+    </style>
 </resources>

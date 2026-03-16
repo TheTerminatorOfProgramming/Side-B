@@ -1,5 +1,8 @@
 package com.ttop.audiodeck.playback
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -89,6 +92,8 @@ class PlaybackService :
     private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
+
+    private var fadeOutAnimator: ValueAnimator? = null
 
     val isPlaying: Boolean
         get() = player.isPlaying
@@ -206,9 +211,7 @@ class PlaybackService :
         mediaSession = with(MediaLibrarySession.Builder(this, player, this)) {
             setId(packageName)
             setSessionActivity(createSessionActivityIntent())
-            setBitmapLoader(
-                CacheBitmapLoader(CoilBitmapLoader(serviceScope, this@PlaybackService, preferences))
-            )
+            setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this@PlaybackService)))
             build()
         }
 
@@ -236,12 +239,16 @@ class PlaybackService :
             pendingStartCommands.clear()
         }
 
-        sleepTimer.addFinishListener { allowPendingQuit ->
+        sleepTimer.addFinishListener { allowPendingQuit, fadeOut ->
             if (player.playWhenReady && player.isPlaying) {
                 if (allowPendingQuit) {
                     player.exoPlayer.pauseAtEndOfMediaItems = true
                 } else {
-                    player.pause()
+                    if (fadeOut) {
+                        launchMusicFadeOut()
+                    } else {
+                        player.pause()
+                    }
                 }
             }
         }
@@ -467,9 +474,14 @@ class PlaybackService :
                        )
                    }
            } else {
-               runCatching { libraryProvider.getMediaItemsForPlayback(mediaItems) }
-                   .getOrDefault(emptyList())
-                   .let { MediaItemsWithStartPosition(it, startIndex, startPositionMs) }
+               runCatching {
+                   libraryProvider.getMediaItemsForPlayback(
+                       mediaItems = mediaItems,
+                       tryToResolveComplexPaths = true
+                   )
+               }.getOrDefault(emptyList()).let {
+                   MediaItemsWithStartPosition(it, startIndex, startPositionMs)
+               }
            }
         }.also { future ->
             future.addListener({
@@ -688,6 +700,11 @@ class PlaybackService :
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        val nextMediaIndex = player.nextMediaItemIndex
+        if (nextMediaIndex != C.INDEX_UNSET) {
+            player.seekToNextMediaItem()
+            player.prepare()
+        }
         showToast(getString(R.string.playback_error_code, error.errorCodeName))
     }
 
@@ -787,12 +804,42 @@ class PlaybackService :
         }
     }
 
+    private fun launchMusicFadeOut(durationMs: Long = 1000) {
+        cancelMusicFadeOut()
+
+        fadeOutAnimator = ValueAnimator.ofFloat(player.volume, 0f).apply {
+            duration = durationMs
+            addUpdateListener { animation ->
+                player.volume = animation.animatedValue as Float
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    player.pause()
+                    restorePlayerVolume()
+                }
+            })
+        }
+        fadeOutAnimator?.start()
+    }
+
+    private fun cancelMusicFadeOut() {
+        fadeOutAnimator?.cancel()
+        fadeOutAnimator = null
+
+        restorePlayerVolume()
+    }
+
+    private fun restorePlayerVolume() {
+        player.volume = equalizerManager.volumeState.value.currentVolume
+    }
+
     private fun prepareEqualizerAndSoundSettings() {
         serviceScope.launch {
             equalizerManager.initializeEqualizer()
         }
         serviceScope.launch {
             equalizerManager.volumeState.collect { volume ->
+                cancelMusicFadeOut()
                 player.volume = volume.currentVolume
             }
         }

@@ -128,6 +128,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/plainInputLayout"
+                style="@style/TextInputLayoutStyle"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:hint="@string/write_lyrics_here"
@@ -139,6 +140,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:inputType="text|textMultiLine"
+                    android:textColor="?colorPrimary"
                     android:gravity="top|start" />
 
             </com.google.android.material.textfield.TextInputLayout>

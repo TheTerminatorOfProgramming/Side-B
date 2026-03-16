@@ -29,6 +29,14 @@
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
             app:key="mp3_index_seeking"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/voice_search_title"
+            app:summary="@string/voice_search_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="voice_search_default"/>
     </PreferenceCategory>
     <PreferenceCategory
         app:title="@string/backup_restore_header"

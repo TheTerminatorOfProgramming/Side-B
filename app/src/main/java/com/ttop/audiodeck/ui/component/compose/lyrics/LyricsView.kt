@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.ui.screen.lyrics
+package com.ttop.audiodeck.ui.component.compose.lyrics
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.EaseInOut
@@ -59,11 +59,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
 import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewSettings.Key
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlin.math.PI
 import kotlin.math.sin

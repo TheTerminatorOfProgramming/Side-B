@@ -12,6 +12,7 @@ import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.toBitmap
 import com.google.common.util.concurrent.ListenableFuture
@@ -26,9 +27,7 @@ import kotlinx.coroutines.guava.future
 
 @UnstableApi
 class CoilBitmapLoader(
-    private val scope: CoroutineScope,
-    private val context: Context,
-    private val preferences: SharedPreferences
+    private val context: Context
 ) : BitmapLoader {
 
     override fun supportsMimeType(mimeType: String): Boolean {
@@ -36,35 +35,28 @@ class CoilBitmapLoader(
     }
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
-        return scope.future(Dispatchers.IO) {
-            BitmapFactory.decodeByteArray(data, 0, data.size)
-                ?: context.getDrawableCompat(R.drawable.default_audio_art)
-                    ?.toBitmap(1080, 1080, Bitmap.Config.ARGB_8888)
-                ?: error("Failed to decode from compressed binary data")
-        }
+        return loadImageUsingData(data)
     }
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
+        return loadImageUsingData(uri)
+    }
+
+    private fun loadImageUsingData(data: Any): ListenableFuture<Bitmap> {
         return CallbackToFutureAdapter.getFuture { completer ->
             SingletonImageLoader.get(context).enqueue(
                 ImageRequest.Builder(context)
-                    .data(
-                        if (uri.toString().contains("/albumart/")) uri else {
-                            AudioCover(
-                                uri = uri,
-                                isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
-                                isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
-                            )
-                        }
-                    )
+                    .data(data)
                     .target(
                         onError = {
-                            completer.setException(
-                                Exception("Coil failed to load the image")
-                            )
+                            completer.setException(Exception("Coil failed to load the image"))
                         },
-                        onSuccess = { completer.set(it.toBitmap()) },
+                        onSuccess = {
+                            completer.set(it.toBitmap())
+                        }
                     )
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .size(MAX_BITMAP_SIZE)
                     .build()
             ).also {
                 completer.addCancellationListener(
@@ -73,5 +65,9 @@ class CoilBitmapLoader(
                 )
             }
         }
+    }
+
+    companion object {
+        private const val MAX_BITMAP_SIZE = 512
     }
 }

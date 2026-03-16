@@ -71,15 +71,6 @@
                 app:buttonIcon="@drawable/ic_sd_card_24dp"/>
 
             <com.ttop.audiodeck.ui.component.views.PermissionView
-                android:id="@+id/read_images"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:permissionTitle="@string/permission_read_images_title"
-                app:permissionDescription="@string/permission_read_images_summary"
-                app:buttonText="@string/grant_access_action"
-                app:buttonIcon="@drawable/ic_image_24dp"/>
-
-            <com.ttop.audiodeck.ui.component.views.PermissionView
                 android:id="@+id/schedule_exact_alarms"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -87,6 +78,15 @@
                 app:permissionDescription="@string/permission_exact_alarms_description"
                 app:buttonText="@string/grant_access_action"
                 app:buttonIcon="@drawable/ic_timer_24dp"/>
+
+            <com.ttop.audiodeck.ui.component.views.PermissionView
+                android:id="@+id/read_images"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:permissionTitle="@string/permission_read_images_title"
+                app:permissionDescription="@string/permission_read_images_summary"
+                app:buttonText="@string/grant_access_action"
+                app:buttonIcon="@drawable/ic_image_24dp"/>
 
         </LinearLayout>
 

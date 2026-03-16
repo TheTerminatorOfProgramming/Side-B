@@ -244,7 +244,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     }
 
     private fun showArtist(artist: Artist) {
-        if (artist.songCount == 0) {
+        if (artist == Artist.empty || artist.songCount == 0) {
             findNavController().navigateUp()
             return
         }
