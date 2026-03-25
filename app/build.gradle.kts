@@ -88,7 +88,7 @@ androidComponents {
 
         variant.outputs.forEach {
             // https://issuetracker.google.com/issues/480062612
-            (it as VariantOutputImpl).outputFileName = "AudioDeck-${it.versionName.get()}-${variant.flavorName}-${variant.buildType}.apk"
+            (it as VariantOutputImpl).outputFileName = "AudioDeck-${it.versionName.get()}-${variant.buildType}.apk"
         }
     }
 }
