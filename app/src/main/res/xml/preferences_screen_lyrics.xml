@@ -7,12 +7,6 @@
         app:title="@string/general_header"
         app:layout="@layout/preference_category_title">
 
-        <Preference
-            app:title="@string/delete_downloaded_lyrics_title"
-            app:summary="@string/delete_downloaded_lyrics_summary"
-            app:layout="@layout/list_item_view"
-            app:key="clear_lyrics"/>
-
         <SwitchPreferenceCompat
             app:icon="@drawable/ic_play_circle_24dp"
             app:title="@string/resume_playing_on_lyric_selected_title"

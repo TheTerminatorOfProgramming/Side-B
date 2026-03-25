@@ -1,3 +1,5 @@
+import com.android.build.api.variant.BuildConfigField
+import com.android.build.api.variant.ResValue
 import com.android.build.api.variant.impl.VariantOutputImpl
 import java.util.Properties
 
@@ -20,8 +22,8 @@ android {
         targetSdk = 36
 
         applicationId = namespace
-        versionCode = 20260311
-        versionName = "2026.03.11"
+        versionCode = 20260322
+        versionName = "2026.03.22"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -50,6 +52,7 @@ android {
     }
     buildFeatures {
         buildConfig = true
+        resValues = true
         viewBinding = true
         compose = true
     }
@@ -71,6 +74,18 @@ android {
 
 androidComponents {
     onVariants { variant ->
+        val localProperties = getProperties("local.properties")
+        val lastFmKey = localProperties?.getProperty("LASTFM_API_KEY") ?: System.getenv("LASTFM_API_KEY") ?: ""
+
+        val lastFmSecret = localProperties?.getProperty("LASTFM_SECRET") ?: System.getenv("LASTFM_SECRET") ?: ""
+
+        variant.buildConfigFields?.putAll(
+            mapOf(
+                "LASTFM_API_KEY" to BuildConfigField("String", "\"$lastFmKey\"", "LastFM API Key"),
+                "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret")
+            )
+        )
+
         variant.outputs.forEach {
             // https://issuetracker.google.com/issues/480062612
             (it as VariantOutputImpl).outputFileName = "AudioDeck-${it.versionName.get()}-${variant.flavorName}-${variant.buildType}.apk"

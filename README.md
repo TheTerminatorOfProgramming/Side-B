@@ -7,8 +7,8 @@
 ### A modern, Material 3 local music player built for smooth offline listening
 
 [![Platform](https://img.shields.io/badge/Platform-Android-green.svg?logo=android)](https://android.com/)
-[![API](https://img.shields.io/badge/API-34%2B-green.svg?style=flat&logo=android)]()
-[![License: GPL v3](https://img.shields.io/github/license/mardous/BoomingMusic?color=orange&label=License&logo=gnu)](LICENSE.txt)
+[![API](https://img.shields.io/badge/API-34%2B-blue?style=flat&logo=android)]()
+[![license](https://img.shields.io/badge/license-GPLv3-orange?style=flat)](LICENSE.txt)
 </div>
 
 ## 🗂️ Table of Contents

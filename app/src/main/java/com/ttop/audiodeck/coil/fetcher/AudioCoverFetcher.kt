@@ -12,11 +12,11 @@ import coil3.request.Options
 import com.kyant.taglib.TagLib
 import com.ttop.audiodeck.coil.model.AudioCover
 import com.ttop.audiodeck.coil.util.AudioCoverUtils
+import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
-import com.ttop.audiodeck.extensions.isAllowedToDownloadMetadata
 import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
-import com.ttop.audiodeck.util.ALLOW_ONLINE_ALBUM_COVERS
 import com.ttop.audiodeck.util.ImageSize
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences.requireString
@@ -27,14 +27,12 @@ import java.io.IOException
 class AudioCoverFetcher(
     private val loader: ImageLoader,
     private val options: Options,
-    private val deezerService: DeezerService,
+    private val repository: Repository,
     private val cover: AudioCover,
-    private val downloadImage: Boolean,
     private val imageSize: String
 ) : Fetcher {
 
     private val contentResolver get() = options.context.contentResolver
-    private val canDownloadImages get() = downloadImage && options.context.isAllowedToDownloadMetadata()
 
     override suspend fun fetch(): FetchResult? {
         val stream = try {
@@ -51,20 +49,19 @@ class AudioCoverFetcher(
             null
         }
 
-        if (stream == null && !cover.artistName.isArtistNameUnknown() && canDownloadImages) {
-            // Search by album
-            var result = deezerService.album(cover.artistName, cover.albumName)
-                .getBestImage(cover.albumName, imageSize)
-            if (!result.first && !cover.isAlbum) {
-                // Search by track
-                result = true to deezerService.track(cover.artistName, cover.title)
-                    .getBestImage(imageSize)
+        if (stream == null &&
+            !cover.artistName.isArtistNameUnknown() &&
+            NetworkFeature.Images.Albums.isAvailable(options.context)) {
+            val imageUrl = if (cover.isAlbum) {
+                repository.deezerAlbum(cover.artistName, cover.albumName)?.getBestImage(cover.albumName, imageSize)
+                    ?: repository.deezerTrack(cover.artistName, cover.title)?.getBestImage(imageSize)
+            } else {
+                repository.deezerTrack(cover.artistName, cover.title)?.getBestImage(imageSize)
             }
-            val (matched, url) = result
-            if (matched && url != null) {
-                val data = loader.components.map(url, options)
+            if (imageUrl != null) {
+                val data = loader.components.map(imageUrl, options)
                 val output = loader.components.newFetcher(data, options, loader)
-                val (fetcher) = checkNotNull(output) { "no supported fetcher for $url" }
+                val (fetcher) = checkNotNull(output) { "no supported fetcher for $imageUrl" }
                 return fetcher.fetch()
             }
         }
@@ -83,22 +80,18 @@ class AudioCoverFetcher(
 
     class Factory(
         private val preferences: SharedPreferences,
-        private val deezerService: DeezerService
+        private val repository: Repository
     ) : Fetcher.Factory<AudioCover> {
         override fun create(
             data: AudioCover,
             options: Options,
             imageLoader: ImageLoader
-        ): Fetcher? {
+        ): Fetcher {
             return AudioCoverFetcher(
                 loader = imageLoader,
                 options = options,
-                deezerService = deezerService,
+                repository = repository,
                 cover = data,
-                downloadImage = preferences.getBoolean(
-                    ALLOW_ONLINE_ALBUM_COVERS,
-                    true
-                ),
                 imageSize = preferences.requireString(PREFERRED_IMAGE_SIZE, ImageSize.MEDIUM)
             )
         }

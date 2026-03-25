@@ -91,9 +91,9 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
             showToast(resources.getString(R.string.album_or_artist_empty))
             return
         }
-        viewModel.getAlbumInfo(albumArtistNameStr, albumTitleStr).observe(this) { result ->
-            if (result is Result.Success) {
-                val url = result.data.imageUrl
+        viewModel.getAlbumInfo(albumArtistNameStr, albumTitleStr).observe(this) { deezerAlbum ->
+            if (deezerAlbum != null) {
+                val url = deezerAlbum.imageUrl
                 if (!url.isNullOrEmpty()) {
                     loadImageFromUrl(url)
                 } else {

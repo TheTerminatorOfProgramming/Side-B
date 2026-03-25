@@ -139,12 +139,18 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 checkForMargins()
             }
         }
+
+        setupAlphabetIndexSize()
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
             INDEX_PREVIEW  -> binding.recyclerView.setPreviewVisibility(Preferences.isIndexPreviewShown)
         }
+    }
+
+    fun setupAlphabetIndexSize(){
+        recyclerView.setIndexTextSize = Preferences.getAlphbabetFontSize(requireContext())
     }
 
     override fun onStart() {

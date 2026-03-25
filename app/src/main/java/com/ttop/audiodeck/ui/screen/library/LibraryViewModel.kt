@@ -514,6 +514,16 @@ class LibraryViewModel(
         }
     }
 
+    fun getLastFmLoginState() = repository.getLastFmLoginState()
+
+    fun logInToLastFm(username: String, password: String) = viewModelScope.launch(IO) {
+        repository.loginToLastfm(username, password)
+    }
+
+    fun logoutFromLastFm() = viewModelScope.launch(IO) {
+        repository.logoutFromLastFm()
+    }
+
     @Suppress("DEPRECATION")
     fun handleIntent(intent: Intent): LiveData<HandleIntentResult> = liveData(IO) {
         val result = HandleIntentResult(handled = true)

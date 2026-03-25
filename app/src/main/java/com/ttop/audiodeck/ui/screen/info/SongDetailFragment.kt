@@ -171,9 +171,9 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                         subtitle = uiState.info.artist,
                         additionalInfo = uiState.info.audioHeaderInfo?.let {
                             if (it.lossless) {
-                                "${it.format} • " + getString(R.string.lossless)
+                                "${it.format} • ${stringResource(R.string.label_loss_less)}"
                             } else {
-                                "${it.format} • " + getString(R.string.lossy)
+                                it.format.orEmpty()
                             }
                         },
                         imageModel = song,
@@ -361,7 +361,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     title = stringResource(R.string.label_bit_rate),
                     playerViewModel = playerViewModel,
                     content = if (headerInfo.variableBitrate) {
-                        "${headerInfo.bitrate} • Variable"
+                        "${headerInfo.bitrate} • ${stringResource(R.string.label_variable_bitrate)}"
                     } else {
                         headerInfo.bitrate
                     }

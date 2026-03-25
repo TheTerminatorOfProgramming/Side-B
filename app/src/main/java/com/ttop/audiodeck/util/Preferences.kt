@@ -242,9 +242,6 @@ object Preferences : KoinComponent {
             else -> GroupShuffleMode.FullRandom
         }
 
-    val autoDownloadMetadataPolicy: String
-        get() = preferences.requireString(AUTO_DOWNLOAD_METADATA_POLICY, "only_wifi")
-
     var onlyAlbumArtists: Boolean
         get() = preferences.getBoolean(ONLY_ALBUM_ARTISTS, true)
         set(value) = preferences.edit { putBoolean(ONLY_ALBUM_ARTISTS, value) }
@@ -337,6 +334,9 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
 
+    fun getAlphbabetFontSize(context: Context): Int =
+        preferences.getInt(ALPHABET_INDEX_FONT_SIZE, context.intRes(R.integer.alphabet_font_size))
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -380,14 +380,6 @@ interface PlaylistCutoff {
     }
 }
 
-interface AutoDownloadMetadataPolicy {
-    companion object {
-        const val ALWAYS = "always"
-        const val ONLY_WIFI = "only_wifi"
-        const val NEVER = "never"
-    }
-}
-
 interface ImageSize {
     companion object {
         const val LARGE = "large"
@@ -414,8 +406,6 @@ const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
 const val PREFER_REMAINING_TIME = "prefer_remaining_time"
 const val PREFER_ALBUM_ARTIST_NAME = "prefer_album_artist_name_on_np"
-const val PLAYBACK_SPEED = "playback_speed"
-const val PLAYBACK_PITCH = "playback_pitch"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
 const val SEARCH_AUTO_QUEUE = "search_auto_queue"
 const val ON_SONG_CLICK_ACTION = "on_song_click_action"
@@ -426,11 +416,8 @@ const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
 const val MP3_INDEX_SEEKING = "mp3_index_seeking"
-const val AUTO_DOWNLOAD_METADATA_POLICY = "auto_download_metadata_policy"
 const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
-const val ALLOW_ONLINE_ALBUM_COVERS = "allow_online_album_covers"
-const val ALLOW_ONLINE_ARTIST_IMAGES = "allow_online_artist_images"
 const val PREFERRED_IMAGE_SIZE = "preferred_image_size"
 const val ONLY_ALBUM_ARTISTS = "only_album_artists"
 const val TRASH_MUSIC_FILES = "trash_music_files"
@@ -460,3 +447,5 @@ const val ROTATION_LOCK = "rotation_lock"
 const val INDEX_PREVIEW = "index_preview"
 const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val VOICE_SEARCH_DEFAULT = "voice_search_default"
+const val ALPHABET_INDEX_FONT_SIZE = "alphabet_index_font_size"
+const val LASTFM_LOGIN = "lastfm_login"

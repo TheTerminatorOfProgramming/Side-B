@@ -21,6 +21,7 @@ import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.util.Preferences
 import dev.chrisbanes.insetter.applyInsetter
 
 /*
@@ -259,7 +260,7 @@ class IndexFastScrollRecyclerView : RecyclerView {
                         6
                     }
                 } else {
-                    15
+                    Preferences.getAlphbabetFontSize(context)
                 }
             )
             mScroller?.setIndexBarTextColor(context.primaryColor())

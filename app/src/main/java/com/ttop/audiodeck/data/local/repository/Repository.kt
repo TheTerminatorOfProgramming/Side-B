@@ -32,9 +32,12 @@ import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.model.*
+import com.ttop.audiodeck.data.model.network.lastfm.LastFmLoginState
+import com.ttop.audiodeck.data.model.network.lastfm.LastFmResult
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
+import com.ttop.audiodeck.data.remote.deezer.model.DeezerArtist
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack
 import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
@@ -136,18 +139,22 @@ interface Repository {
     suspend fun searchAlbums(query: String): List<Album>
     suspend fun searchPlaylists(query: String): List<PlaylistWithSongs>
     suspend fun searchGenres(query: String): List<Genre>
-    suspend fun deezerTrack(artist: String, title: String): Result<DeezerTrack>
-    suspend fun deezerAlbum(artist: String, name: String): Result<DeezerAlbum>
-    suspend fun artistInfo(name: String, lang: String?, cache: String?): Result<LastFmArtist>
-    suspend fun albumInfo(artist: String, album: String, lang: String?): Result<LastFmAlbum>
+    fun getLastFmLoginState(): Flow<LastFmLoginState>
+    suspend fun loginToLastfm(username: String, password: String)
+    suspend fun logoutFromLastFm()
+    suspend fun scrobble(song: Song, timestamp: Long): LastFmResult
+    suspend fun updateNowPlayingOnLastFm(song: Song): LastFmResult
+    suspend fun deezerTrack(artist: String, title: String): DeezerTrack?
+    suspend fun deezerArtist(name: String, limit: Int, index: Int): DeezerArtist?
+    suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
+    suspend fun artistInfo(name: String, lang: String?, cache: String?): LastFmArtist?
+    suspend fun albumInfo(artist: String, album: String, lang: String?): LastFmAlbum?
     suspend fun contributors(): List<Contribution>
     suspend fun translators(): List<Contribution>
 }
 
 class RealRepository(
     private val context: Context,
-    private val deezerService: DeezerService,
-    private val lastFmService: LastFmService,
     private val songRepository: SongRepository,
     private val albumRepository: AlbumRepository,
     private val artistRepository: ArtistRepository,
@@ -155,7 +162,8 @@ class RealRepository(
     private val smartRepository: SmartRepository,
     private val specialRepository: SpecialRepository,
     private val playlistRepository: PlaylistRepository,
-    private val searchRepository: SearchRepository
+    private val searchRepository: SearchRepository,
+    private val networkRepository: NetworkRepository
 ) : Repository {
 
     override suspend fun allSongs(): List<Song> = songRepository.songs()
@@ -444,45 +452,36 @@ class RealRepository(
 
     override suspend fun searchGenres(query: String): List<Genre> = genreRepository.genres(query)
 
-    override suspend fun deezerTrack(artist: String, title: String): Result<DeezerTrack> {
-        return try {
-            Success(deezerService.track(artist, title))
-        } catch (e: Exception) {
-            Error(e)
-        }
-    }
+    override fun getLastFmLoginState(): Flow<LastFmLoginState> =
+        networkRepository.getLastFmLoginState()
 
-    override suspend fun deezerAlbum(artist: String, name: String): Result<DeezerAlbum> {
-        return try {
-            Success(deezerService.album(artist, name))
-        } catch (e: Exception) {
-            Error(e)
-        }
-    }
+    override suspend fun loginToLastfm(username: String, password: String) =
+        networkRepository.loginToLastFm(username, password)
 
-    override suspend fun artistInfo(
-        name: String,
-        lang: String?,
-        cache: String?
-    ): Result<LastFmArtist> {
-        return try {
-            Success(lastFmService.artistInfo(name, lang, cache))
-        } catch (e: Exception) {
-            Error(e)
-        }
-    }
+    override suspend fun logoutFromLastFm() =
+        networkRepository.logoutFromLastFm()
 
-    override suspend fun albumInfo(
-        artist: String,
-        album: String,
-        lang: String?
-    ): Result<LastFmAlbum> {
-        return try {
-            Success(lastFmService.albumInfo(album, artist, lang))
-        } catch (e: Exception) {
-            Error(e)
-        }
-    }
+
+    override suspend fun scrobble(song: Song, timestamp: Long): LastFmResult =
+        networkRepository.scrobble(song, timestamp)
+
+    override suspend fun updateNowPlayingOnLastFm(song: Song): LastFmResult =
+        networkRepository.updateNowPlaying(song)
+
+    override suspend fun deezerTrack(artist: String, title: String) =
+        networkRepository.deezerTrack(artist, title)
+
+    override suspend fun deezerArtist(name: String, limit: Int, index: Int) =
+        networkRepository.deezerArtist(name, limit, index)
+
+    override suspend fun deezerAlbum(artist: String, name: String) =
+        networkRepository.deezerAlbum(artist, name)
+
+    override suspend fun artistInfo(name: String, lang: String?, cache: String?) =
+        networkRepository.artistInfo(name, lang, cache)
+
+    override suspend fun albumInfo(artist: String, album: String, lang: String?) =
+        networkRepository.albumInfo(artist, album, lang)
 
     override suspend fun contributors(): List<Contribution> =
         Contribution.loadContributions(context, "contributors.json")

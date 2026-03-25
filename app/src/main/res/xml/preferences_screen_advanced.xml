@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <PreferenceCategory
         app:title="@string/general_header"
@@ -12,6 +13,16 @@
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
             app:key="index_preview"/>
+
+        <SeekBarPreference
+            app:title="@string/index_font_size_title"
+            app:summary="@string/index_font_size_summary"
+            android:max="20"
+            app:min="15"
+            app:defaultValue="@integer/alphabet_font_size"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="alphabet_index_font_size"/>
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"

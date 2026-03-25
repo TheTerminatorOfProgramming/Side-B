@@ -45,6 +45,7 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -674,17 +675,26 @@ class PlaybackService :
 
         serviceScope.launch(IO) {
             currentSong = repository.songByMediaItem(mediaItem)
-            if (currentSong != Song.emptySong && preferences.getBoolean(ENABLE_HISTORY, true)) {
-                repository.upsertSongInHistory(currentSong)
+            if (currentSong != Song.emptySong) {
+                if (preferences.getBoolean(ENABLE_HISTORY, true)) {
+                    repository.upsertSongInHistory(currentSong)
+                }
+                if (NetworkFeature.Lastfm.NowPlaying.isAvailable(this@PlaybackService)) {
+                    repository.updateNowPlayingOnLastFm(currentSong)
+                }
                 replayGainProcessor.currentGain = ReplayGainTagExtractor.getReplayGain(currentSong)
             }
             val previousSong = songPlayCountHelper.song
             if (previousSong != Song.emptySong) {
+                val timestamp = System.currentTimeMillis()
                 if (songPlayCountHelper.shouldBumpPlayCount()) {
                     repository.insertOrIncrementPlayCount(
                         song = previousSong,
-                        timePlayed = System.currentTimeMillis()
+                        timePlayed = timestamp
                     )
+                    if (NetworkFeature.Lastfm.Scrobbling.isAvailable(this@PlaybackService)) {
+                        repository.scrobble(previousSong, (timestamp / 1000))
+                    }
                 } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
                     repository.insertOrIncrementSkipCount(previousSong)
                 }

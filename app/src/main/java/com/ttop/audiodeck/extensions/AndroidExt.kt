@@ -40,12 +40,3 @@ fun PackageManager.packageInfo(packageName: String = appContext().packageName) =
 fun PackageManager.resolveActivity(intent: Intent) = resolveActivity(intent, ResolveInfoFlags.of(0))
 
 fun CharSequence.toHtml() = HtmlCompat.fromHtml(this.toString(), HtmlCompat.FROM_HTML_MODE_COMPACT)
-
-fun <R> MediaPlayer.execSafe(command: MediaPlayer.() -> R): R? {
-    try {
-        return command()
-    } catch (t: Throwable) {
-        Log.e("MediaPlayer", "Failed to execute a command", t)
-    }
-    return null
-}

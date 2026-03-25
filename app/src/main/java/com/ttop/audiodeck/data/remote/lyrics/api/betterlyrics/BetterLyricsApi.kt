@@ -1,6 +1,7 @@
 package com.ttop.audiodeck.data.remote.lyrics.api.betterlyrics
 
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.model.BetterLyricsResponse
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
@@ -12,6 +13,8 @@ import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
 
 class BetterLyricsApi(private val client: HttpClient) : LyricsApi {
+
+    override val networkFeature = NetworkFeature.Lyrics.BetterLyrics
 
     override suspend fun songLyrics(
         song: Song,

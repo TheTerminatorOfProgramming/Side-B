@@ -129,15 +129,13 @@ class TagEditorViewModel(
         }
     }
 
-    fun getAlbumInfo(artistName: String, albumName: String): LiveData<Result<DeezerAlbum>> =
-        liveData(Dispatchers.IO) {
-            emit(repository.deezerAlbum(artistName, albumName))
-        }
+    fun getAlbumInfo(artistName: String, albumName: String) = liveData(Dispatchers.IO) {
+        emit(repository.deezerAlbum(artistName, albumName))
+    }
 
-    fun getTrackInfo(artistName: String, title: String): LiveData<Result<DeezerTrack>> =
-        liveData(Dispatchers.IO) {
-            emit(repository.deezerTrack(artistName, title))
-        }
+    fun getTrackInfo(artistName: String, title: String) = liveData(Dispatchers.IO) {
+        emit(repository.deezerTrack(artistName, title))
+    }
 
     fun requestArtist(): LiveData<Artist> = liveData(Dispatchers.IO) {
         val artist = fetchArtist()

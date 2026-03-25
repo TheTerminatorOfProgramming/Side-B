@@ -1,6 +1,7 @@
 package com.ttop.audiodeck.data.remote.lyrics.api.simpmusic
 
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
 import com.ttop.audiodeck.data.remote.lyrics.model.SimpMusicLyricsResponse
@@ -18,6 +19,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 class SimpMusicLyricsApi(private val client: HttpClient) : LyricsApi {
+
+    override val networkFeature = NetworkFeature.Lyrics.SimpMusicLyrics
 
     override suspend fun songLyrics(
         song: Song,

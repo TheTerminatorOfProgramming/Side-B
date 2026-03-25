@@ -73,7 +73,7 @@
     <string name="continue_action">Continue</string>
     <string name="action_external_eq">External EQ</string>
     <string name="an_unexpected_error_occurred">An unexpected error occurred.</string>
-    <string name="are_you_sure_you_want_to_reset_the_equalizer">Are you sure you want to reset the equalizer?\n\nThis will clear all your profiles.</string>
+    <string name="are_you_sure_you_want_to_reset_the_equalizer">Are you sure you want to reset the equalizer? \n\nThis will clear all your profiles.</string>
     <string name="audio_offload_is_enabled">Audio Offload is Enabled</string>
     <string name="autoeq_profile_imported_successfully">AutoEq profile imported successfully.</string>
     <string name="autoeq_profiles_title">AutoEq Profiles</string>
@@ -82,20 +82,15 @@
     <string name="band_configuration_could_not_be_changed">The band configuration could not be changed.</string>
     <string name="bassboost_label">BassBoost</string>
     <string name="casting_to">Casting to</string>
-    <string name="change_band_count_message">Changing the number of bands will reset the current profile to its initial state.
-        Any other profiles saved for the current band configuration cannot be used with the new band configuration.
-        \n\nDo you want to continue?</string>
+    <string name="change_band_count_message">Changing the number of bands will reset the current profile to its initial state. Any other profiles saved for the current band configuration cannot be used with the new band configuration. \n\nDo you want to continue?</string>
     <string name="change_band_count_title">Change band count</string>
     <string name="custom">Custom</string>
     <string name="delete_profile_label">Delete profile</string>
     <string name="delete_profile_x">Delete profile \"%s\"?</string>
     <string name="edit_profile_label">Edit profile</string>
-    <string name="enable_audio_float_output_description">Enables 32-bit floating-point audio for better sound quality.
-        Keep in mind this will turn off features like ReplayGain, skip silence, and volume balance.
-        It might use a bit more battery, and you’ll need to restart the app for it to take effect.</string>
+    <string name="enable_audio_float_output_description">Enables 32-bit floating-point audio for better sound quality. Keep in mind this will turn off features like ReplayGain, skip silence, and volume balance. It might use a bit more battery, and you’ll need to restart the app for it to take effect.</string>
     <string name="enable_audio_float_output_title">High-Precision Audio Output</string>
-    <string name="enable_audio_offload_description">Allows the device to process audio directly through its hardware, reducing CPU usage and saving battery.
-        This feature is only supported on certain devices. Some effects or features may not work while it\’s enabled.A restart is required for changes to take effect.</string>
+    <string name="enable_audio_offload_description">Allows the device to process audio directly through its hardware, reducing CPU usage and saving battery. This feature is only supported on certain devices. Some effects or features may not work while its enabled. A restart is required for changes to take effect.</string>
     <string name="enable_audio_offload_title">Audio Offload</string>
     <string name="enable_equalizer">Enable EQ</string>
     <string name="eq_empty_bands">The equalization engine did not return any band configurations.</string>
@@ -222,6 +217,8 @@
     <string name="lyrics_preferences_title">Lyrics</string>
     <string name="metadata_summary">Settings related to album and artists images</string>
     <string name="metadata_title">Metadata</string>
+    <string name="network_title">Network</string>
+    <string name="network_summary">Manage internet features.</string>
     <string name="notification_summary">Customize the notification style</string>
     <string name="notification_title">Notification</string>
     <string name="now_playing_summary">Customize the now playing screen</string>
@@ -240,11 +237,41 @@
     <string name="general_header">General</string>
     <string name="shuffle_mode_header">Shuffle mode</string>
     <string name="visuals_header">Visuals</string>
+    <string name="images_title">Images</string>
+    <string name="lastfm_title">Last.fm</string>
 
     <!-- Interface preferences -->
     <string name="general_theme_title">Theme</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="library_categories_title">Library categories</string>
+
+    <!-- Network preferences -->
+    <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by Booming Music. Does not affect lyrics embedded in ID3v2 tags or LRC files.</string>
+    <string name="delete_downloaded_lyrics_title">Delete downloaded lyrics</string>
+    <string name="lastfm_biography_summary">Fetch artist and album biographies from Last.fm.</string>
+    <string name="lastfm_biography_title">Download artist and album biographies</string>
+    <string name="lastfm_login_summary">Authenticate with your Last.fm account to enable scrobbling and now playing updates.</string>
+    <string name="lastfm_login_title">Sign in to Last.fm</string>
+    <string name="lastfm_now_playing_summary">Show the currently playing track on your Last.fm profile in real time.</string>
+    <string name="lastfm_now_playing_title">Update now playing on Last.fm</string>
+    <string name="lastfm_scrobbling_summary">Automatically submit played tracks to your Last.fm listening history.</string>
+    <string name="lastfm_scrobbling_title">Enable Last.fm scrobbling</string>
+    <string name="lyrics_cleared">Lyrics cleared.</string>
+    <string name="network_features_summary">Allow the app to use internet services such as Last.fm integration, lyrics downloads, and artwork fetching.</string>
+    <string name="network_features_title">Enable network features</string>
+    <string name="online_album_covers_summary">Downloaded images aren’t embedded into audio files; they’re only visible within the app. This depends on your metadata download policy.</string>
+    <string name="online_album_covers_title">Download missing album covers</string>
+    <string name="online_artist_images_summary">This depends on your metadata download policy.</string>
+    <string name="online_artist_images_title">Download artist images</string>
+    <string name="preferred_image_size_title">Preferred image size</string>
+    <string name="use_betterlyrics_provider_summary">Allow lyrics to be downloaded from the BetterLyrics service.</string>
+    <string name="use_betterlyrics_provider_title">Use BetterLyrics provider</string>
+    <string name="use_lrclib_provider_summary">Allow lyrics to be downloaded from the LRCLib service.</string>
+    <string name="use_lrclib_provider_title">Use LRCLib provider</string>
+    <string name="use_simpmusic_provider_summary">Allow lyrics to be downloaded from the SimpMusic Lyrics service.</string>
+    <string name="use_simpmusic_provider_title">Use SimpMusic Lyrics provider</string>
+    <string name="wifi_only_network_features_summary">Allow internet features only when connected to Wi-Fi.</string>
+    <string name="wifi_only_network_features_title">Use network features on Wi-Fi only</string>
 
     <!-- Now playing preferences -->
     <string name="display_album_name_title">Display album name</string>
@@ -258,7 +285,7 @@
     <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a song.</string>
     <string name="open_on_play_title">Open on play</string>
     <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Song-artist\'s name (if available).</string>
-    <string name="prefer_album_artist_name_title">"Prefer Album-artist's name"</string>
+    <string name="prefer_album_artist_name_title">Prefer Album-artist\'s name</string>
     <string name="prefer_remaining_time_summary">Display remaining time instead of the song\'s duration.</string>
     <string name="prefer_remaining_time_title">Prefer remaining time</string>
     <string name="scrolling_text_summary">Scrolls song titles when too long to fit. May use slightly more battery.</string>
@@ -298,35 +325,23 @@
     <string name="search_auto_queue_title">Enqueue all search results</string>
 
     <!-- Lyrics/Metadata preferences -->
-    <string name="auto_download_metadata_title">Auto download metadata</string>
-    <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files.</string>
-    <string name="delete_downloaded_lyrics_title">Delete downloaded lyrics</string>
     <string name="ignore_blank_lines_summary">Ignore empty lines in LRC files instead of showing animated bubbles.</string>
     <string name="ignore_blank_lines_title">Ignore blank lines</string>
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory.</string>
     <string name="ignore_media_store_album_covers_title">Ignore Media Store covers</string>
     <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
-    <string name="instrumental_tracks_identifiers_summary">If a song\'s lyrics consist of only
-        one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
+    <string name="instrumental_tracks_identifiers_summary">If a song\'s lyrics consist of only one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
     <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
     <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers.</string>
-    <string name="lyrics_cleared">Lyrics cleared.</string>
     <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
     <string name="lyrics_line_spacing_title">Line spacing</string>
     <string name="lyrics_progressive_coloring_summary">Animate active lines with a gradual color transition instead of coloring them instantly.</string>
     <string name="lyrics_progressive_coloring_title">Progressive lyrics coloring</string>
-    <string name="online_album_covers_title">Download missing album covers</string>
-    <string name="online_album_covers_summary">Downloaded images are not saved to files, they are visible only within the app. This depends on your metadata download policy.</string>
-    <string name="online_artist_images_summary">This depends on your metadata download policy.</string>
-    <string name="online_artist_images_title">Download artist images</string>
-    <string name="preferred_image_size_title">Preferred image size</string>
     <string name="resume_playing_on_lyric_selected_summary">Resume playing when synced lyric is selected.</string>
     <string name="resume_playing_on_lyric_selected_title">Resume playback</string>
     <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover.</string>
     <string name="synced_font_size_title">Synced lyrics font size</string>
-    <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding.
-        This optimizes the file parsing process but in some cases could result in unusual characters in song lyrics.
-        It might require an app restart</string>
+    <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding. This optimizes the file parsing process but in some cases could result in unusual characters in song lyrics. It might require an app restart</string>
     <string name="treat_all_lyrics_files_as_utf8_title">Treat all lyrics files as UTF-8</string>
     <string name="unsynced_font_size_summary">Adjust the font size for unsynced lyrics shown over the album cover.</string>
     <string name="unsynced_font_size_title">Unsynced lyrics font size</string>
@@ -356,20 +371,35 @@
     <string name="whitelist_title">Whitelist</string>
 
     <!-- Advanced preferences -->
-    <string name="backup_app_data_summary">Create a file containing essential app data and save it to external storage.</string>
-    <string name="backup_data_title">Backup app data</string>
+    <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
+    <string name="backup_data_title">Create backup</string>
+    <string name="index_font_size_summary">Set the size for alphabet index font.</string>
+    <string name="index_font_size_title">Index font size</string>
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
     <string name="index_preview_title">Index preview</string>
     <string name="mp3_index_seeking_title">MP3 index seeking</string>
-    <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header.
-        Use only if seeking fails on some VBR files.
-        Requires app restart.</string>
+    <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header. Use only if seeking fails on some VBR files. Requires app restart.</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_summary">Lock the device\'s orientation. Useful in cases where music stops when rotating the device due to certain manufacturer policies.</string>
     <string name="rotation_lock_title">Rotation lock</string>
     <string name="voice_search_title">Voice search as default</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
+
+    <!-- Last.fm -->
+    <string name="lastfm_login_username">Username</string>
+    <string name="lastfm_login_password">Password</string>
+    <string name="lastfm_login_ok">Log In</string>
+    <string name="lastfm_login_toggle_password_visibility">Toggle password visibility</string>
+    <string name="lastfm_connected_account">Connected Account:</string>
+    <string name="lastfm_logout">Logout</string>
+    <string name="error_lastfm_auth">Session expired or invalid credentials. Please log in again.</string>
+    <string name="error_lastfm_credentials">Your credentials are not valid. Please verify and try again.</string>
+    <string name="error_lastfm_params">Invalid params. This could be due to an error on our part.</string>
+    <string name="error_lastfm_service">Last.fm is currently down or under maintenance. Please try again later.</string>
+    <string name="error_lastfm_rate_limit">Too many requests. Please wait a moment before scrobbling again.</string>
+    <string name="error_lastfm_generic">An unexpected error occurred with Last.fm. Please try again.</string>
+    <string name="error_network_timeout">Connection timed out. Check your internet and try again.</string>
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -417,7 +447,7 @@
     <string name="add_playlist_title">Add to playlist</string>
     <string name="add_to_label">Add to</string>
     <string name="add_tracks_sequentially">Add tracks sequentially</string>
-    <string name="added_title_to_playing_queue">"Added 1 title to the playing queue."</string>
+    <string name="added_title_to_playing_queue">Added 1 title to the playing queue.</string>
     <string name="added_x_titles_to_playing_queue">Added %1$d titles to the playing queue.</string>
     <string name="album">Album</string>
     <string name="album_artist">Album Artist</string>
@@ -426,7 +456,6 @@
     <string name="album_or_artist_shuffle_all">Shuffle all</string>
     <string name="albums_label">Albums</string>
     <string name="albums_shuffle">Albums shuffle</string>
-    <string name="always">Always</string>
     <string name="artist">Artist</string>
     <string name="artists_label">Artists</string>
     <string name="artists_shuffle">Artists shuffle</string>
@@ -450,9 +479,9 @@
     <string name="conductor">Conductor</string>
     <string name="configure_action">Configure</string>
     <string name="connection_unavailable">Connection unavailable.</string>
-    <string name="could_not_download_album_cover">"Couldn\u2019t download a matching album cover."</string>
+    <string name="could_not_download_album_cover">Couldn’t download a matching album cover.</string>
     <string name="could_not_import_the_playlist_x">Couldn\'t import the playlist \"%s\"</string>
-    <string name="could_not_load_the_song_information">"Couldn't load the song information."</string>
+    <string name="could_not_load_the_song_information">Couldn\'t load the song information.</string>
     <string name="could_not_restore_data">Couldn\'t not restore data. Verify backup file and retry.</string>
     <string name="could_not_save_some_changes">Couldn\'t save some changes.</string>
     <string name="create_a_playlist">An empty playlist will be created. You can add songs later.</string>
@@ -518,6 +547,8 @@
     <string name="keyboard">Keyboard</string>
     <string name="label_bit_rate">Bitrate</string>
     <string name="label_channels">Channels</string>
+    <string name="label_loss_less">Lossless</string>
+    <string name="label_variable_bitrate">VBR</string>
     <string name="label_file_format">Format</string>
     <string name="label_file_path">File path</string>
     <string name="label_last_modified">Last modified</string>
@@ -549,7 +580,6 @@
     <string name="no_results">No results</string>
     <string name="no_songs_label">No songs</string>
     <string name="not_recently_played">Not Recently Played</string>
-    <string name="only_on_wifi">Only Wi-Fi</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle songs</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle songs</string>
     <string name="parallax">Parallax</string>
@@ -557,8 +587,7 @@
     <string name="peek">Peek</string>
     <string name="permission_exact_alarms_description">Permission to schedule exact alarms is required for the sleep timer to work properly</string>
     <string name="permission_read_images_title">Read images (optional)</string>
-    <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders.
-        If you don\'t plan to use this feature, you can choose not to grant it.</string>
+    <string name="permission_read_images_summary">This permission is required for Booming Music to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it.</string>
     <string name="permission_read_images_denied">You must grant permission to read images from this device.</string>
     <string name="permission_exact_alarms_title">Schedule exact alarms</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage.</string>
@@ -608,8 +637,7 @@
     <string name="reset_artist_image">Reset Artist image</string>
     <string name="restore_default">Restore default</string>
     <string name="save_artwork_copyright_info_title">Copyright notice</string>
-    <string name="save_artwork_copyright_info_message">Some album covers (or all of them) might be protected by Copyright laws. You can not use such images for commercial or advertisement purposes.
-        \n\nOnly you have total responsibility over your usage of saved album covers.</string>
+    <string name="save_artwork_copyright_info_message">Some album covers (or all of them) might be protected by Copyright laws. You can not use such images for commercial or advertisement purposes. \n\nOnly you have total responsibility over your usage of saved album covers.</string>
     <string name="save_artwork_error">Failed to save cover to local storage</string>
     <string name="save_artwork_success">Album cover saved</string>
     <string name="save_artwork_view_action">View</string>
@@ -679,8 +707,7 @@
     <string name="track_play_counts">Track Play Counts</string>
     <string name="track_total">Total Tracks</string>
     <string name="uncaught_error_github">Open issue on GitHub</string>
-    <string name="uncaught_error_message">It seems something went wrong and caused the app to crash.
-        It would be helpful if you could send us the error report to our Telegram group or via email.</string>
+    <string name="uncaught_error_message">It seems something went wrong and caused the app to crash. It would be helpful if you could send us the error report to our Telegram group or via email.</string>
     <string name="uncaught_error_report">Error report</string>
     <string name="uncaught_error_report_copied">Copied error report to clipboard.</string>
     <string name="uncaught_error_restart_app">Restart app</string>

@@ -18,11 +18,10 @@
 package com.ttop.audiodeck.data.remote.lyrics.api
 
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
 
-const val AppleMusicSource = "appleMusic"
-const val SpotifySource = "spotify"
-
 interface LyricsApi {
+    val networkFeature: NetworkFeature.Lyrics
     suspend fun songLyrics(song: Song, title: String, artist: String): DownloadedLyrics?
 }

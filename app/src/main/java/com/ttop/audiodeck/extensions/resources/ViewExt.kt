@@ -568,6 +568,10 @@ fun View.performHapticFeedback() {
     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 }
 
+fun View.performHapticFeedback(feedbackConstant: HapticFeedbackConstants) {
+    performHapticFeedback(feedbackConstant)
+}
+
 fun AppBarLayout.setupStatusBarForeground() {
     statusBarForeground = MaterialShapeDrawable.createWithElevationOverlay(context)
 }

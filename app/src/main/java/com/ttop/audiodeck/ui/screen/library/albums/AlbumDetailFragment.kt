@@ -232,9 +232,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
 
         simpleSongAdapter.dataSet = album.songs
         loadSimilarContent(album)
-        if (requireContext().isAllowedToDownloadMetadata()) {
-            loadWiki(album)
-        }
+        loadWiki(album)
     }
 
     private fun loadSimilarContent(album: Album) {
@@ -246,9 +244,9 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
     private fun loadWiki(album: Album, lang: String? = Locale.getDefault().language) {
         this.biography = null
         this.lang = lang
-        detailViewModel.getAlbumWiki(album, lang).observe(viewLifecycleOwner) { result ->
-            if (result is Result.Success) {
-                aboutAlbum(result.data)
+        detailViewModel.getAlbumWiki(album, lang).observe(viewLifecycleOwner) { lastFmAlbum ->
+            if (lastFmAlbum != null) {
+                aboutAlbum(lastFmAlbum)
             }
         }
     }

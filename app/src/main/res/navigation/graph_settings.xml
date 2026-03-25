@@ -43,6 +43,13 @@
             app:popExitAnim="@anim/audiodeck_fragment_close_exit"
             app:destination="@+id/nav_library_preferences"/>
         <action
+            android:id="@+id/action_to_networkPreferences"
+            app:enterAnim="@anim/audiodeck_fragment_open_enter"
+            app:exitAnim="@anim/audiodeck_fragment_open_exit"
+            app:popEnterAnim="@anim/audiodeck_fragment_close_enter"
+            app:popExitAnim="@anim/audiodeck_fragment_close_exit"
+            app:destination="@+id/nav_network_preferences"/>
+        <action
             android:id="@+id/action_to_advancedPreferences"
             app:enterAnim="@anim/audiodeck_fragment_open_enter"
             app:exitAnim="@anim/audiodeck_fragment_open_exit"
@@ -70,6 +77,10 @@
         android:id="@+id/nav_library_preferences"
         android:name="com.ttop.audiodeck.ui.screen.settings.LibraryPreferencesFragment"
         android:label="@string/library_title"/>
+    <fragment
+        android:id="@+id/nav_network_preferences"
+        android:name="com.ttop.audiodeck.ui.screen.settings.NetworkPreferencesFragment"
+        android:label="@string/network_title"/>
     <fragment
         android:id="@+id/nav_advanced_preferences"
         android:name="com.ttop.audiodeck.ui.screen.settings.AdvancedPreferencesFragment"

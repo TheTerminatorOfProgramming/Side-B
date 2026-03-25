@@ -1,18 +1,21 @@
 package com.ttop.audiodeck.ui.screen.library.artists
 
+import android.app.Application
 import androidx.lifecycle.*
 import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class ArtistDetailViewModel(
+    application: Application,
     private val repository: Repository,
     private val artistId: Long,
     private val artistName: String?
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
     private val _artistDetail = MutableLiveData<Artist>()
 
@@ -38,9 +41,9 @@ class ArtistDetailViewModel(
         name: String,
         lang: String?,
         cache: String?
-    ): LiveData<Result<LastFmArtist>> = liveData(Dispatchers.IO) {
-        emit(Result.Loading)
-        val info = repository.artistInfo(name, lang, cache)
-        emit(info)
+    ): LiveData<LastFmArtist?> = liveData(Dispatchers.IO) {
+        if (NetworkFeature.Lastfm.Biographies.isAvailable(getApplication())) {
+            emit(repository.artistInfo(name, lang, cache))
+        }
     }
 }

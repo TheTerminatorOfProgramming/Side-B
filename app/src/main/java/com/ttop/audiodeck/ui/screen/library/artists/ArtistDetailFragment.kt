@@ -251,9 +251,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
         loadImage(artist)
 
-        if (requireContext().isAllowedToDownloadMetadata()) {
-            loadBiography(artist.name)
-        }
+        loadBiography(artist.name)
         binding.artistTitle.text = artist.displayName()
         binding.artistText.text = artist.artistInfo(requireContext())
 
@@ -281,9 +279,9 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private fun loadBiography(name: String, lang: String? = Locale.getDefault().language) {
         this.biography = null
         this.lang = lang
-        detailViewModel.getArtistBio(name, lang, null).observe(viewLifecycleOwner) { result ->
-            if (result is Result.Success) {
-                artistInfo(result.data)
+        detailViewModel.getArtistBio(name, lang, null).observe(viewLifecycleOwner) { lastFmArtist ->
+            if (lastFmArtist != null) {
+                artistInfo(lastFmArtist)
             }
         }
     }

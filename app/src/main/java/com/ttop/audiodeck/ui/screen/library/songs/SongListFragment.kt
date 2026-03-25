@@ -74,6 +74,8 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
             recyclerView.updatePadding(right = 0)
             recyclerView.setIndexBarVisibility(false)
         }
+
+        setupAlphabetIndexSize()
     }
 
     override fun onShuffleClicked() {

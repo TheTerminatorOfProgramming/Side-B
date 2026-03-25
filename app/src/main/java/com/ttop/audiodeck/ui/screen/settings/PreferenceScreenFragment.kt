@@ -56,6 +56,11 @@ import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.PROGRESSIVE_COLORING
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
+import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ALBUM_COVERS
+import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ARTIST_IMAGES
+import com.ttop.audiodeck.ui.dialogs.compose.sharesong.ShareSongBottomSheet
+import com.ttop.audiodeck.ui.screen.lastfm.LastFmLoginDialogFragment
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +99,12 @@ class MetadataPreferencesFragment : PreferenceScreenFragment() {
     }
 }
 
+class NetworkPreferencesFragment : PreferenceScreenFragment() {
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        addPreferencesFromResource(R.xml.preferences_screen_network)
+    }
+}
+
 class AdvancedPreferencesFragment : PreferenceScreenFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_advanced)
@@ -102,6 +113,8 @@ class AdvancedPreferencesFragment : PreferenceScreenFragment() {
 
 open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener {
+
+    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
@@ -420,6 +433,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             COVER_DOUBLE_TAP_ACTION-> {
                 ActionOnCoverPreferenceDialog.newInstance(preference.key, this)
             }
+            LASTFM_LOGIN -> LastFmLoginDialogFragment(playerViewModel = playerViewModel)
             else -> null
         }
             if (dialogFragment != null) {

@@ -51,7 +51,6 @@ import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.extensions.resources.getTinted
-import com.ttop.audiodeck.util.AutoDownloadMetadataPolicy
 import com.ttop.audiodeck.util.Preferences
 import io.ktor.http.encodeURLParameter
 
@@ -132,10 +131,6 @@ fun Context.isOnline(requestOnlyWifi: Boolean): Boolean {
         } else networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && !requestOnlyWifi
     }
     return false
-}
-
-fun Context.isAllowedToDownloadMetadata() = Preferences.autoDownloadMetadataPolicy.let { policy ->
-    policy != AutoDownloadMetadataPolicy.NEVER && isOnline(AutoDownloadMetadataPolicy.ONLY_WIFI == policy)
 }
 
 fun Context.onUI(action: () -> Unit) {

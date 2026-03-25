@@ -89,7 +89,7 @@ class App : Application(), SingletonImageLoader.Factory {
                 add(
                     AudioCoverFetcher.Factory(
                         preferences = get(),
-                        deezerService = get()
+                        repository = get()
                     )
                 )
 
@@ -100,7 +100,7 @@ class App : Application(), SingletonImageLoader.Factory {
                     ArtistImageFetcher.Factory(
                         preferences = get(),
                         customImageManager = get(),
-                        deezerService = get()
+                        repository = get()
                     )
                 )
 

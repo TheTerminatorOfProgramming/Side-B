@@ -74,6 +74,8 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
             recyclerView.updatePadding(right = 0)
             recyclerView.setIndexBarVisibility(false)
         }
+
+        setupAlphabetIndexSize()
     }
 
     override fun onPrepareMenu(menu: Menu) {
