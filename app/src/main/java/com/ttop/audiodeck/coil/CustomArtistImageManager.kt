@@ -12,6 +12,7 @@ import coil3.toBitmap
 import com.ttop.audiodeck.coil.model.ArtistImage
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.resources.toJPG
+import com.ttop.audiodeck.extensions.utilities.sanitize
 import com.ttop.audiodeck.util.FileUtil
 import kotlinx.coroutines.*
 import java.io.File
@@ -49,47 +50,55 @@ class CustomArtistImageManager(private val context: Context) {
         }
 
     suspend fun setCustomImage(artist: Artist, uri: Uri): Boolean {
-        return suspendCancellableCoroutine { continuation ->
-            SingletonImageLoader.get(context).enqueue(
-                ImageRequest.Builder(context)
-                    .data(uri)
-                    .memoryCachePolicy(CachePolicy.DISABLED)
-                    .size(2048)
-                    .target(
-                        onSuccess = { drawable ->
-                            coroutineScope.launch(Dispatchers.IO) {
-                                val imageFile = getCustomImageFile(artist)
-                                if (imageFile == null) {
-                                    continuation.resume(false)
-                                } else {
-                                    try {
-                                        val imageCreated = imageFile.outputStream()
-                                            .buffered()
-                                            .use { stream ->
-                                                drawable.toBitmap().toJPG(100, stream)
+        return try {
+            suspendCancellableCoroutine { continuation ->
+                SingletonImageLoader.get(context).enqueue(
+                    ImageRequest.Builder(context)
+                        .data(uri)
+                        .memoryCachePolicy(CachePolicy.DISABLED)
+                        .size(2048)
+                        .target(
+                            onSuccess = { drawable ->
+                                coroutineScope.launch(Dispatchers.IO) {
+                                    val imageFile = getCustomImageFile(artist)
+                                    if (imageFile == null) {
+                                        continuation.resume(false)
+                                    } else {
+                                        try {
+                                            val imageCreated = imageFile.outputStream()
+                                                .buffered()
+                                                .use { stream ->
+                                                    drawable.toBitmap().toJPG(100, stream)
+                                                }
+
+                                            artist.updateHasImage(imageCreated)
+                                            contentResolver.notifyChange(
+                                                Artists.EXTERNAL_CONTENT_URI,
+                                                null
+                                            )
+
+                                            if (!imageCreated) {
+                                                imageFile.deleteQuietly()
                                             }
 
-                                        artist.updateHasImage(imageCreated)
-                                        contentResolver.notifyChange(Artists.EXTERNAL_CONTENT_URI, null)
-
-                                        if (!imageCreated) {
+                                            continuation.resume(imageCreated)
+                                        } catch (t: Throwable) {
                                             imageFile.deleteQuietly()
+                                            continuation.resumeWithException(t)
                                         }
-
-                                        continuation.resume(imageCreated)
-                                    } catch (t: Throwable) {
-                                        imageFile.deleteQuietly()
-                                        continuation.resumeWithException(t)
+                                    }
+                                    continuation.invokeOnCancellation {
+                                        imageFile?.deleteQuietly()
                                     }
                                 }
-                                continuation.invokeOnCancellation {
-                                    imageFile?.deleteQuietly()
-                                }
                             }
-                        }
-                    )
-                    .build()
-            )
+                        )
+                        .build()
+                )
+            }
+        } catch (t: Throwable) {
+            Log.e("CustomArtistImageManager", "Cannot set artist image", t)
+            false
         }
     }
 
@@ -114,11 +123,11 @@ class CustomArtistImageManager(private val context: Context) {
     }
 
     private fun Artist.getFileName(): String {
-        return String.format(Locale.US, "#%d#%s.jpeg", id, name)
+        return String.format(Locale.US, "#%d#%s.jpeg", id, name).sanitize()
     }
 
     private fun ArtistImage.getFileName(): String {
-        return String.format(Locale.US, "#%d#%s.jpeg", id, name)
+        return String.format(Locale.US, "#%d#%s.jpeg", id, name).sanitize()
     }
 
     private fun File.deleteQuietly() = try {
