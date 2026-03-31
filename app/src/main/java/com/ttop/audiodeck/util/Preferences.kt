@@ -22,7 +22,6 @@ import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.edit
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
@@ -259,10 +258,10 @@ object Preferences : KoinComponent {
             return notNullSet
         }
 
-    fun getLastAddedCutoff(context: Context = appContext()): Cutoff =
+    fun getLastAddedCutoff(context: Context): Cutoff =
         getCutoff(context, LAST_ADDED_CUTOFF, true)
 
-    fun getHistoryCutoff(context: Context = appContext()): Cutoff =
+    fun getHistoryCutoff(context: Context): Cutoff =
         getCutoff(context, HISTORY_CUTOFF)
 
     private fun getCutoff(

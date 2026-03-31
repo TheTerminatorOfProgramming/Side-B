@@ -93,15 +93,15 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
             view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = if (resources.isTablet) {
                     if (playerViewModel.queue.isNotEmpty()) {
-                        dpToMargin(70)
+                        dpToMargin(70, requireContext())
                     } else {
-                        dpToMargin(0)
+                        dpToMargin(0, requireContext())
                     }
                 } else {
                     if (playerViewModel.queue.isNotEmpty()) {
-                        dpToMargin(135)
+                        dpToMargin(135, requireContext())
                     } else {
-                        dpToMargin(80)
+                        dpToMargin(80, requireContext())
                     }
                 }
             }

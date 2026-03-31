@@ -18,19 +18,21 @@
 package com.ttop.audiodeck.util
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
 import android.util.Log
 import androidx.core.content.getSystemService
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.core.model.filesystem.StorageDevice
 import kotlinx.io.IOException
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import java.io.File
 import java.lang.reflect.InvocationTargetException
 
-object StorageUtil {
+object StorageUtil : KoinComponent {
 
     private val _storageVolumes = mutableListOf<StorageDevice>()
 
@@ -44,7 +46,7 @@ object StorageUtil {
     fun refreshStorageVolumes(): List<StorageDevice> {
         _storageVolumes.clear()
         try {
-            val context = appContext()
+            val context = get<Context>()
             val storageManager = context.getSystemService<StorageManager>()
                 ?: return emptyList()
 

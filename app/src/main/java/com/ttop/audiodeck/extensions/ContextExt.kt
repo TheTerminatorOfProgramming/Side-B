@@ -47,7 +47,6 @@ import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.ShapeAppearanceModel
-import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.extensions.resources.getTinted
@@ -193,9 +192,9 @@ fun Context.plurals(@PluralsRes resId: Int, quantity: Int): String {
 fun Context.resolveColor(@AttrRes colorAttr: Int, @ColorInt fallback: Int = Color.TRANSPARENT) =
     MaterialColors.getColor(this, colorAttr, fallback)
 
-fun dpToMargin(dp: Int): Int {
+fun dpToMargin(dp: Int, context: Context): Int {
     return TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, dp.toFloat(), appContext().resources
+        TypedValue.COMPLEX_UNIT_DIP, dp.toFloat(), context.resources
             .displayMetrics
     ).toInt()
 }

@@ -192,21 +192,9 @@ private fun LyricsLineView(
         label = "current-line-scale-animation"
     )
 
-    val textAlign = when (line.actor) {
-        LyricsActor.Voice2,
-        LyricsActor.Voice2Background -> TextAlign.End
-
-        LyricsActor.Group,
-        LyricsActor.GroupBackground,
-        LyricsActor.Duet,
-        LyricsActor.DuetBackground -> TextAlign.Center
-
-        else -> TextAlign.Start
-    }
-
     LyricsLineBox(
         style = textStyle,
-        align = textAlign,
+        align = TextAlign.Center,
         onClick = onClick
     ) { transformOrigin ->
         if (line.isEmpty) {
@@ -218,20 +206,12 @@ private fun LyricsLineView(
                 startMillis = line.startAt,
                 endMillis = line.end,
                 modifier = Modifier.align(
-                    when (textAlign) {
-                        TextAlign.End -> Alignment.CenterEnd
-                        TextAlign.Center -> Alignment.Center
-                        else -> Alignment.CenterStart
-                    }
+                    Alignment.Center
                 )
             )
         } else {
             Column(
-                horizontalAlignment = when (textAlign) {
-                    TextAlign.End -> Alignment.End
-                    TextAlign.Center -> Alignment.CenterHorizontally
-                    else -> Alignment.Start
-                },
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(textStyle.minimumPadding - 4.dp),
                 modifier = modifier
                     .fillMaxWidth()
@@ -252,7 +232,7 @@ private fun LyricsLineView(
                     startMillis = line.startAt,
                     endMillis = line.end,
                     style = textStyle,
-                    align = textAlign
+                    align = TextAlign.Center
                 )
 
                 if (line.content.hasBackgroundVocals) {
@@ -273,7 +253,7 @@ private fun LyricsLineView(
                             fontSize = textStyle.fontSize / 1.40f,
                             fontWeight = FontWeight.Normal
                         ),
-                        align = textAlign
+                        align = TextAlign.Center
                     )
                 }
             }

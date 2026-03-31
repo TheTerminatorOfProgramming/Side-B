@@ -8,7 +8,6 @@ import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.appContext
 import com.ttop.audiodeck.databinding.ActivityErrorBinding
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.fileProviderAuthority
@@ -36,7 +35,7 @@ class ErrorActivity : AbsThemeActivity() {
         }
         val errorReport = CustomActivityOnCrash.getAllErrorDetailsFromIntent(this, intent)
         val nameFromTime = System.currentTimeMillis().asFormattedFileTime()
-        val errorReportFile = File(appContext().filesDir, "Crash_${nameFromTime}.log")
+        val errorReportFile = File(filesDir, "Crash_${nameFromTime}.log")
         if (!errorReportFile.exists() || errorReportFile.delete()) {
             errorReportFile.writeText(errorReport)
         }

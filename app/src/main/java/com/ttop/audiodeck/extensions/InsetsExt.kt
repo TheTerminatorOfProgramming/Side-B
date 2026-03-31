@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.extensions
 
+import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LAYOUT_DIRECTION_RTL
@@ -27,11 +28,10 @@ import androidx.core.view.*
 import androidx.core.view.WindowInsetsCompat.Type
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.appContext
 
-fun WindowInsetsCompat?.getBottomInsets(): Int {
+fun WindowInsetsCompat?.getBottomInsets(context: Context): Int {
     return this?.getInsets(Type.systemBars())?.bottom
-        ?: appContext().getNavigationBarHeight()
+        ?: context.getNavigationBarHeight()
 }
 
 typealias InsetsConsumer = (View, WindowInsetsCompat) -> Unit
