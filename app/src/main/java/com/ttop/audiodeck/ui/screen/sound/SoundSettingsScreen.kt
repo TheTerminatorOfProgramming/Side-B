@@ -76,6 +76,7 @@ import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.IconifiedSliderTrack
 import com.ttop.audiodeck.ui.component.compose.LabeledSwitch
+import com.ttop.audiodeck.ui.component.compose.ShapedText
 import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.theme.CornerRadiusTokens
 import com.ttop.audiodeck.ui.theme.SliderTokens
@@ -94,6 +95,8 @@ fun SoundSettingsSheet(
 
     var expandedSoundSettings by remember { mutableStateOf(false) }
     val outputDevice by viewModel.audioDevice.collectAsState()
+    val bitPerfectActive by viewModel.bitPerfectActive.collectAsState()
+    val bitPerfectInfo by viewModel.bitPerfectInfo.collectAsState()
     val volume by viewModel.volumeState.collectAsState()
 
     val audioOffload by viewModel.audioOffload.collectAsState()
@@ -290,6 +293,21 @@ fun SoundSettingsSheet(
                             )
                             viewModel.setEnableSkipSilences(checked)
                         }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = bitPerfectActive,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    bitPerfectInfo?.let {
+                        ShapedText(
+                            text = stringResource(
+                                R.string.bit_perfect_info, it.encodingLabel, it.sampleRateLabel
+                            ),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
 

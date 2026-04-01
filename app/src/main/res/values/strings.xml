@@ -373,6 +373,8 @@
     <!-- Advanced preferences -->
     <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
     <string name="backup_data_title">Create backup</string>
+    <string name="bit_perfect_title">Bit-perfect audio</string>
+    <string name="bit_perfect_summary">Enable direct audio output to USB DAC without system resampling. Requires Android 14+ and compatible hardware.</string>
     <string name="index_font_size_summary">Set the size for alphabet index font.</string>
     <string name="index_font_size_title">Index font size</string>
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
@@ -466,6 +468,7 @@
     <string name="backup_settings">Settings</string>
     <string name="backup_successful">Backup successful!</string>
     <string name="backup_synced_lyrics">Synced lyrics</string>
+    <string name="bit_perfect_info">Bit-Perfect: %1$s | %2$s</string>
     <string name="blacklist_directory">Blacklist directory</string>
     <string name="cascading">Cascading</string>
     <string name="changes_saved_successfully">Changes saved successfully.</string>

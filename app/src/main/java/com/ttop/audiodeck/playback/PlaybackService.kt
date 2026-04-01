@@ -258,6 +258,12 @@ class PlaybackService :
 
         audioOutputObserver.startObserver()
 
+        // Initialize bit-perfect state from preferences
+        val bitPerfectEnabled = preferences.getBoolean(BIT_PERFECT_ENABLED, false)
+        if (bitPerfectEnabled) {
+            audioOutputObserver.setBitPerfectEnabled(true)
+        }
+
         prepareEqualizerAndSoundSettings()
     }
 
@@ -747,6 +753,11 @@ class PlaybackService :
 
             IGNORE_AUDIO_FOCUS -> {
                 player.setAudioAttributes(player.audioAttributes, handleAudioFocus)
+            }
+
+            BIT_PERFECT_ENABLED -> {
+                val enabled = preferences.getBoolean(key, false)
+                audioOutputObserver.setBitPerfectEnabled(enabled)
             }
         }
     }

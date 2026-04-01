@@ -11,11 +11,14 @@ import androidx.fragment.app.Fragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.screen.lyrics.CoverLyricsScreen
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
+import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -26,6 +29,8 @@ class CoverLyricsFragment : Fragment() {
 
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
     private val playerViewModel: PlayerViewModel by activityViewModel()
+
+    private var gesturesController: PlayerGesturesController? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -63,5 +68,32 @@ class CoverLyricsFragment : Fragment() {
                 }
             }
         }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val gesturesListener = generateSequence(parentFragment) { it.parentFragment }
+            .filterIsInstance<AbsPlayerFragment>()
+            .firstOrNull()
+
+        if (gesturesListener != null) {
+            gesturesController = PlayerGesturesController(
+                context = view.context,
+                acceptedGestures = setOf(
+                    GestureType.Fling(GestureType.Fling.DIRECTION_UP),
+                    GestureType.Fling(GestureType.Fling.DIRECTION_LEFT),
+                    GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT)
+                ),
+                listener = gesturesListener
+            )
+            view.setOnTouchListener(gesturesController)
+        }
+    }
+
+    override fun onDestroyView() {
+        view?.setOnTouchListener(null)
+        gesturesController?.release()
+        gesturesController = null
+        super.onDestroyView()
     }
 }
