@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.*
 import android.os.*
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
@@ -257,12 +258,6 @@ class PlaybackService :
         preferences.registerOnSharedPreferenceChangeListener(this)
 
         audioOutputObserver.startObserver()
-
-        // Initialize bit-perfect state from preferences
-        val bitPerfectEnabled = preferences.getBoolean(BIT_PERFECT_ENABLED, false)
-        if (bitPerfectEnabled) {
-            audioOutputObserver.setBitPerfectEnabled(true)
-        }
 
         prepareEqualizerAndSoundSettings()
     }
@@ -600,7 +595,9 @@ class PlaybackService :
                     stopIndex = newStopIndex
                 }
                 Futures.immediateFuture(
-                    SessionResult(SessionResult.RESULT_SUCCESS, bundleOf("canceled" to canceled))
+                    SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply {
+                        putBoolean("canceled", canceled)
+                    })
                 )
             }
 
@@ -661,6 +658,9 @@ class PlaybackService :
                     persistentStorage.saveState()
                 }
             }
+            Log.d(TAG, "Playback stopped, state=${player.playbackState}, playWhenReady=${player.playWhenReady}")
+        } else {
+            Log.d(TAG, "Playback started")
         }
         equalizerManager.setSessionIsActive(isPlaying)
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
@@ -753,11 +753,6 @@ class PlaybackService :
 
             IGNORE_AUDIO_FOCUS -> {
                 player.setAudioAttributes(player.audioAttributes, handleAudioFocus)
-            }
-
-            BIT_PERFECT_ENABLED -> {
-                val enabled = preferences.getBoolean(key, false)
-                audioOutputObserver.setBitPerfectEnabled(enabled)
             }
         }
     }
@@ -892,18 +887,15 @@ class PlaybackService :
             }
         }
         serviceScope.launch {
-            audioOutputObserver.audioDevice.collect {
-                equalizerManager.setCurrentDevice(it)
-            }
-        }
-        serviceScope.launch {
             audioOutputObserver.systemVolumeState.collect { systemVolume ->
                 if (persistentStorage.restorationState.isRestored) {
                     // don't handle volume changes until our player is fully restored
                     if (isPlaying && systemVolume.currentVolume <= 0f) {
+                        Log.d(TAG, "Pausing playback due to zero volume")
                         player.pause()
                         pausedByZeroVolume = true
                     } else if (pausedByZeroVolume && systemVolume.currentVolume >= 0.1f) {
+                        Log.d(TAG, "Resuming playback, volume restored")
                         player.play()
                         pausedByZeroVolume = false
                     }
@@ -914,6 +906,7 @@ class PlaybackService :
 
 
     companion object {
+        private const val TAG = "PlaybackService"
         private const val PACKAGE_NAME = "com.ttop.audiodeck"
         const val ACTION_TOGGLE_PAUSE = "$PACKAGE_NAME.action.toggle_pause"
         const val ACTION_PREVIOUS = "$PACKAGE_NAME.action.previous"

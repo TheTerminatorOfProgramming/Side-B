@@ -110,8 +110,11 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            viewModel.queueFlow.collectLatest { (songs, startPos) ->
-                playerViewModel.openQueue(songs, startPos)
+            viewModel.queueFlow.collectLatest { (songs, startPos, songClickBehavior) ->
+                playerViewModel.openSongs(startPos, songs, songClickBehavior)
+                if (!songClickBehavior.isAbleToPlay) {
+                    showToast(R.string.added_title_to_playing_queue)
+                }
             }
         }
 

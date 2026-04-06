@@ -275,11 +275,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //PLAYBACK
-        findPreference<SwitchPreferenceCompat>(SEARCH_AUTO_QUEUE)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(IGNORE_AUDIO_FOCUS)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true

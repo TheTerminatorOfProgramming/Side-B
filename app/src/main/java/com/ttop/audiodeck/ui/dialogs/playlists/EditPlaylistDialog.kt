@@ -34,6 +34,7 @@ import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.databinding.DialogCreatePlaylistBinding
 import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -72,6 +73,7 @@ class EditPlaylistDialog : DialogFragment() {
         _binding = DialogCreatePlaylistBinding.inflate(layoutInflater)
 
         // Pre-fill existing data
+        binding.playlistNameEditText.isEnabled = !playlistEntity.isFavorites(requireContext())
         binding.playlistNameEditText.setText(playlistEntity.playlistName)
         binding.playlistDescriptionEditText.setText(playlistEntity.description ?: "")
 

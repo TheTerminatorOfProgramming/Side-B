@@ -2,6 +2,7 @@ package com.ttop.audiodeck.ui.screen.library.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.data.SearchFilter
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.Song
@@ -18,13 +19,13 @@ class SearchViewModel(private val repository: Repository) : ViewModel() {
     private val searchQuery = MutableStateFlow(SearchQuery())
 
     private val _searchFilter = MutableStateFlow<SearchFilter?>(null)
-    val searchFilter: StateFlow<SearchFilter?> = _searchFilter.asStateFlow()
+    val searchFilter = _searchFilter.asStateFlow()
 
     private val _searchResult = MutableStateFlow<List<Any>>(emptyList())
-    val searchResult: StateFlow<List<Any>> = _searchResult.asStateFlow()
+    val searchResult = _searchResult.asStateFlow()
 
-    private val _queueFlow = MutableSharedFlow<Pair<List<Song>, Int>>(replay = 0)
-    val queueFlow: SharedFlow<Pair<List<Song>, Int>> = _queueFlow
+    private val _queueFlow = MutableSharedFlow<Triple<List<Song>, Int, SongClickBehavior>>()
+    val queueFlow = _queueFlow.asSharedFlow()
 
     init {
         @OptIn(FlowPreview::class)
@@ -52,11 +53,8 @@ class SearchViewModel(private val repository: Repository) : ViewModel() {
 
     fun songClick(song: Song, results: List<Any>) = viewModelScope.launch(Dispatchers.IO) {
         val songs = results.filterIsInstance<Song>()
-        val queue = if (Preferences.searchAutoQueue) songs else listOf(song)
-        val startPos = if (Preferences.searchAutoQueue) {
-            songs.indexOfSong(song.id).coerceAtLeast(0)
-        } else 0
-        _queueFlow.emit(queue to startPos)
+        val startPos = songs.indexOfSong(song.id).coerceAtLeast(0)
+        _queueFlow.emit(Triple(songs, startPos, Preferences.songClickAction))
     }
 
     fun refresh() {

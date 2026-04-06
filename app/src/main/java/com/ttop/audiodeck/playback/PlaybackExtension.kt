@@ -51,7 +51,7 @@ fun MediaMetadata.withExtras(consumer: Bundle.() -> Unit) = buildUpon()
     .setExtras(getOrCreateExtras().apply(consumer))
     .build()
 
-fun MediaMetadata.getOrCreateExtras() = extras ?: bundleOf()
+fun MediaMetadata.getOrCreateExtras() = extras ?: Bundle()
 
 val MediaItem?.song: Song
     get() = (this?.localConfiguration?.tag as? Song) ?: Song.emptySong

@@ -455,7 +455,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     }
                     navigationView.performHapticFeedback()
                     findNavController(R.id.fragment_container)
-                        .navigate(R.id.nav_search, bundleOf(SearchFragment.MODE to filterMode))
+                        .navigate(R.id.nav_search, Bundle().apply {
+                            putSerializable(SearchFragment.MODE, filterMode)
+                        })
                 }
             })
             navigationView.setItemOnTouchListener(info.category.id) { _: View, event: MotionEvent ->

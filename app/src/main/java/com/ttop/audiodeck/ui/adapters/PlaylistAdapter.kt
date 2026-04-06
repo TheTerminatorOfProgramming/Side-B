@@ -109,13 +109,6 @@ class PlaylistAdapter(
                 override val popupMenuRes: Int
                     get() = R.menu.menu_item_playlist
 
-                override fun onPreparePopup(menu: Menu) {
-                    super.onPreparePopup(menu)
-                    if (playlist.playlistEntity.isFavorites(itemView.context)) {
-                        menu.removeItem(R.id.action_edit_playlist)
-                    }
-                }
-
                 override fun onMenuItemClick(item: MenuItem): Boolean =
                     callback?.playlistMenuItemClick(playlist, item) ?: false
             })

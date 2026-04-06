@@ -19,8 +19,6 @@ import kotlin.getValue
 open class ScanMediaFragment: BottomSheetDialogFragment() {
     private val libraryViewModel: LibraryViewModel by activityViewModel()
 
-    private val playerViewModel: PlayerViewModel by activityViewModel()
-
     protected val mainActivity: MainActivity
         get() = requireActivity() as MainActivity
 

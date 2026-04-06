@@ -172,7 +172,9 @@ class ActionOnCoverPreferenceDialog(fragment: Fragment) : DialogFragment() {
 
         fun newInstance(preference: String, fragment: Fragment): ActionOnCoverPreferenceDialog {
             return ActionOnCoverPreferenceDialog(fragment).apply {
-                arguments = bundleOf(EXTRA_KEY to preference)
+                arguments = Bundle().apply {
+                    putString(EXTRA_KEY, preference)
+                }
             }
         }
     }

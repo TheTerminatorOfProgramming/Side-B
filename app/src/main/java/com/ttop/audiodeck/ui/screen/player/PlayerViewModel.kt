@@ -610,7 +610,12 @@ class PlayerViewModel(
                 val stopIndex = position.getIndexForPosition(stopPosition)
                 val mediaItem = controller.getMediaItemAt(stopIndex)
                 val resultFuture = controller.sendCustomCommand(
-                    SessionCommand(Playback.SET_STOP_POSITION, bundleOf("index" to stopIndex)),
+                    SessionCommand(
+                        Playback.SET_STOP_POSITION,
+                        Bundle().apply {
+                            putInt("index", stopIndex)
+                        }
+                    ),
                     Bundle.EMPTY
                 )
                 val result = runCatching { resultFuture.await() }

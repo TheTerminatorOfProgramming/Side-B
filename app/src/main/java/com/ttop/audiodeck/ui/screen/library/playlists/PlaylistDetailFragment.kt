@@ -187,7 +187,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
     override fun onPrepareMenu(menu: Menu) {
         playlist.let {
             if (it.playlistEntity.isFavorites(requireContext())) {
-                menu.removeItem(R.id.action_edit_playlist)
                 menu.removeItem(R.id.action_delete_playlist)
             }
         }

@@ -30,13 +30,6 @@
             app:key="queue_next_mode"/>
 
         <SwitchPreferenceCompat
-            app:title="@string/search_auto_queue_title"
-            app:summary="@string/search_auto_queue_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="search_auto_queue"/>
-
-        <SwitchPreferenceCompat
             app:title="@string/clear_queue_on_completion_title"
             app:summary="@string/clear_queue_on_completion_summary"
             app:defaultValue="false"

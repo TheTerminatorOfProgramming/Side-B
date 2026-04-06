@@ -224,9 +224,6 @@ object Preferences : KoinComponent {
             SongClickBehavior.PlayOnlyThisSong
         }
 
-    val searchAutoQueue: Boolean
-        get() = preferences.getBoolean(SEARCH_AUTO_QUEUE, false)
-
     val albumShuffleMode: GroupShuffleMode
         get() = getGroupShuffleMode(ALBUM_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_ALBUMS)
 
@@ -406,7 +403,6 @@ const val EXTRA_INFO = "now_playing_extra_info"
 const val PREFER_REMAINING_TIME = "prefer_remaining_time"
 const val PREFER_ALBUM_ARTIST_NAME = "prefer_album_artist_name_on_np"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
-const val SEARCH_AUTO_QUEUE = "search_auto_queue"
 const val ON_SONG_CLICK_ACTION = "on_song_click_action"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val PLAY_OPTION_ALWAYS_VISIBLE = "play_option_always_visible"
@@ -448,4 +444,3 @@ const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val ALPHABET_INDEX_FONT_SIZE = "alphabet_index_font_size"
 const val LASTFM_LOGIN = "lastfm_login"
-const val BIT_PERFECT_ENABLED = "bit_perfect_enabled"

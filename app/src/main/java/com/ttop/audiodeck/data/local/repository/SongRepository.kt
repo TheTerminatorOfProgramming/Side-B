@@ -39,8 +39,10 @@ import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.getStringSafe
 import com.ttop.audiodeck.extensions.utilities.mapIfValid
 import com.ttop.audiodeck.extensions.utilities.takeOrDefault
+import com.ttop.audiodeck.util.FileUtil
 import com.ttop.audiodeck.util.Preferences
 import okhttp3.internal.toLongOrDefault
+import java.io.File
 
 interface SongRepository {
     fun songs(): List<Song>
@@ -301,7 +303,23 @@ class RealSongRepository(
         val trackNumber = cursor.getInt(cursor.getColumnIndexOrThrow(AudioColumns.TRACK))
         val year = cursor.getInt(cursor.getColumnIndexOrThrow(AudioColumns.YEAR))
         val size = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.SIZE))
-        val duration = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DURATION))
+        var duration = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DURATION))
+
+        // Fix for Issue #290: M4A files reporting 0 duration
+        // Use TagLib as fallback when MediaStore returns 0 duration
+        if (duration <= 0) {
+            try {
+                val uri = Uri.fromFile(File(data))
+                duration = FileUtil.getDurationFromTag(uri, context)
+                if (duration <= 0) {
+                    // If still 0, use a minimum value to prevent filtering
+                    duration = 1000 // 1 second minimum
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to get duration from tag for $data, using default", e)
+                duration = 1000 // 1 second minimum to prevent filtering
+            }
+        }
         val dateAdded = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DATE_ADDED))
         val dateModified = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DATE_MODIFIED))
         val albumId = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.ALBUM_ID))

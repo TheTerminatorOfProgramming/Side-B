@@ -1,6 +1,7 @@
 package com.ttop.audiodeck.playback
 
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
@@ -108,7 +109,11 @@ class PersistentStorage(
                         .setMediaId(it.id)
                         .setMediaMetadata(
                             MediaMetadata.Builder()
-                                .setExtras(bundleOf("original_index" to it.order))
+                                .setExtras(
+                                    Bundle().apply {
+                                        putInt("original_index", it.order)
+                                    }
+                                )
                                 .build()
                         )
                         .build()
