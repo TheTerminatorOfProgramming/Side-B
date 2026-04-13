@@ -39,6 +39,7 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 
 /**
@@ -116,7 +117,7 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             _binding?.playPauseButton?.setImageResource(R.drawable.ic_play_24dp)
         }
 
-        binding.playPauseButton.setColorFilter(playerViewModel.colorScheme.surfaceColor)
+        binding.playPauseButton.setColorFilter(playerViewModel.colorScheme.playButtonColor)
     }
 
     override fun onClick(view: View) {
@@ -146,31 +147,31 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.secondaryTextColor,
+            scheme.toolbarColor,
             scheme.secondaryControlColor
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.secondaryTextColor,
+            scheme.toolbarColor,
             scheme.secondaryControlColor
         )
 
-        binding.playPauseButton.setColorFilter(scheme.surfaceColor)
+        binding.playPauseButton.setColorFilter(playerViewModel.colorScheme.playButtonColor)
 
         return listOfNotNull(
-            binding.playPauseButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.progressSlider.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.nextButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.previousButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+            binding.playPauseButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.progressSlider.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.nextButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.previousButton.iconButtonTintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
-            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
-            binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
+            binding.title.tintTarget(oldPrimaryTextColor, scheme.toolbarColor),
+            binding.text.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor)
         )
     }
 }

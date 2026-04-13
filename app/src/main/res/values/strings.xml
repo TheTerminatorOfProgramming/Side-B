@@ -618,6 +618,8 @@
     <string name="player_color_mode_blur_description">Blurred background with app theme colors</string>
     <string name="player_color_mode_vibrant_color_description">Tint background, text, and controls with the album color</string>
     <string name="player_color_mode_vibrant_color_title">Vibrant color</string>
+    <string name="player_color_mode_vibrant_gradient_description">Use vibrant color mode with a gradient shadow</string>
+    <string name="player_color_mode_vibrant_gradient_title">Vibrant gradient</string>
     <string name="playing_notification_description">The playing notification provides actions for play/pause etc.</string>
     <string name="playing_notification_name">Playing notification</string>
     <string name="playing_queue_label">Playing queue</string>

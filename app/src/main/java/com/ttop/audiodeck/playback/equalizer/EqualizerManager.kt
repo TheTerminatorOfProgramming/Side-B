@@ -242,7 +242,7 @@ class EqualizerManager(
         .stateIn(eqScope, SharingStarted.Eagerly, false)
 
     val audioOffload = context.eqDataStore.data
-        .map { prefs -> prefs[Keys.AUDIO_OFFLOAD] ?: false }
+        .map { prefs -> prefs[Keys.BIT_PERFECT] == false && prefs[Keys.AUDIO_OFFLOAD] == true }
         .stateIn(eqScope, SharingStarted.Eagerly, false)
 
     val audioFloatOutput = context.eqDataStore.data
@@ -357,7 +357,6 @@ class EqualizerManager(
 
     fun release() {
         setSession(EqSession(SessionType.Internal, NO_SESSION_ID, false))
-        eqScope.cancel()
         eqEngine?.release()
         eqEngine = null
     }

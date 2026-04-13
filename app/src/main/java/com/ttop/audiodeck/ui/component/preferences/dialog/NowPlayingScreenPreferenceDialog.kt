@@ -86,11 +86,11 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         )
 
         val theme = when (Preferences.generalTheme) {
-            GeneralTheme.AUTO -> R.style.DialogTheme
-            GeneralTheme.MD3_FULL -> R.style.M3Dialog
+            GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
+            GeneralTheme.MD3_FULL -> R.style.MaterialAlertDialogCenterM3
             GeneralTheme.MD3_PARTIAL,
-            GeneralTheme.BLACK -> R.style.BlackDialogTheme
-            else -> R.style.DialogTheme
+            GeneralTheme.BLACK -> R.style.MaterialAlertDialogCenterBlack
+            else -> R.style.MaterialAlertDialogCenter
         }
 
         transitionAdapter = TransitionAdapter(requireContext(), mutableListOf())
@@ -107,6 +107,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
         updateTransition()
+
         return MaterialAlertDialogBuilder(requireContext(), theme)
             .setTitle(title)
             .setView(binding.root)
@@ -254,7 +255,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             val item = getItem(position)
             if (item != null) {
                 view.setText(item.nameRes)
-                view.setPadding(0, view.paddingTop, view.paddingRight, view.paddingBottom)
             }
             return view
         }

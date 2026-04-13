@@ -12,14 +12,11 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
-import androidx.core.os.bundleOf
 import androidx.media3.common.*
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.UnshuffledShuffleOrder
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -47,6 +44,7 @@ import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.model.network.NetworkFeature
+import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -165,20 +163,9 @@ class PlaybackService :
                         .build(), handleAudioFocus
                 )
                 .setRenderersFactory(
-                    object : DefaultRenderersFactory(this) {
-                        override fun buildAudioSink(
-                            context: Context,
-                            enableFloatOutput: Boolean,
-                            enableAudioOutputPlaybackParams: Boolean
-                        ): AudioSink {
-                            return DefaultAudioSink.Builder(this@PlaybackService)
-                                .setAudioProcessors(arrayOf(balanceProcessor, replayGainProcessor))
-                                .setEnableFloatOutput(enableFloatOutput)
-                                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                                .build()
-                        }
-                    }
+                    AudioDeckRenderersFactory(this, balanceProcessor, replayGainProcessor)
                         .setEnableAudioFloatOutput(equalizerManager.audioFloatOutput.value)
+                        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
                 )
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(

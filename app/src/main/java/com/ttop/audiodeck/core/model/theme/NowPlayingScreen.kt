@@ -21,6 +21,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeList
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
@@ -74,11 +75,16 @@ enum class NowPlayingScreen(
                 PlayerColorSchemeMode.VibrantColor
             )
             Default,
-            Peek,
+            Peek -> listOf(
+                PlayerColorSchemeMode.AppTheme,
+                PlayerColorSchemeMode.Blur,
+                PlayerColorSchemeMode.VibrantColor,
+                PlayerColorScheme.Mode.VibrantGradient
+            )
             Simple -> listOf(
                 PlayerColorSchemeMode.AppTheme,
-                PlayerColorSchemeMode.VibrantColor,
-                PlayerColorSchemeMode.Blur
+                PlayerColorSchemeMode.Blur,
+                PlayerColorSchemeMode.VibrantColor
             )
         }
 

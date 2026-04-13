@@ -274,19 +274,30 @@
         <item name="android:textStyle">normal</item>
     </style>
 
-    <style name="M3Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="Title.Panel.Size" parent="@style/MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textSize">25sp</item>
+    </style>
+
+    <style name="Title.Panel.Center" parent="MaterialAlertDialog.MaterialComponents.Title.Panel">
+        <item name="android:gravity">center_horizontal</item>
+    </style>
+
+    <style name="MaterialAlertDialogCenter" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
+        <item name="colorSurface">@color/md_theme_surface</item>
+    </style>
+
+    <style name="MaterialAlertDialogCenterBlack" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
+        <item name="colorSurface">@android:color/white</item>
+    </style>
+
+    <style name="MaterialAlertDialogCenterM3" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
         <item name="colorSurface">@color/m3_widget_background</item>
-        <!-- You can also customize other elements like text colors, button styles here -->
-    </style>
-
-    <style name="BlackDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorSurface">@android:color/white</item>
-        <!-- You can also customize other elements like text colors, button styles here -->
-    </style>
-
-    <style name="DialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorSurface">@android:color/white</item>
-        <!-- You can also customize other elements like text colors, button styles here -->
     </style>
 
     <style name="ShapeAppearance.MaterialCardView.RoundedTop" parent="ShapeAppearance.MaterialComponents.MediumComponent">

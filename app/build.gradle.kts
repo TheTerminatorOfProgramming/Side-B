@@ -22,8 +22,8 @@ android {
         targetSdk = 36
 
         applicationId = namespace
-        versionCode = 20260406
-        versionName = "2026.04.06"
+        versionCode = 20260413
+        versionName = "2026.04.13"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -93,6 +93,12 @@ androidComponents {
     }
 }
 
+aboutLibraries {
+    collect {
+        configPath = file("../config")
+    }
+}
+
 kotlin {
     compilerOptions {
         optIn.add("kotlin.RequiresOptIn")
@@ -114,6 +120,8 @@ fun Properties.property(key: String) =
     this.getProperty(key) ?: "$key missing"
 
 dependencies {
+    implementation(project(":alacdecoder"))
+
     implementation(libs.material.components)
     implementation(libs.androidx.core)
     implementation(libs.androidx.concurrent.futures)

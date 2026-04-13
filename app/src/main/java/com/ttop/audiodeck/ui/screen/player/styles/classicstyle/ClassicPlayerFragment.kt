@@ -18,12 +18,15 @@
 package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 
 import android.animation.AnimatorSet
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
 import androidx.appcompat.widget.Toolbar
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
@@ -40,6 +43,8 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerBinding
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -64,6 +69,9 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
     override val blurView: ImageView
         get() = binding.blur
 
+    override val shadowView: ImageView
+        get() = binding.shadow
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentClassicPlayerBinding.bind(view)
@@ -75,6 +83,12 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
             val displayCutout = insets.getInsets(Type.displayCutout())
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
             WindowInsetsCompat.CONSUMED
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                playerToolbar.menu.findItem(R.id.action_favorite).iconTintList = ColorStateList.valueOf(scheme.toolbarColor)
+            }
         }
     }
 
@@ -88,7 +102,7 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
         val oldPrimaryControlColor = scheme.primaryControlColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.toolbar.tintTarget(oldPrimaryControlColor, scheme.secondaryTextColor)
+            binding.toolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }

@@ -36,6 +36,7 @@ import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.text.toDouble
+import androidx.core.graphics.toColorInt
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
 
@@ -62,10 +63,13 @@ data class PlayerColorScheme(
     val mode: Mode,
     val appThemeToken: AppThemeToken,
     val blurToken: BlurToken,
+    val shadowToken: ShadowToken,
     @param:ColorInt val surfaceColor: Int,
     @param:ColorInt val emphasisColor: Int,
     @param:ColorInt val primaryTextColor: Int,
     @param:ColorInt val secondaryTextColor: Int,
+    @param:ColorInt val toolbarColor: Int,
+    @param:ColorInt val playButtonColor: Int,
     @param:ColorInt val primaryControlColor: Int = primaryTextColor,
     @param:ColorInt val secondaryControlColor: Int = secondaryTextColor
 ) {
@@ -85,19 +89,29 @@ data class PlayerColorScheme(
             R.string.player_color_mode_app_theme_title,
             R.string.player_color_mode_app_theme_description
         ),
+        Blur(
+            R.string.player_color_mode_blur_title,
+            R.string.player_color_mode_blur_description
+        ),
         VibrantColor(
             R.string.player_color_mode_vibrant_color_title,
             R.string.player_color_mode_vibrant_color_description
         ),
-        Blur(
-            R.string.player_color_mode_blur_title,
-            R.string.player_color_mode_blur_description
+        VibrantGradient(
+            R.string.player_color_mode_vibrant_gradient_title,
+            R.string.player_color_mode_vibrant_gradient_description
         )
     }
 
     class BlurToken(val isBlur: Boolean, val blurRadius: Float) {
         companion object {
             val None = BlurToken(isBlur = false, blurRadius = 0f)
+        }
+    }
+
+    class ShadowToken(val isShadow: Boolean) {
+        companion object {
+            val None = ShadowToken(isShadow = false)
         }
     }
 
@@ -117,8 +131,11 @@ data class PlayerColorScheme(
             mode = Mode.VibrantColor,
             appThemeToken = AppThemeToken.None,
             blurToken = BlurToken.None,
+            shadowToken = ShadowToken.None,
             surfaceColor = Color.TRANSPARENT,
             emphasisColor = Color.TRANSPARENT,
+            toolbarColor = Color.TRANSPARENT,
+            playButtonColor = Color.TRANSPARENT,
             primaryTextColor = Color.TRANSPARENT,
             secondaryTextColor = Color.TRANSPARENT
         )
@@ -142,10 +159,13 @@ data class PlayerColorScheme(
                     isDark = context.isNightMode
                 ),
                 blurToken = BlurToken.None,
+                shadowToken = ShadowToken.None,
                 surfaceColor = context.surfaceColor(),
                 emphasisColor = context.primaryColor(),
                 primaryTextColor = context.textColorPrimary(),
                 secondaryTextColor = primaryTextColor,
+                toolbarColor = primaryTextColor,
+                playButtonColor = context.surfaceColor(),
                 primaryControlColor = controlColor,
                 secondaryControlColor = secondaryControlColor
             )
@@ -162,10 +182,13 @@ data class PlayerColorScheme(
                 mode = Mode.VibrantColor,
                 appThemeToken = AppThemeToken.None,
                 blurToken = BlurToken.None,
+                shadowToken = ShadowToken.None,
                 surfaceColor = color.backgroundColor,
                 emphasisColor = color.backgroundColor,
                 primaryTextColor = color.primaryTextColor,
                 secondaryTextColor = color.secondaryTextColor,
+                toolbarColor = color.secondaryTextColor,
+                playButtonColor = color.backgroundColor,
                 secondaryControlColor = color.secondaryTextColor.withAlpha(0.45f)
             )
         }
@@ -191,12 +214,31 @@ data class PlayerColorScheme(
                 mode = Mode.Blur,
                 appThemeToken = AppThemeToken.None,
                 blurToken = BlurToken(isBlur = true, blurRadius = 25f),
+                shadowToken = ShadowToken.None,
                 surfaceColor = colorScheme.surface,
                 emphasisColor = color,
                 primaryTextColor = color,
                 secondaryTextColor = color,
+                toolbarColor = color,
+                playButtonColor = colorScheme.surface,
                 primaryControlColor = color,
                 secondaryControlColor = color.withAlpha(0.7f),
+            )
+        }
+
+        private fun vibrantGradientScheme(context: Context, color: PaletteColor): PlayerColorScheme {
+            return PlayerColorScheme(
+                mode = Mode.VibrantGradient,
+                appThemeToken = AppThemeToken.None,
+                blurToken = BlurToken.None,
+                shadowToken = ShadowToken(true),
+                surfaceColor = color.backgroundColor,
+                emphasisColor = color.backgroundColor,
+                primaryTextColor = color.primaryTextColor,
+                secondaryTextColor = color.secondaryTextColor,
+                toolbarColor = Color.WHITE,
+                playButtonColor = ContextCompat.getColor(context, R.color.vibrant_shadow_black),
+                secondaryControlColor = Color.WHITE.withAlpha(0.45f)
             )
         }
 
@@ -207,8 +249,9 @@ data class PlayerColorScheme(
         ): PlayerColorScheme {
             val colorScheme = when (mode) {
                 Mode.AppTheme -> themeColorScheme(context)
-                Mode.VibrantColor -> vibrantColorScheme(color)
                 Mode.Blur -> blurColorScheme(context, color.backgroundColor)
+                Mode.VibrantColor -> vibrantColorScheme(color)
+                Mode.VibrantGradient -> vibrantGradientScheme(context, color)
             }
             check(mode == colorScheme.mode)
             return colorScheme

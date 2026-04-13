@@ -80,6 +80,7 @@
 -keep class com.ttop.audiodeck.data.local.search.** { *; }
 -keep class com.ttop.audiodeck.data.model.search.** { *; }
 -keep class com.ttop.audiodeck.data.model.replaygain.** { *; }
+-keep class androidx.viewpager.widget.** { *; }
 
 # Hide an annoying compilation warning
 # http://stackoverflow.com/questions/3308010/what-is-the-ignoring-innerclasses-attribute-warning-output-during-compilation

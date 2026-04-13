@@ -232,6 +232,7 @@ fun SoundSettingsSheet(
                         }
                         LabeledSwitch(
                             checked = audioOffload,
+                            enabled = bitPerfect.not(),
                             text = stringResource(R.string.enable_audio_offload_title),
                             textStyle = MaterialTheme.typography.bodyMedium,
                             switchColors = SwitchDefaults.colors(

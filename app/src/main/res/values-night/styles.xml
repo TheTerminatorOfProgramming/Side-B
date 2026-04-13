@@ -121,18 +121,29 @@
         <item name="bottomSheetStyle">@style/ModalBottomSheetStyle.EdgeToEdge</item>
     </style>
 
-    <style name="M3Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorSurface">@color/m3_widget_background</item>
-        <!-- You can also customize other elements like text colors, button styles here -->
+    <style name="Title.Panel.Size" parent="@style/MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textSize">25sp</item>
     </style>
 
-    <style name="BlackDialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorSurface">@android:color/black</item>
-        <!-- You can also customize other elements like text colors, button styles here -->
+    <style name="Title.Panel.Center" parent="MaterialAlertDialog.MaterialComponents.Title.Panel">
+        <item name="android:gravity">center_horizontal</item>
     </style>
 
-    <style name="DialogTheme" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="MaterialAlertDialogCenter" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
         <item name="colorSurface">@color/md_theme_surface</item>
-        <!-- You can also customize other elements like text colors, button styles here -->
+    </style>
+
+    <style name="MaterialAlertDialogCenterBlack" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
+        <item name="colorSurface">@android:color/black</item>
+    </style>
+
+    <style name="MaterialAlertDialogCenterM3" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
+        <item name="colorSurface">@color/m3_widget_background</item>
     </style>
 </resources>
