@@ -62,7 +62,6 @@ import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
-import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -354,10 +353,7 @@ private fun LyricsTextView(
 
     Text(
         text = content,
-        style = textStyle.copy(
-            fontWeight = if (selectedLine) FontWeight.ExtraBold else FontWeight.Medium,
-            shadow = shadow
-        ),
+        style = textStyle.copy(shadow = shadow),
         textAlign = align,
         modifier = modifier
             .onGloballyPositioned {

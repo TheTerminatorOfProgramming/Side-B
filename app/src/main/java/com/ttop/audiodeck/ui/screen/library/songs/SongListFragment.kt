@@ -33,16 +33,12 @@ import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.ui.component.views.SquigglyProgress
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.Preferences
 

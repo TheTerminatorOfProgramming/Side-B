@@ -29,15 +29,14 @@ import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
 import com.ttop.audiodeck.extensions.resources.setAnimatedWave
 import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
-import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
-import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
-import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
+import com.ttop.audiodeck.ui.screen.other.MiniPlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -45,8 +44,7 @@ import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
-    View.OnClickListener, SkipButtonTouchHandler.Callback {
+class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGesturesController.Listener {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
@@ -58,11 +56,14 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
 
     private var disposable: Disposable? = null
 
+    private var gesturesController: MiniPlayerGesturesController? = null
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMiniPlayerBinding.bind(view)
         binding.progressBar.installWavyAnimatorCleanup()
+        onPrepareViewGestures(view)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
                 disposable = binding.image.songImage(currentSong)
@@ -70,8 +71,16 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
                 binding.songTitle.text = currentSong.title
                 binding.songArtist.isSelected = true
                 binding.songArtist.text = currentSong.displayArtistName()
+                binding.songTotalTime.text = currentSong.duration.durationStr()
             }
         }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.progressFlow.collect { progress ->
+                binding.songCurrentProgress.text = progress.durationStr()
+            }
+        }
+
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(
                 playerViewModel.progressFlow,
@@ -84,23 +93,18 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
                 }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.isPlayingFlow.collect { isPlaying ->
-                updatePlayPause(isPlaying)
+            playerViewModel.isPlayingFlow.collect { _ ->
+                updatePlayPause()
             }
         }
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
         setUpProgressStyle()
-        view.setOnLongClickListener{
-            playerViewModel.clearQueue()
-            return@setOnLongClickListener true
-        }
     }
 
     private fun setUpButtons() {
         setupButtonStyle()
-        binding.actionPlayPause.setOnClickListener(this)
     }
 
     fun setUpProgressStyle() {
@@ -109,27 +113,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     }
 
     fun setupButtonStyle() {
-        updatePlayPause(playerViewModel.isPlaying)
-    }
-
-    override fun onSkipButtonHold(direction: Int) {
-        when (direction) {
-            DIRECTION_NEXT -> playerViewModel.seekForward()
-            DIRECTION_PREVIOUS -> playerViewModel.seekBack()
-        }
-    }
-
-    override fun onSkipButtonTap(direction: Int) {
-        when (direction) {
-            DIRECTION_NEXT -> playerViewModel.seekToNext()
-            DIRECTION_PREVIOUS -> playerViewModel.seekToPrevious()
-        }
-    }
-
-    override fun onClick(view: View) {
-        when (view) {
-            binding.actionPlayPause -> playerViewModel.togglePlayPause()
-        }
+        updatePlayPause()
     }
 
     override fun onDestroyView() {
@@ -138,12 +122,39 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         _binding = null
     }
 
-    private fun updatePlayPause(isPlaying: Boolean) {
-        if (isPlaying) {
-            binding.actionPlayPause.setIconResource(R.drawable.ic_pause_24dp)
-        } else {
-            binding.actionPlayPause.setIconResource(R.drawable.ic_play_24dp)
-        }
+    private fun updatePlayPause() {
         setUpProgressStyle()
+    }
+
+    override fun gestureDetected(gestureType: GestureType): Boolean {
+        return when (gestureType) {
+            is GestureType.Fling -> {
+                when (gestureType.direction) {
+                    GestureType.Fling.DIRECTION_LEFT -> {
+                        playerViewModel.seekToNext()
+                        true
+                    }
+
+                    GestureType.Fling.DIRECTION_RIGHT -> {
+                        playerViewModel.seekToPrevious()
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+        }
+    }
+
+    fun onPrepareViewGestures(view: View) {
+        gesturesController = MiniPlayerGesturesController(
+            context = view.context,
+            acceptedGestures = setOf(
+                GestureType.Fling(GestureType.Fling.DIRECTION_LEFT),
+                GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT)
+            ),
+            listener = this
+        )
+        view.setOnTouchListener(gesturesController)
     }
 }

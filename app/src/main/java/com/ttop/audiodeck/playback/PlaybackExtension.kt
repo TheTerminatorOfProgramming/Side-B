@@ -2,7 +2,6 @@ package com.ttop.audiodeck.playback
 
 import android.os.Bundle
 import androidx.annotation.OptIn
-import androidx.core.os.bundleOf
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata

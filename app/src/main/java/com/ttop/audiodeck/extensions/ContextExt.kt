@@ -50,7 +50,6 @@ import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.extensions.resources.getDrawableCompat
 import com.ttop.audiodeck.extensions.resources.getTinted
-import com.ttop.audiodeck.util.Preferences
 import io.ktor.http.encodeURLParameter
 
 val Context.fileProviderAuthority: String

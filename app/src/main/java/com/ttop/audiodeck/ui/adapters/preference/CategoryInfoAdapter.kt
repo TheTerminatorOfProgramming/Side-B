@@ -18,10 +18,13 @@
 package com.ttop.audiodeck.ui.adapters.preference
 
 import android.annotation.SuppressLint
+import android.view.View
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.adapters.DraggableItemAdapter
+import com.ttop.audiodeck.util.Preferences
+
 
 class CategoryInfoAdapter(
     categoryInfos: MutableList<CategoryInfo>
@@ -35,23 +38,23 @@ class CategoryInfoAdapter(
         holder.title.text = holder.title.resources.getString(categoryInfo.category.titleRes)
         holder.checkBox.isChecked = categoryInfo.visible
 
-
         if (holder.title.text == holder.itemView.context.getString(R.string.settings_title)) {
-            holder.checkBox.isChecked = true
             holder.itemView.isEnabled = false
+            holder.checkBox.visibility = View.GONE
         }
 
         holder.itemView.setOnClickListener {
             if (!canCheckCategory(categoryInfo)) {
-                holder.itemView.context.showToast(R.string.you_cannot_select_more_than_seven_categories)
+                holder.itemView.context.showToast(holder.itemView.context.getString(R.string.you_cannot_select_more_than_x_categories,
+                    Preferences.maximumNumberOfLibraryCategories.toString()))
                 return@setOnClickListener
             }
 
             if (!(categoryInfo.visible && isLastCheckedCategory(categoryInfo))) {
                 categoryInfo.visible = !categoryInfo.visible
                 holder.checkBox.isChecked = categoryInfo.visible
-            } else {
-                holder.itemView.context.showToast(R.string.you_have_to_select_at_least_one_category)
+            } else{
+                holder.itemView.context.showToast(R.string.you_have_to_select_at_least_two_categories)
             }
         }
     }

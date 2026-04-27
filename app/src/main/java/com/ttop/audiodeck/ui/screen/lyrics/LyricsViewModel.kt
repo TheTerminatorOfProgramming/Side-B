@@ -119,7 +119,7 @@ class LyricsViewModel(
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
-            fontWeight = FontWeight.Normal,
+            fontWeight = FontWeight.SemiBold,
             lineHeight = (1f + (lineSpacing / 100f)).em
         )
         val unsyncedStyle = TextStyle(

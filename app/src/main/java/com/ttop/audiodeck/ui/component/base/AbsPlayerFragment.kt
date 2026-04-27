@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.component.base
 
 import android.animation.AnimatorSet
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.DialogInterface
@@ -76,17 +75,14 @@ import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
-import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
@@ -97,7 +93,6 @@ import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import kotlin.math.abs
 
 /**
  * @author Christians M. A. (mardous)
@@ -287,9 +282,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
                     GestureType.DoubleTap.TYPE_RIGHT_EDGE -> onQuickActionEvent(NowPlayingAction.SeekForward)
 
-                    GestureType.DoubleTap.TYPE_CENTER -> {
-                        onQuickActionEvent(Preferences.coverDoubleTapAction)
-                    }
+                    GestureType.DoubleTap.TYPE_CENTER -> onQuickActionEvent(NowPlayingAction.AddToPlaylist)
 
                     else -> false
                 }
@@ -430,16 +423,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
-            NowPlayingAction.SaveAlbumCover -> {
-                requestSaveCover()
-                true
-            }
-
-            NowPlayingAction.DeleteFromDevice -> {
-                DeleteSongsDialog.create(currentSong).show(childFragmentManager, "DELETE_SONGS")
-                true
-            }
-
             NowPlayingAction.Lyrics -> {
                 if (coverFragment?.isAllowedToLoadLyrics == true) {
                     coverFragment?.toggleLyrics()
@@ -448,18 +431,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
-            NowPlayingAction.LyricsEditor -> {
-                goToDestination(
-                    requireActivity(),
-                    R.id.nav_lyrics_editor,
-                    LyricsEditorFragmentArgs.Builder(currentSong)
-                        .build()
-                        .toBundle()
-                )
-                true
-            }
-
             NowPlayingAction.AddToPlaylist -> {
+                view?.performHapticFeedback()
                 AddToPlaylistDialog.create(currentSong)
                     .show(childFragmentManager, "ADD_TO_PLAYLIST")
                 true
@@ -497,8 +470,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 playerViewModel.seekForward()
                 true
             }
-
-            NowPlayingAction.Nothing -> false
         }
     }
 
@@ -618,53 +589,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 }
             }
         }
-    }
-}
-
-class FlingPlayBackController(fragment: Fragment, playerViewModel: PlayerViewModel) :
-    View.OnTouchListener {
-    private var flingPlayBackController = GestureDetector(
-        fragment.context,
-        object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(
-                e1: MotionEvent?,
-                e2: MotionEvent,
-                velocityX: Float,
-                velocityY: Float
-            ): Boolean {
-               try {
-                    val diffY = e2.y - e1!!.y
-                    val diffX = e2.x - e1.x
-
-                    if (abs(diffX) > abs(diffY)) {
-                        // Horizontal swipe
-                        if (abs(diffX) > 0 && abs(velocityX) > 0) {
-                            if (diffX > 0) {
-                                playerViewModel.seekToPrevious()
-                            } else {
-                                playerViewModel.seekToNext()
-                            }
-                            return true
-                        }
-                    } else {
-                        // Vertical swipe
-                        if (abs(diffY) > 0 && abs(velocityY) > 0) {
-                            if (diffY < 0) {
-                                fragment.findNavController().navigate(R.id.nav_queue)
-                            }
-                            return true
-                        }
-                    }
-                } catch (exception: Exception) {
-                    exception.printStackTrace()
-                }
-                return false
-            }
-        })
-
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouch(v: View, event: MotionEvent): Boolean {
-        return flingPlayBackController.onTouchEvent(event)
     }
 }
 

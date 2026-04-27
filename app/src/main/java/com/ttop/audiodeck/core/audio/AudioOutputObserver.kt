@@ -40,6 +40,7 @@ import com.ttop.audiodeck.core.model.audiodevice.BitPerfectState
 import com.ttop.audiodeck.core.model.audiodevice.getDeviceType
 import com.ttop.audiodeck.core.model.audiodevice.getMediaRouteType
 import com.ttop.audiodeck.core.model.equalizer.VolumeState
+import com.ttop.audiodeck.util.oem.SystemMediaControlResolver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -125,6 +126,10 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
         } catch (e: Throwable) {
             Log.e(TAG, "Unable to stop audio output observer", e)
         }
+    }
+
+    fun showOutputDeviceSelector(context: Context) {
+        SystemMediaControlResolver.openMediaOutputSwitcher(context)
     }
 
     fun setBitPerfectEnabled(enabled: Boolean) {

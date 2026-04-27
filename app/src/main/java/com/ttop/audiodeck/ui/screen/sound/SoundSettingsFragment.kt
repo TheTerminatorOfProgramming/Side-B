@@ -64,7 +64,7 @@ class SoundSettingsFragment : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme() {
+                AudioDeckTheme {
                     SoundSettingsSheet(viewModel, playerViewModel)
                 }
             }

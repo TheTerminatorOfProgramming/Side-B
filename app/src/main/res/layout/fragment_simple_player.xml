@@ -73,7 +73,7 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             app:layout_constraintWidth_percent="0.950"
-            app:layout_constraintHeight_percent="0.55"
+            app:layout_constraintHeight_percent="0.56"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/playbackControlsContainer"

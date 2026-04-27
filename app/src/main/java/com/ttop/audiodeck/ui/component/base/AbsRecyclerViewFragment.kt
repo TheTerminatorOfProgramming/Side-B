@@ -150,7 +150,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     }
 
     fun setupAlphabetIndexSize(){
-        recyclerView.setIndexTextSize = Preferences.getAlphbabetFontSize(requireContext())
+        recyclerView.setIndexTextSize = Preferences.alphabetFontSize(requireContext())
     }
 
     override fun onStart() {

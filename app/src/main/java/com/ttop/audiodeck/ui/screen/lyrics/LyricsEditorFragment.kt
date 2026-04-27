@@ -64,8 +64,8 @@ import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.resources.animateToggle
+import com.ttop.audiodeck.extensions.resources.focusAndShowKeyboard
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.requestInputMethod
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.screen.MainActivity
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -286,7 +286,7 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
             binding.plainInput
         }
         input.setSelection(0, input.text?.length ?: 0)
-        input.requestInputMethod()
+        input.focusAndShowKeyboard()
     }
 
     private fun pasteFromClipboard() {

@@ -2,7 +2,6 @@ package com.ttop.audiodeck.data.model.network
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isOnline
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject

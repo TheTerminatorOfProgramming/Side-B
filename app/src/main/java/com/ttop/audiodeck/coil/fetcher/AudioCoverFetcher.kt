@@ -14,7 +14,6 @@ import com.ttop.audiodeck.coil.model.AudioCover
 import com.ttop.audiodeck.coil.util.AudioCoverUtils
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.util.ImageSize

@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.adapters.artist
 
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -35,6 +36,7 @@ import com.ttop.audiodeck.extensions.isValidPosition
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.IArtistCallback
@@ -216,6 +218,10 @@ class ArtistAdapter(
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = R.menu.menu_item_artist
+
+                override fun onPreparePopup(menu: Menu) {
+                    itemView.performHapticFeedback()
+                }
 
                 override fun onMenuItemClick(item: MenuItem): Boolean {
                     return onArtistMenuItemClick(item)

@@ -7,14 +7,11 @@ import android.util.Log
 import androidx.lifecycle.*
 import com.kyant.taglib.Picture
 import com.ttop.audiodeck.coil.CustomArtistImageManager
-import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.MetadataWriter
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
-import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

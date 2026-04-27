@@ -25,8 +25,6 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
 import androidx.appcompat.widget.Toolbar
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
@@ -44,7 +42,6 @@ import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -110,54 +107,12 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
+        menu.removeItem(R.id.action_add_to_playlist)
         menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_sleep_timer, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_equalizer, MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
 
-        if (Preferences.coverDoubleTapAction == NowPlayingAction.SleepTimer) {
-            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = false
-
-            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
-        }
-
-        if (Preferences.coverDoubleTapAction == NowPlayingAction.ToggleFavoriteState) {
-            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = false
-
-            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
-        }
-
-        if (Preferences.coverDoubleTapAction == NowPlayingAction.AddToPlaylist) {
-            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = false
-
-            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
-        }
-
-        if (Preferences.coverDoubleTapAction == NowPlayingAction.TagEditor) {
-            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = false
-
-            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = true
-        }
-
-        if (Preferences.coverDoubleTapAction == NowPlayingAction.WebSearch) {
-            playerToolbar.menu.findItem(R.id.action_web_search).isVisible = false
-
-            playerToolbar.menu.findItem(R.id.action_sleep_timer).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_add_to_playlist).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_favorite).isVisible = true
-            playerToolbar.menu.findItem(R.id.action_tag_editor).isVisible = true
-        }
     }
 
     override fun onCreateChildFragments() {

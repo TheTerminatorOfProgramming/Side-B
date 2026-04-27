@@ -9,7 +9,6 @@ import com.ttop.audiodeck.coil.CoverProvider.Companion.ALBUM_COVER_PATH
 import com.ttop.audiodeck.coil.CoverProvider.Companion.ARTIST_COVER_PATH
 import com.ttop.audiodeck.coil.CoverProvider.Companion.GENRE_COVER_PATH
 import com.ttop.audiodeck.coil.CoverProvider.Companion.PLAYLIST_COVER_PATH
-import com.ttop.audiodeck.coil.CoverProvider.Companion.SONG_COVER_PATH
 import com.ttop.audiodeck.coil.CoverProvider.Companion.getImageUri
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.data.local.repository.Repository

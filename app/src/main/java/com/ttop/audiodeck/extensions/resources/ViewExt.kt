@@ -35,6 +35,12 @@ import android.widget.*
 import androidx.annotation.ColorInt
 import androidx.annotation.MenuRes
 import androidx.appcompat.widget.Toolbar
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.core.animation.doOnEnd
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toDrawable
@@ -170,7 +176,7 @@ fun View.focusAndShowKeyboard() {
                 // We still post the call, just in case we are being notified of the windows focus
                 // but InputMethodManager didn't get properly setup yet.
                 val imm = context.getSystemService<InputMethodManager>()
-                imm?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+                imm?.showSoftInput(this, 0)
             }
         }
     }
@@ -264,16 +270,6 @@ fun View.animateTintColor(
                 is TextView -> applyColor(animatedColor)
                 else -> backgroundTintList = colorStateList
             }
-        }
-    }
-}
-
-fun EditText.requestInputMethod() {
-    requestFocus()
-    post {
-        if (isAttachedToWindow) {
-            val imm = context.getSystemService<InputMethodManager>()
-            imm?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
         }
     }
 }
@@ -585,4 +581,26 @@ fun NavigationBarView.setItemColors(@ColorInt normalColor: Int, @ColorInt select
     )
     itemIconTintList = csl
     itemTextColor = ColorStateList.valueOf(normalColor)
+}
+
+inline fun Modifier.noRippleClickable(
+    crossinline onClick: () -> Unit
+): Modifier = composed {
+    clickable(
+        indication = null,
+        interactionSource = remember { MutableInteractionSource() }) {
+        onClick()
+    }
+}
+
+fun Modifier.noRippleToggleable(
+    value: Boolean,
+    onValueChange: (Boolean) -> Unit
+): Modifier = composed {
+    toggleable(
+        value = value,
+        indication = null,
+        interactionSource = remember { MutableInteractionSource() },
+        onValueChange = onValueChange
+    )
 }

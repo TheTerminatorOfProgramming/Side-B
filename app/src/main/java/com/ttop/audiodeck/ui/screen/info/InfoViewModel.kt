@@ -169,7 +169,11 @@ class InfoViewModel(private val repository: Repository) : ViewModel() {
 
     private fun getAudioHeader(header: AudioHeader?, metadataReader: MetadataReader): AudioHeaderInfo {
         return AudioHeaderInfo(
-            format = header?.format,
+            format = if (header?.format?.contains("FLAC", ignoreCase = true) == true) {
+                header.format?.replace( header.format, "FLAC")
+            }else {
+                header?.format
+            },
             bitrate = metadataReader.bitrate(),
             sampleRate = metadataReader.sampleRate(),
             channels = metadataReader.channelName(),

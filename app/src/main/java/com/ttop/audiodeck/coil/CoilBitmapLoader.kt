@@ -1,13 +1,10 @@
 package com.ttop.audiodeck.coil
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.concurrent.futures.CallbackToFutureAdapter
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -16,14 +13,6 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.toBitmap
 import com.google.common.util.concurrent.ListenableFuture
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.coil.model.AudioCover
-import com.ttop.audiodeck.extensions.resources.getDrawableCompat
-import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
-import com.ttop.audiodeck.util.USE_FOLDER_ART
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.guava.future
 
 @UnstableApi
 class CoilBitmapLoader(

@@ -42,13 +42,14 @@ import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.PlayingQueueSongAdapter
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
+import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.util.Preferences
@@ -170,7 +171,10 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
 
     override fun onClick(view: View) {
         when (view) {
-            binding.currentItem.menu -> popupMenu?.show()
+            binding.currentItem.menu -> {
+                view.performHapticFeedback()
+                popupMenu?.show()
+            }
             binding.currentItem.dragView -> playerViewModel.togglePlayPause()
             binding.currentItem.root -> syncListPosition()
         }
@@ -179,8 +183,24 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
     @SuppressLint("NotifyDataSetChanged")
     override fun onMenuItemClick(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_save_playing_queue -> {
-                CreatePlaylistDialog.create(playlist)
+            R.id.action_remove_from_playing_queue -> {
+                playerViewModel.removePosition(position.current)
+                true
+            }
+
+            R.id.action_stop_after_track -> {
+                playerViewModel.stopAt(position.current).observe(viewLifecycleOwner) { (title, canceled) ->
+                    title?.let {
+                        if (canceled)
+                            showToast(getString(R.string.sleep_timer_stop_after_x_canceled, it))
+                        else showToast(getString(R.string.sleep_timer_stop_after_x, it))
+                    }
+                }
+                true
+            }
+
+            R.id.action_add_to_playlist -> {
+                AddToPlaylistDialog.create(playlist)
                     .show(childFragmentManager, "CREATE_PLAYLIST")
                 true
             }

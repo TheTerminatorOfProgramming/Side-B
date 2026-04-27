@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
-import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
@@ -27,7 +26,6 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
@@ -436,7 +434,9 @@ class PlayerViewModel(
                 mediaController?.let { controller ->
                     controller.setMediaItems(mediaItems)
                     val resultFuture = controller.sendCustomCommand(
-                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, bundleOf("length" to mediaItems.size)),
+                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, Bundle().apply {
+                            putInt("length", mediaItems.size)
+                        }),
                         Bundle.EMPTY
                     )
                     val result = runCatching { resultFuture.await() }
@@ -466,7 +466,9 @@ class PlayerViewModel(
                 mediaController?.let { controller ->
                     controller.setMediaItems(mediaItems, 0, C.TIME_UNSET)
                     val resultFuture = controller.sendCustomCommand(
-                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, bundleOf("length" to mediaItems.size)),
+                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, Bundle().apply {
+                            putInt("length", mediaItems.size)
+                        }),
                         Bundle.EMPTY
                     )
                     val result = runCatching { resultFuture.await() }

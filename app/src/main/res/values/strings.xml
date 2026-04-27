@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Plurals -->
-    <plurals name="songs">
-        <item quantity="one">Song</item>
-        <item quantity="other">Songs</item>
-    </plurals>
     <plurals name="albums">
         <item quantity="one">Album</item>
         <item quantity="other">Albums</item>
     </plurals>
-    <plurals name="x_songs">
-        <item quantity="one">%d song</item>
-        <item quantity="other">%d songs</item>
+    <plurals name="songs">
+        <item quantity="one">Song</item>
+        <item quantity="other">Songs</item>
     </plurals>
     <plurals name="x_albums">
         <item quantity="one">%d album</item>
@@ -21,13 +17,17 @@
         <item quantity="one">%d artist</item>
         <item quantity="other">%d artists</item>
     </plurals>
-    <plurals name="x_times">
-        <item quantity="one">%d time</item>
-        <item quantity="other">%d times</item>
-    </plurals>
     <plurals name="x_items">
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="x_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="x_times">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
     </plurals>
 
     <!-- Audio output devices-->
@@ -67,23 +67,23 @@
     <string name="shuffle_mode_recently_added_description">Favors songs recently added to your library.</string>
 
     <!-- Equalizer -->
-    <string name="autoeq_label">AutoEq</string>
-    <string name="autoeq_profile_x_deleted">AutoEq profile \"%s\" deleted.</string>
-    <string name="balance_left">Left</string>
-    <string name="continue_action">Continue</string>
     <string name="action_external_eq">External EQ</string>
+    <string name="advanced_settings">Advanced settings</string>
     <string name="an_unexpected_error_occurred">An unexpected error occurred.</string>
     <string name="are_you_sure_you_want_to_reset_the_equalizer">Are you sure you want to reset the equalizer? \n\nThis will clear all your profiles.</string>
     <string name="audio_offload_is_enabled">Audio Offload is Enabled</string>
+    <string name="autoeq_label">AutoEq</string>
     <string name="autoeq_profile_imported_successfully">AutoEq profile imported successfully.</string>
+    <string name="autoeq_profile_x_deleted">AutoEq profile \"%s\" deleted.</string>
     <string name="autoeq_profiles_title">AutoEq Profiles</string>
+    <string name="balance_left">Left</string>
     <string name="balance_right">Right</string>
     <string name="band_configuration_changed_successfully">The band configuration was successfully changed.</string>
     <string name="band_configuration_could_not_be_changed">The band configuration could not be changed.</string>
     <string name="bassboost_label">BassBoost</string>
-    <string name="casting_to">Casting to</string>
     <string name="change_band_count_message">Changing the number of bands will reset the current profile to its initial state. Any other profiles saved for the current band configuration cannot be used with the new band configuration. \n\nDo you want to continue?</string>
     <string name="change_band_count_title">Change band count</string>
+    <string name="continue_action">Continue</string>
     <string name="custom">Custom</string>
     <string name="delete_profile_label">Delete profile</string>
     <string name="delete_profile_x">Delete profile \"%s\"?</string>
@@ -94,10 +94,10 @@
     <string name="enable_audio_offload_title">Audio Offload</string>
     <string name="enable_equalizer">Enable EQ</string>
     <string name="eq_empty_bands">The equalization engine did not return any band configurations.</string>
-    <string name="eq_engine_basic_title">Legacy Engine</string>
     <string name="eq_engine_basic_description">A 5-band classic configuration designed for maximum device compatibility.</string>
-    <string name="eq_engine_precision_title">Precision Engine</string>
+    <string name="eq_engine_basic_title">Legacy Engine</string>
     <string name="eq_engine_precision_description">High-fidelity processing with up to 15-band control for ultimate acoustic shaping.</string>
+    <string name="eq_engine_precision_title">Precision Engine</string>
     <string name="eq_profile_title">Profile</string>
     <string name="eq_profiles_title">EQ Profiles</string>
     <string name="equalizer_label">Equalizer</string>
@@ -174,6 +174,12 @@
 
     <!-- Sleep timer -->
     <string name="action_sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_x_secs">%d seconds</string>
+    <string name="sleep_timer_15_mins">15 mins</string>
+    <string name="sleep_timer_1_hour">1 hour</string>
+    <string name="sleep_timer_2_hour">2 hour</string>
+    <string name="sleep_timer_30_mins">30 mins</string>
+    <string name="sleep_timer_45_mins">45 mins</string>
     <string name="sleep_timer_cancel_current_timer">Cancel</string>
     <string name="sleep_timer_finish_current_music">Finish last song</string>
     <string name="sleep_timer_music_fades_out">Music fades out</string>
@@ -183,11 +189,6 @@
     <string name="sleep_timer_stop_after_x_canceled">Stop after %s: canceled</string>
     <string name="sleep_timer_waiting_pending_quit">Waiting for the current track to finish</string>
     <string name="sleep_timer_x_mins">%d mins</string>
-    <string name="sleep_timer_15_mins">15 mins</string>
-    <string name="sleep_timer_30_mins">30 mins</string>
-    <string name="sleep_timer_45_mins">45 mins</string>
-    <string name="sleep_timer_1_hour">1 hour</string>
-    <string name="sleep_timer_2_hour">2 hour</string>
 
     <!-- App shortcuts -->
     <string name="app_shortcut_favorites_short">Favorites</string>
@@ -200,8 +201,8 @@
     <string name="view_profile_on_github">View profile</string>
 
     <!-- SAF -->
-    <string name="saf_access_required_title">Storage Access Required</string>
     <string name="saf_access_required_message">AudioDeck requires permission to access these files. Please select the root folder where your music files are stored.</string>
+    <string name="saf_access_required_title">Storage Access Required</string>
     <string name="saf_delete_failed">File delete failed: %s</string>
     <string name="saf_error_uri">Can\'t get SAF URI</string>
     <string name="saf_show_files_button">Show files</string>
@@ -217,8 +218,8 @@
     <string name="lyrics_preferences_title">Lyrics</string>
     <string name="metadata_summary">Settings related to album and artists images</string>
     <string name="metadata_title">Metadata</string>
-    <string name="network_title">Network</string>
     <string name="network_summary">Manage internet features.</string>
+    <string name="network_title">Network</string>
     <string name="notification_summary">Customize the notification style</string>
     <string name="notification_title">Notification</string>
     <string name="now_playing_summary">Customize the now playing screen</string>
@@ -229,16 +230,16 @@
 
     <!-- Preference headers -->
     <string name="album_cover_header">Cover</string>
-    <string name="images_header">Images</string>
     <string name="audio_focus_header">Audio focus</string>
     <string name="backup_restore_header">Backup/restore</string>
     <string name="display_header">Display</string>
     <string name="exclusion_header">Exclusions</string>
     <string name="general_header">General</string>
-    <string name="shuffle_mode_header">Shuffle mode</string>
-    <string name="visuals_header">Visuals</string>
+    <string name="images_header">Images</string>
     <string name="images_title">Images</string>
     <string name="lastfm_title">Last.fm</string>
+    <string name="shuffle_mode_header">Shuffle mode</string>
+    <string name="visuals_header">Visuals</string>
 
     <!-- Interface preferences -->
     <string name="general_theme_title">Theme</string>
@@ -277,10 +278,8 @@
     <string name="display_album_name_title">Display album name</string>
     <string name="display_extra_info_summary">Display extra info about the song, like bitrate, format, sampling rate, etc.</string>
     <string name="display_extra_info_title">Display extra info</string>
-    <string name="double_tap_on_album_cover_title">Double tap on cover</string>
     <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
     <string name="now_playing_corner_radius_title">Image corner radius</string>
-    <string name="now_playing_screen_color_scheme">Use vibrant theme</string>
     <string name="now_playing_screen_title">Style</string>
     <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a song.</string>
     <string name="open_on_play_title">Open on play</string>
@@ -296,15 +295,15 @@
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
-    <string name="clear_queue_on_completion_title">Clear queue when playback finishes</string>
     <string name="clear_queue_on_completion_summary">Automatically remove all songs from the queue after the last track finishes playing.</string>
+    <string name="clear_queue_on_completion_title">Clear queue when playback finishes</string>
     <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
     <string name="ignore_audio_focus_title">Ignore audio focus</string>
-    <string name="on_clear_queue_title">When clearing the queue</string>
-    <string name="on_clear_queue_remove_all_songs_summary">The entire playing queue will be cleared.</string>
-    <string name="on_clear_queue_remove_all_songs_title">Remove all songs</string>
     <string name="on_clear_queue_remove_all_songs_except_current_summary">Only the currently playing song will remain in the queue.</string>
     <string name="on_clear_queue_remove_all_songs_except_current_title">Remove all songs except current</string>
+    <string name="on_clear_queue_remove_all_songs_summary">The entire playing queue will be cleared.</string>
+    <string name="on_clear_queue_remove_all_songs_title">Remove all songs</string>
+    <string name="on_clear_queue_title">When clearing the queue</string>
     <string name="on_song_click_enqueue_at_end_summary">The selected song will be added to the end of the current queue.</string>
     <string name="on_song_click_enqueue_at_end_title">Enqueue at end</string>
     <string name="on_song_click_play_only_this_song_summary">The current queue will be cleared and replaced with the selected song.</string>
@@ -327,10 +326,10 @@
     <string name="ignore_blank_lines_title">Ignore blank lines</string>
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory.</string>
     <string name="ignore_media_store_album_covers_title">Ignore Media Store covers</string>
-    <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
     <string name="instrumental_tracks_identifiers_summary">If a song\'s lyrics consist of only one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
-    <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
+    <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
     <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers.</string>
+    <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
     <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
     <string name="lyrics_line_spacing_title">Line spacing</string>
     <string name="lyrics_progressive_coloring_summary">Animate active lines with a gradual color transition instead of coloring them instantly.</string>
@@ -371,33 +370,39 @@
     <!-- Advanced preferences -->
     <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
     <string name="backup_data_title">Create backup</string>
+    <string name="enable_audio_output_controller_summary">Enable the use of the audio output controller in the sound settings dialog.</string>
+    <string name="enable_audio_output_controller_title">Enable audio output controller</string>
     <string name="index_font_size_summary">Set the size for alphabet index font.</string>
     <string name="index_font_size_title">Index font size</string>
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
     <string name="index_preview_title">Index preview</string>
-    <string name="mp3_index_seeking_title">MP3 index seeking</string>
     <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header. Use only if seeking fails on some VBR files. Requires app restart.</string>
+    <string name="mp3_index_seeking_title">MP3 index seeking</string>
+    <string name="number_of_categories_summary">Set the maximum number of library categories allowed. This includes the non-removable settings category. Requires app restart.</string>
+    <string name="number_of_categories_title">Library categories</string>
+    <string name="override_black_theme_summary">Override the black theme with a dark theme. Requires app restart</string>
+    <string name="override_black_theme_title">Override black theme</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_summary">Lock the device\'s orientation. Useful in cases where music stops when rotating the device due to certain manufacturer policies.</string>
     <string name="rotation_lock_title">Rotation lock</string>
-    <string name="voice_search_title">Voice search as default</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
+    <string name="voice_search_title">Voice search as default</string>
 
     <!-- Last.fm -->
-    <string name="lastfm_login_username">Username</string>
-    <string name="lastfm_login_password">Password</string>
-    <string name="lastfm_login_ok">Log In</string>
-    <string name="lastfm_login_toggle_password_visibility">Toggle password visibility</string>
-    <string name="lastfm_connected_account">Connected Account:</string>
-    <string name="lastfm_logout">Logout</string>
     <string name="error_lastfm_auth">Session expired or invalid credentials. Please log in again.</string>
     <string name="error_lastfm_credentials">Your credentials are not valid. Please verify and try again.</string>
-    <string name="error_lastfm_params">Invalid params. This could be due to an error on our part.</string>
-    <string name="error_lastfm_service">Last.fm is currently down or under maintenance. Please try again later.</string>
-    <string name="error_lastfm_rate_limit">Too many requests. Please wait a moment before scrobbling again.</string>
     <string name="error_lastfm_generic">An unexpected error occurred with Last.fm. Please try again.</string>
+    <string name="error_lastfm_params">Invalid params. This could be due to an error on our part.</string>
+    <string name="error_lastfm_rate_limit">Too many requests. Please wait a moment before scrobbling again.</string>
+    <string name="error_lastfm_service">Last.fm is currently down or under maintenance. Please try again later.</string>
     <string name="error_network_timeout">Connection timed out. Check your internet and try again.</string>
+    <string name="lastfm_connected_account">Connected Account:</string>
+    <string name="lastfm_login_ok">Log In</string>
+    <string name="lastfm_login_password">Password</string>
+    <string name="lastfm_login_toggle_password_visibility">Toggle password visibility</string>
+    <string name="lastfm_login_username">Username</string>
+    <string name="lastfm_logout">Logout</string>
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -418,8 +423,8 @@
     <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_hierarchy_view">Hierarchy view</string>
     <string name="action_import_playlist">Import playlist…</string>
-    <string name="action_more">More</string>
     <string name="action_lyrics_editor">Lyrics editor</string>
+    <string name="action_more">More</string>
     <string name="action_play">Play</string>
     <string name="action_play_pause">Play/Pause</string>
     <string name="action_queue_next">Queue next</string>
@@ -476,13 +481,13 @@
     <string name="channel_quadraphonic">Quadraphonic</string>
     <string name="channel_stereo">Stereo</string>
     <string name="channel_stereo_2_1">2.1 Stereo</string>
+    <string name="channel_surround_11_1">11.1 Surround</string>
+    <string name="channel_surround_13_1">13.1 Surround</string>
     <string name="channel_surround_5_0">5.0 Surround</string>
     <string name="channel_surround_5_1">5.1 Surround</string>
     <string name="channel_surround_6_1">6.1 Surround</string>
     <string name="channel_surround_7_1">7.1 Surround</string>
     <string name="channel_surround_9_1">9.1 Surround</string>
-    <string name="channel_surround_11_1">11.1 Surround</string>
-    <string name="channel_surround_13_1">13.1 Surround</string>
     <string name="classic">Classic</string>
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>
@@ -524,10 +529,10 @@
     <string name="favorites_label">Favorites</string>
     <string name="file_label">File</string>
     <string name="folders_label">Folders</string>
-    <string name="follow_system">Follow System (Dark)</string>
-    <string name="follow_system_black">Follow System (Jet)</string>
-    <string name="follow_system_md3_full">Follow System (MD3 Full)</string>
-    <string name="follow_system_md3_partial">Follow System (MD3 Partial)</string>
+    <string name="follow_system">Auto (Dark)</string>
+    <string name="follow_system_black">Auto (Black)</string>
+    <string name="follow_system_md3_full">Material You</string>
+    <string name="follow_system_md3_partial">Material You (Text)</string>
     <string name="full">Full</string>
     <string name="genre">Genre</string>
     <string name="genres_label">Genres</string>
@@ -561,23 +566,20 @@
     <string name="keyboard">Keyboard</string>
     <string name="label_bit_rate">Bitrate</string>
     <string name="label_channels">Channels</string>
-    <string name="label_loss_less">Lossless</string>
-    <string name="label_variable_bitrate">VBR</string>
     <string name="label_file_format">Format</string>
     <string name="label_file_path">File path</string>
     <string name="label_last_modified">Last modified</string>
+    <string name="label_loss_less">Lossless</string>
     <string name="label_more_from_artist">More from artist</string>
     <string name="label_more_from_x">More from %s</string>
     <string name="label_never">Never</string>
     <string name="label_none">None</string>
-    <string name="label_nothing">Nothing</string>
     <string name="label_sampling_rate">Sampling rate</string>
+    <string name="label_variable_bitrate">VBR</string>
     <string name="last_added_label">Last added</string>
     <string name="last_played">Last played</string>
     <string name="length">Length</string>
     <string name="list_end">List end</string>
-    <string name="lossless">Lossless</string>
-    <string name="lossy">Lossy</string>
     <string name="lyricist">Lyricist</string>
     <string name="lyrics">Lyrics</string>
     <string name="metadata_label">Metadata</string>
@@ -600,13 +602,13 @@
     <string name="past_three_months">Past three months</string>
     <string name="peek">Peek</string>
     <string name="permission_exact_alarms_description">Permission to schedule exact alarms is required for the sleep timer to work properly</string>
-    <string name="permission_read_images_title">Read images (optional)</string>
-    <string name="permission_read_images_summary">This permission is required for Booming Music to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it.</string>
-    <string name="permission_read_images_denied">You must grant permission to read images from this device.</string>
     <string name="permission_exact_alarms_title">Schedule exact alarms</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage.</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_title">Storage Access</string>
+    <string name="permission_read_images_denied">You must grant permission to read images from this device.</string>
+    <string name="permission_read_images_summary">This permission is required for Booming Music to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it.</string>
+    <string name="permission_read_images_title">Read images (optional)</string>
     <string name="permissions_denied">Permissions denied</string>
     <string name="pick_from_local_storage">Pick from local storage</string>
     <string name="play_info">Play info</string>
@@ -614,8 +616,8 @@
     <string name="played">Played</string>
     <string name="player_color_mode_app_theme_description">Use the app\'s color scheme</string>
     <string name="player_color_mode_app_theme_title">App theme</string>
-    <string name="player_color_mode_blur_title">Blur</string>
     <string name="player_color_mode_blur_description">Blurred background with app theme colors</string>
+    <string name="player_color_mode_blur_title">Blur</string>
     <string name="player_color_mode_vibrant_color_description">Tint background, text, and controls with the album color</string>
     <string name="player_color_mode_vibrant_color_title">Vibrant color</string>
     <string name="player_color_mode_vibrant_gradient_description">Use vibrant color mode with a gradient shadow</string>
@@ -652,13 +654,11 @@
     <string name="reset_action">Reset</string>
     <string name="reset_artist_image">Reset Artist image</string>
     <string name="restore_default">Restore default</string>
-    <string name="save_artwork_copyright_info_title">Copyright notice</string>
     <string name="save_artwork_copyright_info_message">Some album covers (or all of them) might be protected by Copyright laws. You can not use such images for commercial or advertisement purposes. \n\nOnly you have total responsibility over your usage of saved album covers.</string>
+    <string name="save_artwork_copyright_info_title">Copyright notice</string>
     <string name="save_artwork_error">Failed to save cover to local storage</string>
     <string name="save_artwork_success">Album cover saved</string>
     <string name="save_artwork_view_action">View</string>
-    <string name="save_cover">Save album cover</string>
-    <string name="save_queue">Save queue</string>
     <string name="saved_playlist_x">Saved playlist %s.</string>
     <string name="saved_x_playlists">Saved %1$d playlists.</string>
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d.</string>
@@ -746,7 +746,7 @@
     <string name="year">Year</string>
     <string name="yes">Yes</string>
     <string name="yesterday">Yesterday</string>
-    <string name="you_cannot_select_more_than_seven_categories">You can\'t select more than seven categories.</string>
-    <string name="you_have_to_select_at_least_one_category">You have to select at least one category</string>
+    <string name="you_cannot_select_more_than_x_categories">You can\'t select more than %s categories.</string>
+    <string name="you_have_to_select_at_least_two_categories">You have to select at least two categories including settings</string>
     <string name="zoom_out">Zoom Out</string>
 </resources>

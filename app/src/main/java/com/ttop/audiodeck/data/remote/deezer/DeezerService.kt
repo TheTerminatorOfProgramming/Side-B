@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.data.remote.deezer
 
-import android.util.Log
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerArtist
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack

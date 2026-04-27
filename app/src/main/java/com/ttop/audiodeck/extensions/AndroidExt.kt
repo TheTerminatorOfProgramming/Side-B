@@ -21,9 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.ResolveInfoFlags
-import android.media.MediaPlayer
 import android.os.Build
-import android.util.Log
 import androidx.core.text.HtmlCompat
 
 fun hasU() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE

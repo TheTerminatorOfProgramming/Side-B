@@ -25,7 +25,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
-import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.player.NowPlayingInfo
@@ -173,9 +172,6 @@ object Preferences : KoinComponent {
             }
         }
     }
-
-    val coverDoubleTapAction: NowPlayingAction
-        get() = preferences.enumValue(COVER_DOUBLE_TAP_ACTION, NowPlayingAction.Nothing)
 
     val enableScrollingText: Boolean
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
@@ -330,8 +326,19 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
 
-    fun getAlphbabetFontSize(context: Context): Int =
+    fun alphabetFontSize(context: Context): Int =
         preferences.getInt(ALPHABET_INDEX_FONT_SIZE, context.intRes(R.integer.alphabet_font_size))
+
+    var isAudioOutputControllerEnabled: Boolean
+        get() = preferences.getBoolean(ENABLE_AUDIO_OUTPUT_CONTROLLER, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_AUDIO_OUTPUT_CONTROLLER, value) }
+
+    val maximumNumberOfLibraryCategories: Int
+        get() = preferences.getInt(NUMBER_OF_LIBRARY_ITEMS_ALLOWED, 5)
+
+    var isBlackThemeOverriden: Boolean
+        get() = preferences.getBoolean(OVERRIDE_BLACK_THEME, false)
+        set(value) = preferences.edit { putBoolean(OVERRIDE_BLACK_THEME, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -395,7 +402,6 @@ const val OPEN_ON_PLAY = "open_on_play"
 const val SWIPE_DOWN_TO_DISMISS  = "swipe_down_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
-const val COVER_DOUBLE_TAP_ACTION = "cover_double_tap_action"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_ALBUM_TITLE = "display_album_title"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
@@ -444,3 +450,6 @@ const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val ALPHABET_INDEX_FONT_SIZE = "alphabet_index_font_size"
 const val LASTFM_LOGIN = "lastfm_login"
+const val ENABLE_AUDIO_OUTPUT_CONTROLLER = "enable_audio_output_controller"
+const val NUMBER_OF_LIBRARY_ITEMS_ALLOWED = "number_of_library_items_allowed"
+const val OVERRIDE_BLACK_THEME = "override_black_theme"

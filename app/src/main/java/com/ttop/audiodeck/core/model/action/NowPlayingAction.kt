@@ -32,10 +32,6 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_lyrics_outline_24dp,
         titleRes = R.string.action_show_lyrics
     ),
-    LyricsEditor(
-        iconRes = R.drawable.ic_edit_note_24dp,
-        titleRes = R.string.action_lyrics_editor
-    ),
     AddToPlaylist(
         iconRes = R.drawable.ic_playlist_add_24dp,
         titleRes = R.string.action_add_to_playlist
@@ -60,10 +56,6 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_favorite_outline_24dp,
         titleRes = R.string.toggle_favorite
     ),
-    DeleteFromDevice(
-        iconRes = R.drawable.ic_delete_24dp,
-        titleRes = R.string.action_delete_from_device
-    ),
     TagEditor(
         iconRes = R.drawable.ic_edit_24dp,
         titleRes = R.string.action_tag_editor
@@ -80,10 +72,6 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_search_24dp,
         titleRes = R.string.web_search
     ),
-    SaveAlbumCover(
-        iconRes = R.drawable.ic_image_24dp,
-        titleRes = R.string.save_cover
-    ),
     SeekBackward(
         iconRes = R.drawable.ic_fast_rewind_24dp,
         titleRes = R.string.action_seek_backward
@@ -92,8 +80,4 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_fast_forward_24dp,
         titleRes = R.string.action_seek_forward
     ),
-    Nothing(
-        iconRes = R.drawable.ic_clear_24dp,
-        titleRes = R.string.label_nothing
-    );
 }

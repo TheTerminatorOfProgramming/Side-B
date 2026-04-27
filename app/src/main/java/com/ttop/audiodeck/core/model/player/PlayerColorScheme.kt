@@ -35,8 +35,6 @@ import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.text.toDouble
-import androidx.core.graphics.toColorInt
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
 

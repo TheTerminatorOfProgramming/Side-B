@@ -34,7 +34,6 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
-import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
@@ -572,7 +571,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
         miniPlayerFragment?.view?.setBackgroundColor(surfaceColor())
-        miniPlayerFragment?.view?.setOnClickListener { expandPanel() }
+        miniPlayerFragment?.view?.setOnClickListener {
+            miniPlayerFragment?.view?.performHapticFeedback()
+            playerViewModel.togglePlayPause()
+        }
     }
 
     private val bottomSheetCallback = object : BottomSheetCallback() {

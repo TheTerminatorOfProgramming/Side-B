@@ -3,6 +3,7 @@
 package com.ttop.audiodeck.ui.dialogs.compose.sleeptimer
 
 import android.annotation.SuppressLint
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -66,6 +67,7 @@ data class SleepTimerUiState(
     val waitingFor: SleepTimerWaitingFor?,
     val isFinishMusic: Boolean,
     val isFadeOut: Boolean,
+    val fadeOutDuration: Float,
     val timerValue: Float
 )
 
@@ -123,6 +125,7 @@ fun SleepTimerBottomSheet(
     )
 
     var sliderPosition by remember(uiState.timerValue) { mutableFloatStateOf(uiState.timerValue) }
+    var fadeOutDuration by remember(uiState.fadeOutDuration) { mutableFloatStateOf(uiState.fadeOutDuration) }
 
     BottomSheetDialogSurface(playerViewModel) {
         Column(
@@ -151,7 +154,7 @@ fun SleepTimerBottomSheet(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
+                    SleepTimerText(
                         text = when (val waitingFor = uiState.waitingFor) {
                             is SleepTimerWaitingFor.Countdown -> {
                                 waitingFor.formattedTimeUntilFinish
@@ -163,10 +166,7 @@ fun SleepTimerBottomSheet(
                                 stringResource(R.string.sleep_timer_x_mins, sliderPosition.toInt())
                             }
                         },
-                        style = MaterialTheme.typography.bodySmall,
                         color = playerViewModel.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
                         modifier = Modifier
                             .padding(end = 8.dp)
                             .align(Alignment.End)
@@ -347,10 +347,8 @@ fun SleepTimerBottomSheet(
                 }
 
                 Column(
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.large)
-                        .background(color = playerViewModel.colorScheme.onSurface)
-                        .padding(vertical = 8.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp))
                 ) {
                     SwitchButton(
                         enabled = uiState.isRunning.not(),
@@ -387,6 +385,85 @@ fun SleepTimerBottomSheet(
                                 )
                             }
                             viewModel.setTimerState(isFadeOut = isChecked)
+                        },
+                        expandableContent = {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp)
+                                    .padding(top = 8.dp, bottom = 16.dp)
+                            ) {
+                                Slider(
+                                    value = fadeOutDuration,
+                                    onValueChange = { fadeOutDuration = it },
+                                    onValueChangeFinished = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.SegmentFrequentTick
+                                        )
+                                        viewModel.setTimerState(fadeOutDuration = fadeOutDuration)
+                                    },
+                                    valueRange = 1f..10f,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = playerViewModel.colorScheme.surface,
+                                        activeTrackColor = playerViewModel.colorScheme.surface,
+                                        activeTickColor = playerViewModel.colorScheme.onSurface,
+                                        inactiveTrackColor = playerViewModel.colorScheme.onSurface,
+                                        inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                        disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                                        disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
+                                            0.5f
+                                        ),
+                                        disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            0.5f
+                                        )
+                                    ),
+                                    track = { sliderState ->
+                                        SliderDefaults.Track(
+                                            sliderState = sliderState,
+                                            colors = SliderDefaults.colors(
+                                                thumbColor = playerViewModel.colorScheme.surface,
+                                                activeTrackColor = playerViewModel.colorScheme.surface,
+                                                activeTickColor = playerViewModel.colorScheme.onSurface,
+                                                inactiveTrackColor = playerViewModel.colorScheme.onSurface,
+                                                inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                                disabledThumbColor = playerViewModel.colorScheme.surface.copy(
+                                                    0.5f
+                                                ),
+                                                disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
+                                                    0.5f
+                                                ),
+                                                disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    0.5f
+                                                ),
+                                                disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    0.5f
+                                                ),
+                                                disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    0.5f
+                                                )
+                                            ),
+                                            modifier = Modifier.height(SliderTokens.MediumTrackHeight)
+                                        )
+                                    },
+                                    steps = 8,
+                                    enabled = uiState.isRunning.not(),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                SleepTimerText(
+                                    text = stringResource(R.string.sleep_timer_x_secs, fadeOutDuration.toInt()),
+                                    color = playerViewModel.colorScheme.surface,
+                                    modifier = Modifier
+                                        .padding(end = 8.dp)
+                                        .align(Alignment.End)
+                                )
+                            }
                         }
                     )
                 }
@@ -435,51 +512,80 @@ private fun SwitchButton(
     checked: Boolean,
     text: String,
     playerViewModel: PlayerViewModel,
-    onValueChange: (Boolean) -> Unit
+    onValueChange: (Boolean) -> Unit,
+    expandableContent: @Composable () -> Unit = {}
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(
-                enabled = enabled,
-                value = checked,
-                role = Role.Switch,
-                onValueChange = onValueChange
-            )
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(16.dp))
+            .background(playerViewModel.colorScheme.onSurface),
     ) {
-        Text(
-            text = text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = playerViewModel.colorScheme.surface,
-            modifier = Modifier.weight(1f)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    enabled = enabled,
+                    value = checked,
+                    role = Role.Switch,
+                    onValueChange = onValueChange
+                )
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = text,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = playerViewModel.colorScheme.surface,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
 
-        Switch(
-            enabled = enabled,
-            checked = checked,
-            colors = SwitchDefaults.colors(
-                checkedIconColor = playerViewModel.colorScheme.surface,
-                checkedThumbColor =playerViewModel.colorScheme.onSurface,
-                checkedTrackColor = playerViewModel.colorScheme.surface,
-                uncheckedIconColor = playerViewModel.colorScheme.surface,
-                uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
-                uncheckedTrackColor = playerViewModel.colorScheme.surface,
-                disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                checkedBorderColor = Color.Transparent,
-                uncheckedBorderColor = Color.Transparent,
-                disabledCheckedBorderColor = Color.Transparent,
-                disabledUncheckedBorderColor = Color.Transparent
-            ),
-            onCheckedChange = null,
-        )
+            Switch(
+                enabled = enabled,
+                checked = checked,
+                colors = SwitchDefaults.colors(
+                    checkedIconColor = playerViewModel.colorScheme.surface,
+                    checkedThumbColor =playerViewModel.colorScheme.onSurface,
+                    checkedTrackColor = playerViewModel.colorScheme.surface,
+                    uncheckedIconColor = playerViewModel.colorScheme.surface,
+                    uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                    uncheckedTrackColor = playerViewModel.colorScheme.surface,
+                    disabledCheckedIconColor = playerViewModel.colorScheme.surface,
+                    disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                    disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                    disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
+                    disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                    disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                    checkedBorderColor = Color.Transparent,
+                    uncheckedBorderColor = Color.Transparent,
+                    disabledCheckedBorderColor = Color.Transparent,
+                    disabledUncheckedBorderColor = Color.Transparent
+                ),
+                onCheckedChange = null,
+            )
+        }
+
+        AnimatedVisibility(enabled && checked) {
+            expandableContent()
+        }
     }
+}
+
+@Composable
+private fun SleepTimerText(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        maxLines = 1,
+        style = MaterialTheme.typography.bodySmallEmphasized,
+        color = color,
+        fontWeight = FontWeight.SemiBold,
+        modifier = modifier
+    )
 }

@@ -45,7 +45,13 @@ class NowPlayingInfo(val info: Info, var isEnabled: Boolean) : Parcelable {
             return when (key) {
                 null -> {
                     when (this) {
-                        Format -> header?.format
+                        Format -> {
+                            if (header?.format?.contains("FLAC", ignoreCase = true) == true) {
+                                header.format?.replace( header.format, "FLAC")
+                            }else {
+                                header?.format
+                            }
+                        }
                         Bitrate -> metadataReader.bitrate()
                         SampleRate -> metadataReader.sampleRate()
                         else -> null

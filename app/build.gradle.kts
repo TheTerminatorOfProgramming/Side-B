@@ -1,6 +1,5 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.ResValue
-import com.android.build.api.variant.impl.VariantOutputImpl
 import java.util.Properties
 
 plugins {
@@ -14,7 +13,7 @@ plugins {
 }
 
 android {
-    compileSdk = 36
+    compileSdk = 37
     namespace = "com.ttop.audiodeck"
 
     defaultConfig {
@@ -22,8 +21,8 @@ android {
         targetSdk = 36
 
         applicationId = namespace
-        versionCode = 20260415
-        versionName = "2026.04.15"
+        versionCode = 20260427
+        versionName = "2026.04.27"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -57,9 +56,22 @@ android {
         compose = true
     }
 
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            isUniversalApk = true
+        }
+    }
+
     packaging {
         resources {
-            excludes += listOf("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/java.properties")
+            excludes += "META-INF/LICENSE"
+            excludes += "META-INF/NOTICE"
+            excludes += "META-INF/java.properties"
+            excludes += "META-INF/androidx/*/*/LICENSE.txt"
+            excludes += "DebugProbesKt.bin"
         }
     }
     lint {
@@ -86,9 +98,15 @@ androidComponents {
             )
         )
 
-        variant.outputs.forEach {
-            // https://issuetracker.google.com/issues/480062612
-            (it as VariantOutputImpl).outputFileName = "AudioDeck-${it.versionName.get()}-${variant.buildType}.apk"
+        variant.resValues.put(
+            variant.makeResValueKey("bool", "enable_lastfm_integration"),
+            ResValue(lastFmKey.isNotEmpty().toString(), "Enable LastFM integration")
+        )
+
+        variant.outputs.forEach { output ->
+            val filter = output.filters.joinToString("-") { it.identifier }
+            val abi = filter.ifEmpty { "universal" }
+            output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
         }
     }
 }
@@ -120,8 +138,6 @@ fun Properties.property(key: String) =
     this.getProperty(key) ?: "$key missing"
 
 dependencies {
-    implementation(project(":alacdecoder"))
-
     implementation(libs.material.components)
     implementation(libs.androidx.core)
     implementation(libs.androidx.concurrent.futures)

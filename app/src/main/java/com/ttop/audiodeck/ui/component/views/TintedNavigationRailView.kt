@@ -8,6 +8,7 @@ import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.util.Preferences
 
 class TintedNavigationRailView @JvmOverloads constructor(
     context: Context,
@@ -29,6 +30,6 @@ class TintedNavigationRailView @JvmOverloads constructor(
     }
 
     override fun getMaxItemCount(): Int {
-        return 7
+        return Preferences.maximumNumberOfLibraryCategories
     }
 }

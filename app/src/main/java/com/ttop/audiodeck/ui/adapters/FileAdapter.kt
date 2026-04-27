@@ -42,6 +42,7 @@ import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
 import com.ttop.audiodeck.extensions.plurals
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IFileCallback
@@ -201,6 +202,8 @@ class FileAdapter(
                     override fun onPreparePopup(menu: Menu) {
                         menu.findItem(R.id.action_play)
                             ?.isVisible = !songClickBehavior.isAbleToPlay || playOptionAlwaysVisible
+
+                        itemView.performHapticFeedback()
                     }
 
                     override fun onMenuItemClick(item: MenuItem): Boolean {

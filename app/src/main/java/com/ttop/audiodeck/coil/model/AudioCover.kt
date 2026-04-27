@@ -1,9 +1,6 @@
 package com.ttop.audiodeck.coil.model
 
-import android.content.ContentResolver
 import android.net.Uri
-import android.provider.MediaStore.Audio.AudioColumns
-import com.ttop.audiodeck.data.local.repository.RealSongRepository
 
 class AudioCover(
     val albumId: Long,

@@ -1,116 +1,37 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-  ~ Copyright (c) 2024 Christians Martínez Alvarado
-  ~
-  ~ This program is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU General Public License as published by
-  ~ the Free Software Foundation, either version 3 of the License, or
-  ~ (at your option) any later version.
-  ~
-  ~ This program is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~ GNU General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU General Public License
-  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  -->
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/card"
-    style="@style/Widget.Material3.CardView.Outlined"
+    android:id="@+id/buttonGroup"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="@dimen/m3_card_corner_radius">
+    android:paddingVertical="8dp"
+    android:gravity="center"
+    app:singleSelection="true"
+    app:selectionRequired="true"
+    tools:checkedButton="@+id/systemDefault">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="8dp">
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/system_default_md3_full"
+        android:layout_width="0dp"
+        android:layout_height="60dp"
+        android:layout_weight="1"
+        android:singleLine="true"
+        android:text="@string/follow_system_md3_full" />
 
-        <CheckedTextView
-            android:id="@+id/system_default_md3_partial"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:paddingVertical="8dp"
-            android:paddingHorizontal="4dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:gravity="center"
-            android:drawablePadding="16dp"
-            android:checkMarkTint="@color/checkable_text_primary"
-            android:textAlignment="gravity"
-            android:textColor="@color/checkable_text_primary"
-            android:text="@string/follow_system_md3_partial"
-            android:background="?rectSelector"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/system_default_md3_full"
-            tools:textStyle="bold"
-            tools:checked="true"/>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/system_default_md3_partial"
+        android:layout_width="0dp"
+        android:layout_height="60dp"
+        android:layout_weight="1"
+        android:singleLine="true"
+        android:text="@string/follow_system_md3_partial" />
 
-        <CheckedTextView
-            android:id="@+id/system_default_md3_full"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:paddingVertical="8dp"
-            android:paddingHorizontal="4dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:gravity="center"
-            android:drawablePadding="16dp"
-            android:checkMarkTint="@color/checkable_text_primary"
-            android:textAlignment="gravity"
-            android:textColor="@color/checkable_text_primary"
-            android:text="@string/follow_system_md3_full"
-            android:background="?rectSelector"
-            app:layout_constraintTop_toTopOf="@id/system_default_md3_partial"
-            app:layout_constraintStart_toEndOf="@+id/system_default_md3_partial"
-            app:layout_constraintEnd_toEndOf="parent"/>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/system_default_black"
+        android:layout_width="0dp"
+        android:layout_height="60dp"
+        android:layout_weight="1"
+        android:singleLine="true" />
 
-        <CheckedTextView
-            android:id="@+id/system_default"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingVertical="8dp"
-            android:paddingHorizontal="4dp"
-            android:background="?rectSelector"
-            android:drawablePadding="16dp"
-            android:checkMarkTint="@color/checkable_text_primary"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="2"
-            android:text="@string/follow_system"
-            android:textAlignment="gravity"
-            android:textColor="@color/checkable_text_primary"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="@+id/system_default_md3_partial"
-            app:layout_constraintTop_toBottomOf="@id/system_default_md3_partial"
-            tools:enabled="false" />
-
-        <CheckedTextView
-            android:id="@+id/system_default_black"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingVertical="8dp"
-            android:paddingHorizontal="4dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:gravity="center"
-            android:drawablePadding="16dp"
-            android:checkMarkTint="@color/checkable_text_primary"
-            android:textAlignment="gravity"
-            android:textColor="@color/checkable_text_primary"
-            android:text="@string/follow_system_black"
-            android:background="?rectSelector"
-            app:layout_constraintTop_toBottomOf="@id/system_default_md3_partial"
-            app:layout_constraintStart_toStartOf="@+id/system_default_md3_full"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-</com.google.android.material.card.MaterialCardView>
+</com.google.android.material.button.MaterialButtonToggleGroup>

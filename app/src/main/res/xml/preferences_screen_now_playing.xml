@@ -35,12 +35,6 @@
             app:layout="@layout/list_item_view_seekbar"
             app:key="now_playing_corner_radius"/>
 
-        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/double_tap_on_album_cover_title"
-            app:layout="@layout/list_item_view"
-            app:key="cover_double_tap_action" />
-
     </PreferenceCategory>
 
     <PreferenceCategory

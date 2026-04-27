@@ -31,11 +31,9 @@ import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.databinding.ActivityTagEditorBinding
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.iconTint
-import com.ttop.audiodeck.extensions.resources.onSurfaceColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import org.jaudiotagger.tag.reference.GenreTypes
 

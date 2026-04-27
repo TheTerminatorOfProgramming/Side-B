@@ -19,8 +19,6 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 
 import android.app.Dialog
 import android.content.DialogInterface
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned

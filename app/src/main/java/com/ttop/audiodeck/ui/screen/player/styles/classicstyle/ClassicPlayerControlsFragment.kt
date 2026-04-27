@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar
@@ -39,8 +38,6 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
-import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 
 /**
  * @author Christians M. A. (mardous)

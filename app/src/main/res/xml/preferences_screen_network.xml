@@ -28,7 +28,7 @@
             app:title="@string/online_artist_images_title"
             app:summary="@string/online_artist_images_summary"
             app:defaultValue="true"
-            app:layout="@layout/list_item_view_seekbar"
+            app:layout="@layout/list_item_view_switch"
             app:key="allow_online_artist_images"/>
 
         <SwitchPreferenceCompat

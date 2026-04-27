@@ -2,7 +2,6 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 
 import android.content.Context
 import android.content.DialogInterface
-import android.os.BaseBundle
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AlertDialog
@@ -25,9 +24,7 @@ import androidx.preference.PreferenceDialogFragmentCompat
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 class SingleSelectionDialog : PreferenceDialogFragmentCompat() {
 

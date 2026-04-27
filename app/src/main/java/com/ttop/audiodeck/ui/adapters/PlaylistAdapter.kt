@@ -26,7 +26,7 @@ import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.isValidPosition
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
-import com.ttop.audiodeck.extensions.media.isFavorites
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -108,6 +108,10 @@ class PlaylistAdapter(
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = R.menu.menu_item_playlist
+
+                override fun onPreparePopup(menu: Menu) {
+                    itemView.performHapticFeedback()
+                }
 
                 override fun onMenuItemClick(item: MenuItem): Boolean =
                     callback?.playlistMenuItemClick(playlist, item) ?: false

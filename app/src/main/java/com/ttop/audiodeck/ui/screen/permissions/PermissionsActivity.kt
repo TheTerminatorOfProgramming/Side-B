@@ -2,7 +2,6 @@ package com.ttop.audiodeck.ui.screen.permissions
 
 import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.app.AlarmManager
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface

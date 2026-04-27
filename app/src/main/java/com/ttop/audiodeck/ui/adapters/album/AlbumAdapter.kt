@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.adapters.album
 
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -36,6 +37,7 @@ import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.albumInfo
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songCountStr
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
@@ -239,6 +241,10 @@ open class AlbumAdapter(
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = R.menu.menu_item_album
+
+                override fun onPreparePopup(menu: Menu) {
+                    itemView.performHapticFeedback()
+                }
 
                 override fun onMenuItemClick(item: MenuItem): Boolean {
                     return callback?.albumMenuItemClick(album, item, sharedElements) ?: false

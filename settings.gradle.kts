@@ -16,4 +16,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "AudioDeck"
 include(":app")
-include(":alacdecoder")

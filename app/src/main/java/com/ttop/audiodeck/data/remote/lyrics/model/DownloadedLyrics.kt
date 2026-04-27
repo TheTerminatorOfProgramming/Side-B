@@ -20,9 +20,6 @@ package com.ttop.audiodeck.data.remote.lyrics.model
 import com.ttop.audiodeck.data.model.Song
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.div
-import kotlin.text.toDouble
-import kotlin.text.toInt
 
 /**
  * @author Christians M. A. (mardous)

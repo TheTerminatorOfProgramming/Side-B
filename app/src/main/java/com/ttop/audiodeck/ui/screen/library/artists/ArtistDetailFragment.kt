@@ -41,7 +41,6 @@ import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.artistImage
-import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode

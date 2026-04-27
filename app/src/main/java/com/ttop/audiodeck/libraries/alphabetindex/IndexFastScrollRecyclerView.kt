@@ -260,7 +260,7 @@ class IndexFastScrollRecyclerView : RecyclerView {
                         6
                     }
                 } else {
-                    Preferences.getAlphbabetFontSize(context)
+                    Preferences.alphabetFontSize(context)
                 }
             )
             mScroller?.setIndexBarTextColor(context.primaryColor())

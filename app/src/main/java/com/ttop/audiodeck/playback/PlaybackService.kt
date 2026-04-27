@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
+import androidx.core.os.postDelayed
 import androidx.media3.common.*
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
@@ -44,6 +45,7 @@ import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.model.network.NetworkFeature
+import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
@@ -88,6 +90,8 @@ class PlaybackService :
     private lateinit var customCommands: List<CommandButton>
     private lateinit var player: AdvancedForwardingPlayer
     private var mediaSession: MediaLibrarySession? = null
+
+    private var eqStateHandler: Handler? = Handler(Looper.getMainLooper())
 
     private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
@@ -160,12 +164,14 @@ class PlaybackService :
                     AudioAttributes.Builder()
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                         .setUsage(C.USAGE_MEDIA)
-                        .build(), handleAudioFocus
+                        .build(), true
                 )
                 .setRenderersFactory(
                     AudioDeckRenderersFactory(this, balanceProcessor, replayGainProcessor)
                         .setEnableAudioFloatOutput(equalizerManager.audioFloatOutput.value)
                         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+                        .setMediaCodecSelector(AlacWorkaroundCodecSelector())
+                        .setEnableDecoderFallback(true)
                 )
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
@@ -228,13 +234,13 @@ class PlaybackService :
             pendingStartCommands.clear()
         }
 
-        sleepTimer.addFinishListener { allowPendingQuit, fadeOut ->
+        sleepTimer.addFinishListener { sleepParams ->
             if (player.playWhenReady && player.isPlaying) {
-                if (allowPendingQuit) {
+                if (sleepParams.pendingQuit) {
                     player.exoPlayer.pauseAtEndOfMediaItems = true
                 } else {
-                    if (fadeOut) {
-                        launchMusicFadeOut()
+                    if (sleepParams.fadeOut) {
+                        launchMusicFadeOut(sleepParams.fadeDuration)
                     } else {
                         player.pause()
                     }
@@ -251,6 +257,7 @@ class PlaybackService :
 
     override fun onDestroy() {
         super.onDestroy()
+        eqStateHandler?.removeCallbacksAndMessages(null)
         serviceScope.cancel()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
         audioOutputObserver.stopObserver()
@@ -649,7 +656,6 @@ class PlaybackService :
         } else {
             Log.d(TAG, "Playback started")
         }
-        equalizerManager.setSessionIsActive(isPlaying)
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
     }
 
@@ -712,8 +718,17 @@ class PlaybackService :
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
-        if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)
-            && !events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+        if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) ||
+            events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+            events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+            cancelSleepTimerFadeOut()
+        }
+        if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) &&
+            !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            updateEqualizerSessionState(player.isPlaying)
+        }
+        if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED) &&
+            !events.contains(Player.EVENT_TIMELINE_CHANGED)) {
             if (player.shuffleModeEnabled && persistentStorage.restorationState.isRestored) {
                 this.player.exoPlayer.shuffleOrder = ImprovedShuffleOrder(
                     firstIndex = player.currentMediaItemIndex,
@@ -739,7 +754,7 @@ class PlaybackService :
             }
 
             IGNORE_AUDIO_FOCUS -> {
-                player.setAudioAttributes(player.audioAttributes, handleAudioFocus)
+                player.setAudioAttributes(player.audioAttributes, true)
             }
         }
     }
@@ -808,7 +823,7 @@ class PlaybackService :
     }
 
     private fun launchMusicFadeOut(durationMs: Long = 1000) {
-        cancelMusicFadeOut()
+        cancelSleepTimerFadeOut()
 
         fadeOutAnimator = ValueAnimator.ofFloat(player.volume, 0f).apply {
             duration = durationMs
@@ -816,6 +831,10 @@ class PlaybackService :
                 player.volume = animation.animatedValue as Float
             }
             addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    restorePlayerVolume()
+                }
+
                 override fun onAnimationEnd(animation: Animator) {
                     player.pause()
                     restorePlayerVolume()
@@ -825,7 +844,7 @@ class PlaybackService :
         fadeOutAnimator?.start()
     }
 
-    private fun cancelMusicFadeOut() {
+    private fun cancelSleepTimerFadeOut() {
         fadeOutAnimator?.cancel()
         fadeOutAnimator = null
 
@@ -842,7 +861,7 @@ class PlaybackService :
         }
         serviceScope.launch {
             equalizerManager.volumeState.collect { volume ->
-                cancelMusicFadeOut()
+                cancelSleepTimerFadeOut()
                 player.volume = volume.currentVolume
             }
         }
@@ -887,6 +906,17 @@ class PlaybackService :
                         pausedByZeroVolume = false
                     }
                 }
+            }
+        }
+    }
+
+    private fun updateEqualizerSessionState(isPlaying: Boolean) {
+        eqStateHandler?.removeCallbacksAndMessages(null)
+        if (isPlaying) {
+            equalizerManager.setSessionIsActive(true)
+        } else {
+            eqStateHandler?.postDelayed(500) {
+                equalizerManager.setSessionIsActive(false)
             }
         }
     }

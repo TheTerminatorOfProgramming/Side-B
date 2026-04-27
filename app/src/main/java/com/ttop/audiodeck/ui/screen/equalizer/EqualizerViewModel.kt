@@ -220,6 +220,10 @@ class EqualizerViewModel(
         )
     }
 
+    fun showOutputDeviceSelector(context: Context) {
+        audioOutputObserver.showOutputDeviceSelector(context)
+    }
+
     fun saveProfile(
         profileName: String,
         canReplace: Boolean,

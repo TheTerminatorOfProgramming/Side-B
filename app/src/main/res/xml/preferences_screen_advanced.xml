@@ -48,6 +48,33 @@
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
             app:key="voice_search_default"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/enable_audio_output_controller_title"
+            app:summary="@string/enable_audio_output_controller_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="enable_audio_output_controller"/>
+
+        <SeekBarPreference
+            app:title="@string/number_of_categories_title"
+            app:summary="@string/number_of_categories_summary"
+            android:max="10"
+            app:min="2"
+            app:defaultValue="5"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="number_of_library_items_allowed"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/override_black_theme_title"
+            app:summary="@string/override_black_theme_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="override_black_theme"/>
     </PreferenceCategory>
     <PreferenceCategory
         app:title="@string/backup_restore_header"

@@ -17,6 +17,8 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
+import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -35,12 +37,16 @@ import androidx.navigation.fragment.findNavController
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.CoverProvider
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.PROGRESSIVE_COLORING
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
 import com.ttop.audiodeck.data.local.room.InclExclDao
+import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ARTIST_IMAGES
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
@@ -51,15 +57,10 @@ import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.*
 import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
 import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
+import com.ttop.audiodeck.ui.screen.lastfm.LastFmLoginDialogFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.PROGRESSIVE_COLORING
-import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
-import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ALBUM_COVERS
-import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ARTIST_IMAGES
-import com.ttop.audiodeck.ui.dialogs.compose.sharesong.ShareSongBottomSheet
-import com.ttop.audiodeck.ui.screen.lastfm.LastFmLoginDialogFragment
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -169,7 +170,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         preparePreferences()
 
         onUpdateNowPlayingScreen()
-        onUpdateCoverActions()
         onUpdateQueuePreferences()
 
         if (listView != null) {
@@ -367,7 +367,53 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(ALLOW_ONLINE_ALBUM_COVERS)?.setOnPreferenceChangeListener { _, _ ->
+        //NETWORK
+        findPreference<SwitchPreferenceCompat>("network_features")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("wifi_only_network")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("allow_online_album_covers")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lastfm_scrobbling_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lastfm_now_playing_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lastfm_info_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lrclib_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("betterlyrics_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("simpmusic_enabled")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -388,7 +434,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(ROTATION_LOCK)?.setOnPreferenceChangeListener { _, _ ->
+        findPreference<SwitchPreferenceCompat>(ROTATION_LOCK)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -402,10 +448,28 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
+        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
+
+        findPreference<SeekBarPreference>(NUMBER_OF_LIBRARY_ITEMS_ALLOWED)?.setOnPreferenceChangeListener { _, newValue ->
+            val selectedCategories = Preferences.libraryCategories.filter { it.visible }
+            val newLimit = newValue as Int
+
+            if (newLimit < selectedCategories.size) {
+                requireActivity().showToast("Unable to set library categories limit due to current number of categories!")
+                false // Reject the value
+            } else {
+                true // Accept the value
+            }
+        }
+
+        findPreference<SwitchPreferenceCompat>(OVERRIDE_BLACK_THEME)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
 
         //ABOUT
         findPreference<Preference>("about")?.summary =
@@ -425,9 +489,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             EXTRA_INFO -> NowPlayingExtraInfoPreferenceDialog()
             ON_SONG_CLICK_ACTION -> SongClickActionPreferenceDialog(this)
             ON_CLEAR_QUEUE_ACTION -> ClearQueueActionPreferenceDialog(this)
-            COVER_DOUBLE_TAP_ACTION-> {
-                ActionOnCoverPreferenceDialog.newInstance(preference.key, this)
-            }
             LASTFM_LOGIN -> LastFmLoginDialogFragment(playerViewModel = playerViewModel)
             else -> null
         }
@@ -459,11 +520,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     private fun onUpdateNowPlayingScreen() {
         findPreference<Preference>(NOW_PLAYING_SCREEN)?.summary =
             getString(Preferences.nowPlayingScreen.titleRes)
-    }
-
-    private fun onUpdateCoverActions() {
-        findPreference<Preference>(COVER_DOUBLE_TAP_ACTION)?.summary =
-            getString(Preferences.coverDoubleTapAction.titleRes)
     }
 
     private fun showLibraryFolderSelector(type: Int) {
@@ -502,7 +558,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
-            COVER_DOUBLE_TAP_ACTION -> onUpdateCoverActions()
             ROTATION_LOCK -> autoRotate()
             ON_SONG_CLICK_ACTION,
             ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
