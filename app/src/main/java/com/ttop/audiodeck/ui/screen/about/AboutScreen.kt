@@ -17,18 +17,23 @@
 
 package com.ttop.audiodeck.ui.screen.about
 
+import android.view.RoundedCorner
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsCompat
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
@@ -49,10 +54,34 @@ fun AboutScreen(
     val context = LocalContext.current
     val composeColor = Color(context.surfaceColor())
     val composeColor1 = Color(context.primaryColor())
+
+    val view = LocalView.current
+    var isScreenRounded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(view) {
+        val insets = view.rootWindowInsets
+        if (insets != null) {
+            val bottomLeft = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)
+            val bottomRight = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)
+            // If radius > 0, screen is rounded
+            isScreenRounded = (bottomLeft?.radius ?: 0) > 0 || (bottomRight?.radius ?: 0) > 0
+        }
+    }
+
+    // --- 2. Dynamic Shape ---
+    val bottomSheetShape = if (isScreenRounded && !context.isTablet()) {
+        // Match screen curve, e.g., 24dp
+        RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
+    } else {
+        // Square screen, use 0dp or smaller radius
+        RoundedCornerShape(0.dp)
+    }
+
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .border(4.dp, composeColor1),
+            .clip(bottomSheetShape)
+            .border(4.dp, composeColor1, bottomSheetShape),
         contentWindowInsets = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         containerColor = composeColor,
@@ -70,6 +99,7 @@ fun AboutScreen(
             AboutHeader(
                 version = viewModel.appVersion,
                 formalVersion = "v2.1.0",
+                installDate = viewModel.getInstallDate(context),
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },
@@ -85,6 +115,7 @@ fun AboutScreen(
 fun AboutHeader(
     version: String,
     formalVersion: String,
+    installDate: String,
     onGitHubClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {
@@ -123,6 +154,12 @@ fun AboutHeader(
             )
             Text(
                 text = version,
+                style = MaterialTheme.typography.bodySmall,
+                color = composeColor1,
+                maxLines = 1
+            )
+            Text(
+                text = installDate,
                 style = MaterialTheme.typography.bodySmall,
                 color = composeColor1,
                 maxLines = 1

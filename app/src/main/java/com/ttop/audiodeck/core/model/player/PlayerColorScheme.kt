@@ -69,13 +69,12 @@ data class PlayerColorScheme(
 ) {
 
     val primary = androidx.compose.ui.graphics.Color(primaryColor)
-    val onPrimary = androidx.compose.ui.graphics.Color(primaryColor).onThis()
     val surface = androidx.compose.ui.graphics.Color(surfaceColor)
 
     enum class Mode(
         @param:StringRes val titleRes: Int,
         @param:StringRes val descriptionRes: Int,
-        val preferredAnimDuration: Long = 500
+        val preferredAnimDuration: Long = 0
     ) {
         AppTheme(
             R.string.player_color_mode_app_theme_title,

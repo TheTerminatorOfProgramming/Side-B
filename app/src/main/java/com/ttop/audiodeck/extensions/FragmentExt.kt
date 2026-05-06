@@ -60,6 +60,8 @@ fun AlertDialog.onShow(onShow: (AlertDialog) -> Unit) = apply {
 
 fun Fragment.isLandscape() = resources.isLandscape
 
+fun Context.isTablet() = resources.isTablet
+
 fun Fragment.defaultGridColumns() =
     if (resources.isLandscape) intRes(R.integer.default_grid_columns_land) else intRes(R.integer.default_grid_columns)
 

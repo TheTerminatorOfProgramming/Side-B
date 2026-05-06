@@ -102,7 +102,7 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
         primaryControlColor = scheme.primaryColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.toolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
+            playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }

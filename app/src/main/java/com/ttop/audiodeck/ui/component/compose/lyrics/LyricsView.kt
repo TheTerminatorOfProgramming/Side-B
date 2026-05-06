@@ -153,7 +153,7 @@ fun LyricsView(
                     .animateItem(placementSpec = tween(durationMillis = 1000)),
                 onClick = {
                     onLineClick(line)
-                    if  (settings.resumePlayback) {
+                    if (settings.resumePlayback) {
                         playerViewModel.resumePlayback(true)
                     }
                 }

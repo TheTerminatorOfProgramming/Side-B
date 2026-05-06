@@ -8,12 +8,64 @@
   "variantName": "debug",
   "elements": [
     {
-      "type": "SINGLE",
+      "type": "UNIVERSAL",
       "filters": [],
       "attributes": [],
-      "versionCode": 20260322,
-      "versionName": "2026.03.22 DEBUG",
-      "outputFile": "AudioDeck-2026.03.22 DEBUG-debug.apk"
+      "versionCode": 20260506,
+      "versionName": "2026.05.06 DEBUG",
+      "outputFile": "AudioDeck-2026.05.06 DEBUG-universal.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "x86_64"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260506,
+      "versionName": "2026.05.06 DEBUG",
+      "outputFile": "AudioDeck-2026.05.06 DEBUG-x86_64.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "arm64-v8a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260506,
+      "versionName": "2026.05.06 DEBUG",
+      "outputFile": "AudioDeck-2026.05.06 DEBUG-arm64-v8a.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "armeabi-v7a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260506,
+      "versionName": "2026.05.06 DEBUG",
+      "outputFile": "AudioDeck-2026.05.06 DEBUG-armeabi-v7a.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "x86"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260506,
+      "versionName": "2026.05.06 DEBUG",
+      "outputFile": "AudioDeck-2026.05.06 DEBUG-x86.apk"
     }
   ],
   "elementType": "File",

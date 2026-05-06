@@ -7,4 +7,6 @@
 
     <dimen name="mini_player_height">55dp</dimen>
     <dimen name="mini_player_image_height">40dp</dimen>
+
+    <dimen name="about_height">300dp</dimen>
 </resources>
