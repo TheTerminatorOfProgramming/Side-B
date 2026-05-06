@@ -28,6 +28,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.updatePadding
+import com.google.android.material.color.MaterialColors
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentSimplePlayerBinding
 import com.ttop.audiodeck.extensions.whichFragment
@@ -64,6 +65,8 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
     override val blurView: ImageView
         get() = binding.blur
 
+    private var primaryControlColor: Int = 0
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSimplePlayerBinding.bind(view)
@@ -86,10 +89,10 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.removeItem(R.id.action_add_to_playlist)
         menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_sleep_timer, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_equalizer, MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.setShowAsAction(R.id.action_style, MenuItem.SHOW_AS_ACTION_ALWAYS)
     }
 
     override fun onCreateChildFragments() {
@@ -98,10 +101,12 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val oldPrimaryControlColor = scheme.primaryControlColor
+        val oldPrimaryControlColor = this.primaryControlColor
+        primaryControlColor = scheme.primaryColor
+
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.secondaryTextColor),
+            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }

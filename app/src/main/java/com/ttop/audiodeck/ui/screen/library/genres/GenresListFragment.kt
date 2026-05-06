@@ -37,6 +37,7 @@ import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.adapters.GenreAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.util.Preferences
 
 class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, GridLayoutManager>(),
     IGenreCallback {
@@ -59,8 +60,10 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
             }
         }
 
-        recyclerView.updatePadding(right = 0)
-        recyclerView.setIndexBarVisibility(false)
+        if (!Preferences.useFastScroller){
+            recyclerView.updatePadding(right = 0)
+            recyclerView.setIndexBarVisibility(false)
+        }
     }
 
     override fun onResume() {

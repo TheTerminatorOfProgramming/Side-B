@@ -3,7 +3,50 @@
     xmlns:android="http://schemas.android.com/apk/res/android">
 
     <PreferenceCategory
+        app:title="@string/backup_restore_header"
+        app:layout="@layout/preference_category_title">
+
+        <Preference
+            app:title="@string/backup_data_title"
+            app:summary="@string/backup_app_data_summary"
+            app:persistent="false"
+            app:layout="@layout/list_item_view"
+            app:key="backup_data"/>
+
+        <Preference
+            app:title="@string/restore_backup_title"
+            app:summary="@string/restore_backup_summary"
+            app:persistent="false"
+            app:layout="@layout/list_item_view"
+            app:key="restore_data"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:title="@string/general_header"
+        app:layout="@layout/preference_category_title">
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/rotation_lock_title"
+            app:summary="@string/rotation_lock_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:isPreferenceVisible="@bool/rotation_lock"
+            app:key="rotation_lock"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/voice_search_title"
+            app:summary="@string/voice_search_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="voice_search_default"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/ui_header"
         app:layout="@layout/preference_category_title">
 
         <SwitchPreferenceCompat
@@ -24,39 +67,6 @@
             app:layout="@layout/list_item_view_seekbar"
             app:key="alphabet_index_font_size"/>
 
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/rotation_lock_title"
-            app:summary="@string/rotation_lock_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:isPreferenceVisible="@bool/rotation_lock"
-            app:key="rotation_lock"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/mp3_index_seeking_title"
-            app:summary="@string/mp3_index_seeking_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="mp3_index_seeking"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/voice_search_title"
-            app:summary="@string/voice_search_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="voice_search_default"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/enable_audio_output_controller_title"
-            app:summary="@string/enable_audio_output_controller_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="enable_audio_output_controller"/>
-
         <SeekBarPreference
             app:title="@string/number_of_categories_title"
             app:summary="@string/number_of_categories_summary"
@@ -69,30 +79,26 @@
             app:key="number_of_library_items_allowed"/>
 
         <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/override_black_theme_title"
-            app:summary="@string/override_black_theme_summary"
+            app:title="@string/swipe_to_dismiss_title"
+            app:summary="@string/swipe_to_dismiss_summary"
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
-            app:key="override_black_theme"/>
+            app:key="swipe_down_to_dismiss" />
+
     </PreferenceCategory>
+
     <PreferenceCategory
-        app:title="@string/backup_restore_header"
+        app:title="@string/danger_zone_header"
         app:layout="@layout/preference_category_title">
 
-        <Preference
-            app:title="@string/backup_data_title"
-            app:summary="@string/backup_app_data_summary"
-            app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="backup_data"/>
-
-        <Preference
-            app:title="@string/restore_backup_title"
-            app:summary="@string/restore_backup_summary"
-            app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="restore_data"/>
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/enable_experimental_title"
+            app:summary="@string/enable_experimental_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="enable_experimental"/>
 
     </PreferenceCategory>
+
 </PreferenceScreen>

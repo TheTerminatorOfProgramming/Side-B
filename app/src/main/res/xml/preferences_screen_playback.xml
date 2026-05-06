@@ -6,13 +6,38 @@
         app:title="@string/general_header"
         app:layout="@layout/preference_category_title">
 
+
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
-            app:title="@string/prevent_accidental_replay_title"
-            app:summary="@string/prevent_accidental_replay_summary"
-            app:defaultValue="true"
+            app:title="@string/mp3_index_seeking_title"
+            app:summary="@string/mp3_index_seeking_summary"
+            app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
-            app:key="prevent_accidental_replay"/>
+            app:key="mp3_index_seeking"/>
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_play_24dp"
+            app:title="@string/play_option_always_visible_title"
+            app:summary="@string/play_option_always_visible_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="play_option_always_visible"/>
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_playlist_play_24dp"
+            app:title="@string/play_option_whole_list_title"
+            app:summary="@string/play_option_whole_list_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="play_option_whole_list"/>
+
+        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
+            app:icon="@drawable/ic_touch_app_24dp"
+            app:title="@string/on_song_click_title"
+            app:useSimpleSummaryProvider="false"
+            app:persistent="false"
+            app:layout="@layout/list_item_view"
+            app:key="on_song_click_action"/>
 
     </PreferenceCategory>
 
@@ -37,36 +62,12 @@
             app:key="clear_queue_on_completion"/>
 
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
-            app:icon="@drawable/ic_touch_app_24dp"
-            app:title="@string/on_song_click_title"
-            app:useSimpleSummaryProvider="false"
-            app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="on_song_click_action"/>
-
-        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:icon="@drawable/ic_clear_all_24dp"
             app:title="@string/on_clear_queue_title"
             app:useSimpleSummaryProvider="false"
             app:persistent="false"
             app:layout="@layout/list_item_view"
             app:key="on_clear_queue_action"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_play_24dp"
-            app:title="@string/play_option_always_visible_title"
-            app:summary="@string/play_option_always_visible_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="play_option_always_visible"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_playlist_play_24dp"
-            app:title="@string/play_option_whole_list_title"
-            app:summary="@string/play_option_whole_list_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="play_option_whole_list"/>
 
     </PreferenceCategory>
 
@@ -91,19 +92,6 @@
             app:defaultValue="shuffle_all"
             app:layout="@layout/list_item_view"
             app:key="artist_shuffle_mode"/>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/audio_focus_header"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
-            app:title="@string/ignore_audio_focus_title"
-            app:summary="@string/ignore_audio_focus_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="ignore_audio_focus"/>
 
     </PreferenceCategory>
 

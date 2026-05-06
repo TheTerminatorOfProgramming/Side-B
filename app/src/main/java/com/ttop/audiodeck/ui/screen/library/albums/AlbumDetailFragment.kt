@@ -31,6 +31,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import coil3.request.crossfade
@@ -56,6 +57,10 @@ import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.ISongCallback
+import com.ttop.audiodeck.ui.adapters.HeaderAdapter
+import com.ttop.audiodeck.ui.adapters.HorizontalListAdapter
+import com.ttop.audiodeck.ui.adapters.SectionHeaderAdapter
+import com.ttop.audiodeck.ui.adapters.WikiAdapter
 import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
 import com.ttop.audiodeck.ui.adapters.song.SimpleSongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
@@ -67,6 +72,8 @@ import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import java.util.Locale
+import kotlin.compareTo
+import kotlin.toString
 
 /**
  * @author Christians M. A. (mardous)
@@ -80,10 +87,15 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         parametersOf(arguments.albumId)
     }
 
-    private var _binding: AlbumDetailBinding? = null
+    private var _binding: FragmentAlbumDetailBinding? = null
     private val binding get() = _binding!!
 
+    private lateinit var headerAdapter: HeaderAdapter
+    private lateinit var songHeaderAdapter: SectionHeaderAdapter
     private lateinit var simpleSongAdapter: SimpleSongAdapter
+    private lateinit var moreAlbumsAdapter: HorizontalListAdapter
+    private lateinit var wikiAdapter: WikiAdapter
+    private lateinit var concatAdapter: ConcatAdapter
 
     private var albumArtistExists = false
     private var lang: String? = null
@@ -101,14 +113,13 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = AlbumDetailBinding(FragmentAlbumDetailBinding.bind(view))
+        _binding = FragmentAlbumDetailBinding.bind(view)
         setSupportActionBar(binding.toolbar, "")
         materialSharedAxis(view, prepareTransition = false)
 
         view.applyHorizontalWindowInsets()
 
         binding.appBarLayout.setupStatusBarForeground()
-        binding.image.transitionName = arguments.albumId.toString()
 
         postponeEnterTransition()
         detailViewModel.getAlbumDetail().observe(viewLifecycleOwner) { album ->
@@ -120,41 +131,14 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         }
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.container.updatePadding(bottom = it.getWithSpace(16.dp(resources)))
+            binding.recyclerView.updatePadding(bottom = it.getWithSpace(16.dp(resources)))
         }
 
         setupRecyclerView()
-        setupSongSortButton()
-        binding.albumText.setOnClickListener {
-            goToArtist()
-        }
-        binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(getAlbum().songs, shuffleMode = OpenShuffleMode.Off)
-        }
-        binding.shuffleAction.setOnClickListener {
-            playerViewModel.openAndShuffleQueue(getAlbum().songs)
-        }
-        binding.searchAction?.setOnClickListener {
-            goToSearch()
-        }
-
-        binding.wiki.apply {
-            setOnClickListener {
-                maxLines = (if (maxLines == 4) Integer.MAX_VALUE else 4)
-            }
-        }
 
         detailViewModel.loadAlbumDetail()
 
         binding.appBarLayout.isLiftOnScroll = false
-    }
-
-    override fun onPrepareMenu(menu: Menu) {
-        super.onPrepareMenu(menu)
-        binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            requireContext().primaryColor(),
-            SRC_IN
-        )
     }
 
     private fun getAlbum(): Album = detailViewModel.getAlbum()
@@ -172,26 +156,60 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             sortMode = SongSortMode.AlbumSongs,
             callback = this
         )
-        binding.songRecyclerView.safeUpdateWithRetry { adapter = simpleSongAdapter }
     }
 
     private fun setupRecyclerView() {
-        binding.songRecyclerView.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            itemAnimator = DefaultItemAnimator()
-            isNestedScrollingEnabled = false
-            destroyOnDetach()
+        headerAdapter = HeaderAdapter { headerBinding ->
+            headerBinding.image.transitionName = arguments.albumId.toString()
+            headerBinding.image.albumImage(getAlbum()) { crossfade(false) }
+
+            headerBinding.title.text = getAlbum().name
+
+            val artistName = if (albumArtistExists) getAlbum().albumArtistName else getAlbum().artistName
+            headerBinding.subtitle.setOnClickListener { goToArtist() }
+            headerBinding.subtitle.text = buildInfoString(
+                artistName?.displayArtistName(),
+                getAlbum().year.takeIf { it > 0 },
+                getAlbum().duration.asReadableDuration(readableFormat = true).takeIf { Preferences.showAlbumDuration }
+            )
+            headerBinding.playAction.setOnClickListener {
+                playerViewModel.openQueue(getAlbum().songs, shuffleMode = OpenShuffleMode.Off)
+            }
+            headerBinding.shuffleAction.setOnClickListener {
+                playerViewModel.openAndShuffleQueue(getAlbum().songs)
+            }
+            headerBinding.searchAction?.setOnClickListener { goToSearch() }
+        }
+
+        songHeaderAdapter = SectionHeaderAdapter(getString(R.string.songs_label)) {
+            createSortOrderMenu(it, SongSortMode.AlbumSongs) {
+                detailViewModel.loadAlbumDetail()
+            }
         }
         createSongAdapter()
+
+        val albumAdapter = AlbumAdapter(requireActivity(), emptyList(), R.layout.item_image, callback = this)
+        moreAlbumsAdapter = HorizontalListAdapter("", albumAdapter) {
+            createSortOrderMenu(it, AlbumSortMode.SimilarAlbums) {
+                loadSimilarContent(getAlbum())
+            }
+        }
+
+        wikiAdapter = WikiAdapter()
+
+        updateConcatAdapter()
+        binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
     }
 
-    private fun setupSongSortButton() {
-        createSortOrderMenu(binding.songSortOrder, SongSortMode.AlbumSongs) {
-            detailViewModel.loadAlbumDetail()
-        }
-        createSortOrderMenu(binding.similarAlbumSortOrder, AlbumSortMode.SimilarAlbums) {
-            loadSimilarContent(getAlbum())
-        }
+    private fun updateConcatAdapter() {
+        concatAdapter = ConcatAdapter(
+            headerAdapter,
+            songHeaderAdapter,
+            simpleSongAdapter,
+            moreAlbumsAdapter,
+            wikiAdapter
+        )
+        binding.recyclerView.adapter = concatAdapter
     }
 
     private fun createSortOrderMenu(view: View, sortMode: SortMode, onChanged: () -> Unit) {
@@ -204,7 +222,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
                 } else false
             }
         }
-        view.setOnClickListener { popupMenu.show() }
+        popupMenu.show()
     }
 
     private fun showAlbum(album: Album) {
@@ -213,21 +231,13 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             return
         }
 
-        binding.image.albumImage(album) { crossfade(false) }
+        headerAdapter.notifyItemChanged(0)
 
-        val artistName = if (albumArtistExists) album.albumArtistName else album.artistName
-        binding.albumText.text = buildInfoString(
-            artistName?.displayArtistName(),
-            album.year.takeIf { it > 0 },
-            album.duration.asReadableDuration(readableFormat = true).takeIf { Preferences.showAlbumDuration }
-        )
-        binding.albumTitle.text = album.name
-
-        val songText = plurals(R.plurals.songs, album.songCount)
-        binding.songTitle.text = buildInfoString(
+        val songText = plurals(R.plurals.tracks, album.songCount)
+        songHeaderAdapter.updateTitle(buildInfoString(
             songText,
             album.songCount.takeIf { it > 1 }?.toString()
-        )
+        ))
 
         simpleSongAdapter.dataSet = album.songs
         loadSimilarContent(album)
@@ -252,35 +262,26 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
 
     private fun moreAlbums(albums: List<Album>) {
         if (albums.isNotEmpty()) {
-            binding.similarAlbumRecyclerView.isVisible = true
-            binding.similarAlbumSortOrder.isVisible = true
-            binding.similarAlbumTitle.isVisible = true
-            binding.similarAlbumTitle.text = if (getAlbum().isArtistNameUnknown())
+            val title = if (getAlbum().isArtistNameUnknown())
                 getString(R.string.label_more_from_artist) else getString(
                 R.string.label_more_from_x,
                 getAlbum().displayArtistName()
             )
 
-            val albumAdapter =
-                AlbumAdapter(requireActivity(), albums, R.layout.item_image, callback = this)
-            binding.similarAlbumRecyclerView.layoutManager =
-                LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-            binding.similarAlbumRecyclerView.adapter = albumAdapter
-            binding.similarAlbumRecyclerView.destroyOnDetach()
+            moreAlbumsAdapter.setVisible(true)
+            moreAlbumsAdapter.updateTitle(title)
+            (moreAlbumsAdapter.innerAdapter as AlbumAdapter).dataSet = albums
+        } else {
+            moreAlbumsAdapter.setVisible(false)
         }
     }
 
     private fun aboutAlbum(lastFmAlbum: LastFmAlbum) {
         val albumValue = lastFmAlbum.album
         if (albumValue != null) {
-            val wikiTitle = binding.wikiTitle
-            val wikiView = binding.wiki
             if (!albumValue.wiki?.content.isNullOrEmpty()) {
                 biography = albumValue.wiki.content
-                wikiView.show()
-                wikiView.setMarkdownText(biography!!)
-                wikiTitle.text = getString(R.string.about_x_title, getAlbum().name)
-                wikiTitle.show()
+                wikiAdapter.update(getString(R.string.about_x_title, getAlbum().name), biography)
             }
         }
 
@@ -356,6 +357,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
                 Preferences.compactAlbumSongView = isChecked
                 menuItem.isChecked = isChecked
                 createSongAdapter()
+                updateConcatAdapter()
                 true
             }
 
@@ -393,10 +395,8 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
     }
 
     override fun onDestroyView() {
-        _binding?.songRecyclerView?.layoutManager = null
-        _binding?.songRecyclerView?.adapter = null
-        _binding?.similarAlbumRecyclerView?.layoutManager = null
-        _binding?.similarAlbumRecyclerView?.adapter = null
+        binding.recyclerView.layoutManager = null
+        binding.recyclerView.adapter = null
         super.onDestroyView()
         _binding = null
     }

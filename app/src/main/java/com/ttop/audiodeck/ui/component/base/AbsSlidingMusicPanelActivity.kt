@@ -50,6 +50,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_DRAGGING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
@@ -80,6 +81,8 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
+import com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
+import com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
 import com.ttop.audiodeck.ui.screen.info.PlayInfoFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
@@ -92,11 +95,14 @@ import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
+import com.ttop.audiodeck.util.ENABLE_MINIPLAYER_LOCK
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
+import com.ttop.audiodeck.util.MINIPLAYER_LOCKED
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.ROTATION_LOCK_OVERRIDE
 import com.ttop.audiodeck.util.SWIPE_DOWN_TO_DISMISS
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -138,7 +144,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private var panelStateBefore: Int? = null
     private var panelStateCurrent: Int? = null
     val isBottomNavVisible: Boolean
-        get() = navigationView.isVisible && navigationView is BottomNavigationView || navigationView.isVisible && navigationView is NavigationRailView
+        get() = navigationView.isVisible
+        //get() = navigationView.isVisible && navigationView is BottomNavigationView || navigationView.isVisible && navigationView is NavigationRailView
 
     val isBottomSheetHidden: Boolean
         get() = panelState == STATE_COLLAPSED && bottomSheetBehavior.peekHeight == 0
@@ -256,7 +263,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     private fun setupNavigationView() {
         navigationView.labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_SELECTED
-        if (navigationView is NavigationRailView) {
+        if (navigationView is TintedNavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
         }
     }
@@ -319,14 +326,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         hideBottomSheet(
             hide = hideBottomSheet,
             animate = animate,
-            isBottomNavVisible = visible && navigationView is BottomNavigationView
+            isBottomNavVisible = visible && navigationView is TintedBottomNavigationView
         )
     }
 
     private fun hideBottomSheet(
         hide: Boolean,
         animate: Boolean = false,
-        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is BottomNavigationView
+        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is TintedBottomNavigationView
     ) {
         val miniPlayerHeight = dip(R.dimen.mini_player_height)
         val bottomNavHeight = dip(R.dimen.bottom_nav_height)
@@ -476,10 +483,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         val alpha = 1 - progress
         miniPlayerFragment?.view?.alpha = 1 - (progress / 0.2F)
         miniPlayerFragment?.view?.isGone = alpha == 0f
-        if (!resources.isLandscape) {
-            binding.navigationView.translationY = progress * 500
-            binding.navigationView.alpha = alpha
-        }
+        binding.navigationView.translationY = progress * 500
+        binding.navigationView.alpha = alpha
         binding.playerContainer.alpha = (progress - 0.2F) / 0.2F
     }
 
@@ -496,7 +501,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     setLightStatusBar(false)
                 }
                 NowPlayingScreen.Peek,
-                NowPlayingScreen.Simple->  setLightNavigationBar(isColorLight)
+                NowPlayingScreen.Simple -> setLightNavigationBar(isColorLight)
             }
         }
     }
@@ -543,6 +548,22 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
             }
 
+            ROTATION_LOCK_OVERRIDE -> {
+                requestedOrientation = if (!resources.isTablet) {
+                    if (Preferences.isRotationLockOverrideEnabled) {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    }
+                } else{
+                    if (Preferences.isRotationLockEnabled) {
+                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    }
+                }
+            }
+
             USE_FOLDER_ART -> {
                 if (preferences.getBoolean(key, false)) {
                     if ( checkSelfPermission(READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
@@ -551,6 +572,17 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     }
                 }
             }
+
+            MINIPLAYER_LOCKED -> {
+                if (Preferences.miniPlayerLocked && Preferences.isMiniPlayerLockEnabled) {
+                    bottomSheetBehavior.isHideable = false
+                    bottomSheetBehavior.state = STATE_COLLAPSED
+                } else {
+                    bottomSheetBehavior.isHideable = Preferences.swipeDownToDismiss
+                }
+            }
+
+            ENABLE_MINIPLAYER_LOCK -> recreate()
         }
     }
 
@@ -586,6 +618,11 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             panelStateCurrent = newState
             when (newState) {
                 STATE_EXPANDED -> onPanelExpanded()
+                STATE_DRAGGING -> {
+                    if (Preferences.miniPlayerLocked && Preferences.isMiniPlayerLockEnabled) {
+                        bottomSheetBehavior.state = STATE_COLLAPSED
+                    }
+                }
                 STATE_COLLAPSED -> onPanelCollapsed()
                 STATE_HIDDEN -> playerViewModel.clearQueue(QueueClearingBehavior.RemoveAllSongs)
             }

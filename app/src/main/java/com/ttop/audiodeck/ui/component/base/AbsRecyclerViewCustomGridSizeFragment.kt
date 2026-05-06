@@ -31,6 +31,7 @@ import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.util.Preferences
+import java.util.prefs.PreferenceChangeEvent
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {
@@ -119,18 +120,23 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         if (selectedViewType != null) {
             item.isChecked = !item.isChecked
             this.viewType = selectedViewType
-            if (Preferences.isIndexVisible) {
-                if (resources.isTablet) {
-                    recyclerView.updatePadding(right = dpToPixel(50f).toInt())
-                }else {
-                    recyclerView.updatePadding(right = dpToPixel(30f).toInt())
-                }
-
-                recyclerView.setIndexBarVisibility(true)
-            }else {
+            if (Preferences.useFastScroller) {
                 recyclerView.updatePadding(right = 0)
-                recyclerView.setIndexBarVisibility(false)
+            }else {
+                if (Preferences.isIndexVisible) {
+                    if (resources.isTablet) {
+                        recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+                    }else {
+                        recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                    }
+
+                    recyclerView.setIndexBarVisibility(true)
+                }else {
+                    recyclerView.updatePadding(right = 0)
+                    recyclerView.setIndexBarVisibility(false)
+                }
             }
+
             return true
         }
         if (handleGridSizeMenuItem(item)) {

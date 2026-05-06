@@ -135,6 +135,22 @@
             app:layout_constraintTop_toBottomOf="@+id/songTitle"
             tools:text="@tools:sample/date/hhmm"/>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/miniplayer_lock"
+            style="?materialIconButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_marginVertical="2dp"
+            android:backgroundTint="?colorPrimary"
+            app:rippleColor="?colorControlHighlight"
+            app:icon="@drawable/ic_lock_24dp"
+            app:iconTint="?colorSurface"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            tools:visibility="visible" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>
 

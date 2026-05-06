@@ -12,26 +12,30 @@
     tools:checkedButton="@+id/systemDefault">
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/system_default_md3_full"
+        android:id="@+id/system_default_md3"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="0dp"
         android:layout_height="60dp"
         android:layout_weight="1"
         android:singleLine="true"
-        android:text="@string/follow_system_md3_full" />
+        android:text="@string/follow_system_md3" />
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/system_default_md3_partial"
+        android:id="@+id/system_default"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="0dp"
         android:layout_height="60dp"
         android:layout_weight="1"
         android:singleLine="true"
-        android:text="@string/follow_system_md3_partial" />
+        android:text="@string/follow_system" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/system_default_black"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="0dp"
         android:layout_height="60dp"
         android:layout_weight="1"
-        android:singleLine="true" />
+        android:singleLine="true"
+        android:text="@string/follow_system_black" />
 
 </com.google.android.material.button.MaterialButtonToggleGroup>

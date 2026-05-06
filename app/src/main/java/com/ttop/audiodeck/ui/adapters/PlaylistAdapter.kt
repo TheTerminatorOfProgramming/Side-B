@@ -24,7 +24,6 @@ import androidx.core.view.isGone
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.extensions.isValidPosition
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.IPlaylistCallback
@@ -122,18 +121,18 @@ class PlaylistAdapter(
         }
 
         private val playlist: PlaylistWithSongs
-            get() = dataSet[layoutPosition]
+            get() = dataSet[bindingAdapterPosition]
 
         override fun onClick(view: View) {
             if (isInQuickSelectMode) {
-                toggleChecked(layoutPosition)
+                toggleChecked(bindingAdapterPosition)
             } else {
                 callback?.playlistClick(playlist)
             }
         }
 
         override fun onLongClick(view: View): Boolean {
-            return isValidPosition && toggleChecked(layoutPosition)
+            return toggleChecked(bindingAdapterPosition)
         }
     }
 }

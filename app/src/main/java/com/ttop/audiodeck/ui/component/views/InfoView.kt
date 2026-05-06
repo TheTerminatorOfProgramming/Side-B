@@ -22,6 +22,7 @@ import android.util.AttributeSet
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.resources.primaryColor
 
 /**
  * @author Christians M. A. (mardous)
@@ -50,6 +51,8 @@ class InfoView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         if (ta.hasValue(R.styleable.InfoView_infoTextColor)) {
             textView?.setTextColor(ta.getColorStateList(R.styleable.InfoView_infoTextColor))
         }
+        titleView?.setTextColor(context.primaryColor())
+        textView?.setTextColor(context.primaryColor())
         ta.recycle()
         addView(view)
     }

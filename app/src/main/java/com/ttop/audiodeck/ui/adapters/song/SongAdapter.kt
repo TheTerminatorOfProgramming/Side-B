@@ -33,12 +33,13 @@ import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.isActivated
-import com.ttop.audiodeck.extensions.isValidPosition
 import com.ttop.audiodeck.extensions.loadPaletteImage
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
@@ -49,6 +50,7 @@ import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import java.util.Locale
 import kotlin.toString
@@ -61,7 +63,7 @@ open class SongAdapter(
     @LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
     protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,
-) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), SectionIndexer {
+) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), SectionIndexer, PopupTextProvider {
 
     private var mSectionPositions: ArrayList<Int>? = null
     private var sectionsTranslator = HashMap<Int, Int>()
@@ -88,6 +90,8 @@ open class SongAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getSongTitle(song)
         holder.text?.text = getSongText(song)
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
@@ -137,6 +141,18 @@ open class SongAdapter(
 
     override fun onMultipleItemAction(menuItem: MenuItem, selection: List<Song>) {
         callback?.songsMenuItemClick(selection, menuItem)
+    }
+
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        val song = dataSet.getOrNull(position) ?: return ""
+        return when (sortMode?.selectedKey) {
+            SortKey.Album -> song.albumName.asSectionName(sortMode)
+            SortKey.Artist -> song.displayArtistName().asSectionName(sortMode)
+            SortKey.AZ -> song.title.asSectionName(sortMode)
+            SortKey.Year -> ""
+            SortKey.FileName -> song.fileName.asSectionName(sortMode)
+            else -> song.title.asSectionName(sortMode)
+        }
     }
 
     override fun getSections(): Array<Any>? {
@@ -237,7 +253,7 @@ open class SongAdapter(
 
     open inner class ViewHolder(view: View) : MediaEntryViewHolder(view) {
         protected open val song: Song
-            get() = dataSet[layoutPosition]
+            get() = dataSet[bindingAdapterPosition]
 
         @get:MenuRes
         protected open val songMenuRes: Int
@@ -259,41 +275,27 @@ open class SongAdapter(
             if (item.itemId == R.id.action_play) {
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
                 val playOptionBehavior = Preferences.playOptionClickBehavior
-                playerViewModel.openSongs(layoutPosition, dataSet, playOptionBehavior)
+                playerViewModel.openSongs(bindingAdapterPosition, dataSet, playOptionBehavior)
                 return true
             }
             return callback?.songMenuItemClick(song, item, sharedElements) ?: false
         }
 
         override fun onClick(view: View) {
-            if (!isValidPosition)
-                return
-
             if (isInQuickSelectMode) {
-                toggleChecked(layoutPosition)
+                toggleChecked(bindingAdapterPosition)
             } else {
                 val songClickBehavior = Preferences.songClickAction
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                if (Preferences.preventReplay) {
-                    if (playerViewModel.currentSong.filePath != dataSet[layoutPosition].filePath)
-                    {
-                        playerViewModel.openSongs(layoutPosition, dataSet, songClickBehavior)
-                        if (songClickBehavior == SongClickBehavior.EnqueueAtEnd ||
-                            songClickBehavior == SongClickBehavior.QueueNext) {
-                            activity.showToast(R.string.added_title_to_playing_queue)
-                        }
-                    }
-                }else {
-                    playerViewModel.openSongs(layoutPosition, dataSet, songClickBehavior)
-                    if (!songClickBehavior.isAbleToPlay) {
-                        activity.showToast(R.string.added_title_to_playing_queue)
-                    }
+                playerViewModel.openSongs(bindingAdapterPosition, dataSet, songClickBehavior)
+                if (!songClickBehavior.isAbleToPlay) {
+                    activity.showToast(R.string.added_title_to_playing_queue)
                 }
             }
         }
 
         override fun onLongClick(view: View): Boolean {
-            return isValidPosition && toggleChecked(layoutPosition)
+            return toggleChecked(bindingAdapterPosition)
         }
 
         init {

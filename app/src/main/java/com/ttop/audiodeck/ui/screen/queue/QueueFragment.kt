@@ -42,6 +42,7 @@ import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
@@ -106,7 +107,8 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
             playlist = playlist.toMutableList(),
             current = position.current,
             callback = this,
-            playerViewModel.colorScheme
+            playerColorScheme = playerViewModel.colorScheme
+
         ).also { adapter ->
             dragDropManager = RecyclerViewDragDropManager().also { manager ->
                 wrappedAdapter = manager.createWrappedAdapter(adapter)
@@ -126,6 +128,10 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
 
         dragDropManager!!.attachRecyclerView(_binding!!.recyclerView)
         layoutManager!!.scrollToPosition(position.next)
+
+        if (Preferences.useFastScroller) {
+            binding.recyclerView.createFastScroller()
+        }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.isPlayingFlow.collect { isPlaying ->
@@ -158,15 +164,15 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
             }
         }
 
-        binding.currentItem.title.setTextColor(playerViewModel.colorScheme.secondaryTextColor)
-        binding.currentItem.text.setTextColor(playerViewModel.colorScheme.secondaryTextColor)
-        binding.currentItem.dragView.imageTintList = ColorStateList.valueOf(playerViewModel.colorScheme.secondaryTextColor)
-        binding.currentItem.menu.iconTint = playerViewModel.colorScheme.secondaryTextColor.toColorStateList()
-        binding.divider.dividerColor = playerViewModel.colorScheme.secondaryTextColor
+        binding.currentItem.title.setTextColor(playerViewModel.colorScheme.primaryColor)
+        binding.currentItem.text.setTextColor(playerViewModel.colorScheme.primaryColor)
+        binding.currentItem.dragView.imageTintList = ColorStateList.valueOf(playerViewModel.colorScheme.primaryColor)
+        binding.currentItem.menu.iconTint = playerViewModel.colorScheme.primaryColor.toColorStateList()
+        binding.divider.dividerColor = playerViewModel.colorScheme.primaryColor
 
         binding.currentItem.root.setBackgroundColor(playerViewModel.colorScheme.surfaceColor)
         binding.recyclerView.setBackgroundColor(playerViewModel.colorScheme.surfaceColor)
-        binding.cardView.strokeColor = playerViewModel.colorScheme.secondaryTextColor
+        binding.cardView.strokeColor = playerViewModel.colorScheme.primaryColor
     }
 
     override fun onClick(view: View) {
@@ -200,7 +206,7 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
             }
 
             R.id.action_add_to_playlist -> {
-                AddToPlaylistDialog.create(playlist)
+                AddToPlaylistDialog.create(playlist, true)
                     .show(childFragmentManager, "CREATE_PLAYLIST")
                 true
             }

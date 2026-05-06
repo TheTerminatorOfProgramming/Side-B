@@ -86,211 +86,213 @@ class IndexFastScrollRecyclerView : RecyclerView {
                 }
             }
 
-        if (attrs != null) {
-            val typedArray =
-                context.obtainStyledAttributes(attrs, R.styleable.IndexFastScrollRecyclerView)
-            try {
-                setIndexTextSize = typedArray.getInt(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexTextSize,
-                    setIndexTextSize
-                )
-                mIndexBarWidth = typedArray.getFloat(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexbarWidth,
-                    mIndexBarWidth
-                )
-                mIndexBarMarginLeft = typedArray.getFloat(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
-                    mIndexBarMarginLeft
-                )
-                mIndexBarMarginRight = typedArray.getFloat(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
-                    mIndexBarMarginRight
-                )
-                mIndexBarMarginTop = typedArray.getFloat(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
-                    mIndexBarMarginTop
-                )
-                mIndexBarMarginBottom = typedArray.getFloat(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
-                    mIndexBarMarginBottom
-                )
-                mPreviewPadding = typedArray.getInt(
-                    R.styleable.IndexFastScrollRecyclerView_setPreviewPadding,
-                    mPreviewPadding
-                )
-                mIndexBarCornerRadius = typedArray.getInt(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexBarCornerRadius,
-                    mIndexBarCornerRadius
-                )
-                mIndexBarTransparentValue = typedArray.getFloat(
-                    R.styleable.IndexFastScrollRecyclerView_setIndexBarTransparentValue,
-                    mIndexBarTransparentValue
-                )
-                mEnabled = true
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarShown)) {
-                    mEnabled = typedArray.getBoolean(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarShown,
-                        mEnabled
+        if (!Preferences.useFastScroller) {
+            if (attrs != null) {
+                val typedArray =
+                    context.obtainStyledAttributes(attrs, R.styleable.IndexFastScrollRecyclerView)
+                try {
+                    setIndexTextSize = typedArray.getInt(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexTextSize,
+                        setIndexTextSize
                     )
-                }
-                mTransient = false
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setTransientIndexBar)) {
-                    mTransient = typedArray.getBoolean(
-                        R.styleable.IndexFastScrollRecyclerView_setTransientIndexBar,
-                        mTransient
+                    mIndexBarWidth = typedArray.getFloat(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexbarWidth,
+                        mIndexBarWidth
                     )
-                }
-                setTransientIndexBar(mTransient)
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarColor)) {
-                    val tv = TypedValue()
-                    typedArray.getValue(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
-                        tv
+                    mIndexBarMarginLeft = typedArray.getFloat(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
+                        mIndexBarMarginLeft
                     )
-                    mIndexBarBackgroundColor = if (tv.type == TypedValue.TYPE_STRING) {
-                        Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarColor))
-                    } else {
-                        typedArray.getColor(
+                    mIndexBarMarginRight = typedArray.getFloat(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
+                        mIndexBarMarginRight
+                    )
+                    mIndexBarMarginTop = typedArray.getFloat(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
+                        mIndexBarMarginTop
+                    )
+                    mIndexBarMarginBottom = typedArray.getFloat(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexbarMargin,
+                        mIndexBarMarginBottom
+                    )
+                    mPreviewPadding = typedArray.getInt(
+                        R.styleable.IndexFastScrollRecyclerView_setPreviewPadding,
+                        mPreviewPadding
+                    )
+                    mIndexBarCornerRadius = typedArray.getInt(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexBarCornerRadius,
+                        mIndexBarCornerRadius
+                    )
+                    mIndexBarTransparentValue = typedArray.getFloat(
+                        R.styleable.IndexFastScrollRecyclerView_setIndexBarTransparentValue,
+                        mIndexBarTransparentValue
+                    )
+                    mEnabled = true
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarShown)) {
+                        mEnabled = typedArray.getBoolean(
+                            R.styleable.IndexFastScrollRecyclerView_setIndexBarShown,
+                            mEnabled
+                        )
+                    }
+                    mTransient = false
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setTransientIndexBar)) {
+                        mTransient = typedArray.getBoolean(
+                            R.styleable.IndexFastScrollRecyclerView_setTransientIndexBar,
+                            mTransient
+                        )
+                    }
+                    setTransientIndexBar(mTransient)
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarColor)) {
+                        val tv = TypedValue()
+                        typedArray.getValue(
                             R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
-                            mIndexBarBackgroundColor
+                            tv
+                        )
+                        mIndexBarBackgroundColor = if (tv.type == TypedValue.TYPE_STRING) {
+                            Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarColor))
+                        } else {
+                            typedArray.getColor(
+                                R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
+                                mIndexBarBackgroundColor
+                            )
+                        }
+                    }
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarTextColor)) {
+                        val tv = TypedValue()
+                        typedArray.getValue(
+                            R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
+                            tv
+                        )
+                        mIndexBarTextColor = if (tv.type == TypedValue.TYPE_STRING) {
+                            Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarTextColor))
+                        } else {
+                            typedArray.getColor(
+                                R.styleable.IndexFastScrollRecyclerView_setIndexBarTextColor,
+                                mIndexBarTextColor
+                            )
+                        }
+                    }
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarHighlightTextColor)) {
+                        val tv = TypedValue()
+                        typedArray.getValue(
+                            R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
+                            tv
+                        )
+                        mIndexBarHighLightTextColor = if (tv.type == TypedValue.TYPE_STRING) {
+                            Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarHighlightTextColor))
+                        } else {
+                            typedArray.getColor(
+                                R.styleable.IndexFastScrollRecyclerView_setIndexBarHighlightTextColor,
+                                mIndexBarHighLightTextColor
+                            )
+                        }
+                    }
+                    mPreviewTextSize = typedArray.getInt(
+                        R.styleable.IndexFastScrollRecyclerView_setPreviewTextSize,
+                        mPreviewTextSize
+                    )
+                    mPreviewTransparentValue = typedArray.getFloat(
+                        R.styleable.IndexFastScrollRecyclerView_setPreviewTransparentValue,
+                        mPreviewTransparentValue
+                    )
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setPreviewColor)) {
+                        val tv = TypedValue()
+                        typedArray.getValue(
+                            R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
+                            tv
+                        )
+                        mPreviewBackgroundColor = if (tv.type == TypedValue.TYPE_STRING) {
+                            Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setPreviewColor))
+                        } else {
+                            typedArray.getColor(
+                                R.styleable.IndexFastScrollRecyclerView_setPreviewColor,
+                                mPreviewBackgroundColor
+                            )
+                        }
+                    }
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setPreviewTextColor)) {
+                        val tv = TypedValue()
+                        typedArray.getValue(
+                            R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
+                            tv
+                        )
+                        mPreviewTextColor = if (tv.type == TypedValue.TYPE_STRING) {
+                            Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setPreviewTextColor))
+                        } else {
+                            typedArray.getColor(
+                                R.styleable.IndexFastScrollRecyclerView_setPreviewTextColor,
+                                mPreviewTextColor
+                            )
+                        }
+                    }
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeWidth)) {
+                        mIndexBarStrokeWidth = typedArray.getInt(
+                            R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeWidth,
+                            mIndexBarStrokeWidth
                         )
                     }
-                }
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarTextColor)) {
-                    val tv = TypedValue()
-                    typedArray.getValue(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
-                        tv
-                    )
-                    mIndexBarTextColor = if (tv.type == TypedValue.TYPE_STRING) {
-                        Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarTextColor))
-                    } else {
-                        typedArray.getColor(
-                            R.styleable.IndexFastScrollRecyclerView_setIndexBarTextColor,
-                            mIndexBarTextColor
+                    if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeColor)) {
+                        val tv = TypedValue()
+                        typedArray.getValue(
+                            R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
+                            tv
                         )
+                        mSetIndexBarStrokeColor = if (tv.type == TypedValue.TYPE_STRING) {
+                            typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeColor)!!.toColorInt()
+                        } else {
+                            typedArray.getColor(
+                                R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeColor,
+                                mSetIndexBarStrokeColor
+                            )
+                        }
                     }
+                } finally {
+                    typedArray.recycle()
                 }
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarHighlightTextColor)) {
-                    val tv = TypedValue()
-                    typedArray.getValue(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
-                        tv
-                    )
-                    mIndexBarHighLightTextColor = if (tv.type == TypedValue.TYPE_STRING) {
-                        Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarHighlightTextColor))
-                    } else {
-                        typedArray.getColor(
-                            R.styleable.IndexFastScrollRecyclerView_setIndexBarHighlightTextColor,
-                            mIndexBarHighLightTextColor
-                        )
-                    }
-                }
-                mPreviewTextSize = typedArray.getInt(
-                    R.styleable.IndexFastScrollRecyclerView_setPreviewTextSize,
-                    mPreviewTextSize
-                )
-                mPreviewTransparentValue = typedArray.getFloat(
-                    R.styleable.IndexFastScrollRecyclerView_setPreviewTransparentValue,
-                    mPreviewTransparentValue
-                )
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setPreviewColor)) {
-                    val tv = TypedValue()
-                    typedArray.getValue(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
-                        tv
-                    )
-                    mPreviewBackgroundColor = if (tv.type == TypedValue.TYPE_STRING) {
-                        Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setPreviewColor))
-                    } else {
-                        typedArray.getColor(
-                            R.styleable.IndexFastScrollRecyclerView_setPreviewColor,
-                            mPreviewBackgroundColor
-                        )
-                    }
-                }
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setPreviewTextColor)) {
-                    val tv = TypedValue()
-                    typedArray.getValue(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
-                        tv
-                    )
-                    mPreviewTextColor = if (tv.type == TypedValue.TYPE_STRING) {
-                        Color.parseColor(typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setPreviewTextColor))
-                    } else {
-                        typedArray.getColor(
-                            R.styleable.IndexFastScrollRecyclerView_setPreviewTextColor,
-                            mPreviewTextColor
-                        )
-                    }
-                }
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeWidth)) {
-                    mIndexBarStrokeWidth = typedArray.getInt(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeWidth,
-                        mIndexBarStrokeWidth
-                    )
-                }
-                if (typedArray.hasValue(R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeColor)) {
-                    val tv = TypedValue()
-                    typedArray.getValue(
-                        R.styleable.IndexFastScrollRecyclerView_setIndexBarColor,
-                        tv
-                    )
-                    mSetIndexBarStrokeColor = if (tv.type == TypedValue.TYPE_STRING) {
-                        typedArray.getString(R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeColor)!!.toColorInt()
-                    } else {
-                        typedArray.getColor(
-                            R.styleable.IndexFastScrollRecyclerView_setIndexBarStrokeColor,
-                            mSetIndexBarStrokeColor
-                        )
-                    }
-                }
-            } finally {
-                typedArray.recycle()
-            }
 
-            // This line here is necessary else the attributes won't be updated if a value is passed from XML
-            mScroller = IndexFastScrollRecyclerSection(context, this)
-            mScroller?.setIndexBarVisibility(mEnabled)
-            mScroller?.setIndexTextSize(
+                // This line here is necessary else the attributes won't be updated if a value is passed from XML
+                mScroller = IndexFastScrollRecyclerSection(context, this)
+                mScroller?.setIndexBarVisibility(mEnabled)
+                mScroller?.setIndexTextSize(
+                    if (resources.isTablet) {
+                        if (resources.isLandscape) {
+                            5
+                        } else {
+                            6
+                        }
+                    } else {
+                        Preferences.alphabetFontSize(context)
+                    }
+                )
+                mScroller?.setIndexBarTextColor(context.primaryColor())
+                mScroller?.setPreviewTextColor(context.primaryColor())
+                mScroller?.setPreviewColor(context.surfaceColor())
+            }
+            mScroller?.setIndexBarWidth(100f)
+            mScroller?.setIndexBarVibration(true)
+            mScroller?.setIndexBarTopMargin(
                 if (resources.isTablet) {
                     if (resources.isLandscape) {
-                        5
+                        10f
                     } else {
-                        6
+                        100f
                     }
                 } else {
-                    Preferences.alphabetFontSize(context)
+                    15f
                 }
             )
-            mScroller?.setIndexBarTextColor(context.primaryColor())
-            mScroller?.setPreviewTextColor(context.primaryColor())
-            mScroller?.setPreviewColor(context.surfaceColor())
+            mScroller?.setIndexBarBottomMargin(
+                if (resources.isTablet) {
+                    if (resources.isLandscape) {
+                        10f
+                    } else {
+                        100f
+                    }
+                } else {
+                    15f
+                }
+            )
         }
-        mScroller?.setIndexBarWidth(100f)
-        mScroller?.setIndexBarVibration(true)
-        mScroller?.setIndexBarTopMargin(
-            if (resources.isTablet) {
-                if (resources.isLandscape) {
-                    10f
-                } else {
-                    100f
-                }
-            } else {
-                15f
-            }
-        )
-        mScroller?.setIndexBarBottomMargin(
-            if (resources.isTablet) {
-                if (resources.isLandscape) {
-                    10f
-                } else {
-                    100f
-                }
-            } else {
-                15f
-            }
-        )
     }
 
     override fun draw(canvas: Canvas) {

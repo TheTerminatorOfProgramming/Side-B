@@ -145,8 +145,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
                 )
             }
 
-            GeneralTheme.MD3_FULL,
-            GeneralTheme.MD3_PARTIAL -> String.format("#%06X", 0xFFFFFF and accentColor())
+            GeneralTheme.MD3 -> String.format("#%06X", 0xFFFFFF and accentColor())
 
             else -> String.format("#%06X", 0xFFFFFF and accentColor())
         }

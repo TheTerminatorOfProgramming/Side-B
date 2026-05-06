@@ -19,7 +19,9 @@ package com.ttop.audiodeck.ui.adapters.song
 
 import android.annotation.SuppressLint
 import android.view.View
+import android.widget.ImageView
 import androidx.annotation.LayoutRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
@@ -30,10 +32,13 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemViewHold
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.h6ah4i.android.widget.advrecyclerview.draggable.annotation.DraggableItemStateFlags
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.mapper.toSongsEntity
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.resources.hitTest
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +68,11 @@ class PlaylistSongAdapter(
 
     override fun onBindViewHolder(holder: SongAdapter.ViewHolder, position: Int) {
         super.onBindViewHolder(holder, position)
-        holder.dragView?.isGone = isLockDrag
+        val dragview = holder.dragView as ImageView
+        holder.dragView.isGone = isLockDrag
+        dragview.imageTintList = activity.primaryColor().toColorStateList()
+
+        dragview.isGone = isChecked(dataSet[position])
     }
 
     override fun getItemId(position: Int): Long {

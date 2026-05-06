@@ -8,5 +8,5 @@
     app:titleTextColor="?colorPrimary"
     app:navigationIconTint="?colorPrimary"
     app:layout_scrollFlags="noScroll"
-    app:navigationIcon="@drawable/ic_scan_24dp"
+    app:navigationIcon="@drawable/ic_close_24dp"
     app:titleCentered="true" />

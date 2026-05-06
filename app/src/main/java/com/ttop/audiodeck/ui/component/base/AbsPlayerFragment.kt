@@ -85,6 +85,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
+import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
@@ -249,6 +250,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
+            R.id.action_style -> {
+                val dialog = NowPlayingScreenPreferenceDialog()
+                dialog.show(requireActivity().supportFragmentManager, "NowPlayingScreenDialog")
+                true
+            }
+
             R.id.action_equalizer -> {
                 if (currentFragment(R.id.fragment_container) is EqualizerFragment) {
                     (activity as? MainActivity)?.collapsePanel()
@@ -282,7 +289,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
                     GestureType.DoubleTap.TYPE_RIGHT_EDGE -> onQuickActionEvent(NowPlayingAction.SeekForward)
 
-                    GestureType.DoubleTap.TYPE_CENTER -> onQuickActionEvent(NowPlayingAction.AddToPlaylist)
+                    GestureType.DoubleTap.TYPE_CENTER -> onQuickActionEvent(NowPlayingAction.ToggleFavoriteState)
 
                     else -> false
                 }
@@ -360,8 +367,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             if (scheme.blurToken.isBlur) {
                 it.isVisible = true
                 it.load(song) {
-                    size(1700)
-                    precision(Precision.EXACT)
+                    size(256)
+                    precision(Precision.INEXACT)
                     scale(Scale.FILL)
                     memoryCacheKey("nowplaying:song:${song.id}")
                     crossfade(500)
@@ -433,7 +440,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             NowPlayingAction.AddToPlaylist -> {
                 view?.performHapticFeedback()
-                AddToPlaylistDialog.create(currentSong)
+                AddToPlaylistDialog.create(currentSong, true)
                     .show(childFragmentManager, "ADD_TO_PLAYLIST")
                 true
             }
@@ -485,7 +492,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     protected fun getTintedDrawable(
         drawableRes: Int,
-        color: Int = playerViewModel.colorScheme.secondaryTextColor
+        color: Int = playerViewModel.colorScheme.surfaceColor
     ) = AppCompatResources.getDrawable(requireContext(), drawableRes).also {
         it?.setTint(color)
     }

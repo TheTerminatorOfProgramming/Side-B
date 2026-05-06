@@ -29,8 +29,10 @@ import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.model.*
-import com.ttop.audiodeck.data.model.network.lastfm.LastFmLoginState
-import com.ttop.audiodeck.data.model.network.lastfm.LastFmResult
+import com.ttop.audiodeck.data.model.network.LoginParams
+import com.ttop.audiodeck.data.model.network.LoginState
+import com.ttop.audiodeck.data.model.network.ScrobblingResult
+import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerArtist
@@ -52,13 +54,13 @@ interface Repository {
     suspend fun allYears(): List<ReleaseYear>
     suspend fun allFolders(): FileSystemQuery
     suspend fun filesInPath(path: String): FileSystemQuery
-    suspend fun playlists(): List<PlaylistEntity>
     suspend fun playlistSongs(playlistId: Long): List<SongEntity>
-    fun playlistSongsObservable(playListId: Long): LiveData<List<SongEntity>>
     suspend fun devicePlaylists(): List<Playlist>
     suspend fun devicePlaylistSongs(playlist: Playlist): List<Song>
     suspend fun devicePlaylist(playlistId: Long): Playlist
-    suspend fun playlistsWithSongs(sorted: Boolean = false): List<PlaylistWithSongs>
+    suspend fun playlistsWithSongs(): List<PlaylistWithSongs>
+    suspend fun playlistsWithSongs(sorted: Boolean): List<PlaylistWithSongs>
+    suspend fun searchPlaylists(searchQuery: String): List<PlaylistWithSongs>
     suspend fun playlistWithSongs(playlistId: Long): PlaylistWithSongs
     fun playlistWithSongsObservable(playlistId: Long): LiveData<PlaylistWithSongs>
     suspend fun isSongFavorite(songId: Long): Boolean
@@ -78,7 +80,6 @@ interface Repository {
     suspend fun renamePlaylist(playlistId: Long, name: String)
     suspend fun updatePlaylist(playlist: PlaylistEntity)
     suspend fun insertSongsInPlaylist(songs: List<SongEntity>)
-    suspend fun removeSongFromPlaylist(songEntity: SongEntity)
     suspend fun deleteSongsInPlaylist(songs: List<SongEntity>)
     suspend fun deleteSong(songId: Long): Song
     suspend fun deleteSongs(songs: List<Song>)
@@ -130,11 +131,11 @@ interface Repository {
     suspend fun initializeWhitelist()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
     suspend fun searchSongs(query: String): List<Song>
-    fun getLastFmLoginState(): Flow<LastFmLoginState>
-    suspend fun loginToLastfm(username: String, password: String)
-    suspend fun logoutFromLastFm()
-    suspend fun scrobble(song: Song, timestamp: Long): LastFmResult
-    suspend fun updateNowPlayingOnLastFm(song: Song): LastFmResult
+    fun getLoginState(service: ScrobblingService): Flow<LoginState>
+    suspend fun loginToService(service: ScrobblingService, params: LoginParams)
+    suspend fun logoutFromService(service: ScrobblingService)
+    suspend fun scrobble(service: ScrobblingService, song: Song, timestamp: Long): ScrobblingResult
+    suspend fun updateNowPlaying(service: ScrobblingService, song: Song): ScrobblingResult
     suspend fun deezerTrack(artist: String, title: String): DeezerTrack?
     suspend fun deezerArtist(name: String, limit: Int, index: Int): DeezerArtist?
     suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
@@ -173,13 +174,8 @@ class RealRepository(
 
     override suspend fun filesInPath(path: String): FileSystemQuery = specialRepository.musicFilesInPath(path)
 
-    override suspend fun playlists(): List<PlaylistEntity> = playlistRepository.playlists()
-
     override suspend fun playlistSongs(playlistId: Long): List<SongEntity> =
         playlistRepository.playlistSongs(playlistId)
-
-    override fun playlistSongsObservable(playListId: Long): LiveData<List<SongEntity>> =
-        playlistRepository.playlistSongsObservable(playListId)
 
     override suspend fun devicePlaylists(): List<Playlist> =
         playlistRepository.devicePlaylists()
@@ -189,6 +185,12 @@ class RealRepository(
 
     override suspend fun devicePlaylist(playlistId: Long): Playlist =
         playlistRepository.devicePlaylist(playlistId)
+
+    override suspend fun playlistsWithSongs(): List<PlaylistWithSongs> =
+        playlistRepository.playlistsWithSongs()
+
+    override suspend fun searchPlaylists(searchQuery: String): List<PlaylistWithSongs> =
+        playlistRepository.searchPlaylists(searchQuery)
 
     override suspend fun playlistsWithSongs(sorted: Boolean): List<PlaylistWithSongs> =
         playlistRepository.playlistsWithSongs(sorted)
@@ -253,9 +255,6 @@ class RealRepository(
 
     override suspend fun insertSongsInPlaylist(songs: List<SongEntity>) =
         playlistRepository.insertSongs(songs)
-
-    override suspend fun removeSongFromPlaylist(songEntity: SongEntity) =
-        playlistRepository.removeSongFromPlaylist(songEntity)
 
     override suspend fun deleteSongsInPlaylist(songs: List<SongEntity>) =
         playlistRepository.deleteSongsFromPlaylist(songs)
@@ -434,21 +433,20 @@ class RealRepository(
 
     override suspend fun searchSongs(query: String): List<Song> = songRepository.songs(query)
 
-    override fun getLastFmLoginState(): Flow<LastFmLoginState> =
-        networkRepository.getLastFmLoginState()
+    override fun getLoginState(service: ScrobblingService): Flow<LoginState> =
+        networkRepository.getLoginState(service)
 
-    override suspend fun loginToLastfm(username: String, password: String) =
-        networkRepository.loginToLastFm(username, password)
+    override suspend fun loginToService(service: ScrobblingService, params: LoginParams) =
+        networkRepository.loginToService(service, params)
 
-    override suspend fun logoutFromLastFm() =
-        networkRepository.logoutFromLastFm()
+    override suspend fun logoutFromService(service: ScrobblingService) =
+        networkRepository.logoutFromService(service)
 
+    override suspend fun scrobble(service: ScrobblingService, song: Song, timestamp: Long): ScrobblingResult =
+        networkRepository.scrobble(service, song, timestamp)
 
-    override suspend fun scrobble(song: Song, timestamp: Long): LastFmResult =
-        networkRepository.scrobble(song, timestamp)
-
-    override suspend fun updateNowPlayingOnLastFm(song: Song): LastFmResult =
-        networkRepository.updateNowPlaying(song)
+    override suspend fun updateNowPlaying(service: ScrobblingService, song: Song): ScrobblingResult =
+        networkRepository.updateNowPlaying(service, song)
 
     override suspend fun deezerTrack(artist: String, title: String) =
         networkRepository.deezerTrack(artist, title)

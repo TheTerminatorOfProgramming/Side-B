@@ -12,6 +12,7 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.asReadableFileSize
+import com.ttop.audiodeck.extensions.files.formatFixed
 import com.ttop.audiodeck.extensions.files.getHumanReadableSize
 import com.ttop.audiodeck.extensions.files.getPrettyAbsolutePath
 import com.ttop.audiodeck.extensions.files.toAudioFile
@@ -125,27 +126,27 @@ class InfoViewModel(private val repository: Repository) : ViewModel() {
                 val comment = metadataReader.value(MetadataReader.COMMENT)
 
                 SongInfo(
-                    playCount,
-                    skipCount,
-                    lastPlayed,
-                    filePath,
-                    fileSize,
-                    trackLength,
-                    dateModified,
-                    audioHeaderInfo,
-                    title,
-                    album,
-                    artist,
-                    albumArtist,
-                    year,
-                    trackNumber,
-                    discNumber,
-                    composer,
-                    conductor,
-                    publisher,
-                    genre,
-                    replayGain,
-                    comment
+                    playCount = playCount,
+                    skipCount = skipCount,
+                    lastPlayedDate = lastPlayed,
+                    filePath = filePath,
+                    fileSize = fileSize,
+                    trackLength = trackLength,
+                    dateModified = dateModified,
+                    audioHeaderInfo = audioHeaderInfo,
+                    title = title ?: song.title,
+                    album = album,
+                    artist = artist,
+                    albumArtist = albumArtist,
+                    albumYear = year,
+                    trackNumber = trackNumber,
+                    discNumber = discNumber,
+                    composer = composer,
+                    conductor = conductor,
+                    publisher = publisher,
+                    genre = genre,
+                    replayGain = replayGain,
+                    comment = comment
                 )
             }
         }
@@ -169,11 +170,8 @@ class InfoViewModel(private val repository: Repository) : ViewModel() {
 
     private fun getAudioHeader(header: AudioHeader?, metadataReader: MetadataReader): AudioHeaderInfo {
         return AudioHeaderInfo(
-            format = if (header?.format?.contains("FLAC", ignoreCase = true) == true) {
-                header.format?.replace( header.format, "FLAC")
-            }else {
-                header?.format
-            },
+//            format = header?.formatFixed,
+            format = header?.format,
             bitrate = metadataReader.bitrate(),
             sampleRate = metadataReader.sampleRate(),
             channels = metadataReader.channelName(),

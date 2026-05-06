@@ -31,6 +31,7 @@
 - 🔊 **Built-in Equalizer** – Fine-tune your sound, customize your presets, and share them.
 - 🔄 **Gapless Playback** – Smooth transitions between songs with zero interruption.
 - 🧠 **Smart Playlists** – Auto-generated lists like *Recently Played*, *Most Played*, and *History*.
+- 📈 **Native Scrobbling** – Seamlessly sync your listening history with **Last.fm** and **ListenBrainz**.
 - 🚗 **Android Auto Integration** – Full hands-free experience on the road.
 - 🎨 **Material You Design** – Dynamic theming for a modern and personal interface.
 - 📂 **Folder Browsing** – Play songs directly from any folder.

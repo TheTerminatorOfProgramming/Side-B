@@ -17,8 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
-import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -47,6 +45,7 @@ import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.PRO
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
 import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ARTIST_IMAGES
+import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
@@ -57,11 +56,11 @@ import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.*
 import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
 import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
-import com.ttop.audiodeck.ui.screen.lastfm.LastFmLoginDialogFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -112,10 +111,21 @@ class AdvancedPreferencesFragment : PreferenceScreenFragment() {
     }
 }
 
+class ExperimentalPreferencesFragment : PreferenceScreenFragment() {
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        addPreferencesFromResource(R.xml.preferences_screen_experimental)
+
+        if (Preferences.useFastScroller) {
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
+        }else {
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
+        }
+    }
+}
+
 open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener {
-
-    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
@@ -157,6 +167,15 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences)
+
+        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+
+        if (Preferences.useFastScroller) {
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
+        }else {
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -185,7 +204,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
                     Preferences.generalTheme = themeName
                     view?.performHapticFeedback()
                     setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-
                     restartActivity()
                 }
             }
@@ -233,11 +251,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         //NOW PLAYING
         findPreference<SwitchPreferenceCompat>(SWIPE_DOWN_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
@@ -275,16 +288,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //PLAYBACK
-        findPreference<SwitchPreferenceCompat>(IGNORE_AUDIO_FOCUS)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(PREVENT_ACCIDENTAL_REPLAY)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(PLAY_OPTION_ALWAYS_VISIBLE)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
@@ -329,6 +332,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(RESUME_PLAYING)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -443,10 +451,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             view?.performHapticFeedback()
             true
         }
-        findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
 
         findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
@@ -465,11 +469,42 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             }
         }
 
-        findPreference<SwitchPreferenceCompat>(OVERRIDE_BLACK_THEME)?.setOnPreferenceChangeListener { _, _ ->
+        findPreference<SwitchPreferenceCompat>(ENABLE_EXPERIMENTAL)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
 
+        findPreference<SwitchPreferenceCompat>(SWIPE_DOWN_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        //EXPERIMENTAL
+
+        findPreference<SwitchPreferenceCompat>(ROTATION_LOCK_OVERRIDE)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ENABLE_AUDIO_OUTPUT_CONTROLLER)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ENABLE_MINIPLAYER_LOCK)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(USE_FAST_SCROLLER)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
 
         //ABOUT
         findPreference<Preference>("about")?.summary =
@@ -489,7 +524,8 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             EXTRA_INFO -> NowPlayingExtraInfoPreferenceDialog()
             ON_SONG_CLICK_ACTION -> SongClickActionPreferenceDialog(this)
             ON_CLEAR_QUEUE_ACTION -> ClearQueueActionPreferenceDialog(this)
-            LASTFM_LOGIN -> LastFmLoginDialogFragment(playerViewModel = playerViewModel)
+            LASTFM_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.Lastfm)
+            LISTENBRAINZ_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.ListenBrainz)
             else -> null
         }
             if (dialogFragment != null) {
@@ -555,12 +591,38 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
     }
 
+    fun autoRotateOverride() {
+        activity?.requestedOrientation = if (!resources.isTablet) {
+            if (Preferences.isRotationLockOverrideEnabled) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+        } else{
+            if (Preferences.isRotationLockEnabled) {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            }
+        }
+    }
+
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
             ROTATION_LOCK -> autoRotate()
+            ROTATION_LOCK_OVERRIDE -> autoRotateOverride()
             ON_SONG_CLICK_ACTION,
             ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
+            ENABLE_EXPERIMENTAL -> restartActivity()
+            USE_FAST_SCROLLER -> {
+                if (Preferences.useFastScroller) {
+                    findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
+                }else {
+                    findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
+                    findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
+                }
+            }
         }
     }
 

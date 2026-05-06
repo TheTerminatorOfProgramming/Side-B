@@ -26,9 +26,11 @@ import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import org.koin.core.component.KoinComponent
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -41,7 +43,7 @@ class GenreAdapter(
     @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IGenreCallback?,
-) : RecyclerView.Adapter<GenreAdapter.ViewHolder>(), KoinComponent {
+) : RecyclerView.Adapter<GenreAdapter.ViewHolder>(), PopupTextProvider, KoinComponent {
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Genre>, _: List<Genre> ->
         notifyDataSetChanged()
@@ -67,6 +69,11 @@ class GenreAdapter(
         return dataSet.size
     }
 
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        val genre = dataSet.getOrNull(position) ?: return ""
+        return if (genre.id != -1L) genre.name.asSectionName() else ""
+    }
+
     override fun getItemId(position: Int): Long {
         return dataSet[position].id
     }
@@ -74,7 +81,7 @@ class GenreAdapter(
     inner class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {
 
         private val genre: Genre
-            get() = dataSet[layoutPosition]
+            get() = dataSet[bindingAdapterPosition]
 
         override fun onClick(view: View) {
             callback?.genreClick(genre)

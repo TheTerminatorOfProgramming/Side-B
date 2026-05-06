@@ -30,10 +30,12 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.extensions.resources.withAlpha
 
 /**
  * @author Christians M. A. (mardous)
@@ -74,14 +76,6 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
 
-//        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-//            playerViewModel.currentSongFlow.collect { song ->
-//                _binding?.let { nonNullBinding ->
-//                    nonNullBinding.title.text = song.title
-//                    nonNullBinding.text.text = getSongArtist(song)
-//                }
-//            }
-//        }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.extraInfoFlow.collect {
                 _binding?.let { nonNullBinding ->
@@ -98,31 +92,33 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val desiredState = intArrayOf(android.R.attr.state_pressed)
-        val oldPrimaryTextColor = binding.title.currentTextColor
+        val oldSliderColor = binding.progressSlider.progressTintList?.defaultColor
         val oldSecondaryTextColor = binding.songCurrentProgress.currentTextColor
+        val oldPrimaryTextColor = binding.title.currentTextColor
+
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.secondaryTextColor,
-            scheme.secondaryControlColor
+            scheme.toolbarColor,
+            scheme.toolbarColor.withAlpha(0.5f)
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.secondaryTextColor,
-            scheme.secondaryControlColor
+            scheme.toolbarColor,
+            scheme.toolbarColor.withAlpha(0.5f)
         )
-        return listOf(
-            binding.progressSlider.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
+
+        return listOfNotNull(
+            oldSliderColor?.let { binding.progressSlider.tintTarget(it, scheme.toolbarColor) },
+            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
-            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryTextColor),
-            binding.text.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor),
-            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.secondaryTextColor)
+            binding.title.tintTarget(oldPrimaryTextColor, scheme.toolbarColor),
+            binding.text.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
+            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor)
         )
     }
 

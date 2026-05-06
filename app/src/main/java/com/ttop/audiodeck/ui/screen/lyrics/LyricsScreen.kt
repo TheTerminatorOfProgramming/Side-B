@@ -28,6 +28,7 @@ import com.ttop.audiodeck.ui.theme.PlayerTheme
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
 
 @Composable
@@ -72,7 +73,7 @@ fun CoverLyricsScreen(
                 result = lyricsResult,
                 state = lyricsViewState,
                 settings = lyricsViewSettings,
-                contentColor = Color(playerColorScheme.primaryTextColor),
+                contentColor = Color(playerColorScheme.toolbarColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
@@ -87,7 +88,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp, 0.dp, 112.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.secondaryTextColor),
+                    containerColor = Color(playerColorScheme.toolbarColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onEditorClick
@@ -104,7 +105,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(112.dp, 0.dp, 0.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.secondaryTextColor),
+                    containerColor = Color(playerColorScheme.toolbarColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onTagClick
@@ -121,7 +122,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.secondaryTextColor),
+                    containerColor = Color(playerColorScheme.toolbarColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onCloseClick
@@ -155,7 +156,7 @@ private fun LyricsSurface(
     ) {
         val contentColor = when {
             hasBackgroundEffects -> Color.White
-            else -> playerViewModel.colorScheme.onSurface
+            else -> contentColor
         }
         Box(modifier) {
             if (result.loading) {

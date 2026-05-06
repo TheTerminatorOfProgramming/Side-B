@@ -160,9 +160,9 @@
         app:icon="@drawable/ic_next_24dp"
         app:layout_constraintTop_toTopOf="@+id/playPauseButton"
         app:layout_constraintBottom_toBottomOf="@+id/playPauseButton"
-        app:layout_constraintStart_toEndOf="@+id/playPauseButton"
         app:layout_constraintEnd_toStartOf="@+id/shuffleButton"
-        tools:ignore="MissingPrefix"/>
+        app:layout_constraintStart_toEndOf="@+id/playPauseButton"
+        tools:ignore="MissingPrefix" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/repeatButton"

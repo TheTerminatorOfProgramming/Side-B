@@ -36,7 +36,7 @@ fun ShuffleBottomSheetDialogSurface(
     Surface(
         modifier = modifier,
         color = Color(context.surfaceColor()),
-        border = BorderStroke(4.dp, Color (context.primaryColor())),
+        border = BorderStroke(4.dp, Color(context.primaryColor())),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         content = content
     )

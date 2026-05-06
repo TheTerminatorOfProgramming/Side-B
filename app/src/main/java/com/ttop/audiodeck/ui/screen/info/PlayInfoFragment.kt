@@ -36,6 +36,7 @@ import com.ttop.audiodeck.databinding.FragmentPlayInfoBinding
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.media.asNumberOfTimes
 import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
@@ -81,6 +82,8 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
                 }
             }
         }
+
+        binding.appBarLayout.isLiftOnScroll = false
     }
 
     private fun loadInfo(songs: List<Song>) {
@@ -156,6 +159,10 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
         }
         infoView.findViewById<TextView>(R.id.title).text = title
         infoView.findViewById<TextView>(R.id.text).text = info
+
+        infoView.findViewById<TextView>(R.id.title).setTextColor(context.primaryColor())
+        infoView.findViewById<TextView>(R.id.text).setTextColor(context.primaryColor())
+
         addView(infoView)
         return true
     }

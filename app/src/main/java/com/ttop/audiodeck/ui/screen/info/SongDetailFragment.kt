@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -193,7 +194,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                                 onClick = onLyricsEditorClick,
                                 enabled = uiState.isLoading.not(),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = playerViewModel.colorScheme.onSurface,
+                                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                                     contentColor = playerViewModel.colorScheme.surface
                                 ),
                                 modifier = Modifier.weight(1f)
@@ -211,7 +212,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                                 onClick = onTagEditorClick,
                                 enabled = uiState.isLoading.not(),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = playerViewModel.colorScheme.onSurface,
+                                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                                     contentColor = playerViewModel.colorScheme.surface
                                 ),
                                 modifier = Modifier.weight(1f)
@@ -458,7 +459,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     ) {
         Card(
             colors = CardDefaults.cardColors(
-                containerColor = playerViewModel.colorScheme.onSurface
+                containerColor = Color(playerViewModel.colorScheme.primaryColor)
             ),
             modifier = modifier
         ) {

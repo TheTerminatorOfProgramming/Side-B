@@ -49,6 +49,7 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.extensions.getShapeAppearanceModel
+import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.flow.collectLatest
@@ -107,8 +108,8 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         view.layoutDirection = View.LAYOUT_DIRECTION_LTR
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
-                lastPlaybackControlsColor = scheme.secondaryTextColor
-                lastDisabledPlaybackControlsColor = scheme.secondaryControlColor
+                lastPlaybackControlsColor = scheme.toolbarColor
+                lastDisabledPlaybackControlsColor = scheme.toolbarColor.withAlpha(0.5f)
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -126,6 +127,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             playerViewModel.isPlayingFlow.collect { isPlaying ->
                 onUpdatePlayPause(isPlaying)
                 (seekBar?.progressDrawable as? SquigglyProgress)?.animate = isPlaying
+
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {

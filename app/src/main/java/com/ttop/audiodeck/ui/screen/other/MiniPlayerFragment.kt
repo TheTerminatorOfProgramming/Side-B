@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.text.style.ForegroundColorSpan
 import android.view.View
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import coil3.request.Disposable
 import com.ttop.audiodeck.R
@@ -31,13 +32,16 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.setAnimatedWave
 import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
@@ -105,11 +109,30 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
 
     private fun setUpButtons() {
         setupButtonStyle()
+        lockVisibility()
     }
 
     fun setUpProgressStyle() {
         binding.progressBar.setAnimatedWave(playerViewModel.isPlaying)
         binding.progressBar.setWavy(playerViewModel.isPlaying)
+    }
+
+    fun lockVisibility() {
+        if (Preferences.isMiniPlayerLockEnabled) {
+            binding.miniplayerLock?.visibility = View.VISIBLE
+            binding.miniplayerLock?.setOnClickListener {
+                binding.miniplayerLock?.performHapticFeedback()
+                if (Preferences.miniPlayerLocked) {
+                    Preferences.miniPlayerLocked = false
+                    binding.miniplayerLock?.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_open_24dp)
+                }else {
+                    Preferences.miniPlayerLocked = true
+                    binding.miniplayerLock?.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_24dp)
+                }
+            }
+        }else {
+            binding.miniplayerLock?.visibility = View.GONE
+        }
     }
 
     fun setupButtonStyle() {
@@ -124,6 +147,11 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
 
     private fun updatePlayPause() {
         setUpProgressStyle()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        setUpButtons()
     }
 
     override fun gestureDetected(gestureType: GestureType): Boolean {

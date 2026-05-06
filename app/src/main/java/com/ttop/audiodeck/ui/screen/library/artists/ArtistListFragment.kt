@@ -62,31 +62,37 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             adapter?.dataSet = artists
         }
 
-        if (Preferences.isIndexVisible) {
-            if (resources.isTablet) {
-                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+        if (Preferences.useFastScroller) {
+            recyclerView.updatePadding(right = 0)
+        }else {
+            if (Preferences.isIndexVisible) {
+                if (resources.isTablet) {
+                    recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+                }else {
+                    recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                }
+
+                recyclerView.setIndexBarVisibility(true)
             }else {
-                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                recyclerView.updatePadding(right = 0)
+                recyclerView.setIndexBarVisibility(false)
             }
 
-            recyclerView.setIndexBarVisibility(true)
-        }else {
-            recyclerView.updatePadding(right = 0)
-            recyclerView.setIndexBarVisibility(false)
+            setupAlphabetIndexSize()
         }
-
-        setupAlphabetIndexSize()
     }
 
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
 
-        val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
-        yourdrawable!!.mutate()
-        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            requireContext().primaryColor(),
-            SRC_IN
-        )
+        if (!Preferences.useFastScroller) {
+            val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
+            yourdrawable!!.mutate()
+            yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+                requireContext().primaryColor(),
+                SRC_IN
+            )
+        }
     }
 
     override fun onShuffleClicked() {
@@ -116,18 +122,23 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
     override fun createAdapter(): ArtistAdapter {
         val itemLayoutRes = itemLayoutRes
         notifyLayoutResChanged(itemLayoutRes)
-        if (Preferences.isIndexVisible) {
-            if (resources.isTablet) {
-                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
-            }else {
-                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
-            }
-
-            recyclerView.setIndexBarVisibility(true)
-        }else {
+        if (Preferences.useFastScroller) {
             recyclerView.updatePadding(right = 0)
-            recyclerView.setIndexBarVisibility(false)
+        }else {
+            if (Preferences.isIndexVisible) {
+                if (resources.isTablet) {
+                    recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+                }else {
+                    recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                }
+
+                recyclerView.setIndexBarVisibility(true)
+            }else {
+                recyclerView.updatePadding(right = 0)
+                recyclerView.setIndexBarVisibility(false)
+            }
         }
+
         val dataSet: List<Artist> = if (adapter == null) ArrayList() else adapter!!.dataSet
         return ArtistAdapter(
             activity = mainActivity,

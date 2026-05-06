@@ -5,9 +5,9 @@
         <item quantity="one">Album</item>
         <item quantity="other">Albums</item>
     </plurals>
-    <plurals name="songs">
-        <item quantity="one">Song</item>
-        <item quantity="other">Songs</item>
+    <plurals name="tracks">
+        <item quantity="one">Track</item>
+        <item quantity="other">Tracks</item>
     </plurals>
     <plurals name="x_albums">
         <item quantity="one">%d album</item>
@@ -21,9 +21,13 @@
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
     </plurals>
-    <plurals name="x_songs">
-        <item quantity="one">%d song</item>
-        <item quantity="other">%d songs</item>
+    <plurals name="x_playlists_selected">
+        <item quantity="one">%d playlist selected</item>
+        <item quantity="other">%d playlists selected</item>
+    </plurals>
+    <plurals name="x_tracks">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
     </plurals>
     <plurals name="x_times">
         <item quantity="one">%d time</item>
@@ -52,19 +56,19 @@
     <string name="shuffle_mode_combined">Smart mix</string>
     <string name="shuffle_mode_combined_description">Mix based on favorites, plays, and recency.</string>
     <string name="shuffle_mode_favorite_songs">Favorites first</string>
-    <string name="shuffle_mode_favorite_songs_description">Gives priority to your favorite songs.</string>
-    <string name="shuffle_mode_forgotten_songs">Forgotten songs</string>
-    <string name="shuffle_mode_forgotten_songs_description">Prioritizes songs you haven\'t played in a while.</string>
+    <string name="shuffle_mode_favorite_songs_description">Gives priority to your favorite tracks.</string>
+    <string name="shuffle_mode_forgotten_songs">Forgotten tracks</string>
+    <string name="shuffle_mode_forgotten_songs_description">Prioritizes tracks you haven\'t played in a while.</string>
     <string name="shuffle_mode_most_played">Most played</string>
     <string name="shuffle_mode_most_played_albums">Most played albums</string>
-    <string name="shuffle_mode_most_played_albums_description">Favors songs from your most played albums.</string>
+    <string name="shuffle_mode_most_played_albums_description">Favors tracks from your most played albums.</string>
     <string name="shuffle_mode_most_played_artists">Most played artists</string>
-    <string name="shuffle_mode_most_played_artists_description">Favors songs from your top artists.</string>
-    <string name="shuffle_mode_most_played_description">Favors your most played songs.</string>
+    <string name="shuffle_mode_most_played_artists_description">Favors tracks from your top artists.</string>
+    <string name="shuffle_mode_most_played_description">Favors your most played tracks.</string>
     <string name="shuffle_mode_pure_random">Pure random</string>
     <string name="shuffle_mode_pure_random_description">Completely random shuffle.</string>
     <string name="shuffle_mode_recently_added">Recently added</string>
-    <string name="shuffle_mode_recently_added_description">Favors songs recently added to your library.</string>
+    <string name="shuffle_mode_recently_added_description">Favors tracks recently added to your library.</string>
 
     <!-- Equalizer -->
     <string name="action_external_eq">External EQ</string>
@@ -150,7 +154,7 @@
     <string name="action_import_synchronized_lyrics">Import synced lyrics</string>
     <string name="action_share_synchronized_lyrics">Share synced lyrics</string>
     <string name="action_show_lyrics">Show lyrics</string>
-    <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this song. Do you want to search manually?</string>
+    <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="choose_lyrics">Choose the type of lyrics</string>
     <string name="could_not_import_lyrics_for_song_x">Couldn\'t import lyrics for %s</string>
     <string name="do_you_want_to_import_lrc_lyrics_for_song_x"><![CDATA[Do you want to import synchronized LRC lyrics for <b>%s</b>?]]></string>
@@ -181,7 +185,7 @@
     <string name="sleep_timer_30_mins">30 mins</string>
     <string name="sleep_timer_45_mins">45 mins</string>
     <string name="sleep_timer_cancel_current_timer">Cancel</string>
-    <string name="sleep_timer_finish_current_music">Finish last song</string>
+    <string name="sleep_timer_finish_current_music">Finish last track</string>
     <string name="sleep_timer_music_fades_out">Music fades out</string>
     <string name="sleep_timer_set_action">Start</string>
     <string name="sleep_timer_stop_after_this_track">Stop after this track</string>
@@ -212,6 +216,8 @@
     <string name="about_title">About</string>
     <string name="advanced_summary">Other settings for advanced users</string>
     <string name="advanced_title">Advanced</string>
+    <string name="experimental_summary">Settings currently under testing</string>
+    <string name="experimental_title">Experimental</string>
     <string name="library_summary">Library related settings</string>
     <string name="library_title">Library</string>
     <string name="lyrics_preferences_summary">Adjust lyrics related options</string>
@@ -230,8 +236,8 @@
 
     <!-- Preference headers -->
     <string name="album_cover_header">Cover</string>
-    <string name="audio_focus_header">Audio focus</string>
     <string name="backup_restore_header">Backup/restore</string>
+    <string name="danger_zone_header">Danger zone</string>
     <string name="display_header">Display</string>
     <string name="exclusion_header">Exclusions</string>
     <string name="general_header">General</string>
@@ -239,6 +245,7 @@
     <string name="images_title">Images</string>
     <string name="lastfm_title">Last.fm</string>
     <string name="shuffle_mode_header">Shuffle mode</string>
+    <string name="ui_header">UI</string>
     <string name="visuals_header">Visuals</string>
 
     <!-- Interface preferences -->
@@ -257,37 +264,43 @@
     <string name="lastfm_now_playing_title">Update now playing on Last.fm</string>
     <string name="lastfm_scrobbling_summary">Automatically submit played tracks to your Last.fm listening history.</string>
     <string name="lastfm_scrobbling_title">Enable Last.fm scrobbling</string>
+    <string name="listenbrainz_login_summary">Authenticate with your user token to enable scrobbling and now playing updates. You can find your token in your ListenBrainz profile settings.</string>
+    <string name="listenbrainz_login_title">Sign in to ListenBrainz</string>
+    <string name="listenbrainz_now_playing_summary">Show the currently playing track on your ListenBrainz profile in real time.</string>
+    <string name="listenbrainz_now_playing_title">Update now playing on ListenBrainz</string>
+    <string name="listenbrainz_scrobbling_summary">Automatically submit played tracks to your ListenBrainz listening history.</string>
+    <string name="listenbrainz_scrobbling_title">Enable ListenBrainz scrobbling</string>
+    <string name="listenbrainz_title">ListenBrainz</string>
     <string name="lyrics_cleared">Lyrics cleared.</string>
-    <string name="network_features_summary">Allow the app to use internet services such as Last.fm integration, lyrics downloads, and artwork fetching.</string>
     <string name="network_features_title">Enable network features</string>
     <string name="online_album_covers_summary">Downloaded images aren’t embedded into audio files; they’re only visible within the app. This depends on your metadata download policy.</string>
     <string name="online_album_covers_title">Download missing album covers</string>
     <string name="online_artist_images_summary">This depends on your metadata download policy.</string>
     <string name="online_artist_images_title">Download artist images</string>
     <string name="preferred_image_size_title">Preferred image size</string>
-    <string name="use_betterlyrics_provider_summary">Allow lyrics to be downloaded from the BetterLyrics service.</string>
+    <string name="use_betterlyrics_provider_summary">Word by word synced lyrics.</string>
     <string name="use_betterlyrics_provider_title">Use BetterLyrics provider</string>
-    <string name="use_lrclib_provider_summary">Allow lyrics to be downloaded from the LRCLib service.</string>
+    <string name="use_lrclib_provider_summary">Community-driven lyrics database.</string>
     <string name="use_lrclib_provider_title">Use LRCLib provider</string>
-    <string name="use_simpmusic_provider_summary">Allow lyrics to be downloaded from the SimpMusic Lyrics service.</string>
-    <string name="use_simpmusic_provider_title">Use SimpMusic Lyrics provider</string>
+    <string name="use_lyrically_provider_title">Use Lyrically provider</string>
+    <string name="use_lyrically_provider_summary">Rich lyrics API with karaoke and multi-person support.</string>
     <string name="wifi_only_network_features_summary">Allow internet features only when connected to Wi-Fi.</string>
     <string name="wifi_only_network_features_title">Use network features on Wi-Fi only</string>
 
     <!-- Now playing preferences -->
     <string name="display_album_name_title">Display album name</string>
-    <string name="display_extra_info_summary">Display extra info about the song, like bitrate, format, sampling rate, etc.</string>
+    <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc.</string>
     <string name="display_extra_info_title">Display extra info</string>
     <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
     <string name="now_playing_corner_radius_title">Image corner radius</string>
     <string name="now_playing_screen_title">Style</string>
-    <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a song.</string>
+    <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a track.</string>
     <string name="open_on_play_title">Open on play</string>
-    <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Song-artist\'s name (if available).</string>
+    <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Track-artist\'s name (if available).</string>
     <string name="prefer_album_artist_name_title">Prefer Album-artist\'s name</string>
-    <string name="prefer_remaining_time_summary">Display remaining time instead of the song\'s duration.</string>
+    <string name="prefer_remaining_time_summary">Display remaining time instead of the track\'s duration.</string>
     <string name="prefer_remaining_time_title">Prefer remaining time</string>
-    <string name="scrolling_text_summary">Scrolls song titles when too long to fit. May use slightly more battery.</string>
+    <string name="scrolling_text_summary">Scrolls track titles when too long to fit. May use slightly more battery.</string>
     <string name="scrolling_text_title">Enable scrolling text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel.</string>
     <string name="select_extra_info_title">Extra info</string>
@@ -295,30 +308,28 @@
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album shuffle mode</string>
     <string name="artist_shuffle_mode_title">Artist shuffle mode</string>
-    <string name="clear_queue_on_completion_summary">Automatically remove all songs from the queue after the last track finishes playing.</string>
+    <string name="clear_queue_on_completion_summary">Automatically remove all tracks from the queue after the last track finishes playing.</string>
     <string name="clear_queue_on_completion_title">Clear queue when playback finishes</string>
-    <string name="ignore_audio_focus_summary">Always play audio in background regardless of anything else being played.</string>
-    <string name="ignore_audio_focus_title">Ignore audio focus</string>
-    <string name="on_clear_queue_remove_all_songs_except_current_summary">Only the currently playing song will remain in the queue.</string>
-    <string name="on_clear_queue_remove_all_songs_except_current_title">Remove all songs except current</string>
+    <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header. Use only if seeking fails on some VBR files. Requires app restart.</string>
+    <string name="mp3_index_seeking_title">MP3 index seeking</string>
+    <string name="on_clear_queue_remove_all_songs_except_current_summary">Only the currently playing track will remain in the queue.</string>
+    <string name="on_clear_queue_remove_all_songs_except_current_title">Remove all tracks except current</string>
     <string name="on_clear_queue_remove_all_songs_summary">The entire playing queue will be cleared.</string>
-    <string name="on_clear_queue_remove_all_songs_title">Remove all songs</string>
+    <string name="on_clear_queue_remove_all_songs_title">Remove all tracks</string>
     <string name="on_clear_queue_title">When clearing the queue</string>
-    <string name="on_song_click_enqueue_at_end_summary">The selected song will be added to the end of the current queue.</string>
+    <string name="on_song_click_enqueue_at_end_summary">The selected track will be added to the end of the current queue.</string>
     <string name="on_song_click_enqueue_at_end_title">Enqueue at end</string>
-    <string name="on_song_click_play_only_this_song_summary">The current queue will be cleared and replaced with the selected song.</string>
-    <string name="on_song_click_play_only_this_song_title">Play only this song</string>
-    <string name="on_song_click_play_whole_list_summary">The current queue will be replaced with all songs from the list/album/folder.</string>
+    <string name="on_song_click_play_only_this_song_summary">The current queue will be cleared and replaced with the selected track.</string>
+    <string name="on_song_click_play_only_this_song_title">Play only this track</string>
+    <string name="on_song_click_play_whole_list_summary">The current queue will be replaced with all tracks from the list/album/folder.</string>
     <string name="on_song_click_play_whole_list_title">Play whole list</string>
-    <string name="on_song_click_queue_next_summary">The selected song will be added to the next position in the queue.</string>
+    <string name="on_song_click_queue_next_summary">The selected track will be added to the next position in the queue.</string>
     <string name="on_song_click_queue_next_title">Queue next</string>
-    <string name="on_song_click_title">When selecting a song</string>
-    <string name="play_option_always_visible_summary">If enabled, the \"Play\" option will always appear in a song\'s menu, regardless of tap behavior settings.</string>
+    <string name="on_song_click_title">When selecting a track</string>
+    <string name="play_option_always_visible_summary">If enabled, the \"Play\" option will always appear in a track\'s menu, regardless of tap behavior settings.</string>
     <string name="play_option_always_visible_title">Keep \"Play\" option visible</string>
-    <string name="play_option_whole_list_summary">If enabled, selecting \"Play\" from a song\'s menu will start playback of the entire playlist. If disabled, only the chosen song will play.</string>
+    <string name="play_option_whole_list_summary">If enabled, selecting \"Play\" from a track\'s menu will start playback of the entire playlist. If disabled, only the chosen track will play.</string>
     <string name="play_option_whole_list_title">"Play" option plays whole list</string>
-    <string name="prevent_accidental_replay_summary">When attempting to play a song, it will not play if it is currently playing.</string>
-    <string name="prevent_accidental_replay_title">Prevent accidental replays</string>
     <string name="queue_next_mode_title">\"Queue next\" mode</string>
 
     <!-- Lyrics/Metadata preferences -->
@@ -326,7 +337,7 @@
     <string name="ignore_blank_lines_title">Ignore blank lines</string>
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory.</string>
     <string name="ignore_media_store_album_covers_title">Ignore Media Store covers</string>
-    <string name="instrumental_tracks_identifiers_summary">If a song\'s lyrics consist of only one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
+    <string name="instrumental_tracks_identifiers_summary">If a track\'s lyrics consist of only one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
     <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
     <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers.</string>
     <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
@@ -338,7 +349,7 @@
     <string name="resume_playing_on_lyric_selected_title">Resume playback</string>
     <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover.</string>
     <string name="synced_font_size_title">Synced lyrics font size</string>
-    <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding. This optimizes the file parsing process but in some cases could result in unusual characters in song lyrics. It might require an app restart</string>
+    <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding. This optimizes the file parsing process but in some cases could result in unusual characters in track lyrics. It might require an app restart</string>
     <string name="treat_all_lyrics_files_as_utf8_title">Treat all lyrics files as UTF-8</string>
     <string name="unsynced_font_size_summary">Adjust the font size for unsynced lyrics shown over the album cover.</string>
     <string name="unsynced_font_size_title">Unsynced lyrics font size</string>
@@ -346,20 +357,18 @@
     <string name="use_folder_album_cover_title">Use folder images</string>
 
     <!-- Library preferences -->
-    <string name="album_min_songs_summary">How many songs (at least) must have an album to be shown in your library.</string>
-    <string name="album_min_songs_title">Album minimum song count</string>
-    <string name="artist_min_songs_summary">How many songs (at least) must have an artist to be shown in your library.</string>
-    <string name="artist_min_songs_title">Artist minimum song count</string>
+    <string name="album_min_songs_summary">How many tracks (at least) must have an album to be shown in your library.</string>
+    <string name="album_min_songs_title">Album minimum track count</string>
+    <string name="artist_min_songs_summary">How many tracks (at least) must have an artist to be shown in your library.</string>
+    <string name="artist_min_songs_title">Artist minimum track count</string>
     <string name="blacklist_summary">The content of blacklisted folders is hidden from your library.</string>
     <string name="blacklist_title">Blacklist</string>
-    <string name="enable_history_summary">Allows the application to record the songs you\'ve been listening to. If you disable it the entire history will be cleared.</string>
+    <string name="enable_history_summary">Allows the application to record the tracks you\'ve been listening to. If you disable it the entire history will be cleared.</string>
     <string name="enable_history_title">Enable History</string>
     <string name="history_interval_title">History interval</string>
-    <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items.</string>
-    <string name="ignore_articles_when_sorting_title">Ignore articles when sorting</string>
     <string name="last_added_interval_title">Last added interval</string>
-    <string name="min_song_duration_summary">How many seconds (at least) must last a song to be shown in your library.</string>
-    <string name="min_song_duration_title">Minimum song duration</string>
+    <string name="min_song_duration_summary">How many seconds (at least) must last a track to be shown in your library.</string>
+    <string name="min_song_duration_title">Minimum track duration</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
     <string name="recursive_folder_actions_title">Actions affecting subfolders</string>
     <string name="trash_music_summary">Send deleted files to trash.</string>
@@ -370,39 +379,55 @@
     <!-- Advanced preferences -->
     <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
     <string name="backup_data_title">Create backup</string>
-    <string name="enable_audio_output_controller_summary">Enable the use of the audio output controller in the sound settings dialog.</string>
-    <string name="enable_audio_output_controller_title">Enable audio output controller</string>
     <string name="index_font_size_summary">Set the size for alphabet index font.</string>
     <string name="index_font_size_title">Index font size</string>
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
     <string name="index_preview_title">Index preview</string>
-    <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header. Use only if seeking fails on some VBR files. Requires app restart.</string>
-    <string name="mp3_index_seeking_title">MP3 index seeking</string>
     <string name="number_of_categories_summary">Set the maximum number of library categories allowed. This includes the non-removable settings category. Requires app restart.</string>
     <string name="number_of_categories_title">Library categories</string>
-    <string name="override_black_theme_summary">Override the black theme with a dark theme. Requires app restart</string>
-    <string name="override_black_theme_title">Override black theme</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_summary">Lock the device\'s orientation. Useful in cases where music stops when rotating the device due to certain manufacturer policies.</string>
     <string name="rotation_lock_title">Rotation lock</string>
+    <string name="swipe_to_dismiss_title">Swipe down to dismiss</string>
+    <string name="swipe_to_dismiss_summary">Swipe down on the mini player to stop playback and clear the playing queue.</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
     <string name="voice_search_title">Voice search as default</string>
+    <string name="enable_experimental_summary">Enables the experimental settings.</string>
+    <string name="enable_experimental_title">Enable experimental</string>
 
-    <!-- Last.fm -->
+    <!-- Experimental preferences -->
+    <string name="enable_audio_output_controller_summary">Enable the use of the audio output controller in the sound settings dialog.</string>
+    <string name="enable_audio_output_controller_title">Enable audio output controller</string>
+    <string name="enable_miniplayer_lock_summary">Enable the miniplayer lock. The lock when enabled, locks the miniplayer and prevents swiping vertically to show the player or to clear the queue</string>
+    <string name="enable_miniplayer_lock_title">Miniplayer lock</string>
+    <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items.</string>
+    <string name="ignore_articles_when_sorting_title">Ignore articles when sorting</string>
+    <string name="rotation_lock_override_summary">Override the default locked rotation on non tablet devices. Useful for testing purposes</string>
+    <string name="rotation_lock_override_title">Rotation lock override</string>
+    <string name="use_alt_track_text_summary">Switch the track text with the track time and artist swapped</string>
+    <string name="use_alt_track_text_title">Switch track text</string>
+    <string name="use_fast_scroller_summary">Use the fast scroller instead of the index</string>
+    <string name="use_fast_scroller_title">Use fast scroller</string>
+
+    <!-- Scrobbling Service -->
+    <string name="connected_account_label">Connected Account:</string>
     <string name="error_lastfm_auth">Session expired or invalid credentials. Please log in again.</string>
     <string name="error_lastfm_credentials">Your credentials are not valid. Please verify and try again.</string>
     <string name="error_lastfm_generic">An unexpected error occurred with Last.fm. Please try again.</string>
     <string name="error_lastfm_params">Invalid params. This could be due to an error on our part.</string>
     <string name="error_lastfm_rate_limit">Too many requests. Please wait a moment before scrobbling again.</string>
     <string name="error_lastfm_service">Last.fm is currently down or under maintenance. Please try again later.</string>
+    <string name="error_listenbrainz_generic">ListenBrainz error occurred.</string>
+    <string name="error_listenbrainz_invalid_token">Invalid ListenBrainz token.</string>
     <string name="error_network_timeout">Connection timed out. Check your internet and try again.</string>
-    <string name="lastfm_connected_account">Connected Account:</string>
-    <string name="lastfm_login_ok">Log In</string>
     <string name="lastfm_login_password">Password</string>
     <string name="lastfm_login_toggle_password_visibility">Toggle password visibility</string>
     <string name="lastfm_login_username">Username</string>
-    <string name="lastfm_logout">Logout</string>
+    <string name="listenbrainz_token_label">User Token</string>
+    <string name="login_action">Log In</string>
+    <string name="logout_action">Logout</string>
+    <string name="sign_in_to_x_title">Sign in to %s</string>
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -493,19 +518,19 @@
     <string name="clear_queue">Clear queue</string>
     <string name="close_action">Close</string>
     <string name="comment">Comment</string>
-    <string name="compact_song_view">Compact song view</string>
+    <string name="compact_song_view">Compact track view</string>
     <string name="composer">Composer</string>
     <string name="conductor">Conductor</string>
     <string name="configure_action">Configure</string>
     <string name="connection_unavailable">Connection unavailable.</string>
     <string name="could_not_download_album_cover">Couldn’t download a matching album cover.</string>
     <string name="could_not_import_the_playlist_x">Couldn\'t import the playlist \"%s\"</string>
-    <string name="could_not_load_the_song_information">Couldn\'t load the song information.</string>
+    <string name="could_not_load_the_song_information">Couldn\'t load the track information.</string>
     <string name="could_not_restore_data">Couldn\'t not restore data. Verify backup file and retry.</string>
     <string name="could_not_save_some_changes">Couldn\'t save some changes.</string>
-    <string name="create_a_playlist">An empty playlist will be created. You can add songs later.</string>
-    <string name="create_a_playlist_with_one_song">A playlist will be created and one song will be added to it.</string>
-    <string name="create_a_playlist_with_x_songs">A playlist will be created and %d songs will be added automatically.</string>
+    <string name="create_a_playlist">An empty playlist will be created. You can add tracks later.</string>
+    <string name="create_a_playlist_with_one_song">A playlist will be created and one track will be added to it.</string>
+    <string name="create_a_playlist_with_x_songs">A playlist will be created and %d tracks will be added automatically.</string>
     <string name="create_action">Create</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'.</string>
     <string name="currently_listening_to_x_by_x">I\'m listening to %1$s by %2$s</string>
@@ -515,9 +540,9 @@
     <string name="delete_playlist_x"><![CDATA[Delete playlist <b>%s</b>?]]></string>
     <string name="delete_playlists_title">Delete playlists</string>
     <string name="delete_x_playlists"><![CDATA[Delete <b>%d</b> playlists?]]></string>
-    <string name="deleted_one_song">Deleted one song</string>
-    <string name="deleted_x_songs">Deleted %1$d songs</string>
-    <string name="deleting_songs">Deleting songs, wait…</string>
+    <string name="deleted_one_song">Deleted one track</string>
+    <string name="deleted_x_songs">Deleted %1$d tracks</string>
+    <string name="deleting_songs">Deleting tracks, wait…</string>
     <string name="depth">Depth</string>
     <string name="disc">Disc</string>
     <string name="disc_total">Total Discs</string>
@@ -531,8 +556,7 @@
     <string name="folders_label">Folders</string>
     <string name="follow_system">Auto (Dark)</string>
     <string name="follow_system_black">Auto (Black)</string>
-    <string name="follow_system_md3_full">Material You</string>
-    <string name="follow_system_md3_partial">Material You (Text)</string>
+    <string name="follow_system_md3">Material You</string>
     <string name="full">Full</string>
     <string name="genre">Genre</string>
     <string name="genres_label">Genres</string>
@@ -561,8 +585,6 @@
     <string name="image_size_small">Small (faster, low quality)</string>
     <string name="import_action">Import</string>
     <string name="imported_playlist_x">Imported playlist \"%1$s\".</string>
-    <string name="inserted_one_song_into_playlist_x">Inserted one song into playlist %s.</string>
-    <string name="inserted_x_songs_into_playlist_x">Inserted %1$d songs into playlist %2$s.</string>
     <string name="keyboard">Keyboard</string>
     <string name="label_bit_rate">Bitrate</string>
     <string name="label_channels">Channels</string>
@@ -583,6 +605,7 @@
     <string name="lyricist">Lyricist</string>
     <string name="lyrics">Lyrics</string>
     <string name="metadata_label">Metadata</string>
+    <string name="new_playlist_action">New</string>
     <string name="new_playlist_title">New playlist</string>
     <string name="next_song_x">Next • %1$s</string>
     <string name="next_song_x_by_artist_x">Next • %1$s by %2$s</string>
@@ -593,11 +616,14 @@
     <string name="no_device_playlists">No playlists</string>
     <string name="no_equalizer">No equalizer found.</string>
     <string name="no_genres_label">No genres</string>
+    <string name="no_playlists_create_new">Press the \"New\" button to create a playlist</string>
+    <string name="no_playlists_label">No playlists</string>
+    <string name="no_playlists_that_match_x">There are no playlists that match \"%s\"</string>
     <string name="no_results">No results</string>
-    <string name="no_songs_label">No songs</string>
+    <string name="no_songs_label">No tracks</string>
     <string name="not_recently_played">Not Recently Played</string>
-    <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle songs</string>
-    <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle songs</string>
+    <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle tracks</string>
+    <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle tracks</string>
     <string name="parallax">Parallax</string>
     <string name="past_three_months">Past three months</string>
     <string name="peek">Peek</string>
@@ -618,7 +644,7 @@
     <string name="player_color_mode_app_theme_title">App theme</string>
     <string name="player_color_mode_blur_description">Blurred background with app theme colors</string>
     <string name="player_color_mode_blur_title">Blur</string>
-    <string name="player_color_mode_vibrant_color_description">Tint background, text, and controls with the album color</string>
+    <string name="player_color_mode_vibrant_color_description">Use album colors for controls</string>
     <string name="player_color_mode_vibrant_color_title">Vibrant color</string>
     <string name="player_color_mode_vibrant_gradient_description">Use vibrant color mode with a gradient shadow</string>
     <string name="player_color_mode_vibrant_gradient_title">Vibrant gradient</string>
@@ -645,10 +671,10 @@
     <string name="remove_cover">Remove cover</string>
     <string name="remove_from_blacklist">Do you want to remove this directory from the blacklist?</string>
     <string name="remove_from_whitelist">Do you want to remove this directory from the whitelist?</string>
-    <string name="remove_song_from_playlist_title">Remove song from playlist</string>
-    <string name="remove_song_x_from_playlist"><![CDATA[Remove the song <b>%1$s</b> from the playlist?]]></string>
-    <string name="remove_songs_from_playlist_title">Remove songs from playlist</string>
-    <string name="remove_x_songs_from_playlist"><![CDATA[Remove <b>%1$d</b> songs from the playlist?]]></string>
+    <string name="remove_song_from_playlist_title">Remove track from playlist</string>
+    <string name="remove_song_x_from_playlist"><![CDATA[Remove the track <b>%1$s</b> from the playlist?]]></string>
+    <string name="remove_songs_from_playlist_title">Remove tracks from playlist</string>
+    <string name="remove_x_songs_from_playlist"><![CDATA[Remove <b>%1$d</b> tracks from the playlist?]]></string>
     <string name="repeat_mode">Repeat mode</string>
     <string name="replay_gain">ReplayGain</string>
     <string name="reset_action">Reset</string>
@@ -676,17 +702,19 @@
     <string name="search_label">Search</string>
     <string name="search_last_added">Search latest music</string>
     <string name="search_list_x_label">Search list: %s</string>
+    <string name="search_playlists">Search playlists</string>
     <string name="search_year_x_label">Search year: %s</string>
     <string name="select_all_title">Select all</string>
     <string name="select_content_to_restore">Select content to restore:</string>
-    <string name="select_songs_title">Select songs</string>
+    <string name="select_playlists_title">Select playlists</string>
+    <string name="select_songs_title">Select tracks</string>
     <string name="select_storage_title">Select storage</string>
     <string name="set_artist_image">Set Artist image</string>
     <string name="show_album_artists">Only album artists</string>
     <string name="show_total_duration">Show total duration</string>
-    <string name="shuffle_albums_ordered_songs">Shuffle albums, ordered songs</string>
+    <string name="shuffle_albums_ordered_songs">Shuffle albums, ordered tracks</string>
     <string name="shuffle_all_label">Shuffle all</string>
-    <string name="shuffle_artists_ordered_songs">Shuffle artists, ordered songs</string>
+    <string name="shuffle_artists_ordered_songs">Shuffle artists, ordered tracks</string>
     <string name="shuffle_button_tip">Tap for normal shuffle. Long press for advanced options.</string>
     <string name="shuffle_mode">Shuffle mode</string>
     <string name="similar_artists">Similar artists</string>
@@ -697,14 +725,15 @@
     <string name="song_stat_never_label">never played</string>
     <string name="song_stat_one_time_label">played one time on %s</string>
     <string name="song_x_of_x">%1$d of %2$d • %3$s</string>
-    <string name="songs_label">Songs</string>
+    <string name="songs_added_to_playlists">Tracks added to playlists.</string>
+    <string name="songs_label">Tracks</string>
     <string name="sort_order_album">Album</string>
     <string name="sort_order_artist">Artist</string>
     <string name="sort_order_az">A-Z</string>
     <string name="sort_order_descending">Descending</string>
     <string name="sort_order_file_name">File name</string>
     <string name="sort_order_number_of_albums">Number of albums</string>
-    <string name="sort_order_number_of_songs">Number of songs</string>
+    <string name="sort_order_number_of_songs">Number of tracks</string>
     <string name="sort_order_track_list">Track list</string>
     <string name="sort_order_year">Year</string>
     <string name="speech_not_supported">Your device doesn\'t support speech input</string>
@@ -731,7 +760,7 @@
     <string name="uncaught_error_title">Oops! That wasn\'t supposed to happen!</string>
     <string name="unknown_artist">Unknown Artist</string>
     <string name="unknown_year">Unknown Year</string>
-    <string name="unplayable_file">Couldn\'t play this song.</string>
+    <string name="unplayable_file">Couldn\'t play this track.</string>
     <string name="update_image">Update image</string>
     <string name="various_artists">Various Artists</string>
     <string name="vertical_flip">Vertical Flip</string>

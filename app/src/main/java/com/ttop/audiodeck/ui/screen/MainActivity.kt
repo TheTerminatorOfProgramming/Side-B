@@ -53,7 +53,11 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR
             }
         } else {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            if (Preferences.isRotationLockOverrideEnabled) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
         }
     }
 
@@ -66,7 +70,11 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR
             }
         } else {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            if (Preferences.isRotationLockOverrideEnabled) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
         }
     }
 
@@ -105,11 +113,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             else -> SessionResult(SessionError.ERROR_NOT_SUPPORTED)
         }
         return Futures.immediateFuture(sessionResult)
-    }
-
-    fun scanAllPaths() {
-        findNavController(R.id.fragment_container)
-            .navigate(R.id.nav_scan_media)
     }
 
     private fun setupNavigationController() {

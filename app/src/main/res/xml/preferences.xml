@@ -53,6 +53,13 @@
 
     <Preference
         app:layout="@layout/layout_preference"
+        app:title="@string/experimental_title"
+        app:summary="@string/experimental_summary"
+        app:icon="@drawable/ic_warning_amber_24dp"
+        app:key="experimental"/>
+
+    <Preference
+        app:layout="@layout/layout_preference"
         app:title="@string/about_title"
         app:icon="@drawable/ic_info_24dp"
         app:key="about"/>

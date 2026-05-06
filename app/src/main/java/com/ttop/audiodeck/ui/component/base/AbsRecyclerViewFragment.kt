@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.component.base
 
+import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.os.Bundle
@@ -33,12 +34,13 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
 import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
@@ -50,6 +52,7 @@ import com.ttop.audiodeck.util.INDEX_PREVIEW
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import org.koin.android.ext.android.inject
 import java.util.Locale
 
@@ -64,13 +67,15 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     protected var layoutManager: LM? = null
 
     val toolbar: Toolbar get() = binding.appBarLayout.toolbar
-    val shuffleButton: FloatingActionButton get() = binding.shuffleButton
 
     abstract val isShuffleVisible: Boolean
     abstract val titleRes: Int
 
     protected val sharedPreferences: SharedPreferences by inject()
 
+    var isAllFabsVisible: Boolean? = null
+
+    @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         applyWindowInsetsFromView(view)
@@ -86,41 +91,8 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         setUpRecyclerView()
         setupToolbar()
 
-        binding.shuffleButton.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
-        binding.shuffleButton.iconTint(requireContext().surfaceColor())
-
-        // Add listeners when shuffle is visible
-//        if (isShuffleVisible) {
-//            binding.recyclerView.onVerticalScroll(
-//                viewLifecycleOwner,
-//                onScrollDown = { binding.shuffleButton.hide() },
-//                onScrollUp = { binding.shuffleButton.show() }
-//            )
-//            binding.shuffleButton.apply {
-//                setOnClickListener {
-//                    performHapticFeedback()
-//                    onShuffleClicked()
-//                }
-//                setOnLongClickListener {
-//                    onShuffleLongClick()
-//                }
-//            }
-//        } else {
-//            binding.shuffleButton.isVisible = false
-//        }
-
-        binding.shuffleButton.apply {
-            setOnClickListener {
-                performHapticFeedback()
-                onShuffleClicked()
-            }
-            setOnLongClickListener {
-                onShuffleLongClick()
-            }
-        }
-
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
-            binding.shuffleButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            binding.shuffleFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = it.totalMargin
             }
         }
@@ -141,6 +113,77 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         }
 
         setupAlphabetIndexSize()
+
+
+        binding.scanFab.visibility = View.GONE
+        binding.queueFab.visibility = View.GONE
+        isAllFabsVisible = false
+        binding.shuffleFab.shrink()
+
+
+        val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                binding.shuffleFab.performHapticFeedback()
+                onShuffleClicked()
+                return true
+            }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                binding.shuffleFab.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                isAllFabsVisible = if (!isAllFabsVisible!!) {
+                    binding.scanFab.show()
+                    binding.queueFab.show()
+                    binding.shuffleFab.extend()
+                    true
+                } else {
+                    binding.scanFab.hide()
+                    binding.queueFab.hide()
+                    binding.shuffleFab.shrink()
+                    false
+                }
+                return true
+            }
+        })
+
+        binding.shuffleFab.setOnTouchListener { _, event ->
+            gestureDetector.onTouchEvent(event)
+        }
+
+        binding.shuffleFab.setOnLongClickListener {
+            onShuffleLongClick()
+            true
+        }
+
+        binding.queueFab.setOnClickListener {
+            binding.queueFab.performHapticFeedback()
+
+            binding.scanFab.hide()
+            binding.queueFab.hide()
+            binding.shuffleFab.shrink()
+
+            findNavController().navigate(R.id.nav_queue)
+        }
+
+        binding.scanFab.setOnClickListener{
+            binding.scanFab.performHapticFeedback()
+
+            binding.scanFab.hide()
+            binding.queueFab.hide()
+            binding.shuffleFab.shrink()
+
+            libraryViewModel.scanAllPaths(requireContext()).observe(requireActivity()) {
+                showToast(R.string.scan_finished)
+            }
+        }
+
+        binding.shuffleFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.shuffleFab.iconTint = ColorStateList.valueOf(requireContext().surfaceColor())
+
+        binding.queueFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.queueFab.iconTint(requireContext().surfaceColor())
+
+        binding.scanFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.scanFab.iconTint(requireContext().surfaceColor())
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
@@ -155,14 +198,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     override fun onStart() {
         super.onStart()
-        _binding?.shuffleButton?.doOnLayout {
+        _binding?.shuffleFab?.doOnLayout {
             viewLifecycleOwner.lifecycleScope.launch {
                 delay(1000)
                 val balloon = createAudioDeckBalloon("shuffle_button_tip") {
                     setDismissWhenClicked(true)
                     setText(getString(R.string.shuffle_button_tip))
                 }
-                _binding?.shuffleButton?.let {
+                _binding?.shuffleFab?.let {
                     if (it.isVisible && balloon?.isShowing == false) {
                         balloon.showAlignTop(it, yOff = (-8).dp(resources))
                     }
@@ -185,16 +228,12 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     private fun setupToolbar() {
         toolbar.setNavigationOnClickListener {
-            mainActivity.scanAllPaths()
+            mainActivity.finishAndRemoveTask()
         }
 
         val appName = resources.getString(titleRes)
         val title = appName.uppercase(Locale.getDefault())
         binding.appBarLayout.title = Html.fromHtml("<b>$title</b>", 0)
-
-        //binding.appBarLayout.toolbar.setTitleTextColor(requireContext().primaryColor())
-
-        //binding.appBarLayout.toolbar.setNavigationIconTint(requireContext().primaryColor())
     }
 
     private fun setUpRecyclerView() {
@@ -202,7 +241,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             layoutManager = this@AbsRecyclerViewFragment.layoutManager
             adapter = this@AbsRecyclerViewFragment.adapter
             setPreviewVisibility(Preferences.isIndexPreviewShown)
+            if (Preferences.useFastScroller) {
+                createFastScroller(this)
+            }
         }
+    }
+
+    protected open fun createFastScroller(recyclerView: RecyclerView): FastScroller {
+        return recyclerView.createFastScroller()
     }
 
     private fun initAdapter() {
@@ -264,6 +310,10 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_library, menu)
+
+        if (Preferences.useFastScroller) {
+            menu.removeItem(R.id.action_toggle_index)
+        }
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {

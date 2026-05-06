@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,10 +53,10 @@ fun CollapsibleAppBarScaffold(
                     colors =  TopAppBarColors(
                         containerColor = playerViewModel.colorScheme.surface,
                         scrolledContainerColor = playerViewModel.colorScheme.surface,
-                        navigationIconContentColor = playerViewModel.colorScheme.onSurface,
-                        titleContentColor  = playerViewModel.colorScheme.onSurface,
-                        actionIconContentColor= playerViewModel.colorScheme.onSurface,
-                        subtitleContentColor= playerViewModel.colorScheme.onSurface,
+                        navigationIconContentColor = Color(playerViewModel.colorScheme.primaryColor),
+                        titleContentColor  = Color(playerViewModel.colorScheme.primaryColor),
+                        actionIconContentColor= Color(playerViewModel.colorScheme.primaryColor),
+                        subtitleContentColor= Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     navigationIcon = {
                         if (showNavigationButton) {

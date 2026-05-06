@@ -137,12 +137,6 @@ fun Fragment.primaryColor() = requireContext().primaryColor()
 fun Context.primaryColor() = resolveColor(androidx.appcompat.R.attr.colorPrimary)
 
 @ColorInt
-fun Fragment.secondaryColor() = requireContext().secondaryColor()
-
-@ColorInt
-fun Context.secondaryColor() = resolveColor(com.google.android.material.R.attr.colorSecondary)
-
-@ColorInt
 fun Fragment.textColorPrimary() = requireContext().textColorPrimary()
 
 @ColorInt

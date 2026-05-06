@@ -47,6 +47,7 @@ import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.media.playlistInfo
 import com.ttop.audiodeck.extensions.navigation.searchArgs
+import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.ISongCallback
@@ -109,18 +110,18 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
 
         detailViewModel.getPlaylist().observe(viewLifecycleOwner) { playlistWithSongs ->
             playlist = playlistWithSongs
-            binding.title.text = playlist.playlistEntity.playlistName
+            binding.header.title.text = playlist.playlistEntity.playlistName
             val description = playlist.playlistEntity.description
             if (!description.isNullOrEmpty()) {
-                binding.description.text = description
-                binding.description.isVisible = true
+                binding.header.description.text = description
+                binding.header.description.isVisible = true
             } else {
-                binding.description.text = null
-                binding.description.isVisible = false
+                binding.header.description.text = null
+                binding.header.description.isVisible = false
             }
-            binding.subtitle.text = playlist.songs.toSongs().playlistInfo(requireContext())
             binding.collapsingAppBarLayout.title = playlist.playlistEntity.playlistName
-            binding.image.playlistImage(playlist)
+            binding.header.subtitle.text = playlist.songs.toSongs().playlistInfo(requireContext())
+            binding.header.image.playlistImage(playlist)
         }
         detailViewModel.getSongs().observe(viewLifecycleOwner) {
             binding.progressIndicator.hide()
@@ -138,17 +139,17 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
     }
 
     private fun setupButtons() {
-        binding.playAction.setOnClickListener {
+        binding.header.playAction.setOnClickListener {
             playlistSongAdapter?.dataSet?.let {
                 playerViewModel.openQueue(it, shuffleMode = OpenShuffleMode.Off)
             }
         }
-        binding.shuffleAction.setOnClickListener {
+        binding.header.shuffleAction.setOnClickListener {
             playlistSongAdapter?.dataSet?.let {
                 playerViewModel.openAndShuffleQueue(it)
             }
         }
-        binding.searchAction.setOnClickListener {
+        binding.header.searchAction?.setOnClickListener {
             findNavController().navigate(
                 R.id.nav_search,
                 searchArgs(playlist.playlistEntity.searchFilter(requireContext()))
@@ -160,7 +161,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         playlistSongAdapter = PlaylistSongAdapter(
             activity = mainActivity,
             dataSet = emptyList(),
-            itemLayoutRes = R.layout.item_list_draggable,
+            itemLayoutRes = R.layout.item_list,
             isLockDrag = Preferences.lockedPlaylists,
             callback = this
         )
@@ -170,6 +171,9 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = wrappedAdapter
         binding.recyclerView.itemAnimator = RefactoredDefaultItemAnimator()
+        if (Preferences.useFastScroller) {
+            binding.recyclerView.createFastScroller()
+        }
         recyclerViewDragDropManager?.attachRecyclerView(binding.recyclerView)
         playlistSongAdapter!!.registerAdapterDataObserver(adapterDataObserver)
     }

@@ -32,9 +32,9 @@ import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.isActivated
-import com.ttop.audiodeck.extensions.isValidPosition
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.artistInfo
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.normalize
@@ -45,6 +45,7 @@ import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -56,7 +57,7 @@ class ArtistAdapter(
     private val itemLayoutRes: Int,
     private val callback: IArtistCallback? = null,
 ) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection),
-    SectionIndexer {
+    SectionIndexer, PopupTextProvider {
 
     private var mSectionPositions: ArrayList<Int>? = null
     private var sectionsTranslator = HashMap<Int, Int>()
@@ -115,6 +116,10 @@ class ArtistAdapter(
 
     override fun onMultipleItemAction(menuItem: MenuItem, selection: List<Artist>) {
         callback?.artistsMenuItemClick(selection, menuItem)
+    }
+
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        return dataSet.getOrNull(position)?.displayName()?.asSectionName(sortMode) ?: ""
     }
 
     override fun getSections(): Array<Any>? {
@@ -184,7 +189,7 @@ class ArtistAdapter(
     open inner class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {
 
         protected val artist: Artist
-            get() = dataSet[layoutPosition]
+            get() = dataSet[bindingAdapterPosition]
 
         protected val sharedElements: Array<Pair<View, String>>?
             get() = if (imageContainer != null) {
@@ -200,18 +205,15 @@ class ArtistAdapter(
         }
 
         override fun onClick(view: View) {
-            if (!isValidPosition)
-                return
-
             if (isInQuickSelectMode) {
-                toggleChecked(layoutPosition)
+                toggleChecked(bindingAdapterPosition)
             } else {
                 callback?.artistClick(artist, sharedElements)
             }
         }
 
         override fun onLongClick(view: View): Boolean {
-            return isValidPosition && toggleChecked(layoutPosition)
+            return toggleChecked(bindingAdapterPosition)
         }
 
         init {

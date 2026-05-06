@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,7 +60,7 @@ fun WebSearchBottomSheet(
 
                 TitledCard(
                     title = song!!.title,
-                    containerColor = playerViewModel.colorScheme.onSurface,
+                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                     textColor = playerViewModel.colorScheme.surface,
                     fontSize = 20.sp,
                     textAlign = TextAlign.Center,
@@ -81,7 +82,7 @@ fun WebSearchBottomSheet(
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = playerViewModel.colorScheme.onSurface
+                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -102,7 +103,7 @@ fun WebSearchBottomSheet(
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = playerViewModel.colorScheme.onSurface
+                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -123,7 +124,7 @@ fun WebSearchBottomSheet(
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = playerViewModel.colorScheme.onSurface
+                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -144,7 +145,7 @@ fun WebSearchBottomSheet(
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = playerViewModel.colorScheme.onSurface
+                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {

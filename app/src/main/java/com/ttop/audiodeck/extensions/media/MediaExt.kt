@@ -21,6 +21,8 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.toUpperCase
 import androidx.core.net.toUri
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.SortMode
@@ -73,7 +75,7 @@ fun Long.durationStr(readableFormat: Boolean = false): String {
  */
 fun Int.asReadableTrackNumber(): Int = this % 1000
 
-fun Int.asNumberOfSongs(context: Context): String = context.plurals(R.plurals.x_songs, this)
+fun Int.asNumberOfSongs(context: Context): String = context.plurals(R.plurals.x_tracks, this)
 
 fun Int.asNumberOfTimes(context: Context): String {
     return if (this <= 0) {
@@ -110,7 +112,7 @@ fun String?.asSectionName(sortMode: SortMode? = null): String {
         return ""
 
     val title = normalizeForSorting(sortMode?.ignoreArticles == true)
-    return if (title.isEmpty()) "" else title[0].toString().lowercase()
+    return if (title.isEmpty()) "" else title[0].toString().toUpperCase(Locale.current)
 }
 
 fun String.normalizeForSorting(

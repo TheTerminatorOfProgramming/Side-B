@@ -125,7 +125,7 @@ fun SoundSettingsSheet(
                 item {
                     Text(
                         text = stringResource(R.string.sound_settings),
-                        color = playerViewModel.colorScheme.onSurface,
+                        color = Color(playerViewModel.colorScheme.primaryColor),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -166,7 +166,7 @@ fun SoundSettingsSheet(
                                 )
                             }
                         },
-                        containerColor = playerViewModel.colorScheme.onSurface,
+                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
                         textColor = playerViewModel.colorScheme.surface,
                         fontSize = TextUnit.Unspecified,
                         textAlign = null,
@@ -190,20 +190,20 @@ fun SoundSettingsSheet(
                                 colors = SliderDefaults.colors(
                                     thumbColor = playerViewModel.colorScheme.surface,
                                     activeTrackColor = playerViewModel.colorScheme.surface,
-                                    activeTickColor = playerViewModel.colorScheme.onSurface,
-                                    inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                    inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                    activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                    inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                    inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                     disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                     disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                         0.5f
                                     ),
-                                    disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
-                                    disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
-                                    disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     )
                                 ),
@@ -213,22 +213,22 @@ fun SoundSettingsSheet(
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerViewModel.colorScheme.surface,
                                             activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                             disabledThumbColor = playerViewModel.colorScheme.surface.copy(
                                                 0.5f
                                             ),
                                             disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                                 0.5f
                                             ),
-                                            disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             ),
-                                            disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             ),
-                                            disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             )
                                         ),
@@ -265,22 +265,22 @@ fun SoundSettingsSheet(
                                             colors = SliderDefaults.colors(
                                                 thumbColor = playerViewModel.colorScheme.surface,
                                                 activeTrackColor = playerViewModel.colorScheme.surface,
-                                                activeTickColor = playerViewModel.colorScheme.onSurface,
-                                                inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                                inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                                activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                                 disabledThumbColor = playerViewModel.colorScheme.surface.copy(
                                                     0.5f
                                                 ),
                                                 disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                                     0.5f
                                                 ),
-                                                disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                     0.5f
                                                 ),
-                                                disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                                disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                     0.5f
                                                 ),
-                                                disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                     0.5f
                                                 )
                                             ),
@@ -290,22 +290,22 @@ fun SoundSettingsSheet(
                                                     colors = SliderDefaults.colors(
                                                         thumbColor = playerViewModel.colorScheme.surface,
                                                         activeTrackColor = playerViewModel.colorScheme.surface,
-                                                        activeTickColor = playerViewModel.colorScheme.onSurface,
-                                                        inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                                        inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                                        activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                        inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                        inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                                         disabledThumbColor = playerViewModel.colorScheme.surface.copy(
                                                             0.5f
                                                         ),
                                                         disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                                             0.5f
                                                         ),
-                                                        disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                        disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                             0.5f
                                                         ),
-                                                        disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                                        disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                             0.5f
                                                         ),
-                                                        disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                        disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                             0.5f
                                                         )
                                                     ),
@@ -393,7 +393,7 @@ fun SoundSettingsSheet(
                                     )
                                 }
                             },
-                            containerColor = playerViewModel.colorScheme.onSurface,
+                            containerColor = Color(playerViewModel.colorScheme.primaryColor),
                             textColor = playerViewModel.colorScheme.surface,
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
@@ -421,22 +421,22 @@ fun SoundSettingsSheet(
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerViewModel.colorScheme.surface,
                                             activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                             disabledThumbColor = playerViewModel.colorScheme.surface.copy(
                                                 0.5f
                                             ),
                                             disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                                 0.5f
                                             ),
-                                            disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             ),
-                                            disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             ),
-                                            disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             )
                                         ),
@@ -446,22 +446,22 @@ fun SoundSettingsSheet(
                                                 colors = SliderDefaults.colors(
                                                     thumbColor = playerViewModel.colorScheme.surface,
                                                     activeTrackColor = playerViewModel.colorScheme.surface,
-                                                    activeTickColor = playerViewModel.colorScheme.onSurface,
-                                                    inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                                    inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                                    activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                    inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                    inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                                     disabledThumbColor = playerViewModel.colorScheme.surface.copy(
                                                         0.5f
                                                     ),
                                                     disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                                         0.5f
                                                     ),
-                                                    disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                         0.5f
                                                     ),
-                                                    disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                         0.5f
                                                     ),
-                                                    disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                         0.5f
                                                     )
                                                 ),
@@ -499,22 +499,22 @@ fun SoundSettingsSheet(
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerViewModel.colorScheme.surface,
                                             activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                             disabledThumbColor = playerViewModel.colorScheme.surface.copy(
                                                 0.5f
                                             ),
                                             disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                                 0.5f
                                             ),
-                                            disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             ),
-                                            disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             ),
-                                            disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                 0.5f
                                             )
                                         ),
@@ -524,22 +524,22 @@ fun SoundSettingsSheet(
                                                 colors = SliderDefaults.colors(
                                                     thumbColor = playerViewModel.colorScheme.surface,
                                                     activeTrackColor = playerViewModel.colorScheme.surface,
-                                                    activeTickColor = playerViewModel.colorScheme.onSurface,
-                                                    inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                                    inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                                    activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                    inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                                    inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                                     disabledThumbColor = playerViewModel.colorScheme.surface.copy(
                                                         0.5f
                                                     ),
                                                     disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(
                                                         0.5f
                                                     ),
-                                                    disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                         0.5f
                                                     ),
-                                                    disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                         0.5f
                                                     ),
-                                                    disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(
+                                                    disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                                         0.5f
                                                     )
                                                 ),
@@ -553,7 +553,7 @@ fun SoundSettingsSheet(
                                     SoundSettingsValueText(
                                         text = "%.2fx".format(Locale.US, sliderValue),
                                         color = if (tempo.isFixedPitch) {
-                                            playerViewModel.colorScheme.onSurface
+                                            Color(playerViewModel.colorScheme.primaryColor)
                                         } else {
                                             playerViewModel.colorScheme.surface
                                         },
@@ -574,7 +574,7 @@ fun SoundSettingsSheet(
                                         },
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = playerViewModel.colorScheme.surface,
-                                            contentColor = playerViewModel.colorScheme.onSurface
+                                            contentColor = Color(playerViewModel.colorScheme.primaryColor)
                                         ),
                                         shape = ButtonGroupDefaults.connectedLeadingButtonShape,
                                         contentPadding = PaddingValues(8.dp),
@@ -597,7 +597,7 @@ fun SoundSettingsSheet(
                                         },
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = playerViewModel.colorScheme.surface,
-                                            contentColor = playerViewModel.colorScheme.onSurface
+                                            contentColor = Color(playerViewModel.colorScheme.primaryColor)
                                         ),
                                         shape = ShapeDefaults.Small,
                                         contentPadding = PaddingValues(8.dp),
@@ -620,7 +620,7 @@ fun SoundSettingsSheet(
                                         },
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = playerViewModel.colorScheme.surface,
-                                            contentColor = playerViewModel.colorScheme.onSurface
+                                            contentColor = Color(playerViewModel.colorScheme.primaryColor)
                                         ),
                                         shape = ShapeDefaults.Small,
                                         contentPadding = PaddingValues(8.dp),
@@ -643,7 +643,7 @@ fun SoundSettingsSheet(
                                         },
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = playerViewModel.colorScheme.surface,
-                                            contentColor = playerViewModel.colorScheme.onSurface
+                                            contentColor = Color(playerViewModel.colorScheme.primaryColor)
                                         ),
                                         shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                                         contentPadding = PaddingValues(8.dp),
@@ -665,7 +665,7 @@ fun SoundSettingsSheet(
                 item {
                     TitledCard(
                         title = stringResource(R.string.advanced_settings),
-                        containerColor = playerViewModel.colorScheme.onSurface,
+                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
                         textColor = playerViewModel.colorScheme.surface,
                         fontSize = TextUnit.Unspecified,
                         textAlign = null,
@@ -683,20 +683,20 @@ fun SoundSettingsSheet(
                                     playerViewModel = playerViewModel,
                                     switchColors = SwitchDefaults.colors(
                                         checkedIconColor = playerViewModel.colorScheme.surface,
-                                        checkedThumbColor = playerViewModel.colorScheme.onSurface,
+                                        checkedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                         checkedTrackColor = playerViewModel.colorScheme.surface,
                                         uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                        uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                                        uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                         uncheckedTrackColor = playerViewModel.colorScheme.surface,
                                         disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                        disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                        disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                             0.5f
                                         ),
                                         disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(
                                             0.5f
                                         ),
                                         disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                        disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                        disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                             0.5f
                                         ),
                                         disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(
@@ -719,20 +719,20 @@ fun SoundSettingsSheet(
                                 playerViewModel = playerViewModel,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
-                                    checkedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    checkedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     checkedTrackColor = playerViewModel.colorScheme.surface,
                                     uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     uncheckedTrackColor = playerViewModel.colorScheme.surface,
                                     disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
                                     disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(
                                         0.5f
                                     ),
                                     disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
                                     disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(
@@ -754,20 +754,20 @@ fun SoundSettingsSheet(
                                 playerViewModel = playerViewModel,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
-                                    checkedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    checkedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     checkedTrackColor = playerViewModel.colorScheme.surface,
                                     uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     uncheckedTrackColor = playerViewModel.colorScheme.surface,
                                     disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
                                     disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(
                                         0.5f
                                     ),
                                     disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
                                     disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(
@@ -790,20 +790,20 @@ fun SoundSettingsSheet(
                                 playerViewModel = playerViewModel,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
-                                    checkedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    checkedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     checkedTrackColor = playerViewModel.colorScheme.surface,
                                     uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     uncheckedTrackColor = playerViewModel.colorScheme.surface,
                                     disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
                                     disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(
                                         0.5f
                                     ),
                                     disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(
+                                    disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
                                         0.5f
                                     ),
                                     disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(
@@ -833,7 +833,7 @@ private fun AudioDeviceInfo(
     playerViewModel: PlayerViewModel,
     onClick: () -> Unit
 ) {
-    val containerColor = playerViewModel.colorScheme.onSurface
+    val containerColor = Color(playerViewModel.colorScheme.primaryColor)
     val contentColor = playerViewModel.colorScheme.surface
 
     Card(

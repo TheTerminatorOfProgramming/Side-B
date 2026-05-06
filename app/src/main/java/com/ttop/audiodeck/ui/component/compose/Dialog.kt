@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -42,14 +43,14 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         containerColor = playerViewModel.colorScheme.surface,
-        iconContentColor = playerViewModel.colorScheme.onSurface,
-        titleContentColor = playerViewModel.colorScheme.onSurface,
-        textContentColor = playerViewModel.colorScheme.onSurface,
+        iconContentColor = Color(playerViewModel.colorScheme.primaryColor),
+        titleContentColor = Color(playerViewModel.colorScheme.primaryColor),
+        textContentColor = Color(playerViewModel.colorScheme.primaryColor),
         onDismissRequest = onDismiss,
         icon = {
             icon?.let {
                 Icon(
-                    tint = playerViewModel.colorScheme.onSurface,
+                    tint = Color(playerViewModel.colorScheme.primaryColor),
                     painter = it,
                     contentDescription = null
                 )
@@ -63,9 +64,9 @@ fun ConfirmDialog(
             Button(
                 onClick = onConfirm,
                 colors = ButtonColors(
-                    containerColor = playerViewModel.colorScheme.onSurface,
+                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                     contentColor = playerViewModel.colorScheme.surface,
-                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     disabledContentColor = playerViewModel.colorScheme.surface,
                 )
             ) {
@@ -76,9 +77,9 @@ fun ConfirmDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonColors(
-                    containerColor = playerViewModel.colorScheme.onSurface,
+                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                     contentColor = playerViewModel.colorScheme.surface,
-                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     disabledContentColor = playerViewModel.colorScheme.surface,
                 )
             ) {
@@ -151,14 +152,14 @@ fun InputDialog(
 
     AlertDialog(
         containerColor = playerViewModel.colorScheme.surface,
-        iconContentColor = playerViewModel.colorScheme.onSurface,
-        titleContentColor = playerViewModel.colorScheme.onSurface,
-        textContentColor = playerViewModel.colorScheme.onSurface,
+        iconContentColor = Color(playerViewModel.colorScheme.primaryColor),
+        titleContentColor = Color(playerViewModel.colorScheme.primaryColor),
+        textContentColor = Color(playerViewModel.colorScheme.primaryColor),
         onDismissRequest = onDismiss,
         icon = {
             icon?.let {
                 Icon(
-                    tint = playerViewModel.colorScheme.onSurface,
+                    tint = Color(playerViewModel.colorScheme.primaryColor),
                     painter = it,
                     contentDescription = null
                 )
@@ -185,16 +186,16 @@ fun InputDialog(
                     label = inputHint?.let { { Text(it) } },
                     isError = isOverMaxLength,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = playerViewModel.colorScheme.onSurface,
-                        focusedTextColor = playerViewModel.colorScheme.onSurface,
-                        focusedLabelColor = playerViewModel.colorScheme.onSurface,
-                        focusedPrefixColor = playerViewModel.colorScheme.onSurface,
-                        focusedSuffixColor = playerViewModel.colorScheme.onSurface,
-                        unfocusedBorderColor = playerViewModel.colorScheme.onSurface,
-                        unfocusedTextColor = playerViewModel.colorScheme.onSurface,
-                        unfocusedLabelColor = playerViewModel.colorScheme.onSurface,
-                        unfocusedPrefixColor = playerViewModel.colorScheme.onSurface,
-                        unfocusedSuffixColor = playerViewModel.colorScheme.onSurface,
+                        focusedBorderColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedLabelColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedPrefixColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedSuffixColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedBorderColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedLabelColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedPrefixColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedSuffixColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     suffix = {
                         if (inputMaxLength < Int.MAX_VALUE) {
@@ -216,9 +217,9 @@ fun InputDialog(
             Button(
                 onClick = { onConfirm(inputState.text.toString()) },
                 colors = ButtonColors(
-                    containerColor = playerViewModel.colorScheme.onSurface,
+                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                     contentColor = playerViewModel.colorScheme.surface,
-                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     disabledContentColor = playerViewModel.colorScheme.surface,
                 ),
                 enabled = isInputValid
@@ -230,9 +231,9 @@ fun InputDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonColors(
-                    containerColor = playerViewModel.colorScheme.onSurface,
+                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                     contentColor = playerViewModel.colorScheme.surface,
-                    disabledContainerColor = playerViewModel.colorScheme.onSurface,
+                    disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     disabledContentColor = playerViewModel.colorScheme.surface,
                 ),
             ) {

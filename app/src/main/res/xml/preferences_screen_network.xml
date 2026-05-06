@@ -4,7 +4,6 @@
     <SwitchPreferenceCompat
         app:icon="@drawable/ic_language_24dp"
         app:title="@string/network_features_title"
-        app:summary="@string/network_features_summary"
         app:defaultValue="true"
         app:layout="@layout/list_item_view_switch"
         app:key="network_features"/>
@@ -91,6 +90,39 @@
 
     </PreferenceCategory>
 
+
+    <PreferenceCategory
+        app:title="@string/listenbrainz_title"
+        app:layout="@layout/preference_category_title"
+        app:dependency="network_features">
+
+        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
+            app:icon="@drawable/ic_person_24dp"
+            app:title="@string/listenbrainz_login_title"
+            app:summary="@string/listenbrainz_login_summary"
+            app:layout="@layout/list_item_view"
+            app:key="listenbrainz_login"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/listenbrainz_scrobbling_title"
+            app:summary="@string/listenbrainz_scrobbling_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:dependency="listenbrainz_login"
+            app:key="listenbrainz_scrobbling_enabled"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:title="@string/listenbrainz_now_playing_title"
+            app:summary="@string/listenbrainz_now_playing_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:dependency="listenbrainz_login"
+            app:key="listenbrainz_now_playing_enabled"/>
+
+    </PreferenceCategory>
+
     <PreferenceCategory
         app:title="@string/lyrics_preferences_title"
         app:layout="@layout/preference_category_title"
@@ -114,11 +146,11 @@
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
-            app:title="@string/use_simpmusic_provider_title"
-            app:summary="@string/use_simpmusic_provider_summary"
+            app:title="@string/use_lyrically_provider_title"
+            app:summary="@string/use_lyrically_provider_summary"
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
-            app:key="simpmusic_enabled"/>
+            app:key="lyrically_enabled"/>
 
         <Preference
             app:icon="@drawable/ic_delete_24dp"

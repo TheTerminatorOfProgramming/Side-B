@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +56,7 @@ fun ShareSongBottomSheet(
                 Text(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                     text = stringResource(R.string.action_share),
-                    color = playerViewModel.colorScheme.onSurface,
+                    color = Color(playerViewModel.colorScheme.primaryColor),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -69,7 +70,7 @@ fun ShareSongBottomSheet(
                     enabled = true,
                     shape = RoundedCornerShape(30.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = playerViewModel.colorScheme.onSurface,
+                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
                         contentColor = playerViewModel.colorScheme.surface
                     ),
                     interactionSource = remember { MutableInteractionSource() }
@@ -88,7 +89,7 @@ fun ShareSongBottomSheet(
                     enabled = true,
                     shape = RoundedCornerShape(30.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = playerViewModel.colorScheme.onSurface,
+                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
                         contentColor = playerViewModel.colorScheme.surface
                     ),
                     interactionSource = remember { MutableInteractionSource() }

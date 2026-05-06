@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -67,14 +68,14 @@ fun MaterialSwitch(
                 text = title,
                 maxLines = 2,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                color =playerViewModel.colorScheme.onSurface,
+                color = Color(playerViewModel.colorScheme.primaryColor),
             )
             subtitle?.let {
                 Text(
                     text = it,
                     maxLines = 2,
                     style = MaterialTheme.typography.bodySmall,
-                    color =playerViewModel.colorScheme.onSurface.copy(alpha = .6f)
+                    color = Color(playerViewModel.colorScheme.primaryColor).copy(alpha = .6f)
                 )
             }
         }

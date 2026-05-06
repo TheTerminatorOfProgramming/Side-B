@@ -20,13 +20,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -44,10 +44,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarDuration
@@ -109,7 +112,6 @@ import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.InputDialog
 import com.ttop.audiodeck.ui.component.compose.MaterialSwitch
-import com.ttop.audiodeck.ui.component.compose.ShapeableDialogListItemSurface
 import com.ttop.audiodeck.ui.component.compose.SwitchCard
 import com.ttop.audiodeck.ui.component.compose.TipView
 import com.ttop.audiodeck.ui.component.compose.TitleShapedText
@@ -559,18 +561,18 @@ fun EqualizerScreen(
             ) {
                 DropdownMenuItem(
                     colors = MenuItemColors(
-                        textColor = playerViewModel.colorScheme.onSurface,
-                        leadingIconColor = playerViewModel.colorScheme.onSurface,
-                        trailingIconColor = playerViewModel.colorScheme.onSurface,
-                        disabledTextColor = playerViewModel.colorScheme.onSurface.copy(0.25f),
+                        textColor = Color(playerViewModel.colorScheme.primaryColor),
+                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
                         disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         containerColor = playerViewModel.colorScheme.surface,
                         disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = playerViewModel.colorScheme.onSurface,
-                        selectedLeadingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedTrailingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedContainerColor = playerViewModel.colorScheme.onSurface,
+                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     text = { Text(stringResource(R.string.share_profiles)) },
                     enabled = eqState.isUsable && eqProfiles.isNotEmpty(),
@@ -581,18 +583,18 @@ fun EqualizerScreen(
                 )
                 DropdownMenuItem(
                     colors = MenuItemColors(
-                        textColor = playerViewModel.colorScheme.onSurface,
-                        leadingIconColor = playerViewModel.colorScheme.onSurface,
-                        trailingIconColor = playerViewModel.colorScheme.onSurface,
-                        disabledTextColor = playerViewModel.colorScheme.onSurface.copy(0.25f),
+                        textColor = Color(playerViewModel.colorScheme.primaryColor),
+                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
                         disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         containerColor = playerViewModel.colorScheme.surface,
                         disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = playerViewModel.colorScheme.onSurface,
-                        selectedLeadingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedTrailingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedContainerColor = playerViewModel.colorScheme.onSurface,
+                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     text = { Text(stringResource(R.string.export_profiles)) },
                     enabled = eqState.isUsable && eqProfiles.isNotEmpty(),
@@ -603,18 +605,18 @@ fun EqualizerScreen(
                 )
                 DropdownMenuItem(
                     colors = MenuItemColors(
-                        textColor = playerViewModel.colorScheme.onSurface,
-                        leadingIconColor = playerViewModel.colorScheme.onSurface,
-                        trailingIconColor = playerViewModel.colorScheme.onSurface,
-                        disabledTextColor = playerViewModel.colorScheme.onSurface.copy(0.25f),
+                        textColor = Color(playerViewModel.colorScheme.primaryColor),
+                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
                         disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         containerColor = playerViewModel.colorScheme.surface,
                         disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = playerViewModel.colorScheme.onSurface,
-                        selectedLeadingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedTrailingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedContainerColor = playerViewModel.colorScheme.onSurface,
+                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     text = { Text(stringResource(R.string.import_profiles)) },
                     enabled = eqState.isUsable,
@@ -625,18 +627,18 @@ fun EqualizerScreen(
                 )
                 DropdownMenuItem(
                     colors = MenuItemColors(
-                        textColor = playerViewModel.colorScheme.onSurface,
-                        leadingIconColor = playerViewModel.colorScheme.onSurface,
-                        trailingIconColor = playerViewModel.colorScheme.onSurface,
-                        disabledTextColor = playerViewModel.colorScheme.onSurface.copy(0.25f),
+                        textColor = Color(playerViewModel.colorScheme.primaryColor),
+                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
                         disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         containerColor = playerViewModel.colorScheme.surface,
                         disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = playerViewModel.colorScheme.onSurface,
-                        selectedLeadingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedTrailingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedContainerColor = playerViewModel.colorScheme.onSurface,
+                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     text = { Text(stringResource(R.string.import_autoeq_profile)) },
                     enabled = eqState.isUsable,
@@ -647,18 +649,18 @@ fun EqualizerScreen(
                 )
                 DropdownMenuItem(
                     colors = MenuItemColors(
-                        textColor = playerViewModel.colorScheme.onSurface,
-                        leadingIconColor = playerViewModel.colorScheme.onSurface,
-                        trailingIconColor = playerViewModel.colorScheme.onSurface,
-                        disabledTextColor = playerViewModel.colorScheme.onSurface.copy(0.25f),
+                        textColor = Color(playerViewModel.colorScheme.primaryColor),
+                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
                         disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         containerColor = playerViewModel.colorScheme.surface,
                         disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = playerViewModel.colorScheme.onSurface,
-                        selectedLeadingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedTrailingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedContainerColor = playerViewModel.colorScheme.onSurface,
+                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     text = { Text(stringResource(R.string.set_eq_engine_title)) },
                     enabled = !eqState.isDisabledByReason,
@@ -669,18 +671,18 @@ fun EqualizerScreen(
                 )
                 DropdownMenuItem(
                     colors = MenuItemColors(
-                        textColor = playerViewModel.colorScheme.onSurface,
-                        leadingIconColor = playerViewModel.colorScheme.onSurface,
-                        trailingIconColor = playerViewModel.colorScheme.onSurface,
-                        disabledTextColor = playerViewModel.colorScheme.onSurface.copy(0.25f),
+                        textColor = Color(playerViewModel.colorScheme.primaryColor),
+                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
                         disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
                         containerColor = playerViewModel.colorScheme.surface,
                         disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = playerViewModel.colorScheme.onSurface,
-                        selectedLeadingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedTrailingIconColor = playerViewModel.colorScheme.onSurface,
-                        selectedContainerColor = playerViewModel.colorScheme.onSurface,
+                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
+                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     text = { Text(stringResource(R.string.reset_equalizer)) },
                     enabled = eqState.isUsable,
@@ -712,7 +714,7 @@ fun EqualizerScreen(
                     item {
                         EmptyView(
                             icon = painterResource(R.drawable.ic_equalizer_24dp),
-                            text = stringResource(it.titleRes),
+                            title = stringResource(it.titleRes),
                             modifier = Modifier.fillParentMaxSize()
                         )
                     }
@@ -725,18 +727,18 @@ fun EqualizerScreen(
                         isChecked = eqState.isUsable,
                         enabled = eqState.supported,
                         switchColors = SwitchDefaults.colors(
-                            checkedIconColor = playerViewModel.colorScheme.onSurface,
+                            checkedIconColor = Color(playerViewModel.colorScheme.primaryColor),
                             checkedThumbColor =playerViewModel.colorScheme.surface,
-                            checkedTrackColor = playerViewModel.colorScheme.onSurface,
-                            uncheckedIconColor = playerViewModel.colorScheme.onSurface,
+                            checkedTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                            uncheckedIconColor = Color(playerViewModel.colorScheme.primaryColor),
                             uncheckedThumbColor = playerViewModel.colorScheme.surface,
-                            uncheckedTrackColor = playerViewModel.colorScheme.onSurface,
-                            disabledCheckedIconColor = playerViewModel.colorScheme.onSurface,
+                            uncheckedTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                            disabledCheckedIconColor = Color(playerViewModel.colorScheme.primaryColor),
                             disabledCheckedThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                            disabledCheckedTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                            disabledUncheckedIconColor = playerViewModel.colorScheme.onSurface,
+                            disabledCheckedTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                            disabledUncheckedIconColor = Color(playerViewModel.colorScheme.primaryColor),
                             disabledUncheckedThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                            disabledUncheckedTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                            disabledUncheckedTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
                             checkedBorderColor = Color.Transparent,
                             uncheckedBorderColor = Color.Transparent,
                             disabledCheckedBorderColor = Color.Transparent,
@@ -759,7 +761,7 @@ fun EqualizerScreen(
                             iconRes = R.drawable.ic_equalizer_24dp,
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
-                            containerColor = playerViewModel.colorScheme.onSurface,
+                            containerColor = Color(playerViewModel.colorScheme.primaryColor),
                             textColor = playerViewModel.colorScheme.surface,
                         ) { cardContentPadding ->
                             Row(
@@ -772,7 +774,7 @@ fun EqualizerScreen(
                                 } else {
                                     playerViewModel.colorScheme.surface.copy(alpha = 0.7f)
                                 }
-                                val contentColor = playerViewModel.colorScheme.onSurface
+                                val contentColor = Color(playerViewModel.colorScheme.primaryColor)
 
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -809,9 +811,9 @@ fun EqualizerScreen(
                                     enabled = eqState.isUsable && eqCurrentProfile.isCustom,
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = playerViewModel.colorScheme.surface,
-                                        contentColor = playerViewModel.colorScheme.onSurface,
+                                        contentColor = Color(playerViewModel.colorScheme.primaryColor),
                                         disabledContainerColor =playerViewModel.colorScheme.surface.copy(0.7f),
-                                        disabledContentColor = playerViewModel.colorScheme.onSurface.copy(0.7f)
+                                        disabledContentColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.7f)
                                     ),
                                     onClick = {
                                         hapticFeedback.performHapticFeedback(
@@ -836,9 +838,9 @@ fun EqualizerScreen(
                         }
 
                         val contentColor = if(eqState.isUsable) {
-                            playerViewModel.colorScheme.onSurface
+                            Color(playerViewModel.colorScheme.primaryColor)
                         }else {
-                            playerViewModel.colorScheme.onSurface.copy(0.5f)
+                            Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)
                         }
 
                         TitledCard(
@@ -846,7 +848,7 @@ fun EqualizerScreen(
                             iconRes = R.drawable.ic_graphic_eq_24dp,
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
-                            containerColor = playerViewModel.colorScheme.onSurface,
+                            containerColor = Color(playerViewModel.colorScheme.primaryColor),
                             textColor = playerViewModel.colorScheme.surface,
                             titleEndContent = {
                                 if (eqBandCapabilities.hasMultipleBandConfigurations) {
@@ -856,7 +858,7 @@ fun EqualizerScreen(
                                             eqState.preferredBandCount
                                         ),
                                         enabled = eqState.isUsable,
-                                        containerColor =containerColor,
+                                        containerColor = containerColor,
                                         color = contentColor,
                                         onClick = {
                                             showBandCountSelector = showBandCountSelector.not()
@@ -882,10 +884,10 @@ fun EqualizerScreen(
                                         borderColor =  playerViewModel.colorScheme.surface,
                                         buttonColors = ToggleButtonDefaults.toggleButtonColors(
                                             containerColor = playerViewModel.colorScheme.surface,
-                                            contentColor = playerViewModel.colorScheme.onSurface,
-                                            disabledContainerColor = playerViewModel.colorScheme.onSurface,
-                                            disabledContentColor = playerViewModel.colorScheme.onSurface,
-                                            checkedContainerColor = playerViewModel.colorScheme.onSurface,
+                                            contentColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            disabledContentColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            checkedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
                                             checkedContentColor = playerViewModel.colorScheme.surface,
                                         ),
                                         modifier = Modifier.padding(
@@ -932,25 +934,25 @@ fun EqualizerScreen(
                                         HapticFeedbackType.Confirm
                                     )
                                     eqViewModel.setVirtualizer(enabled = it)
-                               },
+                                },
                                 checked = virtualizer.enabled && eqState.enabled,
                                 title = stringResource(R.string.virtualizer_label),
                                 iconRes = R.drawable.ic_headphones_24dp,
                                 enabled = eqState.isUsable,
-                                containerColor = playerViewModel.colorScheme.onSurface,
+                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
-                                    checkedThumbColor =playerViewModel.colorScheme.onSurface,
+                                    checkedThumbColor =Color(playerViewModel.colorScheme.primaryColor),
                                     checkedTrackColor = playerViewModel.colorScheme.surface,
                                     uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     uncheckedTrackColor = playerViewModel.colorScheme.surface,
                                     disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
                                     disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                     disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
                                     disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                     checkedBorderColor = Color.Transparent,
                                     uncheckedBorderColor = Color.Transparent,
@@ -977,14 +979,14 @@ fun EqualizerScreen(
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerViewModel.colorScheme.surface,
                                             activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                             disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                             disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                                            disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f)),
+                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)),
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -1013,20 +1015,20 @@ fun EqualizerScreen(
                                 title = stringResource(R.string.bassboost_label),
                                 iconRes = R.drawable.ic_edit_audio_24dp,
                                 enabled = eqState.isUsable,
-                                containerColor = playerViewModel.colorScheme.onSurface,
+                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
-                                    checkedThumbColor =playerViewModel.colorScheme.onSurface,
+                                    checkedThumbColor =Color(playerViewModel.colorScheme.primaryColor),
                                     checkedTrackColor = playerViewModel.colorScheme.surface,
                                     uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     uncheckedTrackColor = playerViewModel.colorScheme.surface,
                                     disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
                                     disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                     disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
                                     disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                     checkedBorderColor = Color.Transparent,
                                     uncheckedBorderColor = Color.Transparent,
@@ -1053,14 +1055,14 @@ fun EqualizerScreen(
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerViewModel.colorScheme.surface,
                                             activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                             disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                             disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                                            disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f)),
+                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)),
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -1089,20 +1091,20 @@ fun EqualizerScreen(
                                 title = stringResource(R.string.loudness_enhancer),
                                 iconRes = R.drawable.ic_volume_up_24dp,
                                 enabled = eqState.isUsable,
-                                containerColor = playerViewModel.colorScheme.onSurface,
+                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
-                                    checkedThumbColor =playerViewModel.colorScheme.onSurface,
+                                    checkedThumbColor =Color(playerViewModel.colorScheme.primaryColor),
                                     checkedTrackColor = playerViewModel.colorScheme.surface,
                                     uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    uncheckedThumbColor = playerViewModel.colorScheme.onSurface,
+                                    uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
                                     uncheckedTrackColor = playerViewModel.colorScheme.surface,
                                     disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledCheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
                                     disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                     disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                    disabledUncheckedThumbColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
+                                    disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
                                     disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                     checkedBorderColor = Color.Transparent,
                                     uncheckedBorderColor = Color.Transparent,
@@ -1130,14 +1132,14 @@ fun EqualizerScreen(
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerViewModel.colorScheme.surface,
                                             activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                             disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                             disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                                            disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f)),
+                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)),
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -1158,7 +1160,7 @@ fun EqualizerScreen(
                     TitledCard(
                         title = stringResource(R.string.replay_gain),
                         iconRes = R.drawable.ic_sound_sampler_24dp,
-                        containerColor = playerViewModel.colorScheme.onSurface,
+                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
                         textColor = playerViewModel.colorScheme.surface,
                         titleEndContent = {
                             AnimatedVisibility(visible = replayGain.mode.isOn) {
@@ -1168,7 +1170,7 @@ fun EqualizerScreen(
                                         replayGainPreamp
                                     ),
                                     containerColor = playerViewModel.colorScheme.surface,
-                                    color = playerViewModel.colorScheme.onSurface,
+                                    color = Color(playerViewModel.colorScheme.primaryColor),
                                 )
                             }
                         },
@@ -1217,14 +1219,14 @@ fun EqualizerScreen(
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerViewModel.colorScheme.surface,
                                             activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                                            inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                                             disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
                                             disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                                            disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                                            disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f)
+                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)
                                         ),
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -1274,14 +1276,14 @@ private fun EQBandSlider(
             colors = SliderDefaults.colors(
                 thumbColor = playerViewModel.colorScheme.surface,
                 activeTrackColor = playerViewModel.colorScheme.surface,
-                activeTickColor = playerViewModel.colorScheme.onSurface,
-                inactiveTrackColor = playerViewModel.colorScheme.onSurface,
-                inactiveTickColor = playerViewModel.colorScheme.onSurface,
+                activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
                 disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
                 disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                disabledActiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                disabledInactiveTrackColor = playerViewModel.colorScheme.onSurface.copy(0.5f),
-                disabledInactiveTickColor = playerViewModel.colorScheme.onSurface.copy(0.5f)
+                disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)
             ),
             modifier = Modifier.weight(1f)
         )
@@ -1320,9 +1322,8 @@ private fun ProfileSelectorDialog(
         ) {
             Text(
                 text = stringResource(R.string.select_profile),
-                color = playerViewModel.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                color = Color(playerViewModel.colorScheme.primaryColor),
+                style = MaterialTheme.typography.headlineSmall
             )
 
             Spacer(Modifier.height(16.dp))
@@ -1331,14 +1332,14 @@ private fun ProfileSelectorDialog(
                 onSelected = { profilesMode = it },
                 buttonItems = ProfilesMode.entries,
                 buttonTextResolver = { stringResource(it.nameRes) },
-                borderColor =  playerViewModel.colorScheme.onSurface,
+                borderColor =  Color(playerViewModel.colorScheme.primaryColor),
                 buttonColors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = playerViewModel.colorScheme.onSurface,
+                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                     contentColor = playerViewModel.colorScheme.surface,
                     disabledContainerColor = playerViewModel.colorScheme.surface,
                     disabledContentColor = playerViewModel.colorScheme.surface,
                     checkedContainerColor = playerViewModel.colorScheme.surface,
-                    checkedContentColor = playerViewModel.colorScheme.onSurface,
+                    checkedContentColor = Color(playerViewModel.colorScheme.primaryColor),
                 ),
                 buttonStateResolver = { it == profilesMode }
             )
@@ -1349,10 +1350,11 @@ private fun ProfileSelectorDialog(
                 ProfilesMode.EQ -> {
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                     ) {
-                        items(profiles) { profile ->
+                        itemsIndexed(profiles) { index, profile ->
                             EqualizerProfileItem(
+                                shapes = ListItemDefaults.segmentedShapes(index, profiles.size),
                                 profile = profile,
                                 isCurrentProfile = profile == selectedProfile,
                                 onClick = { onSelectEqProfile(profile) },
@@ -1368,7 +1370,7 @@ private fun ProfileSelectorDialog(
                     if (autoEqProfiles.isEmpty()) {
                         EmptyView(
                             icon = painterResource(R.drawable.ic_equalizer_24dp),
-                            text = stringResource(R.string.no_autoeq_profiles),
+                            title = stringResource(R.string.no_autoeq_profiles),
                             button = {
                                 Button(onClick = onImportAutoEqProfile) {
                                     Icon(
@@ -1386,10 +1388,11 @@ private fun ProfileSelectorDialog(
                     } else {
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                         ) {
-                            items(autoEqProfiles) { profile ->
+                            itemsIndexed(autoEqProfiles) { index, profile ->
                                 AutoEqProfileItem(
+                                    shapes = ListItemDefaults.segmentedShapes(index, autoEqProfiles.size),
                                     profile = profile,
                                     onClick = { onSelectAutoEqProfile(profile) },
                                     onDeleteClick = { onDeleteAutoEqProfile(profile) }
@@ -1564,7 +1567,7 @@ private fun ProfileAssociationView(
     OutlinedCard(
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = playerViewModel.colorScheme.onSurface
+            containerColor = Color(playerViewModel.colorScheme.primaryColor)
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -1622,7 +1625,7 @@ private fun ProfileAssociationView(
                         colors = CheckboxDefaults.colors(
                             checkedColor = playerViewModel.colorScheme.surface,
                             uncheckedColor = playerViewModel.colorScheme.surface,
-                            checkmarkColor = playerViewModel.colorScheme.onSurface,
+                            checkmarkColor = Color(playerViewModel.colorScheme.primaryColor),
                         ),
                         onCheckedChange = null
                     )
@@ -1631,9 +1634,11 @@ private fun ProfileAssociationView(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EqualizerProfileItem(
     profile: EqProfile,
+    shapes: ListItemShapes,
     isCurrentProfile: Boolean,
     onClick: () -> Unit,
     onEditClick: () -> Unit,
@@ -1641,108 +1646,79 @@ private fun EqualizerProfileItem(
     modifier: Modifier = Modifier,
     playerViewModel: PlayerViewModel,
 ) {
-    ShapeableDialogListItemSurface(
+    SegmentedListItem(
         onClick = onClick,
-        isSelected = isCurrentProfile,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background( playerViewModel.colorScheme.onSurface)
-                .heightIn(min = 64.dp)
-                .padding(vertical = 8.dp)
-                .padding(start = 16.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        selected = isCurrentProfile,
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        leadingContent = {
             Icon(
                 painter = painterResource(R.drawable.ic_equalizer_24dp),
-                contentDescription = null,
-                tint = playerViewModel.colorScheme.surface
+                contentDescription = null
             )
-
-            Spacer(Modifier.width(16.dp))
-
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = profile.getName(LocalContext.current),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = playerViewModel.colorScheme.surface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = profile.getDescription(LocalContext.current),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = playerViewModel.colorScheme.surface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
+        },
+        trailingContent = {
             if (!profile.isCustom) {
-                Spacer(Modifier.width(8.dp))
-                IconButton(onClick = onEditClick) {
-                    Icon(
-                        tint = playerViewModel.colorScheme.surface,
-                        painter = painterResource(R.drawable.ic_edit_24dp),
-                        contentDescription = "Edit profile ${profile.getName(LocalContext.current)}"
-                    )
-                }
-                IconButton(onClick = onDeleteClick) {
-                    Icon(
-                        tint = playerViewModel.colorScheme.surface,
-                        painter = painterResource(R.drawable.ic_delete_24dp),
-                        contentDescription = "Delete profile ${profile.getName(LocalContext.current)}"
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onEditClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_edit_24dp),
+                            contentDescription = "Edit profile ${profile.getName(LocalContext.current)}"
+                        )
+                    }
+                    IconButton(onClick = onDeleteClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_delete_24dp),
+                            contentDescription = "Delete profile ${profile.getName(LocalContext.current)}"
+                        )
+                    }
                 }
             }
-        }
+        },
+        supportingContent = {
+            Text(
+                text = profile.getDescription(LocalContext.current),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        modifier = modifier
+    ) {
+        Text(
+            text = profile.getName(LocalContext.current),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AutoEqProfileItem(
     profile: AutoEqProfile,
+    shapes: ListItemShapes,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ShapeableDialogListItemSurface(
+    SegmentedListItem(
         onClick = onClick,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(vertical = 8.dp)
-                .padding(start = 16.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        leadingContent = {
             Icon(
                 painter = painterResource(R.drawable.ic_equalizer_24dp),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary
+                contentDescription = null
             )
-
-            Spacer(Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = profile.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(Modifier.width(8.dp))
+        },
+        trailingContent = {
 
             IconButton(onClick = onDeleteClick) {
                 Icon(
@@ -1750,7 +1726,15 @@ private fun AutoEqProfileItem(
                     contentDescription = "Delete profile ${profile.name}"
                 )
             }
-        }
+        },
+        modifier = modifier
+    ) {
+        Text(
+            text = profile.name,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -1768,18 +1752,18 @@ private fun EngineSelectorDialog(
         icon = {
             Icon(
                 painter = painterResource(R.drawable.ic_equalizer_24dp),
-                tint = playerViewModel.colorScheme.onSurface,
+                tint = Color(playerViewModel.colorScheme.primaryColor),
                 contentDescription = null
             )
         },
         title = { Text(
             text = stringResource(R.string.set_eq_engine_title),
-            color = playerViewModel.colorScheme.onSurface) },
+            color = Color(playerViewModel.colorScheme.primaryColor)) },
         text = {
             LazyColumn {
                 items(EqEngineMode.entries) { mode ->
                     DialogListItemWithRadio(
-                        color = playerViewModel.colorScheme.onSurface,
+                        color = Color(playerViewModel.colorScheme.primaryColor),
                         onClick = { selectedMode = mode },
                         isSelected = mode == selectedMode,
                         title = stringResource(mode.titleRes),
@@ -1796,7 +1780,7 @@ private fun EngineSelectorDialog(
                 item {
                     TipView(
                         text = stringResource(R.string.set_eq_engine_reset_warning),
-                        containerColor = playerViewModel.colorScheme.onSurface,
+                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
                         contentColor = playerViewModel.colorScheme.surface
                     )
                 }
@@ -1806,7 +1790,7 @@ private fun EngineSelectorDialog(
             Button(
                 onClick = { onConfirm(selectedMode) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = playerViewModel.colorScheme.onSurface,
+                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
                     contentColor = playerViewModel.colorScheme.surface
                 )) {
                 Text(stringResource(android.R.string.ok))
@@ -1816,7 +1800,7 @@ private fun EngineSelectorDialog(
             TextButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = playerViewModel.colorScheme.onSurface
+                    contentColor = Color(playerViewModel.colorScheme.primaryColor)
                 )) {
                 Text(stringResource(android.R.string.cancel))
             }
@@ -1838,10 +1822,10 @@ private fun ReplayGainModeSelector(
         borderColor =  playerViewModel.colorScheme.surface,
         buttonColors = ToggleButtonDefaults.toggleButtonColors(
             containerColor = playerViewModel.colorScheme.surface,
-            contentColor = playerViewModel.colorScheme.onSurface,
-            disabledContainerColor = playerViewModel.colorScheme.onSurface,
-            disabledContentColor = playerViewModel.colorScheme.onSurface,
-            checkedContainerColor = playerViewModel.colorScheme.onSurface,
+            contentColor = Color(playerViewModel.colorScheme.primaryColor),
+            disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+            disabledContentColor = Color(playerViewModel.colorScheme.primaryColor),
+            checkedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
             checkedContentColor = playerViewModel.colorScheme.surface,
         ),
         buttonStateResolver = { mode -> mode == replayGain.mode },

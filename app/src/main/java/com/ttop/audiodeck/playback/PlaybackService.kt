@@ -45,6 +45,7 @@ import com.ttop.audiodeck.util.*
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.model.network.NetworkFeature
+import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
 import kotlinx.coroutines.*
@@ -121,8 +122,6 @@ class PlaybackService :
 
     private val sequentialTimeline: Boolean
         get() = preferences.getString(QUEUE_NEXT_MODE, "1") == "1"
-    private val handleAudioFocus: Boolean
-        get() = preferences.getBoolean(IGNORE_AUDIO_FOCUS, false).not()
     private val maxSeekToPreviousMs: Long
         get() = REWIND_INSTEAD_PREVIOUS_MILLIS
     private val seekInterval: Long
@@ -673,32 +672,42 @@ class PlaybackService :
         val isPlaying = player.isPlaying
 
         serviceScope.launch(IO) {
-            currentSong = repository.songByMediaItem(mediaItem)
-            if (currentSong != Song.emptySong) {
+            val newSong = repository.songByMediaItem(mediaItem)
+
+            val previousSong = songPlayCountHelper.song
+            val shouldBumpPlayCount = songPlayCountHelper.shouldBumpPlayCount()
+            songPlayCountHelper.notifySongChanged(newSong, isPlaying)
+
+            if (newSong != Song.emptySong) {
+                replayGainProcessor.currentGain = ReplayGainTagExtractor.getReplayGain(newSong)
                 if (preferences.getBoolean(ENABLE_HISTORY, true)) {
-                    repository.upsertSongInHistory(currentSong)
+                    repository.upsertSongInHistory(newSong)
                 }
                 if (NetworkFeature.Lastfm.NowPlaying.isAvailable(this@PlaybackService)) {
-                    repository.updateNowPlayingOnLastFm(currentSong)
+                    launch { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
                 }
-                replayGainProcessor.currentGain = ReplayGainTagExtractor.getReplayGain(currentSong)
+                if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable(this@PlaybackService)) {
+                    launch { repository.updateNowPlaying(ScrobblingService.ListenBrainz, newSong) }
+                }
             }
-            val previousSong = songPlayCountHelper.song
             if (previousSong != Song.emptySong) {
-                val timestamp = System.currentTimeMillis()
-                if (songPlayCountHelper.shouldBumpPlayCount()) {
+                val timestampMillis = System.currentTimeMillis()
+                val timestampSeconds = (timestampMillis / 1000)
+                if (shouldBumpPlayCount) {
                     repository.insertOrIncrementPlayCount(
                         song = previousSong,
-                        timePlayed = timestamp
+                        timePlayed = timestampMillis
                     )
                     if (NetworkFeature.Lastfm.Scrobbling.isAvailable(this@PlaybackService)) {
-                        repository.scrobble(previousSong, (timestamp / 1000))
+                        launch { repository.scrobble(ScrobblingService.Lastfm, previousSong, timestampSeconds) }
+                    }
+                    if (NetworkFeature.ListenBrainz.Scrobbling.isAvailable(this@PlaybackService)) {
+                        launch { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
                     }
                 } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
                     repository.insertOrIncrementSkipCount(previousSong)
                 }
             }
-            songPlayCountHelper.notifySongChanged(currentSong, isPlaying)
         }
 
         if (player.currentMediaItemIndex == stopIndex) {
@@ -751,10 +760,6 @@ class PlaybackService :
                         repository.clearSongHistory()
                     }
                 }
-            }
-
-            IGNORE_AUDIO_FOCUS -> {
-                player.setAudioAttributes(player.audioAttributes, true)
             }
         }
     }

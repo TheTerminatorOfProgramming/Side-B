@@ -11,6 +11,11 @@
 		android:icon="@drawable/ic_timer_24dp"
 		app:showAsAction="never"/>
 	<item
+		android:id="@+id/action_style"
+		android:title="@string/now_playing_screen_title"
+		android:icon="@drawable/ic_settings_applications_24dp"
+		app:showAsAction="always"/>
+	<item
 		android:id="@+id/action_equalizer"
 		android:title="@string/equalizer_label"
 		android:icon="@drawable/ic_equalizer_24dp"

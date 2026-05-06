@@ -43,10 +43,9 @@ class ThemePreference @JvmOverloads constructor(
 
     private var widgetView: View? = null
     private val selectorIds = hashMapOf(
-        GeneralTheme.MD3_FULL to R.id.system_default_md3_full,
-        GeneralTheme.MD3_PARTIAL to R.id.system_default_md3_partial,
+        GeneralTheme.MD3 to R.id.system_default_md3,
+        GeneralTheme.AUTO to R.id.system_default,
         GeneralTheme.BLACK to R.id.system_default_black,
-        GeneralTheme.AUTO to R.id.system_default_black,
     )
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -54,10 +53,11 @@ class ThemePreference @JvmOverloads constructor(
         // Disable ripple effect
         holder.itemView.background = null
 
+        val generalTheme = Preferences.generalTheme
         widgetView = holder.findViewById(android.R.id.widget_frame)
         val toggleGroup =  widgetView?.findViewById<MaterialButtonToggleGroup>(R.id.buttonGroup)
         toggleGroup?.apply {
-            check(Preferences.generalTheme.let { selectorIds[it] ?: R.id.system_default_black })
+            check(generalTheme.let { selectorIds[it] ?: R.id.system_default_black })
             addOnButtonCheckedListener(this@ThemePreference)
         }
 
@@ -71,14 +71,6 @@ class ThemePreference @JvmOverloads constructor(
             }
         }
 
-        val blackButton = widgetView?.findViewById<MaterialButton>(R.id.system_default_black)
-
-        blackButton?.text = if (Preferences.isBlackThemeOverriden) {
-            ContextCompat.getString(context, R.string.follow_system)
-        }else{
-            ContextCompat.getString(context, R.string.follow_system_black)
-        }
-
     }
 
     override fun onPrepareForRemoval() {
@@ -90,13 +82,9 @@ class ThemePreference @JvmOverloads constructor(
     override fun onButtonChecked(group: MaterialButtonToggleGroup, checkedId: Int, isChecked: Boolean) {
         if (isChecked) {
             when (checkedId) {
-                R.id.system_default_black -> customCallback?.onThemeSelected(if (Preferences.isBlackThemeOverriden) {
-                    GeneralTheme.AUTO
-                }else{
-                    GeneralTheme.BLACK
-                })
-                R.id.system_default_md3_partial -> customCallback?.onThemeSelected(GeneralTheme.MD3_PARTIAL)
-                R.id.system_default_md3_full -> customCallback?.onThemeSelected(GeneralTheme.MD3_FULL)
+                R.id.system_default_black -> customCallback?.onThemeSelected(GeneralTheme.BLACK)
+                R.id.system_default -> customCallback?.onThemeSelected(GeneralTheme.AUTO)
+                R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
             }
         }
     }

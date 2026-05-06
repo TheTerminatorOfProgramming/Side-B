@@ -69,6 +69,8 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
     override val shadowView: ImageView
         get() = binding.shadow
 
+    private var primaryControlColor: Int = 0
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentClassicPlayerBinding.bind(view)
@@ -96,7 +98,8 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val oldPrimaryControlColor = scheme.primaryControlColor
+        val oldPrimaryControlColor = primaryControlColor
+        primaryControlColor = scheme.primaryColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
             binding.toolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
@@ -107,12 +110,11 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.removeItem(R.id.action_add_to_playlist)
         menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_sleep_timer, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_equalizer, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
-
+        menu.setShowAsAction(R.id.action_style, MenuItem.SHOW_AS_ACTION_ALWAYS)
     }
 
     override fun onCreateChildFragments() {

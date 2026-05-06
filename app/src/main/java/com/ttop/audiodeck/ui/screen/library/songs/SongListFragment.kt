@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.library.songs
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -41,11 +42,12 @@ import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.USE_ALT_TRACK_TEXT
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLayoutManager>(), ISongCallback {
+class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLayoutManager>(), ISongCallback, SharedPreferences.OnSharedPreferenceChangeListener {
 
     override val titleRes: Int = R.string.songs_label
     override val isShuffleVisible: Boolean = true
@@ -62,20 +64,26 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
             adapter?.dataSet = songs
         }
 
-        if (Preferences.isIndexVisible) {
-            if (resources.isTablet) {
-                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+        if (Preferences.useFastScroller) {
+            recyclerView.updatePadding(right = 0)
+        }else {
+            if (Preferences.isIndexVisible) {
+                if (resources.isTablet) {
+                    recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+                }else {
+                    recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                }
+
+                recyclerView.setIndexBarVisibility(true)
             }else {
-                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                recyclerView.updatePadding(right = 0)
+                recyclerView.setIndexBarVisibility(false)
             }
 
-            recyclerView.setIndexBarVisibility(true)
-        }else {
-            recyclerView.updatePadding(right = 0)
-            recyclerView.setIndexBarVisibility(false)
+            setupAlphabetIndexSize()
         }
 
-        setupAlphabetIndexSize()
+        preferences.registerOnSharedPreferenceChangeListener(this)
     }
 
     override fun onShuffleClicked() {
@@ -98,12 +106,14 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
 
-        val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
-        yourdrawable!!.mutate()
-        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            requireContext().primaryColor(),
-            SRC_IN
-        )
+        if (!Preferences.useFastScroller) {
+            val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
+            yourdrawable!!.mutate()
+            yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+                requireContext().primaryColor(),
+                SRC_IN
+            )
+        }
     }
 
     override fun createLayoutManager(): GridLayoutManager {
@@ -112,18 +122,23 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
 
     override fun createAdapter(): SongAdapter {
         notifyLayoutResChanged(itemLayoutRes)
-        if (Preferences.isIndexVisible) {
-            if (resources.isTablet) {
-                recyclerView.updatePadding(right = dpToPixel(50f).toInt())
-            }else {
-                recyclerView.updatePadding(right = dpToPixel(30f).toInt())
-            }
-
-            recyclerView.setIndexBarVisibility(true)
-        }else {
+        if (Preferences.useFastScroller) {
             recyclerView.updatePadding(right = 0)
-            recyclerView.setIndexBarVisibility(false)
+        }else {
+            if (Preferences.isIndexVisible) {
+                if (resources.isTablet) {
+                    recyclerView.updatePadding(right = dpToPixel(50f).toInt())
+                }else {
+                    recyclerView.updatePadding(right = dpToPixel(30f).toInt())
+                }
+
+                recyclerView.setIndexBarVisibility(true)
+            }else {
+                recyclerView.updatePadding(right = 0)
+                recyclerView.setIndexBarVisibility(false)
+            }
         }
+
         val dataSet = adapter?.dataSet ?: ArrayList()
         return SongAdapter(
             activity = mainActivity,
@@ -185,6 +200,18 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Songs)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        preferences.unregisterOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        super.onSharedPreferenceChanged(sharedPreferences, key)
+        when(key) {
+            USE_ALT_TRACK_TEXT -> activity?.recreate()
+        }
     }
 
     companion object {

@@ -75,7 +75,7 @@ fun Song.onSongMenu(
         }
 
         R.id.action_add_to_playlist -> {
-            AddToPlaylistDialog.create(this)
+            AddToPlaylistDialog.create(this, false)
                 .show(fragment.childFragmentManager, "ADD_PLAYLIST")
             true
         }
@@ -173,7 +173,7 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
         }
 
         R.id.action_add_to_playlist -> {
-            AddToPlaylistDialog.create(this)
+            AddToPlaylistDialog.create(this, false)
                 .show(fragment.childFragmentManager, "ADD_PLAYLIST")
             true
         }

@@ -170,12 +170,6 @@
     </dialog>
 
     <dialog
-        android:id="@+id/nav_scan_media"
-        android:name="com.ttop.audiodeck.ui.dialogs.compose.scanmedia.ScanMediaFragment"
-        android:label="ScanMediaFragment">
-    </dialog>
-
-    <dialog
         android:id="@+id/nav_read_images_permission"
         android:name="com.ttop.audiodeck.ui.dialogs.compose.readimages.ReadImagesFragment"
         android:label="ReadImagesFragment">

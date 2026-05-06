@@ -31,5 +31,6 @@ enum class SettingsScreen(@LayoutRes val layoutRes: Int, @IdRes val navAction: I
     Metadata(R.xml.preferences_screen_metadata, R.id.action_to_metadataPreferences),
     Library(R.xml.preferences_screen_library, R.id.action_to_libraryPreferences),
     Network(R.xml.preferences_screen_network, R.id.action_to_networkPreferences),
-    Advanced(R.xml.preferences_screen_advanced, R.id.action_to_advancedPreferences);
+    Advanced(R.xml.preferences_screen_advanced, R.id.action_to_advancedPreferences),
+    Experimental(R.xml.preferences_screen_experimental, R.id.action_to_experimentalPreferences);
 }

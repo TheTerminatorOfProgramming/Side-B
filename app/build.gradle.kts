@@ -18,11 +18,11 @@ android {
 
     defaultConfig {
         minSdk = 34
-        targetSdk = 36
+        targetSdk = 37
 
         applicationId = namespace
-        versionCode = 20260427
-        versionName = "2026.04.27"
+        versionCode = 20260506
+        versionName = "2026.05.06"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -138,6 +138,7 @@ fun Properties.property(key: String) =
     this.getProperty(key) ?: "$key missing"
 
 dependencies {
+    implementation(libs.androidx.ui.graphics)
     implementation(libs.material.components)
     implementation(libs.androidx.core)
     implementation(libs.androidx.concurrent.futures)

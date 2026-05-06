@@ -20,6 +20,7 @@ package com.ttop.audiodeck.extensions.media
 import android.content.Context
 import android.text.SpannableString
 import androidx.core.text.buildSpannedString
+import androidx.datastore.preferences.core.Preferences
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.WebSearchEngine
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
@@ -101,13 +102,17 @@ fun Song.searchQuery(engine: WebSearchEngine): String {
             if (isArtistNameUnknown()) title else "$artistName $title"
 
         WebSearchEngine.LastFm, WebSearchEngine.Wikipedia ->
-            if (isArtistNameUnknown()) title else if (albumArtistName.isNullOrEmpty()) artistName.toAlbumArtistName() else albumArtistName!!
+            if (isArtistNameUnknown()) title else if (albumArtistName.isNullOrEmpty()) artistName.extractMainArtistName() else albumArtistName!!
     }
     return engine.getURLForQuery(searchQuery)
 }
 
 fun Song.songInfo(): String {
-    return buildInfoString(songDurationStr(), displayArtistName())
+    return if (com.ttop.audiodeck.util.Preferences.swapTrackText) {
+        buildInfoString(displayArtistName(), songDurationStr())
+    }else {
+        buildInfoString(songDurationStr(), displayArtistName())
+    }
 }
 
 fun Song.replayGainStr(context: Context): String? {

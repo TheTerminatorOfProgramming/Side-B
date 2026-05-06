@@ -27,7 +27,7 @@ import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
-import com.ttop.audiodeck.core.model.player.NowPlayingInfo
+import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
@@ -67,7 +67,7 @@ object Preferences : KoinComponent {
     }
 
     var generalTheme: String
-        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3_PARTIAL)
+        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.AUTO)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
 
     var libraryCategories: List<CategoryInfo>
@@ -100,8 +100,9 @@ object Preferences : KoinComponent {
         get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Default)
         set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
 
-    val swipeDownToDismiss: Boolean
+    var swipeDownToDismiss: Boolean
         get() = preferences.getBoolean(SWIPE_DOWN_TO_DISMISS, false)
+        set(value) = preferences.edit { putBoolean(SWIPE_DOWN_TO_DISMISS, value) }
 
     var showLyricsOnCover: Boolean
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
@@ -115,12 +116,12 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(LOCKED_QUEUE, false)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
 
-    var preventReplay: Boolean
-        get() = preferences.getBoolean(PREVENT_ACCIDENTAL_REPLAY, true)
-        set(value) = preferences.edit { putBoolean(PREVENT_ACCIDENTAL_REPLAY, value) }
-
     var isRotationLockEnabled
         get() = preferences.getBoolean(ROTATION_LOCK, false)
+        set(value) = preferences.edit { putBoolean(ROTATION_LOCK, value) }
+
+    var isRotationLockOverrideEnabled
+        get() = preferences.getBoolean(ROTATION_LOCK_OVERRIDE, false)
         set(value) = preferences.edit { putBoolean(ROTATION_LOCK, value) }
 
     var isIndexPreviewShown
@@ -182,15 +183,24 @@ object Preferences : KoinComponent {
     val displayExtraInfo: Boolean
         get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
 
-    var nowPlayingExtraInfoList: List<NowPlayingInfo>
+    var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
         set(value) = preferences.edit { putString(EXTRA_INFO, value.serialize()) }
 
-    fun getDefaultNowPlayingInfo(): List<NowPlayingInfo> =
-        NowPlayingInfo.Info.entries.map { tag ->
-            NowPlayingInfo(
-                tag,
-                tag == NowPlayingInfo.Info.Format || tag == NowPlayingInfo.Info.Bitrate || tag == NowPlayingInfo.Info.SampleRate
+    fun getExtraInfoContent(key: String, defaultContent: List<MetadataField>) =
+        preferences.nullString(key).deserialize(defaultContent)
+
+    fun setExtraInfoContent(key: String, newContent: List<MetadataField>) {
+        preferences.edit { putString(key, newContent.serialize()) }
+    }
+
+    fun getDefaultNowPlayingInfo(): List<MetadataField> =
+        MetadataField.Content.entries.map { content ->
+            MetadataField(
+                content,
+                content == MetadataField.Content.Format ||
+                        content == MetadataField.Content.Bitrate ||
+                        content == MetadataField.Content.SampleRate
             )
         }
 
@@ -336,9 +346,25 @@ object Preferences : KoinComponent {
     val maximumNumberOfLibraryCategories: Int
         get() = preferences.getInt(NUMBER_OF_LIBRARY_ITEMS_ALLOWED, 5)
 
-    var isBlackThemeOverriden: Boolean
-        get() = preferences.getBoolean(OVERRIDE_BLACK_THEME, false)
-        set(value) = preferences.edit { putBoolean(OVERRIDE_BLACK_THEME, value) }
+    var enableExperimentalSettings: Boolean
+        get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
+
+    var miniPlayerLocked: Boolean
+        get() = preferences.getBoolean(MINIPLAYER_LOCKED, false)
+        set(value) = preferences.edit { putBoolean(MINIPLAYER_LOCKED, value) }
+
+    var isMiniPlayerLockEnabled: Boolean
+        get() = preferences.getBoolean(ENABLE_MINIPLAYER_LOCK, swipeDownToDismiss)
+        set(value) = preferences.edit { putBoolean(ENABLE_MINIPLAYER_LOCK, value) }
+
+    var swapTrackText: Boolean
+        get() = preferences.getBoolean(USE_ALT_TRACK_TEXT, false)
+        set(value) = preferences.edit { putBoolean(USE_ALT_TRACK_TEXT, value) }
+
+    var useFastScroller: Boolean
+        get() = preferences.getBoolean(USE_FAST_SCROLLER, false)
+        set(value) = preferences.edit { putBoolean(USE_FAST_SCROLLER, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -356,8 +382,7 @@ interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
         const val BLACK = "black"
-        const val MD3_PARTIAL = "md3_partial"
-        const val MD3_FULL = "md3_full"
+        const val MD3 = "md3"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
@@ -415,7 +440,6 @@ const val PLAY_OPTION_ALWAYS_VISIBLE = "play_option_always_visible"
 const val PLAY_OPTION_PLAYS_WHOLE_LIST = "play_option_whole_list"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
-const val IGNORE_AUDIO_FOCUS = "ignore_audio_focus"
 const val MP3_INDEX_SEEKING = "mp3_index_seeking"
 const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
@@ -443,13 +467,18 @@ const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"
 const val INDEX_VISIBLE = "index_visible"
-const val PREVENT_ACCIDENTAL_REPLAY = "prevent_accidental_replay"
 const val ROTATION_LOCK = "rotation_lock"
 const val INDEX_PREVIEW = "index_preview"
 const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val ALPHABET_INDEX_FONT_SIZE = "alphabet_index_font_size"
 const val LASTFM_LOGIN = "lastfm_login"
+const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_AUDIO_OUTPUT_CONTROLLER = "enable_audio_output_controller"
 const val NUMBER_OF_LIBRARY_ITEMS_ALLOWED = "number_of_library_items_allowed"
-const val OVERRIDE_BLACK_THEME = "override_black_theme"
+const val ROTATION_LOCK_OVERRIDE = "rotation_lock_override"
+const val ENABLE_EXPERIMENTAL = "enable_experimental"
+const val MINIPLAYER_LOCKED = "miniplayer_locked"
+const val ENABLE_MINIPLAYER_LOCK = "enable_miniplayer_lock"
+const val USE_ALT_TRACK_TEXT = "use_alt_track_text"
+const val USE_FAST_SCROLLER = "use_fast_scroller"

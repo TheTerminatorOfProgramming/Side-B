@@ -21,6 +21,7 @@ import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
+import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
@@ -43,7 +44,9 @@ import com.ttop.audiodeck.playback.progress.ProgressObserver
 import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
+import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.Preferences.getExtraInfoContent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -261,15 +264,14 @@ class PlayerViewModel(
     }
 
     private fun onGenerateExtraInfo(song: Song) = viewModelScope.launch(IO) {
-        val metadataReader = MetadataReader(song.uri)
-        val audioFile = File(song.data).toAudioFile()
         _extraInfoFlow.value = if (Preferences.displayExtraInfo) {
-            Preferences.nowPlayingExtraInfoList
-                .filter { it.isEnabled }
-                .mapNotNull {
-                    it.info.toReadableFormat(metadataReader, audioFile?.audioHeader)
-                }
-                .joinToString(separator = DEFAULT_INFO_DELIMITER)
+            MetadataField.getMetadataValue(
+                song = song,
+                fields = getExtraInfoContent(
+                    key = EXTRA_INFO,
+                    defaultContent = Preferences.getDefaultNowPlayingInfo()
+                )
+            )
         } else null
     }
 

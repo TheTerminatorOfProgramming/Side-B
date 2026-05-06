@@ -39,7 +39,7 @@ sealed class NetworkFeature(
     sealed class Lyrics(preferenceKey: String, isOnByDefault: Boolean) :
         NetworkFeature(preferenceKey, isOnByDefault) {
         object BetterLyrics : Lyrics("betterlyrics_enabled", false)
-        object SimpMusicLyrics : Lyrics("simpmusic_enabled", false)
+        object Lyrically : Lyrics("lyrically_enabled", false)
         object LRCLib : Lyrics("lrclib_enabled", true)
     }
 
@@ -53,6 +53,12 @@ sealed class NetworkFeature(
             val isIntegrationEnabled = true
             return isIntegrationEnabled && super.isAvailable(context, requireBeOnline)
         }
+    }
+
+    sealed class ListenBrainz(preferenceKey: String, isOnByDefault: Boolean) :
+        NetworkFeature(preferenceKey, isOnByDefault) {
+        object Scrobbling : ListenBrainz("listenbrainz_scrobbling_enabled", false)
+        object NowPlaying : ListenBrainz("listenbrainz_now_playing_enabled", false)
     }
 
     companion object {

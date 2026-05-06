@@ -73,7 +73,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         binding.pageIndicator.setTextColor(requireContext().primaryColor())
 
         colorSchemeAdapter = ColorSchemeAdapter(requireContext(), mutableListOf())
-        binding.colorScheme.setAdapter(colorSchemeAdapter)
+        binding.colorScheme.adapter = colorSchemeAdapter
         binding.colorScheme.onItemSelectedListener = this
         updateColorScheme()
 
@@ -87,14 +87,13 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
 
         val theme = when (Preferences.generalTheme) {
             GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
-            GeneralTheme.MD3_FULL -> R.style.MaterialAlertDialogCenterM3
-            GeneralTheme.MD3_PARTIAL,
+            GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
             GeneralTheme.BLACK -> R.style.MaterialAlertDialogCenterBlack
             else -> R.style.MaterialAlertDialogCenter
         }
 
         transitionAdapter = TransitionAdapter(requireContext(), mutableListOf())
-        binding.transition.setAdapter(transitionAdapter)
+        binding.transition.adapter = transitionAdapter
         binding.transition.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
@@ -207,6 +206,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             val descriptionView = view.findViewById<TextView>(R.id.text)
             val iconView = view.findViewById<View>(R.id.icon_view)
             iconView?.hide()
+            descriptionView.maxLines = 2
 
             getItem(position)?.let {
                 titleView?.setText(it.titleRes)
@@ -241,20 +241,20 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             val descriptionView = view.findViewById<TextView>(R.id.text)
             val iconView = view.findViewById<View>(R.id.icon_view)
             iconView?.hide()
+            descriptionView?.hide()
 
             getItem(position)?.let {
                 titleView?.setText(it.nameRes)
-                descriptionView?.text = "" // optional description
             }
 
             return view
         }
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = super.getView(position, convertView, parent) as TextView
+            val view = super.getView(position, convertView, parent)
             val item = getItem(position)
             if (item != null) {
-                view.setText(item.nameRes)
+                (view as? TextView)?.setText(item.nameRes)
             }
             return view
         }

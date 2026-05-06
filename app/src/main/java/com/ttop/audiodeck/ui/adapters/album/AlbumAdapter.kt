@@ -35,6 +35,7 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.albumInfo
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
@@ -48,6 +49,7 @@ import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -61,7 +63,7 @@ open class AlbumAdapter(
     protected val sortMode: AlbumSortMode? = null,
     protected val callback: IAlbumCallback? = null,
 ) : AbsMultiSelectAdapter<AlbumAdapter.ViewHolder, Album>(activity, R.menu.menu_media_selection),
-    SectionIndexer {
+    SectionIndexer, PopupTextProvider {
 
     private var mSectionPositions: ArrayList<Int>? = null
     private var sectionsTranslator = HashMap<Int, Int>()
@@ -125,6 +127,15 @@ open class AlbumAdapter(
 
     override fun onMultipleItemAction(menuItem: MenuItem, selection: List<Album>) {
         callback?.albumsMenuItemClick(selection, menuItem)
+    }
+
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        val album = dataSet.getOrNull(position) ?: return ""
+        return when (sortMode?.selectedKey) {
+            SortKey.Artist -> album.displayArtistName().asSectionName(sortMode)
+            SortKey.AZ -> album.name.asSectionName(sortMode)
+            else -> album.name.asSectionName(sortMode)
+        }
     }
 
     override fun getSections(): Array<Any>? {
@@ -213,7 +224,7 @@ open class AlbumAdapter(
 
     open inner class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {
         protected open val album: Album
-            get() = dataSet[layoutPosition]
+            get() = dataSet[bindingAdapterPosition]
 
         protected val sharedElements: Array<Pair<View, String>>?
             get() = if (imageContainer != null) {
@@ -226,14 +237,14 @@ open class AlbumAdapter(
 
         override fun onClick(view: View) {
             if (isInQuickSelectMode) {
-                toggleChecked(layoutPosition)
+                toggleChecked(bindingAdapterPosition)
             } else {
                 callback?.albumClick(album, sharedElements)
             }
         }
 
         override fun onLongClick(view: View): Boolean {
-            toggleChecked(layoutPosition)
+            toggleChecked(bindingAdapterPosition)
             return true
         }
 

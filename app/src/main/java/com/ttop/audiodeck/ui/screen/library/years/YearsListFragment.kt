@@ -31,11 +31,14 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.YearSortMode
 import com.ttop.audiodeck.data.model.ReleaseYear
+import com.ttop.audiodeck.extensions.dpToPixel
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.ui.IYearCallback
 import com.ttop.audiodeck.ui.adapters.YearAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.util.Preferences
 
 class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, GridLayoutManager>(),
     IYearCallback {
@@ -49,8 +52,10 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
             adapter?.dataSet = releaseYears
         }
 
-        recyclerView.updatePadding(right = 0)
-        recyclerView.setIndexBarVisibility(false)
+        if (!Preferences.useFastScroller){
+            recyclerView.updatePadding(right = 0)
+            recyclerView.setIndexBarVisibility(false)
+        }
     }
 
     override fun onResume() {

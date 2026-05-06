@@ -73,10 +73,10 @@ class PlayingQueueSongAdapter(
         }
 
         val dragview = holder.dragView as ImageView
-        holder.title?.setTextColor(playerColorScheme.secondaryTextColor)
-        holder.text?.setTextColor(playerColorScheme.secondaryTextColor)
-        dragview.imageTintList = playerColorScheme.secondaryTextColor.toColorStateList()
-        holder.menu?.iconTint = playerColorScheme.secondaryTextColor.toColorStateList()
+        holder.title?.setTextColor(playerColorScheme.primaryColor)
+        holder.text?.setTextColor(playerColorScheme.primaryColor)
+        dragview.imageTintList = playerColorScheme.primaryColor.toColorStateList()
+        holder.menu?.iconTint = playerColorScheme.primaryColor.toColorStateList()
     }
 
     fun setPlayingQueue(playlist: MutableList<Song>, position: Int) {
@@ -93,6 +93,10 @@ class PlayingQueueSongAdapter(
         holder.paletteColorContainer?.alpha = alpha
         holder.dragView?.alpha = alpha
         holder.menu?.alpha = alpha
+    }
+
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        return ""
     }
 
     override fun getItemViewType(position: Int): Int {
@@ -144,7 +148,7 @@ class PlayingQueueSongAdapter(
         private val mDraggableItemState = DraggableItemState()
 
         override fun onClick(view: View) {
-            val songPosition = layoutPosition
+            val songPosition = bindingAdapterPosition
             val playerViewModel = activity.getViewModel<PlayerViewModel>()
             playerViewModel.playSongAt(songPosition)
         }
@@ -156,10 +160,10 @@ class PlayingQueueSongAdapter(
         override fun onPrepareSongMenu(menu: Menu) {
             super.onPrepareSongMenu(menu)
             menu.findItem(R.id.action_put_after_current_track)?.let { menuItem ->
-                menuItem.isEnabled = layoutPosition > current + 1
+                menuItem.isEnabled = bindingAdapterPosition > current + 1
             }
             menu.findItem(R.id.action_stop_after_track)?.let { menuItem ->
-                menuItem.isEnabled = layoutPosition >= current
+                menuItem.isEnabled = bindingAdapterPosition >= current
             }
         }
 
@@ -167,13 +171,13 @@ class PlayingQueueSongAdapter(
             return when (item.itemId) {
                 R.id.action_remove_from_playing_queue -> {
                     val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                    playerViewModel.removePosition(layoutPosition)
+                    playerViewModel.removePosition(bindingAdapterPosition)
                     true
                 }
 
                 R.id.action_stop_after_track -> {
                     val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                    playerViewModel.stopAt(layoutPosition).observe(activity) { (title, canceled) ->
+                    playerViewModel.stopAt(bindingAdapterPosition).observe(activity) { (title, canceled) ->
                         if (title != null) {
                             if (canceled) {
                                 activity.showToast(
@@ -191,7 +195,7 @@ class PlayingQueueSongAdapter(
 
                 R.id.action_put_after_current_track -> {
                     val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                    playerViewModel.moveToNextPosition(layoutPosition)
+                    playerViewModel.moveToNextPosition(bindingAdapterPosition)
                     true
                 }
 

@@ -150,7 +150,7 @@ private fun ShuffleModeItem(
         animationSpec = tween(500)
     )
     Surface(
-        color = Color (context.surfaceColor()),
+        color = Color(context.surfaceColor()),
         shape = RoundedCornerShape(4.dp),
         modifier = modifier.clickable(enabled = isEnabled, onClick = onClick)
     ) {
@@ -174,7 +174,7 @@ private fun ShuffleModeItem(
                     Icon(
                         painter = painterResource(mode.iconRes),
                         contentDescription = null,
-                        tint = Color (context.primaryColor()),
+                        tint = Color(context.primaryColor()),
                     )
                 }
             }
@@ -183,13 +183,13 @@ private fun ShuffleModeItem(
                     text = stringResource(mode.titleRes),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = Color (context.primaryColor()),
+                    color = Color(context.primaryColor()),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = stringResource(mode.descriptionRes),
                     overflow = TextOverflow.Ellipsis,
-                    color = Color (context.primaryColor()),
+                    color = Color(context.primaryColor()),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

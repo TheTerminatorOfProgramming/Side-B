@@ -55,6 +55,7 @@ import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.task.Result
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lyrics.model.DownloadedLyrics
 import com.ttop.audiodeck.databinding.DialogLyricsSelectorBinding
 import com.ttop.audiodeck.databinding.DialogSongSearchBinding
@@ -117,6 +118,13 @@ class LyricsEditorFragment : AbsMainActivityFragment(R.layout.fragment_lyrics_ed
         binding.save.setOnClickListener { saveLyrics() }
         binding.title.text = song.title
         binding.text.text = song.displayArtistName()
+        binding.download.setOnClickListener { downloadLyrics() }
+
+        binding.download.isEnabled =
+            NetworkFeature.Lyrics.LRCLib.isAvailable(requireContext(), requireBeOnline = false) ||
+                    NetworkFeature.Lyrics.BetterLyrics.isAvailable(requireContext(), requireBeOnline = false) ||
+                    NetworkFeature.Lyrics.Lyrically.isAvailable(requireContext(), requireBeOnline = false)
+
 
         binding.image.songImage(song)
 
