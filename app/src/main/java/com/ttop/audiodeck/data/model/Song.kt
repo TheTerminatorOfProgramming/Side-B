@@ -20,7 +20,6 @@ package com.ttop.audiodeck.data.model
 import android.content.ContentUris
 import android.net.Uri
 import android.os.Parcelable
-import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.ttop.audiodeck.coil.CoverProvider
@@ -53,9 +52,6 @@ open class Song(
 
     val uri: Uri
         get() = ContentUris.withAppendedId(getAudioContentUri(), id)
-
-    val albumCoverUri: Uri
-        get() = ContentUris.withAppendedId("content://media/external/audio/albumart".toUri(), albumId)
 
     @IgnoredOnParcel
     val dateModified by lazy { Date(rawDateModified * 1000) }

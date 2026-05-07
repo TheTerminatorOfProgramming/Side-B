@@ -26,8 +26,6 @@ import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
-private const val TWO_PI = (Math.PI * 2f).toFloat()
-
 @VisibleForTesting
 internal const val DISABLED_ALPHA = 77
 

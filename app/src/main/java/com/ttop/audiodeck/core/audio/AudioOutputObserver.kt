@@ -63,7 +63,6 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
         private set
 
     private var bitPerfectDevice: AudioDeviceInfo? = null
-    private var bitPerfectAttributes: AudioMixerAttributes? = null
     private var isObserving = false
 
     private var userEnabledBitPerfect = false
@@ -141,15 +140,6 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
                 disableBitPerfect()
             }
         }
-    }
-
-    fun configureDeviceForBitPerfect(device: AudioDeviceInfo): Boolean {
-        if (!isDeviceUsbAudio(device)) {
-            Log.w(TAG, "Device is not USB audio, bit-perfect not supported")
-            return false
-        }
-
-        return configureBitPerfect(device)
     }
 
     /**

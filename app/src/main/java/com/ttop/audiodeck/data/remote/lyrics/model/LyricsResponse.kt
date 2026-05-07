@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.data.remote.lyrics.model
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable

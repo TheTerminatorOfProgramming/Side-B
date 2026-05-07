@@ -27,7 +27,6 @@ import android.graphics.drawable.ColorDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.*
-import android.view.animation.AccelerateInterpolator
 import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
@@ -37,7 +36,6 @@ import androidx.annotation.MenuRes
 import androidx.appcompat.widget.Toolbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -79,29 +77,6 @@ val View.backgroundColor: Int
     get() = (background as? ColorDrawable)?.color
         ?: (background as? MaterialShapeDrawable)?.fillColor?.defaultColor
         ?: Color.TRANSPARENT
-
-fun View.showBounceAnimation() {
-    clearAnimation()
-    scaleX = 0.9f
-    scaleY = 0.9f
-    isVisible = true
-    pivotX = (width / 2).toFloat()
-    pivotY = (height / 2).toFloat()
-
-    animate().setDuration(200)
-        .setInterpolator(DecelerateInterpolator())
-        .scaleX(1.1f)
-        .scaleY(1.1f)
-        .withEndAction {
-            animate().setDuration(200)
-                .setInterpolator(AccelerateInterpolator())
-                .scaleX(1f)
-                .scaleY(1f)
-                .alpha(1f)
-                .start()
-        }
-        .start()
-}
 
 typealias AnimationCompleted = () -> Unit
 
@@ -333,21 +308,6 @@ fun RecyclerView.useLinearLayout() {
     layoutManager = LinearLayoutManager(context)
 }
 
-fun RecyclerView.safeUpdateWithRetry(
-    maxRetries: Int = 5,
-    delayMillis: Long = 16L, // ~1 frame on 60fps
-    block: RecyclerView.() -> Unit
-) {
-    fun tryUpdate(attempt: Int) {
-        if (!isAnimating && !isComputingLayout) {
-            block()
-        } else if (attempt < maxRetries) {
-            postDelayed({ tryUpdate(attempt + 1) }, delayMillis)
-        }
-    }
-    tryUpdate(0)
-}
-
 fun RecyclerView.destroyOnDetach() {
     layoutManager?.let {
         if (it is LinearLayoutManager) {
@@ -530,26 +490,6 @@ fun BaseProgressIndicator<*>.installWavyAnimatorCleanup() {
     })
 }
 
-typealias TrackingTouchListener = (Slider) -> Unit
-
-fun Slider.setTrackingTouchListener(
-    onStart: TrackingTouchListener? = null,
-    onStop: TrackingTouchListener? = null
-) {
-    if (onStart == null && onStop == null)
-        return
-
-    addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
-        override fun onStartTrackingTouch(slider: Slider) {
-            onStart?.invoke(slider)
-        }
-
-        override fun onStopTrackingTouch(slider: Slider) {
-            onStop?.invoke(slider)
-        }
-    })
-}
-
 inline fun Context.createAudioDeckBalloon(
     tooltipId: String,
     lifecycleOwner: LifecycleOwner,
@@ -611,16 +551,4 @@ inline fun Modifier.noRippleClickable(
         interactionSource = remember { MutableInteractionSource() }) {
         onClick()
     }
-}
-
-fun Modifier.noRippleToggleable(
-    value: Boolean,
-    onValueChange: (Boolean) -> Unit
-): Modifier = composed {
-    toggleable(
-        value = value,
-        indication = null,
-        interactionSource = remember { MutableInteractionSource() },
-        onValueChange = onValueChange
-    )
 }

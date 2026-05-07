@@ -30,14 +30,11 @@ import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.data.local.AlbumCoverSaver
-import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.QueuePosition
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.files.toAudioFile
-import com.ttop.audiodeck.extensions.utilities.DEFAULT_INFO_DELIMITER
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.getQueueItems
 import com.ttop.audiodeck.playback.progress.ProgressObserver
@@ -55,7 +52,6 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.File
 import kotlin.random.Random
 
 const val QUEUE_DEBOUNCE = 100L

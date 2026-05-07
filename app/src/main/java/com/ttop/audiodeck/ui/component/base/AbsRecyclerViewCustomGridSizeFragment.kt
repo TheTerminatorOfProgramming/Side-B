@@ -31,7 +31,6 @@ import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.util.Preferences
-import java.util.prefs.PreferenceChangeEvent
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {

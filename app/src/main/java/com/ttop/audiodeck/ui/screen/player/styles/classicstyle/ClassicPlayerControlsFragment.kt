@@ -17,12 +17,10 @@
 
 package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.core.graphics.alpha
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
@@ -33,7 +31,6 @@ import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
@@ -41,9 +38,6 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
-import com.ttop.audiodeck.extensions.resources.iconTint
-import com.ttop.audiodeck.extensions.resources.isColorLight
-import com.ttop.audiodeck.extensions.resources.withAlpha
 
 /**
  * @author Christians M. A. (mardous)

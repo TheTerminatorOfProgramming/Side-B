@@ -71,6 +71,5 @@ class InfoView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     companion object {
         private const val STYLE_HOR = 0
-        private const val STYLE_VER = 1
     }
 }

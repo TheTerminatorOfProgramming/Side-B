@@ -30,7 +30,6 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget

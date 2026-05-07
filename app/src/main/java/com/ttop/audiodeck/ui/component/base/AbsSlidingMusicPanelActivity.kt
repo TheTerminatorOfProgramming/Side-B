@@ -56,7 +56,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.navigation.NavigationBarView
-import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
@@ -69,7 +68,6 @@ import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.getBottomInsets
-import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.hide

@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -109,29 +108,6 @@ fun AudioDeckTheme(
             background = Color.Black,
             surface = Color.Black,
             surfaceContainer = Color(0xFF0B0B0B)
-        )
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        content = content
-    )
-}
-
-@Composable
-fun DynamicColorTheme(
-    keyColor: Color,
-    isDark: Boolean = isSystemInDarkTheme(),
-    paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
-    content: @Composable () -> Unit
-) {
-    val systemContrast = getSystemContrast()
-    val colorScheme = remember(keyColor, isDark, paletteStyle, systemContrast) {
-        dynamicColorScheme(
-            keyColor = keyColor,
-            isDark = isDark,
-            style = paletteStyle,
-            contrastLevel = systemContrast
         )
     }
 

@@ -30,8 +30,6 @@ class ReleaseYear(val year: Int, override val songs: List<Song>) : Parcelable, S
     val songCount: Int
         get() = songs.size
 
-    fun safeGetFirstSong(): Song = songs.firstOrNull() ?: Song.emptySong
-
     companion object {
         val Empty = ReleaseYear(-1, emptyList())
     }

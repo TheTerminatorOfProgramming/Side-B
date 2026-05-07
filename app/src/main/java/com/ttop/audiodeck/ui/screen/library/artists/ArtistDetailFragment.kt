@@ -24,18 +24,12 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
-import androidx.core.graphics.BlendModeColorFilterCompat
-import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.doOnPreDraw
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import androidx.core.view.updatePaddingRelative
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil3.request.crossfade
 import com.google.android.material.transition.MaterialArcMotion
@@ -43,7 +37,6 @@ import com.google.android.material.transition.MaterialContainerTransform
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.artistImage
 import com.ttop.audiodeck.core.sort.AlbumSortMode
-import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
@@ -65,7 +58,6 @@ import com.ttop.audiodeck.ui.adapters.HeaderAdapter
 import com.ttop.audiodeck.ui.adapters.HorizontalListAdapter
 import com.ttop.audiodeck.ui.adapters.SectionHeaderAdapter
 import com.ttop.audiodeck.ui.adapters.WikiAdapter
-import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
 import com.ttop.audiodeck.ui.adapters.album.SimpleAlbumAdapter
 import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
 import com.ttop.audiodeck.ui.adapters.song.SimpleSongAdapter
@@ -75,7 +67,6 @@ import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 import java.util.Locale
-import kotlin.toString
 
 /**
  * @author Christians M. A. (mardous)

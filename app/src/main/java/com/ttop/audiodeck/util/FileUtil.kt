@@ -46,9 +46,6 @@ object FileUtil : KoinComponent {
         }
     }
 
-    fun imagesDirectory(dirName: String) =
-        externalStorageDirectory(Environment.DIRECTORY_PICTURES).resolve(dirName).ensureDirectory()
-
     fun playlistsDirectory() =
         externalStorageDirectory().resolve(PLAYLISTS_DIRECTORY_NAME).ensureDirectory()
 

@@ -59,10 +59,6 @@ object ReplayGainTagExtractor {
         return gainValues
     }
 
-    fun removeFromCache(uri: Uri) {
-        cache.remove(uri)
-    }
-
     fun clearCache() {
         cache.evictAll()
     }

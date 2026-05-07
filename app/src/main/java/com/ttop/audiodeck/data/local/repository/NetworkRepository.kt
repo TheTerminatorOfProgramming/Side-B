@@ -40,8 +40,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.net.ConnectException
 import java.net.SocketTimeoutException
-import kotlin.code
-import kotlin.compareTo
 import kotlin.io.encoding.Base64
 
 interface NetworkRepository {

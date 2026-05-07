@@ -24,12 +24,6 @@ sealed class NetworkFeature(
         return false
     }
 
-    object All : NetworkFeature(NETWORK_FEATURES_KEY, false) {
-        override fun isAvailable(context: Context, requireBeOnline: Boolean): Boolean {
-            return true
-        }
-    }
-
     sealed class Images(preferenceKey: String, isOnByDefault: Boolean) :
         NetworkFeature(preferenceKey, isOnByDefault) {
         object Artists : Images(ALLOW_ONLINE_ARTIST_IMAGES, true)

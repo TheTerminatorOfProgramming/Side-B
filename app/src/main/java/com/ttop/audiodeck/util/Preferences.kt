@@ -190,10 +190,6 @@ object Preferences : KoinComponent {
     fun getExtraInfoContent(key: String, defaultContent: List<MetadataField>) =
         preferences.nullString(key).deserialize(defaultContent)
 
-    fun setExtraInfoContent(key: String, newContent: List<MetadataField>) {
-        preferences.edit { putString(key, newContent.serialize()) }
-    }
-
     fun getDefaultNowPlayingInfo(): List<MetadataField> =
         MetadataField.Content.entries.map { content ->
             MetadataField(
@@ -319,10 +315,6 @@ object Preferences : KoinComponent {
     var startDirectory: File
         get() = File(preferences.requireString(START_DIRECTORY, FileUtil.getDefaultStartDirectory().path))
         set(file) = preferences.edit { putString(START_DIRECTORY, file.getCanonicalPathSafe()) }
-
-    var savedArtworkCopyrightNoticeShown: Boolean
-        get() = preferences.getBoolean(SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN, false)
-        set(value) = preferences.edit { putBoolean(SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN, value) }
 
     var initializedBlacklist: Boolean
         get() = preferences.getBoolean(INITIALIZED_BLACKLIST, false)
@@ -460,7 +452,6 @@ const val MINIMUM_SONG_DURATION = "minimum_song_duration"
 const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
 const val START_DIRECTORY = "start_directory"
-const val SAVED_ARTWORK_COPYRIGHT_NOTICE_SHOWN = "saved_artwork_copyright_notice_shown"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
 const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"

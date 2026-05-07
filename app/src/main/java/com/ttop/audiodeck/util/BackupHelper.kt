@@ -268,7 +268,6 @@ object BackupHelper : KoinComponent {
     }
 
     const val BACKUP_EXTENSION = "adbf"
-    const val APPEND_EXTENSION = ".$BACKUP_EXTENSION"
     private const val PLAYLISTS_PATH = "Playlists"
     private const val SETTINGS_PATH = "prefs"
     private const val LYRICS_PATH = "lyrics"

@@ -105,7 +105,7 @@ private val mainModule = module {
         )
     }
     single {
-        MediaStoreWriter(context = androidContext(), contentResolver = get())
+        MediaStoreWriter(contentResolver = get())
     }
     single {
         AlbumCoverSaver(context = androidContext(), mediaStoreWriter = get())

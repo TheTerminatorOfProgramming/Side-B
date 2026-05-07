@@ -12,7 +12,6 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.asReadableFileSize
-import com.ttop.audiodeck.extensions.files.formatFixed
 import com.ttop.audiodeck.extensions.files.getHumanReadableSize
 import com.ttop.audiodeck.extensions.files.getPrettyAbsolutePath
 import com.ttop.audiodeck.extensions.files.toAudioFile

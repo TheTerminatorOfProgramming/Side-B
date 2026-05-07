@@ -71,13 +71,6 @@ inline fun <R> Fragment.requestActivity(crossinline consumer: (AppCompatActivity
 inline fun <R> Fragment.requestContext(crossinline consumer: (Context) -> R) =
     context?.let(consumer)
 
-inline fun <R> Fragment.requestView(crossinline consumer: (View) -> R) =
-    view?.let(consumer)
-
-inline fun Fragment.runOnUi(crossinline consumer: (View) -> Unit) {
-    view?.let { it.post { consumer(it) } }
-}
-
 inline fun <T : Fragment> T.withArgs(argsBuilder: Bundle.() -> Unit): T =
     this.apply { arguments = Bundle().apply(argsBuilder) }
 
@@ -91,12 +84,6 @@ fun Fragment.plurals(resId: Int, quantity: Int) = requireContext().plurals(resId
 fun Fragment.showToast(textId: Int, duration: Int = Toast.LENGTH_SHORT) = context?.showToast(textId, duration)
 
 fun Fragment.showToast(text: String?, duration: Int = Toast.LENGTH_SHORT) = context?.showToast(text, duration)
-
-@Suppress("DEPRECATION")
-inline fun <reified T : Any> Fragment.extra(key: String, default: T? = null) = lazy {
-    val value = arguments?.get(key)
-    value as? T ?: default
-}
 
 @Suppress("DEPRECATION")
 inline fun <reified T : Any> Fragment.extraNotNull(key: String, default: T? = null) = lazy {

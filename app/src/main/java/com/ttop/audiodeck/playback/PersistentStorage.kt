@@ -59,20 +59,6 @@ class PersistentStorage(
     }
 
     /**
-     * Adds a listener that will run once restoration is completed.
-     * If restoration is already done, the listener runs immediately.
-     */
-    fun waitForRestoration(listener: Runnable) {
-        if (restorationState.isRestored) {
-            listener.run()
-        } else {
-            synchronized(lock) {
-                simpleListeners.add(listener)
-            }
-        }
-    }
-
-    /**
      * Adds a listener that will receive the restored media items once available.
      * Ignored if restoration has already completed.
      */

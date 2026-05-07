@@ -20,9 +20,7 @@ package com.ttop.audiodeck.ui.component.views
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import androidx.core.view.updateLayoutParams
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.ttop.audiodeck.databinding.SimpleAppbarLayoutBinding
@@ -43,12 +41,6 @@ class TopAppBarLayout @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         simpleAppbarBinding = null
-    }
-
-    fun pinWhenScrolled() {
-        simpleAppbarBinding?.root?.updateLayoutParams<LayoutParams> {
-            scrollFlags = SCROLL_FLAG_NO_SCROLL
-        }
     }
 
     val toolbar: MaterialToolbar

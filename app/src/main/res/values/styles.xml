@@ -97,23 +97,6 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="ThemeOverlay.Material3.MD3.Partial" parent="@style/ThemeOverlay.Material3.Dark">
-        <item name="android:backgroundTint">@android:color/white</item>
-        <item name="android:textColor">@color/m3_accent_color</item>
-    </style>
-
-    <style name="MyActionBarThemeMD3Partial" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
-        <item name="colorControlNormal">@color/m3_accent_color</item>
-        <item name="colorSurface">@android:color/white</item>
-    </style>
-
-    <style name="ActionModeStyleMD3Partial" parent="@style/Widget.AppCompat.ActionMode">
-        <item name="background">@android:color/white</item>
-        <item name="titleTextStyle">@style/ActionModeTitleTextStyleMD3</item>
-        <item name="navigationIconTint">@color/m3_accent_color</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-    </style>
-
     <style name="ActionModeTitleTextStyleMD3" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
         <item name="android:textColor">@color/m3_accent_color</item>
     </style>
@@ -228,14 +211,6 @@
 
     <style name="SquigglySlider" parent="Base.SquigglySlider">
         <item name="android:progressDrawable">@drawable/media_squiggly_progress</item>
-    </style>
-
-    <style name="BoldText">
-        <item name="android:textStyle">bold</item>
-    </style>
-
-    <style name="NormalText">
-        <item name="android:textStyle">normal</item>
     </style>
 
     <style name="Title.Panel.Size" parent="@style/MaterialAlertDialog.MaterialComponents.Title.Text">

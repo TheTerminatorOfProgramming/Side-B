@@ -66,19 +66,3 @@ fun ActionButton(
         )
     }
 }
-
-@Composable
-fun BlankActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(enabled = false, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp)
-    ) {
-    }
-}

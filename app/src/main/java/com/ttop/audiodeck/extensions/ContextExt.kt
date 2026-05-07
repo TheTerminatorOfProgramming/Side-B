@@ -40,7 +40,6 @@ import android.util.TypedValue
 import android.widget.Toast
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
-import androidx.annotation.DrawableRes
 import androidx.annotation.PluralsRes
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -48,8 +47,6 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.extensions.files.readString
-import com.ttop.audiodeck.extensions.resources.getDrawableCompat
-import com.ttop.audiodeck.extensions.resources.getTinted
 import io.ktor.http.encodeURLParameter
 
 val Context.fileProviderAuthority: String
@@ -160,9 +157,6 @@ fun Context.showToast(text: String?, duration: Int = Toast.LENGTH_SHORT) {
 fun Context.readStringFromAsset(assetName: String): String? =
     runCatching { assets.open(assetName).use { it.readString() } }.getOrNull()
 
-fun Context.getTintedDrawable(@DrawableRes resId: Int, @ColorInt color: Int): Drawable? =
-    getDrawableCompat(resId).getTinted(color)
-
 fun Context.getShapeAppearanceModel(shapeAppearanceId: Int, shapeAppearanceOverlayId: Int = 0) =
     ShapeAppearanceModel.builder(this, shapeAppearanceId, shapeAppearanceOverlayId).build()
 
@@ -202,15 +196,4 @@ fun Fragment.dpToPixel(dp: Float): Float {
     val resources = resources
     val metrics = resources.displayMetrics
     return dp * (metrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT)
-}
-
-fun dpToPixel(dp: Float, context: Context?): Float {
-    return if (context != null) {
-        val resources = context.resources
-        val metrics = resources.displayMetrics
-        dp * (metrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT)
-    } else {
-        val metrics = Resources.getSystem().displayMetrics
-        dp * (metrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT)
-    }
 }

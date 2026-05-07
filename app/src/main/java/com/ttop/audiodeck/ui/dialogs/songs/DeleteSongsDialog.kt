@@ -36,8 +36,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.DialogDeleteSongsBinding
 import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.files.isSAFAccessGranted
-import com.ttop.audiodeck.extensions.files.isSAFRequiredForSongs
 import com.ttop.audiodeck.ui.dialogs.SAFDialog
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.util.MusicUtil
@@ -93,19 +91,6 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         return MaterialAlertDialogBuilder(requireContext())
             .setView(R.layout.dialog_deleting_songs)
             .create()
-    }
-
-    private fun onStartDeletion(songsToDelete: List<Song>) {
-        this.songsToDelete = ArrayList(songsToDelete)
-        if (!songsToDelete.isSAFRequiredForSongs()) {
-            onDeleteSongs(songsToDelete)
-        } else {
-            if (requireContext().isSAFAccessGranted()) {
-                onDeleteSongs(songsToDelete)
-            } else {
-                SAFDialog.show(this)
-            }
-        }
     }
 
     private fun onDeleteSongs(songs: List<Song>?) {

@@ -18,9 +18,7 @@
 package com.ttop.audiodeck.data.model
 
 import android.content.Context
-import android.database.Cursor
 import android.os.Parcelable
-import android.provider.MediaStore
 import com.ttop.audiodeck.data.local.repository.PlaylistRepository
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import kotlinx.parcelize.Parcelize
@@ -29,12 +27,6 @@ import org.koin.core.component.get
 
 @Parcelize
 open class Playlist(val id: Long, val name: String) : Parcelable, KoinComponent {
-
-    @Suppress("DEPRECATION")
-    constructor(cursor: Cursor) : this(
-        cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Playlists._ID)),
-        cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Playlists.NAME))
-    )
 
     open fun description(context: Context): String {
         val songCount = getSongs().size

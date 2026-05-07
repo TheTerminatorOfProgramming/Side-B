@@ -26,7 +26,6 @@ class MetadataReader(uri: Uri, readPictures: Boolean = false) : KoinComponent {
     private val tags get() = metadata?.propertyMap
 
     val hasMetadata get() = metadata != null
-    val hasPictures get() = pictures?.isNotEmpty() == true
 
     init {
         try {
@@ -104,8 +103,6 @@ class MetadataReader(uri: Uri, readPictures: Boolean = false) : KoinComponent {
 
     fun frontCover() = pictures?.find { it.pictureType == "Front Cover" } ?: pictures?.firstOrNull()
 
-    fun allPictures() = pictures
-
     fun merge(key: String, separator: String = "; "): String? {
         val values = all(key)
         if (values.isNullOrEmpty()) {
@@ -150,7 +147,6 @@ class MetadataReader(uri: Uri, readPictures: Boolean = false) : KoinComponent {
         const val COMPOSER = "COMPOSER"
         const val PRODUCER = "PRODUCER"
         const val COMMENT = "COMMENT"
-        const val ENCODER = "ENCODER"
         const val COPYRIGHT = "COPYRIGHT"
     }
 }

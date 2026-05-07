@@ -139,8 +139,6 @@ open class MultiCheckDialog : DialogFragment(), SimpleItemAdapter.Callback<Strin
         fun title(title: String) = apply { this.title = title }
         fun message(message: Int) = message(context.getString(message))
         fun message(message: String) = apply { this.message = message }
-        fun positiveText(positiveRes: Int) = positiveText(context.getString(positiveRes))
-        fun positiveText(positiveText: String) = apply { this.positiveText = positiveText }
         fun items(items: List<String>) = apply { this.items = items }
         fun items(items: Array<String>) = apply { this.items = items.toList() }
 

@@ -20,29 +20,15 @@ package com.ttop.audiodeck.extensions.resources
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.PorterDuff
 import android.graphics.drawable.Drawable
-import androidx.annotation.CheckResult
-import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.scale
 import java.io.OutputStream
 import kotlin.math.roundToInt
 
 fun Context.getDrawableCompat(@DrawableRes resId: Int) = ContextCompat.getDrawable(this, resId)
-
-@CheckResult
-fun Drawable?.getTinted(@ColorInt color: Int): Drawable? {
-    return this?.let {
-        DrawableCompat.wrap(it.mutate())
-    }?.apply {
-        DrawableCompat.setTintMode(this, PorterDuff.Mode.SRC_IN)
-        DrawableCompat.setTint(this, color)
-    }
-}
 
 fun Drawable.toBitmap(sizeMultiplier: Float = 1f): Bitmap {
     return createBitmap(

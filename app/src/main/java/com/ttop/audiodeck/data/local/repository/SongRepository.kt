@@ -23,7 +23,6 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.os.Environment
-import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.AudioColumns
 import android.provider.OpenableColumns
@@ -41,7 +40,6 @@ import com.ttop.audiodeck.extensions.utilities.mapIfValid
 import com.ttop.audiodeck.extensions.utilities.takeOrDefault
 import com.ttop.audiodeck.util.FileUtil
 import com.ttop.audiodeck.util.Preferences
-import okhttp3.internal.toLongOrDefault
 import java.io.File
 
 interface SongRepository {
@@ -264,12 +262,6 @@ class RealSongRepository(
 
     private fun addLibrarySelectionValues(paths: List<String>): Array<String> {
         return Array(paths.size) { index -> "${paths[index]}%" }
-    }
-
-    private fun getSongIdFromMediaProvider(uri: Uri): Long {
-        val docId = DocumentsContract.getDocumentId(uri)
-        val parts = docId.split(":")
-        return if (parts.size == 2) parts[1].toLongOrDefault(-1) else -1
     }
 
     private fun getDisplayNameAndSize(uri: Uri): Pair<String, Long>? {

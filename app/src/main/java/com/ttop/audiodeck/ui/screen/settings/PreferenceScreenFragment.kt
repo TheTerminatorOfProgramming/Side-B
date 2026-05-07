@@ -59,7 +59,6 @@ import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.util.*
 import kotlinx.coroutines.DelicateCoroutinesApi

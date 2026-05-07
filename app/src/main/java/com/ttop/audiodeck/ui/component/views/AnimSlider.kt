@@ -18,15 +18,9 @@
 package com.ttop.audiodeck.ui.component.views
 
 import android.animation.Animator
-import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
-import android.view.animation.DecelerateInterpolator
-import androidx.core.animation.addListener
 import com.google.android.material.slider.Slider
-import com.ttop.audiodeck.extensions.resources.toColorStateList
-import com.ttop.audiodeck.extensions.resources.withAlpha
-
 /**
  * @author Christians M. A. (mardous)
  */
@@ -34,7 +28,6 @@ class AnimSlider @JvmOverloads constructor(context: Context, attrs: AttributeSet
     Slider(context, attrs, defStyleAttr) {
 
     private var progressAnimator: Animator? = null
-    private var isAnimatingToValue = Float.NaN
 
     var isDragging: Boolean = false
         private set
@@ -57,43 +50,6 @@ class AnimSlider @JvmOverloads constructor(context: Context, attrs: AttributeSet
     override fun setValueTo(valueTo: Float) {
         cancelAnimation()
         super.setValueTo(valueTo)
-    }
-
-    fun setSliderColor(color: Int) {
-        val colorStateList = color.toColorStateList()
-        val colorWithAlpha = color.withAlpha(0.25f).toColorStateList()
-        thumbTintList = colorStateList
-        haloTintList = colorWithAlpha
-        trackActiveTintList = colorStateList
-        trackInactiveTintList = colorWithAlpha
-    }
-
-    fun setValueAnimated(progress: Float) {
-        if (isAnimatingToValue.isNaN() || isAnimatingToValue != progress) {
-            cancelAnimation()
-
-            val fromProcess = value.coerceIn(valueFrom, valueTo)
-            val toProgress = progress.coerceIn(valueFrom, valueTo)
-            if (fromProcess == toProgress) {
-                value = toProgress
-            } else {
-                progressAnimator = ObjectAnimator.ofFloat(this, "value", fromProcess, toProgress).apply {
-                    duration = resources.getInteger(android.R.integer.config_mediumAnimTime).toLong()
-                    interpolator = DecelerateInterpolator()
-
-                    addListener(
-                        onEnd = {
-                            isAnimatingToValue = Float.NaN
-                        },
-                        onCancel = {
-                            isAnimatingToValue = Float.NaN
-                        }
-                    )
-                }.also { animator ->
-                    animator.start()
-                }
-            }
-        }
     }
 
     private fun cancelAnimation() {

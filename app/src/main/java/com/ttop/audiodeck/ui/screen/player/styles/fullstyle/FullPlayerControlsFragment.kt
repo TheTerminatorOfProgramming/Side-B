@@ -43,7 +43,6 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.extensions.resources.backgroundColor
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
 class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_full_player_playback_controls) {

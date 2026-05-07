@@ -12,7 +12,6 @@ import com.ttop.audiodeck.extensions.resources.toJPG
 import com.ttop.audiodeck.util.FileUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * @author Christians M. A. (mardous)
@@ -73,15 +72,6 @@ class AlbumCoverSaver(
             return result.uri
         }
         return null
-    }
-
-    private fun saveBitmapAsFile(bitmap: Bitmap): File? {
-        return mediaStoreWriter.toFile(
-            directory = FileUtil.imagesDirectory(FileUtil.AUDIODECK_ARTWORK_DIRECTORY_NAME),
-            fileName = artworkFileName
-        ) { outputStream ->
-            bitmap.toJPG(stream = outputStream)
-        }
     }
 
     companion object {
