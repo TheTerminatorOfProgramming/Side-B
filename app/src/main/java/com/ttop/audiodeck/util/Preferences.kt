@@ -342,13 +342,9 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
 
-    var miniPlayerLocked: Boolean
-        get() = preferences.getBoolean(MINIPLAYER_LOCKED, false)
-        set(value) = preferences.edit { putBoolean(MINIPLAYER_LOCKED, value) }
-
-    var isMiniPlayerLockEnabled: Boolean
-        get() = preferences.getBoolean(ENABLE_MINIPLAYER_LOCK, swipeDownToDismiss)
-        set(value) = preferences.edit { putBoolean(ENABLE_MINIPLAYER_LOCK, value) }
+    var enablePlayStateVisual: Boolean
+        get() = preferences.getBoolean(ENABLE_PLAY_STATE_VISUAL, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_PLAY_STATE_VISUAL, value) }
 
     var swapTrackText: Boolean
         get() = preferences.getBoolean(USE_ALT_TRACK_TEXT, false)
@@ -469,7 +465,6 @@ const val ENABLE_AUDIO_OUTPUT_CONTROLLER = "enable_audio_output_controller"
 const val NUMBER_OF_LIBRARY_ITEMS_ALLOWED = "number_of_library_items_allowed"
 const val ROTATION_LOCK_OVERRIDE = "rotation_lock_override"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
-const val MINIPLAYER_LOCKED = "miniplayer_locked"
-const val ENABLE_MINIPLAYER_LOCK = "enable_miniplayer_lock"
 const val USE_ALT_TRACK_TEXT = "use_alt_track_text"
 const val USE_FAST_SCROLLER = "use_fast_scroller"
+const val ENABLE_PLAY_STATE_VISUAL = "enable_play_state_visual"

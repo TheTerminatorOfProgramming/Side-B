@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.about
 
+import android.content.Intent
 import android.view.RoundedCorner
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -38,6 +39,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
 import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
@@ -91,8 +93,7 @@ fun AboutScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(contentPadding)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             AboutHeader(
@@ -101,6 +102,9 @@ fun AboutScreen(
                 installDate = viewModel.getInstallDate(context),
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
+                },
+                onIntroClick = {
+                    context.startActivity(Intent(context, PermissionsActivity::class.java))
                 },
                 onLicensesClick = {
                     onNavigateToId(R.id.nav_licenses)
@@ -116,6 +120,7 @@ fun AboutHeader(
     formalVersion: String,
     installDate: String,
     onGitHubClick: () -> Unit = {},
+    onIntroClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -171,6 +176,15 @@ fun AboutHeader(
                 label = stringResource(R.string.view_profile_on_github),
                 modifier = Modifier.weight(1f),
                 onClick = onGitHubClick,
+                context = context,
+                enabled = true
+            )
+
+            ActionButton(
+                icon = R.drawable.ic_info_24dp,
+                label = stringResource(R.string.intro),
+                modifier = Modifier.weight(1f),
+                onClick = onIntroClick,
                 context = context,
                 enabled = true
             )

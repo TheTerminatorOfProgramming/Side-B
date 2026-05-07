@@ -490,11 +490,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(ENABLE_MINIPLAYER_LOCK)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true

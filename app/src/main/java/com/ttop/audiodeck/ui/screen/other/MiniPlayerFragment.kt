@@ -18,15 +18,31 @@
 package com.ttop.audiodeck.ui.screen.other
 
 import android.annotation.SuppressLint
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Spannable
+import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
-import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import coil3.load
 import coil3.request.Disposable
+import coil3.request.crossfade
+import coil3.request.transformations
+import coil3.size.Precision
+import coil3.size.Scale
+import com.commit451.coiltransformations.BlurTransformation
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -37,7 +53,9 @@ import com.ttop.audiodeck.extensions.resources.setAnimatedWave
 import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
+import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
@@ -61,6 +79,25 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
 
     private var gesturesController: MiniPlayerGesturesController? = null
 
+    private val handler = Handler(Looper.getMainLooper())
+    private val repeatInterval = 500L // 5 seconds
+
+    private val seekForward = object : Runnable {
+        override fun run() {
+            playerViewModel.seekForward() // Execute the action
+            view?.performHapticFeedback()
+            handler.postDelayed(this, repeatInterval) // Schedule next execution
+        }
+    }
+
+    private val seekBack = object : Runnable {
+        override fun run() {
+            playerViewModel.seekBack() // Execute the action
+            view?.performHapticFeedback()
+            handler.postDelayed(this, repeatInterval) // Schedule next execution
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -75,6 +112,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
                 binding.songArtist.isSelected = true
                 binding.songArtist.text = currentSong.displayArtistName()
                 binding.songTotalTime.text = currentSong.duration.durationStr()
+                applyBlur(currentSong)
             }
         }
 
@@ -104,34 +142,104 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpButtons()
         setUpProgressStyle()
+
+        binding.songTitle.setTextColor(Color.WHITE)
+        binding.songArtist.setTextColor(Color.WHITE)
+        binding.songTotalTime.setTextColor(Color.WHITE)
+        binding.songCurrentProgress.setTextColor(Color.WHITE)
+        binding.progressBar.trackColor = Color.WHITE.withAlpha(0.5f)
+        binding.progressBar.setIndicatorColor(Color.WHITE)
+
+        val gestureDetector =
+            GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+                private var isOnDoubleTapTriggered = false
+
+
+                override fun onSingleTapUp(event: MotionEvent): Boolean {
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        if (!isOnDoubleTapTriggered) {
+                            playerViewModel.togglePlayPause()
+                            view.performHapticFeedback()
+                        }
+                        isOnDoubleTapTriggered = false
+                    }, 120) // Delay in milliseconds
+                    return true
+                }
+
+                override fun onDoubleTap(e: MotionEvent): Boolean {
+                            isOnDoubleTapTriggered = true
+                    // e.x is the horizontal position of the tap
+                    // view.width / 2 divides the view in half
+                    if (e.x < (view.width / 2)) {
+                        // Left side double-tapped!
+                        // Trigger your action here
+                        playerViewModel.seekToPrevious()
+                        view.performHapticFeedback()
+                        view.performHapticFeedback()
+                        return true
+                    }else if (e.x > (view.width / 2)) {
+                        // Right side double-tapped!
+                        // Trigger your action here
+                        playerViewModel.seekToNext()
+                        view.performHapticFeedback()
+                        view.performHapticFeedback()
+                        return true
+                    }
+                    return false
+                }
+
+                override fun onLongPress(e: MotionEvent)  {
+                    isOnDoubleTapTriggered = true
+                    // e.x is the horizontal position of the tap
+                    // view.width / 2 divides the view in half
+                    if (e.x < (view.width / 2)) {
+                        // Left side double-tapped!
+                        // Trigger your action here
+                        handler.post(seekBack)
+                    }else if (e.x > (view.width / 2)) {
+                        // Right side double-tapped!
+                        // Trigger your action here
+                        handler.post(seekForward)
+                    }
+                }
+            })
+
+        view.setOnTouchListener { _, event ->
+            gestureDetector.onTouchEvent(event)
+            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
+                handler.removeCallbacks(seekForward)
+                handler.removeCallbacks(seekBack)
+            }
+            true // Consumed
+        }
+    }
+
+    private fun applyBlur(song: Song) {
+        binding.blur.let {
+            it.isVisible = true
+            it.load(song) {
+                size(256)
+                precision(Precision.INEXACT)
+                scale(Scale.FILL)
+                memoryCacheKey("nowplaying:song:${song.id}")
+                crossfade(500)
+                transformations(
+                    BlurTransformation(
+                        context = it.context,
+                        radius = 0.25f
+                    )
+                )
+            }
+        }
     }
 
     private fun setUpButtons() {
         setupButtonStyle()
-        lockVisibility()
     }
 
     fun setUpProgressStyle() {
         binding.progressBar.setAnimatedWave(playerViewModel.isPlaying)
         binding.progressBar.setWavy(playerViewModel.isPlaying)
-    }
-
-    fun lockVisibility() {
-        if (Preferences.isMiniPlayerLockEnabled) {
-            binding.miniplayerLock?.visibility = View.VISIBLE
-            binding.miniplayerLock?.setOnClickListener {
-                binding.miniplayerLock?.performHapticFeedback()
-                if (Preferences.miniPlayerLocked) {
-                    Preferences.miniPlayerLocked = false
-                    binding.miniplayerLock?.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_open_24dp)
-                }else {
-                    Preferences.miniPlayerLocked = true
-                    binding.miniplayerLock?.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_24dp)
-                }
-            }
-        }else {
-            binding.miniplayerLock?.visibility = View.GONE
-        }
     }
 
     fun setupButtonStyle() {
@@ -146,6 +254,37 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
 
     private fun updatePlayPause() {
         setUpProgressStyle()
+        if (Preferences.enablePlayStateVisual) {
+            binding.playStateText.visibility = View.GONE
+            binding.playStateVisual.visibility = View.VISIBLE
+
+            binding.playStateVisual.setImageResource(if (playerViewModel.isPlaying) {
+                R.drawable.ic_play_24dp
+            }else {
+                R.drawable.ic_pause_24dp
+            })
+
+            binding.playStateVisual.imageTintList = Color.WHITE.toColorStateList()
+        }else {
+            binding.playStateVisual.visibility = View.GONE
+            binding.playStateText.visibility = View.VISIBLE
+
+            val status = if (playerViewModel.isPlaying) {
+                "Playing"
+            }else {
+                "Paused"
+            }
+
+            val spannable = SpannableString("Status:\n${status}")
+            spannable.setSpan(
+                StyleSpan(Typeface.BOLD),
+                0, 7,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+
+            binding.playStateText.text = spannable
+            binding.playStateText.setTextColor(Color.WHITE)
+        }
     }
 
     override fun onResume() {

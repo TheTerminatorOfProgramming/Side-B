@@ -38,11 +38,11 @@
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
-            app:title="@string/enable_miniplayer_lock_title"
-            app:summary="@string/enable_miniplayer_lock_summary"
+            app:title="@string/enable_play_state_visual_title"
+            app:summary="@string/enable_play_state_visual_summary"
             app:defaultValue="false"
             app:layout="@layout/list_item_view_switch"
-            app:key="enable_miniplayer_lock"/>
+            app:key="enable_play_state_visual"/>
 
     </PreferenceCategory>
 

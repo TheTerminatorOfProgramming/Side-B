@@ -1,53 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
+<androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mini_player_view"
     android:layout_width="match_parent"
-    app:strokeWidth="2dp"
-    app:strokeColor="?colorPrimary"
-    app:rippleColor="@android:color/transparent"
-    app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.Rounded"
     android:layout_height="@dimen/mini_player_height"
     android:clickable="true"
     android:focusable="true"
     android:orientation="horizontal">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <ImageView
+        android:id="@+id/blur"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:foreground="@drawable/radial_gradient_miniplayer"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        tools:src="@tools:sample/backgrounds/scenic"/>
 
-        <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guideline"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            app:layout_constraintGuide_percent="0.5"/>
-
-        <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guideline2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            app:layout_constraintGuide_percent="0.5"/>
-
-        <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guideline3"
+    <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guidelineStart"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            app:layout_constraintGuide_end="56dp"/>
+            app:layout_constraintGuide_begin="56dp"/>
+
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guidelineEnd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_end="56dp"/>
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/image"
-            android:layout_height="@dimen/mini_player_image_height"
-            android:layout_width="@dimen/mini_player_image_height"
+            android:layout_height="0dp"
+            android:layout_width="0dp"
             android:scaleType="centerCrop"
-            android:layout_marginStart="8dp"
-            android:layout_marginVertical="2dp"
+            android:padding="5dp"
             app:layout_constraintDimensionRatio="1:1"
             app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/guidelineStart"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:shapeAppearanceOverlay="@style/CircularShapeAppearance"
@@ -71,7 +66,7 @@
             android:textAppearance="?textAppearanceSubtitle2"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/image"
-            app:layout_constraintEnd_toStartOf="@id/guideline3"
+            app:layout_constraintEnd_toStartOf="@id/guidelineEnd"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="Title"/>
 
@@ -92,7 +87,7 @@
             android:textAppearance="?textAppearanceLabelMediumEmphasized"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/image"
-            app:layout_constraintEnd_toStartOf="@id/guideline3"
+            app:layout_constraintEnd_toStartOf="@id/guidelineEnd"
             app:layout_constraintBottom_toBottomOf="parent"
             tools:text="Artist"/>
 
@@ -130,27 +125,34 @@
             android:singleLine="true"
             android:layout_marginStart="8dp"
             android:textAppearance="?textAppearanceLabelSmall"
-            app:layout_constraintEnd_toStartOf="@id/guideline3"
+            app:layout_constraintEnd_toStartOf="@id/guidelineEnd"
             app:layout_constraintBottom_toTopOf="@+id/songArtist"
             app:layout_constraintTop_toBottomOf="@+id/songTitle"
             tools:text="@tools:sample/date/hhmm"/>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/miniplayer_lock"
-            style="?materialIconButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_marginVertical="2dp"
-            android:backgroundTint="?colorPrimary"
-            app:rippleColor="?colorControlHighlight"
-            app:icon="@drawable/ic_lock_24dp"
-            app:iconTint="?colorSurface"
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/playStateVisual"
+            android:layout_height="0dp"
+            android:layout_width="0dp"
+            android:scaleType="centerCrop"
+            android:padding="5dp"
+            android:gravity="center"
+            app:layout_constraintDimensionRatio="1:1"
+            app:layout_constraintStart_toEndOf="@id/guidelineEnd"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            tools:visibility="visible" />
+            tools:ignore="ContentDescription"/>
 
+        <TextView
+            android:id="@+id/playStateText"
+            android:layout_height="0dp"
+            android:layout_width="0dp"
+            android:maxLines="2"
+            android:padding="5dp"
+            android:gravity="center"
+            app:layout_constraintStart_toEndOf="@id/guidelineEnd"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
-</com.google.android.material.card.MaterialCardView>
-

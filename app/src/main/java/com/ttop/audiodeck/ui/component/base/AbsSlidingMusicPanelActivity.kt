@@ -50,7 +50,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
-import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_DRAGGING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
@@ -93,9 +92,8 @@ import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
-import com.ttop.audiodeck.util.ENABLE_MINIPLAYER_LOCK
+import com.ttop.audiodeck.util.ENABLE_PLAY_STATE_VISUAL
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
-import com.ttop.audiodeck.util.MINIPLAYER_LOCKED
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
@@ -571,16 +569,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
             }
 
-            MINIPLAYER_LOCKED -> {
-                if (Preferences.miniPlayerLocked && Preferences.isMiniPlayerLockEnabled) {
-                    bottomSheetBehavior.isHideable = false
-                    bottomSheetBehavior.state = STATE_COLLAPSED
-                } else {
-                    bottomSheetBehavior.isHideable = Preferences.swipeDownToDismiss
-                }
-            }
-
-            ENABLE_MINIPLAYER_LOCK -> recreate()
+            ENABLE_PLAY_STATE_VISUAL -> recreate()
         }
     }
 
@@ -601,10 +590,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
         miniPlayerFragment?.view?.setBackgroundColor(surfaceColor())
-        miniPlayerFragment?.view?.setOnClickListener {
-            miniPlayerFragment?.view?.performHapticFeedback()
-            playerViewModel.togglePlayPause()
-        }
     }
 
     private val bottomSheetCallback = object : BottomSheetCallback() {
@@ -616,11 +601,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             panelStateCurrent = newState
             when (newState) {
                 STATE_EXPANDED -> onPanelExpanded()
-                STATE_DRAGGING -> {
-                    if (Preferences.miniPlayerLocked && Preferences.isMiniPlayerLockEnabled) {
-                        bottomSheetBehavior.state = STATE_COLLAPSED
-                    }
-                }
                 STATE_COLLAPSED -> onPanelCollapsed()
                 STATE_HIDDEN -> playerViewModel.clearQueue(QueueClearingBehavior.RemoveAllSongs)
             }

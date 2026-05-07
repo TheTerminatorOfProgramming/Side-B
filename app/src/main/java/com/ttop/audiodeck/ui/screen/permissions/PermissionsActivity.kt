@@ -14,14 +14,17 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
 import com.ttop.audiodeck.ui.component.views.PermissionView
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -73,6 +76,21 @@ class PermissionsActivity : AbsBaseActivity() {
                 remove()
             }
         })
+
+        binding.scrollerType.title.text = ContextCompat.getString(this, R.string.fast_scroller_title)
+
+        binding.scrollerType.summary.text = ContextCompat.getString(this, R.string.use_fast_scroller_summary)
+
+        binding.scrollerType.number.text = "4"
+
+        binding.scrollerType.number.setTextColor(primaryColor())
+
+        binding.scrollerType.switchWidget.isChecked = Preferences.useFastScroller
+
+        binding.scrollerType.switchWidget.setOnCheckedChangeListener { _, isChecked ->
+            Preferences.useFastScroller = isChecked
+            binding.scrollerType.switchWidget.performHapticFeedback()
+        }
     }
 
     override fun onResume() {

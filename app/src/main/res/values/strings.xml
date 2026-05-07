@@ -201,6 +201,7 @@
     <string name="app_shortcut_top_tracks_short">Top Tracks</string>
 
     <!-- About page -->
+    <string name="intro">Open intro</string>
     <string name="licenses">Licenses</string>
     <string name="view_profile_on_github">View profile</string>
 
@@ -399,15 +400,15 @@
     <!-- Experimental preferences -->
     <string name="enable_audio_output_controller_summary">Enable the use of the audio output controller in the sound settings dialog.</string>
     <string name="enable_audio_output_controller_title">Enable audio output controller</string>
-    <string name="enable_miniplayer_lock_summary">Enable the miniplayer lock. The lock when enabled, locks the miniplayer and prevents swiping vertically to show the player or to clear the queue</string>
-    <string name="enable_miniplayer_lock_title">Miniplayer lock</string>
+    <string name="enable_play_state_visual_summary">Change the text based play state status to a visual based status</string>
+    <string name="enable_play_state_visual_title">Enable visual play state</string>
     <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items.</string>
     <string name="ignore_articles_when_sorting_title">Ignore articles when sorting</string>
     <string name="rotation_lock_override_summary">Override the default locked rotation on non tablet devices. Useful for testing purposes</string>
     <string name="rotation_lock_override_title">Rotation lock override</string>
     <string name="use_alt_track_text_summary">Switch the track text with the track time and artist swapped</string>
     <string name="use_alt_track_text_title">Switch track text</string>
-    <string name="use_fast_scroller_summary">Use the fast scroller instead of the index</string>
+    <string name="use_fast_scroller_summary">Use the fast scroller instead of the index. The fast scroller is more compatible than the index.</string>
     <string name="use_fast_scroller_title">Use fast scroller</string>
 
     <!-- Scrobbling Service -->
@@ -550,6 +551,7 @@
     <string name="download_image">Download image</string>
     <string name="empty_label">Empty</string>
     <string name="failed_to_save_playlist">Failed to save playlist.</string>
+    <string name="fast_scroller_title">Use Fast Scroller</string>
     <string name="favorites_label">Favorites</string>
     <string name="file_label">File</string>
     <string name="folders_label">Folders</string>
