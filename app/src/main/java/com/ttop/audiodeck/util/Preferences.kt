@@ -354,6 +354,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(USE_FAST_SCROLLER, false)
         set(value) = preferences.edit { putBoolean(USE_FAST_SCROLLER, value) }
 
+    var isCarouselEffect: Boolean
+        get() = preferences.getBoolean(CAROUSEL_EFFECT, false)
+        set(value) = preferences.edit { putBoolean(CAROUSEL_EFFECT, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -468,3 +472,4 @@ const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val USE_ALT_TRACK_TEXT = "use_alt_track_text"
 const val USE_FAST_SCROLLER = "use_fast_scroller"
 const val ENABLE_PLAY_STATE_VISUAL = "enable_play_state_visual"
+const val CAROUSEL_EFFECT = "carousel_effect"

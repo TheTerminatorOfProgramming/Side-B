@@ -21,8 +21,8 @@ android {
         targetSdk = 37
 
         applicationId = namespace
-        versionCode = 20260507
-        versionName = "2026.05.07"
+        versionCode = 20260508
+        versionName = "2026.05.08"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -108,12 +108,6 @@ androidComponents {
             val abi = filter.ifEmpty { "universal" }
             output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
         }
-    }
-}
-
-aboutLibraries {
-    collect {
-        configPath = file("../config")
     }
 }
 

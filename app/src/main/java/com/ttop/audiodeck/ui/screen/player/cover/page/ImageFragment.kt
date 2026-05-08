@@ -7,18 +7,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.core.os.BundleCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updateMarginsRelative
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import coil3.dispose
 import coil3.request.Disposable
 import coil3.request.crossfade
 import coil3.toBitmap
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.player.PlayerTransition
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.core.palette.PaletteProcessor
 import com.ttop.audiodeck.data.model.Song
@@ -30,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.text.toFloat
 
 class ImageFragment : Fragment() {
 
@@ -46,6 +51,11 @@ class ImageFragment : Fragment() {
         get() = Preferences.nowPlayingScreen
 
     private fun getLayoutWithPlayerTheme(): Int {
+        if (nowPlayingScreen.supportsCarouselEffect) {
+            if (Preferences.isCarouselEffect) {
+                return R.layout.fragment_album_cover_carousel
+            }
+        }
         return nowPlayingScreen.albumCoverLayoutRes
     }
 

@@ -34,6 +34,7 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
@@ -50,6 +51,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_DRAGGING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
@@ -92,7 +94,10 @@ import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
+import com.ttop.audiodeck.util.CAROUSEL_EFFECT
 import com.ttop.audiodeck.util.ENABLE_PLAY_STATE_VISUAL
+import com.ttop.audiodeck.util.GENERAL_THEME
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -217,6 +222,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
         mediaControllerOwner.attachTo(this)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+
+        binding.shadow?.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
+            R.drawable.shadow_up_bottomsheet_m3
+        }else {
+            R.drawable.shadow_up_bottomsheet
+        })
     }
 
     protected open fun onConnected(controller: MediaController) {
@@ -408,6 +419,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     fun getBottomSheetBehavior() = bottomSheetBehavior
 
     protected open fun onPanelCollapsed() {
+        binding.shadow?.alpha = 0f
         setMiniPlayerAlphaProgress(0f)
         // restore values
         setLightStatusBar()
@@ -482,6 +494,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         binding.navigationView.translationY = progress * 500
         binding.navigationView.alpha = alpha
         binding.playerContainer.alpha = (progress - 0.2F) / 0.2F
+        binding.shadow?.alpha = (progress - 0.2F) / 0.2F
     }
 
     private fun onPaletteColorChanged() {
@@ -525,7 +538,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 miniPlayerFragment?.setupButtonStyle()
             }
 
-            NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
+            NOW_PLAYING_IMAGE_CORNER_RADIUS,
+            CAROUSEL_EFFECT -> {
                 chooseFragmentForTheme()
             }
 
@@ -570,6 +584,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
 
             ENABLE_PLAY_STATE_VISUAL -> recreate()
+
+            GENERAL_THEME -> {
+                binding.shadow?.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
+                    R.drawable.shadow_up_bottomsheet_m3
+                }else {
+                    R.drawable.shadow_up_bottomsheet
+                })
+            }
         }
     }
 

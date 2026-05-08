@@ -289,6 +289,8 @@
     <string name="wifi_only_network_features_title">Use network features on Wi-Fi only</string>
 
     <!-- Now playing preferences -->
+    <string name="carousel_effect_title">Carousel effect</string>
+    <string name="carousel_effect_summary">Display a carousel effect for the player image</string>
     <string name="display_album_name_title">Display album name</string>
     <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc.</string>
     <string name="display_extra_info_title">Display extra info</string>

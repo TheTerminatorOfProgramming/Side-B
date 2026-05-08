@@ -246,6 +246,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             }
 
             R.id.action_style -> {
+                view?.performHapticFeedback()
                 val dialog = NowPlayingScreenPreferenceDialog()
                 dialog.show(requireActivity().supportFragmentManager, "NowPlayingScreenDialog")
                 true

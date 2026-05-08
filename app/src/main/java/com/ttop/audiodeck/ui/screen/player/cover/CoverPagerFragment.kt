@@ -41,12 +41,14 @@ import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentPlayerAlbumCoverBinding
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.keepScreenOn
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.resources.AUDIODECK_ANIM_TIME
 import com.ttop.audiodeck.ui.adapters.pager.CustomFragmentStatePagerAdapter
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
+import com.ttop.audiodeck.ui.component.transform.CarouselPagerTransformer
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment
@@ -117,10 +119,21 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     }
 
     private fun applyCurrentTransition() {
-        val (transformer, reverse) = Preferences.getNowPlayingTransition(nps)
-            .transformerFactory(R.id.player_image)
-        viewPager.offscreenPageLimit = 2 // Parallax and other transitions need more pages
-        viewPager.setPageTransformer(reverse, transformer)
+        if (nps.supportsCarouselEffect && Preferences.isCarouselEffect && !resources.isLandscape) {
+            val metrics = resources.displayMetrics
+            val ratio = metrics.heightPixels.toFloat() / metrics.widthPixels.toFloat()
+            val padding = if (ratio >= 1.777f) 40 else 100
+            viewPager.clipToPadding = false
+            viewPager.setPadding(padding, 0, padding, 0)
+            viewPager.pageMargin = 0
+            viewPager.offscreenPageLimit = 1 // Only adjacent pages are visible in carousel
+            viewPager.setPageTransformer(false, CarouselPagerTransformer(requireContext()))
+        } else {
+            val (transformer, reverse) = Preferences.getNowPlayingTransition(nps)
+                .transformerFactory(R.id.player_image)
+            viewPager.offscreenPageLimit = 2 // Parallax and other transitions need more pages
+            viewPager.setPageTransformer(reverse, transformer)
+        }
     }
 
     private fun setupPageTransformer() {
@@ -173,8 +186,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.isPlayingFlow.collect {
-                activity?.keepScreenOn(isShowLyricsOnCover && isLyricsViewVisible)
+            playerViewModel.isPlayingFlow.collect { isPlaying ->
+                activity?.keepScreenOn(isShowLyricsOnCover && isLyricsViewVisible && isPlaying)
             }
         }
     }

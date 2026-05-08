@@ -9,6 +9,7 @@
     <color name="md_theme_surface">@android:color/white</color>
 
     <color name="m3_accent_color">@android:color/system_accent1_600</color>
+    <color name="m3_accent_color_light">@android:color/system_accent1_300</color>
     <color name="m3_widget_background">@android:color/system_accent2_50</color>
     <color name="m3_other">@android:color/system_accent3_400</color>
 
@@ -23,6 +24,8 @@
     <color name="radial_gradient_black_overlay">#B3000000</color>
 
     <color name="vibrant_shadow_black">#80000000</color>
+
+    <color name="reverse_colors">#88000000</color>
 
 <!--DO NOT REMOVE-->
     <color name="abc_decor_view_status_guard" tools:override="true">@android:color/transparent</color>

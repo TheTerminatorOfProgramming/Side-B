@@ -24,6 +24,7 @@ import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -44,6 +45,8 @@ import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlin.collections.getOrNull
@@ -107,6 +110,15 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         }
         updateTransition()
 
+        binding.carouselEffect.setTextColor(primaryColor())
+        binding.carouselEffect.textSize = 16f
+        binding.carouselEffect.isChecked = Preferences.isCarouselEffect
+        binding.carouselEffect.setOnClickListener {
+            Preferences.isCarouselEffect = !Preferences.isCarouselEffect
+            binding.carouselEffect.performHapticFeedback()
+        }
+        updateCarousel()
+
         return MaterialAlertDialogBuilder(requireContext(), theme)
             .setTitle(title)
             .setView(binding.root)
@@ -120,8 +132,10 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
     override fun onPageSelected(position: Int) {
         viewPagerPosition = position
+        binding.nowPlayingScreenViewPager.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         updateColorScheme()
         updateTransition()
+        updateCarousel()
     }
 
     override fun onPageScrollStateChanged(state: Int) {}
@@ -162,6 +176,13 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             transitionAdapter?.submitList(supportedTransitions)
             binding.transition.isEnabled = supportedTransitions.size > 1
             binding.transition.setSelection(supportedTransitions.indexOf(selectedTransition))
+        }
+    }
+
+    private fun updateCarousel() {
+        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
+        if (currentItem != null) {
+            binding.carouselEffect.isEnabled = currentItem.supportsCarouselEffect
         }
     }
 
