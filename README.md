@@ -7,31 +7,20 @@
 ### Modern design. Pure sound. Fully yours.
 
 [![Platform](https://img.shields.io/badge/Platform-Android-green.svg?style=for-the-badge&logo=android)](https://android.com/)
-[![API](https://img.shields.io/badge/API-26%2B-green.svg?&style=for-the-badge&logo=android)](https://android-arsenal.com/api?level=26)
-[![Latest Release](https://img.shields.io/github/v/release/mardous/BoomingMusic?style=for-the-badge&label=Release&logo=github)](https://github.com/mardous/BoomingMusic/releases/latest)
-[![Pre-Release](https://img.shields.io/github/v/release/mardous/BoomingMusic?style=for-the-badge&include_prereleases&logo=github&label=Pre-release)](https://github.com/mardous/BoomingMusic/releases)
-[![F-Droid version](https://img.shields.io/f-droid/v/com.mardous.booming?style=for-the-badge&label=F-Droid&logo=fdroid)](https://f-droid.org/packages/com.mardous.booming/)
-[![License: GPL v3](https://img.shields.io/github/license/mardous/BoomingMusic?style=for-the-badge&color=orange&label=License&logo=gnu)](LICENSE.txt)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor_Covenant-2.1-4baaaa.svg?style=for-the-badge&logo=contributorcovenant)](CODE_OF_CONDUCT.md)
-[![Telegram Channel](https://img.shields.io/badge/Telegram-Join_Chat-blue?style=for-the-badge&logo=telegram)](https://t.me/mardousdev)
-[![Downloads](https://img.shields.io/github/downloads/mardous/BoomingMusic/total?style=for-the-badge&logo=github&label=Downloads)](https://github.com/mardous/BoomingMusic/releases)
+[![API](https://img.shields.io/badge/API-34%2B-green.svg?&style=for-the-badge&logo=android)](https://android-arsenal.com/api?level=34)
 
 <a href="https://github.com/TheTerminatorOfProgramming/releases"><img src="assets/badge-github.png" height="60" alt="GitHub Release"></a>
 
 </div>
 
-## 🗂️ Table of Contents
+## Table of Contents
 
-- [✨ Key Features](#-key-features)
-- [📸 Screenshots](#-screenshots)
-- [💻 Tech Stack](#-tech-stack)
-- [🧩 Roadmap](#-roadmap)
-- [🔗 Useful Links](#-useful-links)
-- [🤝 Contributing](#-contributing)
-- [🙌 Credits](#-credits)
-- [⚖️ License](#-license)
-
-## ✨ Key Features
+- [Key Features](#key-features)
+- [Screenshots](#screenshots)
+- [Tech Stack](#tech-stack)
+- [Roadmap](#roadmap)
+  
+## Key Features
 
 - 🎼 **Automatic Lyrics Download & Editing** – Automatically fetch, sync, and edit lyrics with ease.
 - 💬 **Word-by-Word Synced Lyrics** – Enjoy immersive real-time lyric playback with word-level timing.
@@ -50,32 +39,13 @@
 - 🖼️ **Automatic Artist Images** – Download artist artwork for a polished library look.
 - 🚫 **Library Filtering** – Easily exclude or include folders with blacklist/whitelist options.
 
-## 📸 Screenshots
+## Screenshots
 
-<div align="center">
-<table>
-<tr>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/1.jpg" alt="For You" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/2.jpg" alt="Songs" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/3.jpg" alt="Albums" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/4.jpg" alt="Album View" width="180"/></td>
-</tr>
-<tr>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/5.jpg" alt="Search" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/6.jpg" alt="Normal" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/7.jpg" alt="Full" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/8.jpg" alt="Gradient" width="180"/></td>
-</tr>
-<tr>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/9.jpg" alt="Plain" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/10.jpg" alt="M3" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/11.jpg" alt="Expressive" width="180"/></td>
-<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/12.jpg" alt="Peek" width="180"/></td>
-</tr>
-</table>
-</div>
+|<img src="images\3.converted\phone\Portrait\classic.webp" width="200"/>|<img src="images\3.converted\phone\Portrait\full.webp" width="200"/>|<img src="images\3.converted\phone\Portrait\peek.webp" width="200"/>|<img src="images\3.converted\phone\Portrait\simple.webp" width="200"/>|
+|:-----:	|:-----:	|:-----:	|:-----:	|
+| Classic 	| Full 	| Peek 	| Simple 	|
 
-### 💻 Tech Stack
+### Tech Stack
 
 | Layer                   | Technology                                                     |
 |:------------------------|:---------------------------------------------------------------|
@@ -89,7 +59,7 @@
 | 🎨 Design               | Material 3 / Material You                                      |
 | 🗣️ Language            | Kotlin                                                         |
 
-## 🧩 Roadmap
+## Roadmap
 
 - [ ] 📦 Independent library scanner (no MediaStore dependency)
 - [ ] 🎨 Multi-artist support (split & index properly)
@@ -98,72 +68,7 @@
 - [ ] 💿 Enhanced artist pages (separate albums and singles visually)
 - [ ] 🌐 Jellyfin & Navidrome integration
 
-## 🔗 Useful Links
-
-- 🔐 **[Requested Permissions](https://github.com/mardous/BoomingMusic/wiki/Advanced-Info#-permissions)**  
-  What the app needs and why
-
-- 🚘 **[Android Auto Setup](https://github.com/mardous/BoomingMusic/wiki/Advanced-Info#-android-auto-setup)**  
-  How to enable and troubleshoot
-
-- 🎧 **[Supported Formats](https://github.com/mardous/BoomingMusic/wiki/Advanced-Info#-supported-formats)**  
-  Compatible audio formats
-
-- 💬 **[Community](https://github.com/mardous/BoomingMusic/wiki/Community)**  
-  Users and contributors
-
-- ❓ **[FAQ](https://github.com/mardous/BoomingMusic/wiki/FAQ)**  
-  Common questions
-
-## 🤝 Contributing
-
-AudioDeck is open-source — contributions are **always welcome!**
-Check the [Contributing Guide](CONTRIBUTING.md) for details.
-
-If you enjoy the app or want to support its development, give the repo a ⭐ — it really helps!
-You can also:
-- Open issues
-- Submit pull requests
-- Suggest new ideas
-
-**Translations:** Managed on [Hosted Weblate](https://hosted.weblate.org/projects/booming-music/).
-
-[![Translation Status](https://hosted.weblate.org/widget/booming-music/horizontal-auto.svg)](https://hosted.weblate.org/projects/booming-music/)
-
-## 💖 Support Development
-
-AudioDeck is an open-source project developed and maintained with passion in my spare time.
-If you enjoy the app and the free features it offers, please consider supporting me to help cover
-development costs and dedicate more time to new features.
-
-Your support is greatly appreciated and keeps me motivated to continue improving AudioDeck!
-
-<div align="center">
-
-<a href="https://ko-fi.com/christiaam" target="_blank">
-<img src="https://storage.ko-fi.com/cdn/brandasset/v2/support_me_on_kofi_red.png" alt="Support me on Ko-fi" style="border: 0px; height: 40px;" />
-</a>
-
-### ❤️ Supporters
-
-**mbeezy** (first donor)
-<br/>
-**[KKTweex](https://github.com/Qoojoe)**
-
-</div>
-
-## 🙌 Credits
-
-Inspired by [Retro Music Player](https://github.com/RetroMusicPlayer/RetroMusicPlayer).
-Also thanks to:
-
-- [AMLV](https://github.com/dokar3/amlv)
-- [LRCLib](https://lrclib.net/)
-- [Better Lyrics](https://better-lyrics.boidu.dev/)
-- [SimpMusic Lyrics](https://github.com/maxrave-dev/SimpMusic)
-- [Alex](https://github.com/Paxsenix0)
-
-## ⚖️ License
+## License
 
 ```
 GNU General Public License - Version 3
