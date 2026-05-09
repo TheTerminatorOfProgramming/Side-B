@@ -274,9 +274,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     override fun gestureDetected(gestureType: GestureType): Boolean {
         return when (gestureType) {
-            is GestureType.Tap -> onQuickActionEvent(NowPlayingAction.TogglePlayState)
-            is GestureType.LongPress -> {
+            is GestureType.Tap -> {
                 view?.performHapticFeedback()
+                onQuickActionEvent(NowPlayingAction.TogglePlayState)
+            }
+            is GestureType.LongPress -> {
+                view?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY_RELEASE)
                 onQuickActionEvent(NowPlayingAction.Lyrics)
             }
             is GestureType.DoubleTap -> {

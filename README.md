@@ -1,14 +1,23 @@
 <div align="center">
 
-<img src="app\src\main\res\mipmap-xxxhdpi\ic_launcher_round.webp"  width=160 height=160  align="center" alt="AudioDeck icon">
+<img src="icons\icon\normal\drawable-hdpi\icon_web.webp" width="160" height="160" alt="AudioDeck icon">
 
-# 🎵 AudioDeck
+# AudioDeck
 
-### A modern, Material 3 local music player built for smooth offline listening
+### Modern design. Pure sound. Fully yours.
 
-[![Platform](https://img.shields.io/badge/Platform-Android-green.svg?logo=android)](https://android.com/)
-[![API](https://img.shields.io/badge/API-34%2B-blue?style=flat&logo=android)]()
-[![license](https://img.shields.io/badge/license-GPLv3-orange?style=flat)](LICENSE.txt)
+[![Platform](https://img.shields.io/badge/Platform-Android-green.svg?style=for-the-badge&logo=android)](https://android.com/)
+[![API](https://img.shields.io/badge/API-26%2B-green.svg?&style=for-the-badge&logo=android)](https://android-arsenal.com/api?level=26)
+[![Latest Release](https://img.shields.io/github/v/release/mardous/BoomingMusic?style=for-the-badge&label=Release&logo=github)](https://github.com/mardous/BoomingMusic/releases/latest)
+[![Pre-Release](https://img.shields.io/github/v/release/mardous/BoomingMusic?style=for-the-badge&include_prereleases&logo=github&label=Pre-release)](https://github.com/mardous/BoomingMusic/releases)
+[![F-Droid version](https://img.shields.io/f-droid/v/com.mardous.booming?style=for-the-badge&label=F-Droid&logo=fdroid)](https://f-droid.org/packages/com.mardous.booming/)
+[![License: GPL v3](https://img.shields.io/github/license/mardous/BoomingMusic?style=for-the-badge&color=orange&label=License&logo=gnu)](LICENSE.txt)
+[![Contributor Covenant](https://img.shields.io/badge/Contributor_Covenant-2.1-4baaaa.svg?style=for-the-badge&logo=contributorcovenant)](CODE_OF_CONDUCT.md)
+[![Telegram Channel](https://img.shields.io/badge/Telegram-Join_Chat-blue?style=for-the-badge&logo=telegram)](https://t.me/mardousdev)
+[![Downloads](https://img.shields.io/github/downloads/mardous/BoomingMusic/total?style=for-the-badge&logo=github&label=Downloads)](https://github.com/mardous/BoomingMusic/releases)
+
+<a href="https://github.com/TheTerminatorOfProgramming/releases"><img src="assets/badge-github.png" height="60" alt="GitHub Release"></a>
+
 </div>
 
 ## 🗂️ Table of Contents
@@ -17,9 +26,8 @@
 - [📸 Screenshots](#-screenshots)
 - [💻 Tech Stack](#-tech-stack)
 - [🧩 Roadmap](#-roadmap)
-- [🎧 Supported Formats](#-supported-formats)
-- [🔐 Permissions](#-permissions)
-- [🚘 Android Auto Setup](#-android-auto-setup)
+- [🔗 Useful Links](#-useful-links)
+- [🤝 Contributing](#-contributing)
 - [🙌 Credits](#-credits)
 - [⚖️ License](#-license)
 
@@ -28,7 +36,8 @@
 - 🎼 **Automatic Lyrics Download & Editing** – Automatically fetch, sync, and edit lyrics with ease.
 - 💬 **Word-by-Word Synced Lyrics** – Enjoy immersive real-time lyric playback with word-level timing.
 - 🌍 **Translated Lyrics Support** – Display dual-language lyrics via TTML or LRC with translations.
-- 🔊 **Built-in Equalizer** – Fine-tune your sound, customize your presets, and share them.
+- 🔊 **Built-in Equalizer** – Powerful EQ with up to 15 fully configurable bands and customizable profiles.
+- 🎧 **AutoEq Support** – Import professionally tuned headphone correction profiles for the most accurate sound possible.
 - 🔄 **Gapless Playback** – Smooth transitions between songs with zero interruption.
 - 🧠 **Smart Playlists** – Auto-generated lists like *Recently Played*, *Most Played*, and *History*.
 - 📈 **Native Scrobbling** – Seamlessly sync your listening history with **Last.fm** and **ListenBrainz**.
@@ -40,32 +49,30 @@
 - 🔉 **ReplayGain Support** – Maintain consistent volume across all tracks.
 - 🖼️ **Automatic Artist Images** – Download artist artwork for a polished library look.
 - 🚫 **Library Filtering** – Easily exclude or include folders with blacklist/whitelist options.
-- 🚫 **Monochrome Icon** – Monet-themed icon using Material 3.
 
 ## 📸 Screenshots
 
-### Phone
 <div align="center">
-<img src="images\phone\original\phoneScreenshot (1).jpg" width="30%" />
-<img src="images\phone\original\phoneScreenshot (2).jpg" width="30%" />
-<img src="images\phone\original\phoneScreenshot (3).jpg" width="30%" />
-<img src="images\phone\original\phoneScreenshot (4).jpg" width="30%" />
-<img src="images\phone\original\phoneScreenshot (5).jpg" width="30%" />
-<img src="images\phone\original\phoneScreenshot (6).jpg" width="30%" />
-<img src="images\phone\original\phoneScreenshot (7).jpg" width="30%" />
-<img src="images\phone\original\phoneScreenshot (8).jpg" width="30%" />
-</div>
-
-### Tablet
-<div align="center">
-<img src="images\tablet\original\tabletScreenshot (1).jpg" width="30%" />
-<img src="images\tablet\original\tabletScreenshot (2).jpg" width="30%" />
-<img src="images\tablet\original\tabletScreenshot (3).jpg" width="30%" />
-<img src="images\tablet\original\tabletScreenshot (4).jpg" width="30%" />
-<img src="images\tablet\original\tabletScreenshot (5).jpg" width="30%" />
-<img src="images\tablet\original\tabletScreenshot (6).jpg" width="30%" />
-<img src="images\tablet\original\tabletScreenshot (7).jpg" width="30%" />
-<img src="images\tablet\original\tabletScreenshot (8).jpg" width="30%" />
+<table>
+<tr>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/1.jpg" alt="For You" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/2.jpg" alt="Songs" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/3.jpg" alt="Albums" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/4.jpg" alt="Album View" width="180"/></td>
+</tr>
+<tr>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/5.jpg" alt="Search" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/6.jpg" alt="Normal" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/7.jpg" alt="Full" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/8.jpg" alt="Gradient" width="180"/></td>
+</tr>
+<tr>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/9.jpg" alt="Plain" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/10.jpg" alt="M3" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/11.jpg" alt="Expressive" width="180"/></td>
+<td align="center" width="25%"><img src="metadata/en-US/images/phoneScreenshots/12.jpg" alt="Peek" width="180"/></td>
+</tr>
+</table>
 </div>
 
 ### 💻 Tech Stack
@@ -89,30 +96,65 @@
 - [ ] 🎵 Improved genre handling
 - [ ] 🔁 Last.fm integration (import/export playback data)
 - [ ] 💿 Enhanced artist pages (separate albums and singles visually)
-- [ ] 📺 Experimental Android TV support (if enough demand!)
+- [ ] 🌐 Jellyfin & Navidrome integration
 
-## 🎧 Supported Formats
+## 🔗 Useful Links
 
-AudioDeck uses [Media3](https://developer.android.com/media/media3) for audio playback.
-See [ExoPlayer’s supported formats](https://developer.android.com/media/media3/exoplayer/supported-formats) for complete details.
+- 🔐 **[Requested Permissions](https://github.com/mardous/BoomingMusic/wiki/Advanced-Info#-permissions)**  
+  What the app needs and why
 
-## 🔐 Permissions
+- 🚘 **[Android Auto Setup](https://github.com/mardous/BoomingMusic/wiki/Advanced-Info#-android-auto-setup)**  
+  How to enable and troubleshoot
 
-We request only what’s essential.
-Read [PERMISSIONS.md](PERMISSIONS.md) for details on why each permission is required.
+- 🎧 **[Supported Formats](https://github.com/mardous/BoomingMusic/wiki/Advanced-Info#-supported-formats)**  
+  Compatible audio formats
 
-## 🚘 Android Auto Setup
+- 💬 **[Community](https://github.com/mardous/BoomingMusic/wiki/Community)**  
+  Users and contributors
 
-If AudioDeck doesn’t appear in Android Auto:
+- ❓ **[FAQ](https://github.com/mardous/BoomingMusic/wiki/FAQ)**  
+  Common questions
 
-1. Open **Android Auto settings**.
-2. Scroll down and tap the **version number** several times to enable developer mode.
-3. Open **Developer settings** from the top-right menu.
-4. Enable **Unknown sources**.
+## 🤝 Contributing
+
+AudioDeck is open-source — contributions are **always welcome!**
+Check the [Contributing Guide](CONTRIBUTING.md) for details.
+
+If you enjoy the app or want to support its development, give the repo a ⭐ — it really helps!
+You can also:
+- Open issues
+- Submit pull requests
+- Suggest new ideas
+
+**Translations:** Managed on [Hosted Weblate](https://hosted.weblate.org/projects/booming-music/).
+
+[![Translation Status](https://hosted.weblate.org/widget/booming-music/horizontal-auto.svg)](https://hosted.weblate.org/projects/booming-music/)
+
+## 💖 Support Development
+
+AudioDeck is an open-source project developed and maintained with passion in my spare time.
+If you enjoy the app and the free features it offers, please consider supporting me to help cover
+development costs and dedicate more time to new features.
+
+Your support is greatly appreciated and keeps me motivated to continue improving AudioDeck!
+
+<div align="center">
+
+<a href="https://ko-fi.com/christiaam" target="_blank">
+<img src="https://storage.ko-fi.com/cdn/brandasset/v2/support_me_on_kofi_red.png" alt="Support me on Ko-fi" style="border: 0px; height: 40px;" />
+</a>
+
+### ❤️ Supporters
+
+**mbeezy** (first donor)
+<br/>
+**[KKTweex](https://github.com/Qoojoe)**
+
+</div>
 
 ## 🙌 Credits
 
-Inspired by [Booming Music](https://github.com/mardous/BoomingMusic).
+Inspired by [Retro Music Player](https://github.com/RetroMusicPlayer/RetroMusicPlayer).
 Also thanks to:
 
 - [AMLV](https://github.com/dokar3/amlv)
@@ -126,7 +168,7 @@ Also thanks to:
 ```
 GNU General Public License - Version 3
 
-Copyright (C) 2025 TheTerminatorOfProgramming
+Copyright (C) 2025 Christians Martínez Alvarado
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
