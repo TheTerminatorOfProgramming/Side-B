@@ -22,22 +22,22 @@
   
 ## Key Features
 
-- 🎼 **Automatic Lyrics Download & Editing** – Automatically fetch, sync, and edit lyrics with ease.
-- 💬 **Word-by-Word Synced Lyrics** – Enjoy immersive real-time lyric playback with word-level timing.
-- 🌍 **Translated Lyrics Support** – Display dual-language lyrics via TTML or LRC with translations.
-- 🔊 **Built-in Equalizer** – Powerful EQ with up to 15 fully configurable bands and customizable profiles.
-- 🎧 **AutoEq Support** – Import professionally tuned headphone correction profiles for the most accurate sound possible.
-- 🔄 **Gapless Playback** – Smooth transitions between songs with zero interruption.
-- 🧠 **Smart Playlists** – Auto-generated lists like *Recently Played*, *Most Played*, and *History*.
-- 📈 **Native Scrobbling** – Seamlessly sync your listening history with **Last.fm** and **ListenBrainz**.
-- 🚗 **Android Auto Integration** – Full hands-free experience on the road.
-- 🎨 **Material You Design** – Dynamic theming for a modern and personal interface.
-- 📂 **Folder Browsing** – Play songs directly from any folder.
-- ⏰ **Sleep Timer** – Automatically stop playback after a set time.
-- 🔖 **Tag Editor** – Edit song metadata such as title, artist, and album info.
-- 🔉 **ReplayGain Support** – Maintain consistent volume across all tracks.
-- 🖼️ **Automatic Artist Images** – Download artist artwork for a polished library look.
-- 🚫 **Library Filtering** – Easily exclude or include folders with blacklist/whitelist options.
+- **Automatic Lyrics Download & Editing** – Automatically fetch, sync, and edit lyrics with ease.
+- **Word-by-Word Synced Lyrics** – Enjoy immersive real-time lyric playback with word-level timing.
+- **Translated Lyrics Support** – Display dual-language lyrics via TTML or LRC with translations.
+- **Built-in Equalizer** – Powerful EQ with up to 15 fully configurable bands and customizable profiles.
+- **AutoEq Support** – Import professionally tuned headphone correction profiles for the most accurate sound possible.
+- **Gapless Playback** – Smooth transitions between songs with zero interruption.
+- **Smart Playlists** – Auto-generated lists like *Recently Played*, *Most Played*, and *History*.
+- **Native Scrobbling** – Seamlessly sync your listening history with **Last.fm** and **ListenBrainz**.
+- **Android Auto Integration** – Full hands-free experience on the road.
+- **Material You Design** – Dynamic theming for a modern and personal interface.
+- **Folder Browsing** – Play songs directly from any folder.
+- **Sleep Timer** – Automatically stop playback after a set time.
+- **Tag Editor** – Edit song metadata such as title, artist, and album info.
+- **ReplayGain Support** – Maintain consistent volume across all tracks.
+- **Automatic Artist Images** – Download artist artwork for a polished library look.
+- **Library Filtering** – Easily exclude or include folders with blacklist/whitelist options.
 
 ## Screenshots
 
@@ -49,24 +49,24 @@
 
 | Layer                   | Technology                                                     |
 |:------------------------|:---------------------------------------------------------------|
-| 🎧 Audio Engine         | [Media3 ExoPlayer](https://developer.android.com/media/media3) |
-| 🧱 Architecture         | MVVM + Repository Pattern                                      |
-| 💾 Persistence          | Room Database                                                  |
-| ⚙️ Dependency Injection | [Koin](https://insert-koin.io/)                                |
-| 🧵 Async                | Kotlin Coroutines & Flow                                       |
-| 🧩 UI                   | Android Views + Jetpack Compose (hybrid)                       |
-| 🖼️ Image Loading        | [Coil](https://coil-kt.github.io/coil/)                        |
-| 🎨 Design               | Material 3 / Material You                                      |
-| 🗣️ Language            | Kotlin                                                         |
+| Audio Engine         | [Media3 ExoPlayer](https://developer.android.com/media/media3) |
+| Architecture         | MVVM + Repository Pattern                                      |
+| Persistence          | Room Database                                                  |
+| Dependency Injection | [Koin](https://insert-koin.io/)                                |
+| Async                | Kotlin Coroutines & Flow                                       |
+| UI                   | Android Views + Jetpack Compose (hybrid)                       |
+| Image Loading        | [Coil](https://coil-kt.github.io/coil/)                        |
+| Design               | Material 3 / Material You                                      |
+| Language            | Kotlin                                                          |
 
 ## Roadmap
 
-- [ ] 📦 Independent library scanner (no MediaStore dependency)
-- [ ] 🎨 Multi-artist support (split & index properly)
-- [ ] 🎵 Improved genre handling
-- [ ] 🔁 Last.fm integration (import/export playback data)
-- [ ] 💿 Enhanced artist pages (separate albums and singles visually)
-- [ ] 🌐 Jellyfin & Navidrome integration
+- [ ] Independent library scanner (no MediaStore dependency)
+- [ ] Multi-artist support (split & index properly)
+- [ ] Improved genre handling
+- [ ] Last.fm integration (import/export playback data)
+- [ ] Enhanced artist pages (separate albums and singles visually)
+- [ ] Jellyfin & Navidrome integration
 
 ## License
 
@@ -91,4 +91,4 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 ---
 
-<p align="center"><a href="#readme">⬆️ Back to top</a></p>
+<p align="center"><a href="#readme">Back to top</a></p>
