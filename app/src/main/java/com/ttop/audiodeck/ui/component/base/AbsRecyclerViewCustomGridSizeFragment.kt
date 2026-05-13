@@ -197,7 +197,7 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         if (gridSize > 0) {
             item.isChecked = true
             this.gridSize = gridSize
-            this.toolbar.menu
+            this.popup.menu
                 .findItem(R.id.action_view_type)
                 ?.isVisible = this.isGridMode
             return true
