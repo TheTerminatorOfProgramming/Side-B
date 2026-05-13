@@ -35,6 +35,7 @@ import com.ttop.audiodeck.extensions.intRes
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.ui.screen.MainActivity
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -45,7 +46,7 @@ import java.io.File
 object Preferences : KoinComponent {
 
     private val preferences: SharedPreferences by inject()
-
+    private val context: Context by inject()
     val defaultCategories = listOf(
         CategoryInfo(CategoryInfo.Category.Home, false),
         CategoryInfo(CategoryInfo.Category.Songs, true),
@@ -116,13 +117,9 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(LOCKED_QUEUE, false)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
 
-    var isRotationLockEnabled
-        get() = preferences.getBoolean(ROTATION_LOCK, false)
-        set(value) = preferences.edit { putBoolean(ROTATION_LOCK, value) }
-
-    var isRotationLockOverrideEnabled
-        get() = preferences.getBoolean(ROTATION_LOCK_OVERRIDE, false)
-        set(value) = preferences.edit { putBoolean(ROTATION_LOCK, value) }
+    var rotationLock: String?
+        get() = preferences.getString(ROTATION_LOCK, "sensor")
+        set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
 
     var isIndexPreviewShown
         get() = preferences.getBoolean(INDEX_PREVIEW, false)
@@ -331,10 +328,6 @@ object Preferences : KoinComponent {
     fun alphabetFontSize(context: Context): Int =
         preferences.getInt(ALPHABET_INDEX_FONT_SIZE, context.intRes(R.integer.alphabet_font_size))
 
-    var isAudioOutputControllerEnabled: Boolean
-        get() = preferences.getBoolean(ENABLE_AUDIO_OUTPUT_CONTROLLER, false)
-        set(value) = preferences.edit { putBoolean(ENABLE_AUDIO_OUTPUT_CONTROLLER, value) }
-
     val maximumNumberOfLibraryCategories: Int
         get() = preferences.getInt(NUMBER_OF_LIBRARY_ITEMS_ALLOWED, 5)
 
@@ -345,10 +338,6 @@ object Preferences : KoinComponent {
     var enablePlayStateVisual: Boolean
         get() = preferences.getBoolean(ENABLE_PLAY_STATE_VISUAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_PLAY_STATE_VISUAL, value) }
-
-    var swapTrackText: Boolean
-        get() = preferences.getBoolean(USE_ALT_TRACK_TEXT, false)
-        set(value) = preferences.edit { putBoolean(USE_ALT_TRACK_TEXT, value) }
 
     var useFastScroller: Boolean
         get() = preferences.getBoolean(USE_FAST_SCROLLER, false)
@@ -465,11 +454,8 @@ const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val ALPHABET_INDEX_FONT_SIZE = "alphabet_index_font_size"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
-const val ENABLE_AUDIO_OUTPUT_CONTROLLER = "enable_audio_output_controller"
 const val NUMBER_OF_LIBRARY_ITEMS_ALLOWED = "number_of_library_items_allowed"
-const val ROTATION_LOCK_OVERRIDE = "rotation_lock_override"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
-const val USE_ALT_TRACK_TEXT = "use_alt_track_text"
 const val USE_FAST_SCROLLER = "use_fast_scroller"
 const val ENABLE_PLAY_STATE_VISUAL = "enable_play_state_visual"
 const val CAROUSEL_EFFECT = "carousel_effect"

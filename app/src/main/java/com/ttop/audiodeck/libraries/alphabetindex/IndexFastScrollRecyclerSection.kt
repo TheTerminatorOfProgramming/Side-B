@@ -7,12 +7,12 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.Log
 import android.util.TypedValue
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.widget.SectionIndexer
 import androidx.annotation.ColorInt
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 
 /*
  * Created by MyInnos on 31-01-2017.
@@ -175,7 +175,7 @@ class IndexFastScrollRecyclerSection(
             MotionEvent.ACTION_DOWN ->                 // If down event occurs inside index bar region, start indexing
                 if (contains(ev.x, ev.y)) {
                    // if (setIndexBarVibration) {
-                        mRecyclerView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        mRecyclerView?.performHapticFeedback()
                     //}
                     // It demonstrates that the motion event started from index bar
                     mIsIndexing = true

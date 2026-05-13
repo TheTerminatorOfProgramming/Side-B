@@ -45,34 +45,44 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         val shortcutManager = getSystemService<ShortcutManager>()
         shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
 
-        requestedOrientation = if (resources.isTablet) {
-            if (Preferences.isRotationLockEnabled) {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        requestedOrientation = when(Preferences.rotationLock) {
+            "disabled" -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
             }
-        } else {
-            if (Preferences.isRotationLockOverrideEnabled) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            else -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        requestedOrientation = if (resources.isTablet) {
-            if (Preferences.isRotationLockEnabled) {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        requestedOrientation = when(Preferences.rotationLock) {
+            "disabled" -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
             }
-        } else {
-            if (Preferences.isRotationLockOverrideEnabled) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            else -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
             }
         }
     }
@@ -188,14 +198,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handlePlaybackIntent(intent, false)
-
-        intent.getBooleanExtra(EXPAND_PANEL, true)
-
-        if (playerViewModel.queue.isNotEmpty()) {
-            slidingPanel.bringToFront()
-            expandPanel()
-            intent.removeExtra(EXPAND_PANEL)
-        }
     }
 
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
@@ -239,7 +241,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     }
 
     companion object {
-        const val EXPAND_PANEL = "expand_panel"
         private const val APP_SHORTCUT_LAST_ADDED = "com.ttop.audiodeck.shortcut.LAST_ADDED"
         private const val APP_SHORTCUT_TOP_TRACKS = "com.ttop.audiodeck.shortcut.TOP_TRACKS"
         private const val APP_SHORTCUT_SHUFFLE = "com.ttop.audiodeck.shortcut.SHUFFLE"

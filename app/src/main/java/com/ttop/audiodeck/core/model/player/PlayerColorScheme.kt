@@ -162,7 +162,7 @@ data class PlayerColorScheme(
                 blurToken = BlurToken.None,
                 shadowToken = ShadowToken.None,
                 surfaceColor = color.backgroundColor,
-                primaryColor = color.backgroundColor,
+                primaryColor = color.primaryTextColor,
                 toolbarColor = color.primaryTextColor,
                 playButtonColor = color.backgroundColor,
             )
@@ -204,7 +204,7 @@ data class PlayerColorScheme(
                 blurToken = BlurToken.None,
                 shadowToken = ShadowToken(true),
                 surfaceColor = color.backgroundColor,
-                primaryColor = color.backgroundColor,
+                primaryColor = color.primaryTextColor,
                 toolbarColor = Color.WHITE,
                 playButtonColor = ContextCompat.getColor(context, R.color.vibrant_shadow_black)
             )

@@ -25,6 +25,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -82,7 +83,7 @@ class ClearQueueActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
         onActionClick: (QueueClearingBehavior) -> Unit
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Color (requireContext().surfaceColor()),
             modifier = Modifier.wrapContentHeight()
         ) {
             val actions = remember { QueueClearingBehavior.entries.toTypedArray() }

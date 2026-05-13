@@ -42,12 +42,11 @@ import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.USE_ALT_TRACK_TEXT
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLayoutManager>(), ISongCallback, SharedPreferences.OnSharedPreferenceChangeListener {
+class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLayoutManager>(), ISongCallback {
 
     override val titleRes: Int = R.string.songs_label
     override val isShuffleVisible: Boolean = true
@@ -82,8 +81,6 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
 
             setupAlphabetIndexSize()
         }
-
-        preferences.registerOnSharedPreferenceChangeListener(this)
     }
 
     override fun onShuffleClicked() {
@@ -204,14 +201,6 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
 
     override fun onDestroy() {
         super.onDestroy()
-        preferences.unregisterOnSharedPreferenceChangeListener(this)
-    }
-
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        super.onSharedPreferenceChanged(sharedPreferences, key)
-        when(key) {
-            USE_ALT_TRACK_TEXT -> activity?.recreate()
-        }
     }
 
     companion object {

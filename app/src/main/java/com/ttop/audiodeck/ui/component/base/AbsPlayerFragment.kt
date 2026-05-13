@@ -279,7 +279,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 onQuickActionEvent(NowPlayingAction.TogglePlayState)
             }
             is GestureType.LongPress -> {
-                view?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY_RELEASE)
+                view?.performHapticFeedback()
                 onQuickActionEvent(NowPlayingAction.Lyrics)
             }
             is GestureType.DoubleTap -> {

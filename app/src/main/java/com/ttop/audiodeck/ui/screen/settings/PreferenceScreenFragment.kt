@@ -23,6 +23,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -72,6 +73,17 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 class LibraryPreferencesFragment : PreferenceScreenFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_library)
+
+        if (Preferences.useFastScroller) {
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
+            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = false
+            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = false
+        }else {
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
+            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
+            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = true
+            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = true
+        }
     }
 }
 
@@ -113,13 +125,6 @@ class AdvancedPreferencesFragment : PreferenceScreenFragment() {
 class ExperimentalPreferencesFragment : PreferenceScreenFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_experimental)
-
-        if (Preferences.useFastScroller) {
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
-        }else {
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
-        }
     }
 }
 
@@ -163,7 +168,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
     private val preferences: SharedPreferences by inject()
-
+    private var mToast: Toast? = null
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences)
 
@@ -171,9 +176,13 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
         if (Preferences.useFastScroller) {
             findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
+            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = false
+            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = false
         }else {
             findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
             findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
+            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = true
+            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = true
         }
     }
 
@@ -441,11 +450,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(ROTATION_LOCK)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
@@ -461,7 +465,13 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             val newLimit = newValue as Int
 
             if (newLimit < selectedCategories.size) {
-                requireActivity().showToast("Unable to set library categories limit due to current number of categories!")
+                // 3. Initialize or update and show
+                if (mToast == null) {
+                    mToast = Toast.makeText(context, "Unable to set library categories limit due to current number of categories!", Toast.LENGTH_SHORT)
+                } else {
+                    mToast?.setText("Unable to set library categories limit due to current number of categories!")
+                }
+                mToast?.show()
                 false // Reject the value
             } else {
                 true // Accept the value
@@ -479,16 +489,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //EXPERIMENTAL
-
-        findPreference<SwitchPreferenceCompat>(ROTATION_LOCK_OVERRIDE)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(ENABLE_AUDIO_OUTPUT_CONTROLLER)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
 
         findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
@@ -574,29 +574,22 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     }
 
     fun autoRotate() {
-        activity?.requestedOrientation = if (resources.isTablet) {
-            if (Preferences.isRotationLockEnabled) {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        activity?.requestedOrientation = when(Preferences.rotationLock) {
+            "disabled" -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
             }
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
-    }
-
-    fun autoRotateOverride() {
-        activity?.requestedOrientation = if (!resources.isTablet) {
-            if (Preferences.isRotationLockOverrideEnabled) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            }
-        } else{
-            if (Preferences.isRotationLockEnabled) {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            else -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
             }
         }
     }
@@ -605,16 +598,19 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         when (key) {
             NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
             ROTATION_LOCK -> autoRotate()
-            ROTATION_LOCK_OVERRIDE -> autoRotateOverride()
             ON_SONG_CLICK_ACTION,
             ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
             ENABLE_EXPERIMENTAL -> restartActivity()
             USE_FAST_SCROLLER -> {
                 if (Preferences.useFastScroller) {
                     findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
+                    findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = false
+                    findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = false
                 }else {
                     findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
                     findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
+                    findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = true
+                    findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = true
                 }
             }
         }

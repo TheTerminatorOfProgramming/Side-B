@@ -101,9 +101,9 @@ import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.NUMBER_OF_LIBRARY_ITEMS_ALLOWED
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
-import com.ttop.audiodeck.util.ROTATION_LOCK_OVERRIDE
 import com.ttop.audiodeck.util.SWIPE_DOWN_TO_DISMISS
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -257,6 +257,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         if (bottomSheetBehavior.state == STATE_EXPANDED) {
             setMiniPlayerAlphaProgress(1f)
         }
+        miniPlayerFragment?.updatePlayPause()
+
     }
 
     override fun onDestroy() {
@@ -494,7 +496,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         binding.navigationView.translationY = progress * 500
         binding.navigationView.alpha = alpha
         binding.playerContainer.alpha = (progress - 0.2F) / 0.2F
-        binding.shadow?.alpha = (progress - 0.2F) / 0.2F
+        binding.shadow.alpha = (progress - 0.2F) / 0.2F
     }
 
     private fun onPaletteColorChanged() {
@@ -535,7 +537,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         ViewGroup.LayoutParams.MATCH_PARENT
                     }
                 }
-                miniPlayerFragment?.setupButtonStyle()
+                miniPlayerFragment?.updatePlayPause()
             }
 
             NOW_PLAYING_IMAGE_CORNER_RADIUS,
@@ -547,29 +549,22 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 Preferences.swipeDownToDismiss
 
             ROTATION_LOCK -> {
-                requestedOrientation = if (resources.isTablet) {
-                    if (Preferences.isRotationLockEnabled) {
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    } else {
-                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                requestedOrientation = when(Preferences.rotationLock) {
+                    "disabled" -> {
+                        if (resources.isTablet) {
+                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        }else {
+                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        }
                     }
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                }
-            }
-
-            ROTATION_LOCK_OVERRIDE -> {
-                requestedOrientation = if (!resources.isTablet) {
-                    if (Preferences.isRotationLockOverrideEnabled) {
-                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
-                    } else {
-                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    }
-                } else{
-                    if (Preferences.isRotationLockEnabled) {
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    } else {
-                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    else -> {
+                        if (resources.isTablet) {
+                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        }else {
+                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        }
                     }
                 }
             }
@@ -583,7 +578,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
             }
 
-            ENABLE_PLAY_STATE_VISUAL -> recreate()
+            ENABLE_PLAY_STATE_VISUAL,
+            NUMBER_OF_LIBRARY_ITEMS_ALLOWED-> recreate()
 
             GENERAL_THEME -> {
                 binding.shadow?.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
@@ -611,7 +607,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         supportFragmentManager.executePendingTransactions()
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
-        miniPlayerFragment?.view?.setBackgroundColor(surfaceColor())
     }
 
     private val bottomSheetCallback = object : BottomSheetCallback() {

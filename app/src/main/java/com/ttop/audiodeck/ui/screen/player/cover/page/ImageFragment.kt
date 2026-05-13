@@ -47,6 +47,8 @@ class ImageFragment : Fragment() {
     private var disposable: Disposable? = null
     private var albumCover: ImageView? = null
 
+    private var carouselImage: MaterialCardView? = null
+
     private val nowPlayingScreen: NowPlayingScreen
         get() = Preferences.nowPlayingScreen
 
@@ -71,6 +73,9 @@ class ImageFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         albumCover = view.findViewById(R.id.player_image)
+        if (Preferences.isCarouselEffect) {
+            carouselImage = view.findViewById(R.id.player_image_card)
+        }
         setupImageStyle()
         loadAlbumCover()
     }
@@ -85,6 +90,7 @@ class ImageFragment : Fragment() {
         if (!nowPlayingScreen.supportsCustomCornerRadius)
             return
 
+
         val shapeModel = requestContext {
             val cornerRadius = Preferences.getNowPlayingImageCornerRadius(requireContext())
             val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, cornerRadius.toFloat(), resources.displayMetrics)
@@ -93,8 +99,14 @@ class ImageFragment : Fragment() {
                 .build()
         } ?: return
 
-        val image = albumCover as ShapeableImageView
-        image.shapeAppearanceModel = shapeModel
+        if (Preferences.isCarouselEffect) {
+            val carouselImage = carouselImage as MaterialCardView
+            carouselImage.shapeAppearanceModel = shapeModel
+        }else {
+            val image = albumCover as ShapeableImageView
+            image.shapeAppearanceModel = shapeModel
+        }
+
     }
 
     private fun loadAlbumCover() {

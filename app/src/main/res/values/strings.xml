@@ -220,7 +220,7 @@
     <string name="experimental_summary">Settings currently under testing</string>
     <string name="experimental_title">Experimental</string>
     <string name="library_summary">Library related settings</string>
-    <string name="library_title">Library</string>
+    <string name="library_title">Library &amp; UI</string>
     <string name="lyrics_preferences_summary">Adjust lyrics related options</string>
     <string name="lyrics_preferences_title">Lyrics</string>
     <string name="metadata_summary">Settings related to album and artists images</string>
@@ -251,8 +251,36 @@
 
     <!-- Interface preferences -->
     <string name="general_theme_title">Theme</string>
+    <string name="enable_play_state_visual_summary">Change the text based play state status to a visual based status</string>
+    <string name="enable_play_state_visual_title">Enable visual play state</string>
+    <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items.</string>
+    <string name="ignore_articles_when_sorting_title">Ignore articles when sorting</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="library_categories_title">Library categories</string>
+    <string name="swipe_to_dismiss_title">Swipe down to dismiss</string>
+    <string name="swipe_to_dismiss_summary">Swipe down on the mini player to stop playback and clear the playing queue.</string>
+    <string name="use_fast_scroller_summary">Use the fast scroller instead of the index. The fast scroller is more compatible than the index.</string>
+    <string name="use_fast_scroller_title">Use fast scroller</string>
+
+    <!-- Library preferences -->
+    <string name="album_min_songs_summary">How many tracks (at least) must have an album to be shown in your library.</string>
+    <string name="album_min_songs_title">Album minimum track count</string>
+    <string name="artist_min_songs_summary">How many tracks (at least) must have an artist to be shown in your library.</string>
+    <string name="artist_min_songs_title">Artist minimum track count</string>
+    <string name="blacklist_summary">The content of blacklisted folders is hidden from your library.</string>
+    <string name="blacklist_title">Blacklist</string>
+    <string name="enable_history_summary">Allows the application to record the tracks you\'ve been listening to. If you disable it the entire history will be cleared.</string>
+    <string name="enable_history_title">Enable History</string>
+    <string name="history_interval_title">History interval</string>
+    <string name="last_added_interval_title">Last added interval</string>
+    <string name="min_song_duration_summary">How many seconds (at least) must last a track to be shown in your library.</string>
+    <string name="min_song_duration_title">Minimum track duration</string>
+    <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
+    <string name="recursive_folder_actions_title">Actions affecting subfolders</string>
+    <string name="trash_music_summary">Send deleted files to trash.</string>
+    <string name="trash_music_title">Send to trash</string>
+    <string name="whitelist_summary">Only the content of whitelisted folders is shown in your library.</string>
+    <string name="whitelist_title">Whitelist</string>
 
     <!-- Network preferences -->
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by Booming Music. Does not affect lyrics embedded in ID3v2 tags or LRC files.</string>
@@ -359,26 +387,6 @@
     <string name="use_folder_album_cover_summary">If the audio file does not contain an embedded cover. Images might take a bit more of time to load.</string>
     <string name="use_folder_album_cover_title">Use folder images</string>
 
-    <!-- Library preferences -->
-    <string name="album_min_songs_summary">How many tracks (at least) must have an album to be shown in your library.</string>
-    <string name="album_min_songs_title">Album minimum track count</string>
-    <string name="artist_min_songs_summary">How many tracks (at least) must have an artist to be shown in your library.</string>
-    <string name="artist_min_songs_title">Artist minimum track count</string>
-    <string name="blacklist_summary">The content of blacklisted folders is hidden from your library.</string>
-    <string name="blacklist_title">Blacklist</string>
-    <string name="enable_history_summary">Allows the application to record the tracks you\'ve been listening to. If you disable it the entire history will be cleared.</string>
-    <string name="enable_history_title">Enable History</string>
-    <string name="history_interval_title">History interval</string>
-    <string name="last_added_interval_title">Last added interval</string>
-    <string name="min_song_duration_summary">How many seconds (at least) must last a track to be shown in your library.</string>
-    <string name="min_song_duration_title">Minimum track duration</string>
-    <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
-    <string name="recursive_folder_actions_title">Actions affecting subfolders</string>
-    <string name="trash_music_summary">Send deleted files to trash.</string>
-    <string name="trash_music_title">Send to trash</string>
-    <string name="whitelist_summary">Only the content of whitelisted folders is shown in your library.</string>
-    <string name="whitelist_title">Whitelist</string>
-
     <!-- Advanced preferences -->
     <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
     <string name="backup_data_title">Create backup</string>
@@ -387,31 +395,17 @@
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
     <string name="index_preview_title">Index preview</string>
     <string name="number_of_categories_summary">Set the maximum number of library categories allowed. This includes the non-removable settings category. Requires app restart.</string>
-    <string name="number_of_categories_title">Library categories</string>
+    <string name="number_of_categories_title">Library categories limit</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
-    <string name="rotation_lock_summary">Lock the device\'s orientation. Useful in cases where music stops when rotating the device due to certain manufacturer policies.</string>
     <string name="rotation_lock_title">Rotation lock</string>
-    <string name="swipe_to_dismiss_title">Swipe down to dismiss</string>
-    <string name="swipe_to_dismiss_summary">Swipe down on the mini player to stop playback and clear the playing queue.</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
     <string name="voice_search_title">Voice search as default</string>
     <string name="enable_experimental_summary">Enables the experimental settings.</string>
     <string name="enable_experimental_title">Enable experimental</string>
 
     <!-- Experimental preferences -->
-    <string name="enable_audio_output_controller_summary">Enable the use of the audio output controller in the sound settings dialog.</string>
-    <string name="enable_audio_output_controller_title">Enable audio output controller</string>
-    <string name="enable_play_state_visual_summary">Change the text based play state status to a visual based status</string>
-    <string name="enable_play_state_visual_title">Enable visual play state</string>
-    <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items.</string>
-    <string name="ignore_articles_when_sorting_title">Ignore articles when sorting</string>
-    <string name="rotation_lock_override_summary">Override the default locked rotation on non tablet devices. Useful for testing purposes</string>
-    <string name="rotation_lock_override_title">Rotation lock override</string>
-    <string name="use_alt_track_text_summary">Switch the track text with the track time and artist swapped</string>
-    <string name="use_alt_track_text_title">Switch track text</string>
-    <string name="use_fast_scroller_summary">Use the fast scroller instead of the index. The fast scroller is more compatible than the index.</string>
-    <string name="use_fast_scroller_title">Use fast scroller</string>
+
 
     <!-- Scrobbling Service -->
     <string name="connected_account_label">Connected Account:</string>
@@ -546,6 +540,7 @@
     <string name="deleted_x_songs">Deleted %1$d tracks</string>
     <string name="deleting_songs">Deleting tracks, wait…</string>
     <string name="depth">Depth</string>
+    <string name="disabled">Disabled</string>
     <string name="disc">Disc</string>
     <string name="disc_total">Total Discs</string>
     <string name="do_you_want_to_clear_the_blacklist">Do you want to clear the blacklist?</string>
@@ -582,6 +577,7 @@
     <string name="horizontal_albums">Horizontal albums</string>
     <string name="horizontal_flip">Horizontal Flip</string>
     <string name="i_am_listening">I\'m listening…</string>
+    <string name="ignore_device_rotation">Ignore device rotation setting</string>
     <string name="ignore_singles">Ignore singles</string>
     <string name="image_size_large">Large (slower)</string>
     <string name="image_size_medium">Medium (default, recommended)</string>
@@ -763,6 +759,7 @@
     <string name="unknown_year">Unknown Year</string>
     <string name="unplayable_file">Couldn\'t play this track.</string>
     <string name="update_image">Update image</string>
+    <string name="use_device_rotation">Use device rotation setting</string>
     <string name="various_artists">Various Artists</string>
     <string name="vertical_flip">Vertical Flip</string>
     <string name="view_type_card">Card</string>

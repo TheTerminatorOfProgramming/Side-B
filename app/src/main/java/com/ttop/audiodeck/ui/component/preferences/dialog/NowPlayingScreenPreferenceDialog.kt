@@ -24,7 +24,6 @@ import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -132,7 +131,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
     override fun onPageSelected(position: Int) {
         viewPagerPosition = position
-        binding.nowPlayingScreenViewPager.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        binding.nowPlayingScreenViewPager.performHapticFeedback()
         updateColorScheme()
         updateTransition()
         updateCarousel()

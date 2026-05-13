@@ -88,10 +88,6 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
     }
 
-    override fun onResume() {
-        super.onResume()
-    }
-
     override fun onSongInfoChanged(currentSong: Song, nextSong: Song) {
         _binding?.let { nonNullBinding ->
             nonNullBinding.title.text = currentSong.title

@@ -27,6 +27,7 @@ import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import org.koin.androidx.viewmodel.ext.android.getViewModel
@@ -78,7 +79,7 @@ class SongClickActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
         onActionClick: (SongClickBehavior) -> Unit
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Color (requireContext().surfaceColor()),
             modifier = Modifier.wrapContentHeight()
         ) {
             val actions = remember { SongClickBehavior.entries.toTypedArray() }

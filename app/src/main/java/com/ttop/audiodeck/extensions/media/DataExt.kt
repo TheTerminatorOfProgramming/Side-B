@@ -107,11 +107,8 @@ fun Song.searchQuery(engine: WebSearchEngine): String {
 }
 
 fun Song.songInfo(): String {
-    return if (com.ttop.audiodeck.util.Preferences.swapTrackText) {
-        buildInfoString(displayArtistName(), songDurationStr())
-    }else {
-        buildInfoString(songDurationStr(), displayArtistName())
-    }
+    //default is buildInfoString(songDurationStr(), displayArtistName())
+    return buildInfoString(displayArtistName(), songDurationStr())
 }
 
 fun Song.replayGainStr(context: Context): String? {

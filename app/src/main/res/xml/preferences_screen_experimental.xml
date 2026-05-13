@@ -3,46 +3,15 @@
 
     <PreferenceCategory
         app:title="@string/library_title"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/use_alt_track_text_title"
-            app:summary="@string/use_alt_track_text_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="use_alt_track_text"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/ignore_articles_when_sorting_title"
-            app:summary="@string/ignore_articles_when_sorting_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="ignore_articles_when_sorting"
-            app:dependency="use_fast_scroller"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/use_fast_scroller_title"
-            app:summary="@string/use_fast_scroller_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="use_fast_scroller"/>
+        app:layout="@layout/preference_category_title"
+        app:isPreferenceVisible="false">
 
     </PreferenceCategory>
 
     <PreferenceCategory
         app:title="@string/now_playing_title"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/enable_play_state_visual_title"
-            app:summary="@string/enable_play_state_visual_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="enable_play_state_visual"/>
+        app:layout="@layout/preference_category_title"
+        app:isPreferenceVisible="false">
 
     </PreferenceCategory>
 
@@ -76,24 +45,8 @@
 
     <PreferenceCategory
         app:title="@string/advanced_title"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/enable_audio_output_controller_title"
-            app:summary="@string/enable_audio_output_controller_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="enable_audio_output_controller"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/rotation_lock_override_title"
-            app:summary="@string/rotation_lock_override_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:isPreferenceVisible="@bool/rotation_lock_override"
-            app:key="rotation_lock_override"/>
+        app:layout="@layout/preference_category_title"
+        app:isPreferenceVisible="false">
 
     </PreferenceCategory>
 </PreferenceScreen>

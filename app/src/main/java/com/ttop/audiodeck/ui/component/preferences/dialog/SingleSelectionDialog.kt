@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceDialogFragmentCompat
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -111,7 +112,7 @@ class SingleSelectionDialog : PreferenceDialogFragmentCompat() {
         onSelection: (Int) -> Unit
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Color (requireContext().surfaceColor()),
             modifier = Modifier.wrapContentHeight()
         ) {
             LazyColumn(

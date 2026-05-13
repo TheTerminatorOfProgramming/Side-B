@@ -129,7 +129,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                binding.shuffleFab.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                binding.shuffleFab.performHapticFeedback()
                 isAllFabsVisible = if (!isAllFabsVisible!!) {
                     binding.scanFab.show()
                     binding.queueFab.show()

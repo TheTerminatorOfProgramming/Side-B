@@ -136,11 +136,7 @@ fun SoundSettingsSheet(
                         outputDevice = outputDevice,
                         bitPerfectState = bitPerfectState,
                         playerViewModel = playerViewModel,
-                        onClick = {
-                            if (Preferences.isAudioOutputControllerEnabled) {
-                                viewModel.showOutputDeviceSelector(context)
-                            }
-                        }
+                        onClick = {}
                     )
                 }
 
@@ -847,17 +843,10 @@ private fun AudioDeviceInfo(
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = if (Preferences.isAudioOutputControllerEnabled){
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = true, onClick = onClick)
-                    .padding(16.dp)
-            }else {
-                Modifier
-                    .fillMaxWidth()
-                    .noRippleClickable(onClick = onClick)
-                    .padding(16.dp)
-            }
+            modifier = Modifier
+                .fillMaxWidth()
+                .noRippleClickable(onClick = onClick)
+                .padding(16.dp)
         ) {
             Box(
                 modifier = Modifier

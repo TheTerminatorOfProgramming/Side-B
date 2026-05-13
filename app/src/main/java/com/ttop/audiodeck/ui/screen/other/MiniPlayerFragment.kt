@@ -65,7 +65,7 @@ import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGesturesController.Listener {
+class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGesturesController.Listener {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
@@ -140,7 +140,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
         }
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
-        setUpButtons()
+        updatePlayPause()
         setUpProgressStyle()
 
         binding.songTitle.setTextColor(Color.WHITE)
@@ -233,17 +233,9 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
         }
     }
 
-    private fun setUpButtons() {
-        setupButtonStyle()
-    }
-
     fun setUpProgressStyle() {
         binding.progressBar.setAnimatedWave(playerViewModel.isPlaying)
         binding.progressBar.setWavy(playerViewModel.isPlaying)
-    }
-
-    fun setupButtonStyle() {
-        updatePlayPause()
     }
 
     override fun onDestroyView() {
@@ -252,7 +244,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
         _binding = null
     }
 
-    private fun updatePlayPause() {
+    fun updatePlayPause() {
         setUpProgressStyle()
         if (Preferences.enablePlayStateVisual) {
             binding.playStateText.visibility = View.GONE
@@ -285,11 +277,6 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player), MiniPlayerGe
             binding.playStateText.text = spannable
             binding.playStateText.setTextColor(Color.WHITE)
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        setUpButtons()
     }
 
     override fun gestureDetected(gestureType: GestureType): Boolean {
