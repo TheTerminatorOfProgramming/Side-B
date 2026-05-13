@@ -223,7 +223,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         mediaControllerOwner.attachTo(this)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
-        binding.shadow?.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
+        binding.shadow.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
             R.drawable.shadow_up_bottomsheet_m3
         }else {
             R.drawable.shadow_up_bottomsheet
@@ -421,7 +421,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     fun getBottomSheetBehavior() = bottomSheetBehavior
 
     protected open fun onPanelCollapsed() {
-        binding.shadow?.alpha = 0f
+        binding.shadow.alpha = 0f
         setMiniPlayerAlphaProgress(0f)
         // restore values
         setLightStatusBar()
@@ -582,7 +582,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             NUMBER_OF_LIBRARY_ITEMS_ALLOWED-> recreate()
 
             GENERAL_THEME -> {
-                binding.shadow?.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
+                binding.shadow.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
                     R.drawable.shadow_up_bottomsheet_m3
                 }else {
                     R.drawable.shadow_up_bottomsheet

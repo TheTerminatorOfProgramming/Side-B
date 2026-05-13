@@ -7,11 +7,6 @@
         app:title="@string/general_header"
         app:layout="@layout/preference_category_title">
 
-        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
-            app:title="@string/now_playing_screen_title"
-            app:layout="@layout/list_item_view"
-            app:key="now_playing_screen" />
-
         <SwitchPreferenceCompat
             app:title="@string/open_on_play_title"
             app:summary="@string/open_on_play_summary"
