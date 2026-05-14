@@ -272,7 +272,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     }
 
     private fun showFolders(fileSystem: FileSystemQuery) {
-        toolbar.menu.let {
+        popup.menu.let {
             it.findItem(R.id.action_set_as_start_directory)?.isVisible =
                 !fileSystem.isFlatView && !fileSystem.isStorageRoot
             it.findItem(R.id.action_go_to_start_directory)?.isVisible =
