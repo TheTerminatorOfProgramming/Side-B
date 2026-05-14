@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.data.model.lyrics.Lyrics
-import com.ttop.audiodeck.extensions.isPowerSaveMode
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
@@ -40,7 +39,6 @@ fun CoverLyricsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isPowerSaveMode = context.isPowerSaveMode()
 
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
 
@@ -76,9 +74,7 @@ fun CoverLyricsScreen(
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
-                isPowerSaveMode = isPowerSaveMode,
-                playerViewModel = playerViewModel,
-                hasBackgroundEffects = false
+                playerViewModel = playerViewModel
             ) { playerViewModel.seekTo(it.startAt) }
 
             FilledIconButton(
@@ -144,8 +140,6 @@ private fun LyricsSurface(
     fadingEdges: FadingEdges,
     scrollState: ScrollState,
     textAlign: TextAlign?,
-    isPowerSaveMode: Boolean,
-    hasBackgroundEffects: Boolean,
     modifier: Modifier = Modifier,
     playerViewModel: PlayerViewModel,
     onSeekToLine: (Lyrics.Line) -> Unit
@@ -153,10 +147,7 @@ private fun LyricsSurface(
     CompositionLocalProvider(
         LocalContentColor provides contentColor
     ) {
-        val contentColor = when {
-            hasBackgroundEffects -> Color.White
-            else -> contentColor
-        }
+        val contentColor = contentColor
         Box(modifier) {
             if (result.loading) {
                 CircularProgressIndicator(
@@ -170,8 +161,6 @@ private fun LyricsSurface(
                             settings = settings,
                             fadingEdges = fadingEdges,
                             contentColor = contentColor,
-                            isPowerSaveMode = isPowerSaveMode,
-                            hasBackgroundEffects = hasBackgroundEffects,
                             playerViewModel = playerViewModel
                         ) { onSeekToLine(it) }
                     }

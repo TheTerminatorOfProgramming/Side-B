@@ -332,18 +332,6 @@ class PlayerViewModel(
         }
     }
 
-    fun resumePlayback(resume: Boolean) {
-        if (resume) {
-            if (mediaController?.isPlaying == false) {
-                mediaController?.play()
-            }
-        } else {
-            if (mediaController?.isPlaying == true) {
-                mediaController?.pause()
-            }
-        }
-    }
-
     fun seekToNext() {
         mediaController?.seekToNext()
     }

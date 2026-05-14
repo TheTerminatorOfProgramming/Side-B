@@ -131,7 +131,7 @@
         tools:text="@tools:sample/date/hhmm"/>
 
     <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/playStateVisual"
+        android:id="@+id/playState"
         android:layout_height="0dp"
         android:layout_width="0dp"
         android:scaleType="centerCrop"
@@ -143,16 +143,4 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         tools:ignore="ContentDescription"/>
-
-    <TextView
-        android:id="@+id/playStateText"
-        android:layout_height="0dp"
-        android:layout_width="0dp"
-        android:maxLines="2"
-        android:padding="5dp"
-        android:gravity="center"
-        app:layout_constraintStart_toEndOf="@id/guidelineEnd"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"/>
 </androidx.constraintlayout.widget.ConstraintLayout>

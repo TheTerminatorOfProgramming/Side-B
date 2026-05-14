@@ -114,8 +114,6 @@ fun Context.webSearch(vararg keys: String?) {
     }
 }
 
-fun Context.isPowerSaveMode(): Boolean = getSystemService<PowerManager>()?.isPowerSaveMode == true
-
 fun Context.isOnline(requestOnlyWifi: Boolean): Boolean {
     val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val networkCapabilities = cm.getNetworkCapabilities(cm.activeNetwork)

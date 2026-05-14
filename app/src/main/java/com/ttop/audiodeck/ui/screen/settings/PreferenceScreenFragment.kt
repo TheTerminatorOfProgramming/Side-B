@@ -42,8 +42,6 @@ import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.CoverProvider
-import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.PROGRESSIVE_COLORING
-import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.Companion.RESUME_PLAYING
 import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ARTIST_IMAGES
 import com.ttop.audiodeck.data.model.network.ScrobblingService
@@ -312,10 +310,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //LYRICS
-        findPreference<SwitchPreferenceCompat>(PROGRESSIVE_COLORING)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
 
         findPreference<Preference>("clear_lyrics")
             ?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
@@ -335,11 +329,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(RESUME_PLAYING)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }

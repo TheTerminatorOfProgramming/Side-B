@@ -95,7 +95,6 @@ import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.CAROUSEL_EFFECT
-import com.ttop.audiodeck.util.ENABLE_PLAY_STATE_VISUAL
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
@@ -578,7 +577,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
             }
 
-            ENABLE_PLAY_STATE_VISUAL,
             NUMBER_OF_LIBRARY_ITEMS_ALLOWED-> recreate()
 
             GENERAL_THEME -> {

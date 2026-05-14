@@ -335,10 +335,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
 
-    var enablePlayStateVisual: Boolean
-        get() = preferences.getBoolean(ENABLE_PLAY_STATE_VISUAL, false)
-        set(value) = preferences.edit { putBoolean(ENABLE_PLAY_STATE_VISUAL, value) }
-
     var useFastScroller: Boolean
         get() = preferences.getBoolean(USE_FAST_SCROLLER, false)
         set(value) = preferences.edit { putBoolean(USE_FAST_SCROLLER, value) }
@@ -457,5 +453,4 @@ const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val NUMBER_OF_LIBRARY_ITEMS_ALLOWED = "number_of_library_items_allowed"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val USE_FAST_SCROLLER = "use_fast_scroller"
-const val ENABLE_PLAY_STATE_VISUAL = "enable_play_state_visual"
 const val CAROUSEL_EFFECT = "carousel_effect"

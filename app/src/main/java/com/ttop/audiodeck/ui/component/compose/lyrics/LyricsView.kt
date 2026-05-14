@@ -78,8 +78,6 @@ fun LyricsView(
     settings: LyricsViewSettings,
     fadingEdges: FadingEdges,
     contentColor: Color,
-    isPowerSaveMode: Boolean,
-    hasBackgroundEffects: Boolean,
     modifier: Modifier = Modifier,
     playerViewModel: PlayerViewModel,
     onLineClick: (Lyrics.Line) -> Unit
@@ -90,12 +88,6 @@ fun LyricsView(
     val listState = rememberLazyListState()
     val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
-
-    val disableAdvancedEffects = isPowerSaveMode || hasBackgroundEffects.not()
-    var disableBlurEffect by remember { mutableStateOf(disableAdvancedEffects) }
-    if (isInDragGesture) {
-        disableBlurEffect = true
-    }
 
     LaunchedEffect(state.currentLineIndex) {
         if (state.currentLineIndex >= 0) {
@@ -127,7 +119,6 @@ fun LyricsView(
                         scrollOffset = -targetOffset.toInt()
                     )
                 }
-                disableBlurEffect = disableAdvancedEffects
             }
         }
     }
@@ -144,7 +135,6 @@ fun LyricsView(
         itemsIndexed(lines, key = { _, line -> line.id }) { index, line ->
             LyricsLineView(
                 selectedLine = index == state.currentLineIndex,
-                progressiveColoring = settings.progressiveColoring && isPowerSaveMode.not(),
                 contentColor = contentColor,
                 position = state.position,
                 line = line,
@@ -153,9 +143,6 @@ fun LyricsView(
                     .animateItem(placementSpec = tween(durationMillis = 1000)),
                 onClick = {
                     onLineClick(line)
-                    if (settings.resumePlayback) {
-                        playerViewModel.resumePlayback(true)
-                    }
                 }
             )
         }
@@ -165,7 +152,6 @@ fun LyricsView(
 @Composable
 private fun LyricsLineView(
     selectedLine: Boolean,
-    progressiveColoring: Boolean,
     contentColor: Color,
     position: Long,
     line: Lyrics.Line,
@@ -224,7 +210,6 @@ private fun LyricsLineView(
                     content = line.content,
                     translatedContent = line.translation,
                     backgroundContent = false,
-                    progressiveColoring = progressiveColoring,
                     selectedLine = selectedLine,
                     contentColor = color,
                     position = position,
@@ -242,7 +227,6 @@ private fun LyricsLineView(
                         content = line.content,
                         translatedContent = line.translation,
                         backgroundContent = true,
-                        progressiveColoring = progressiveColoring,
                         selectedLine = selectedLine,
                         contentColor = color,
                         position = position,
@@ -265,7 +249,6 @@ fun LyricsLineContentView(
     content: Lyrics.TextContent,
     translatedContent: Lyrics.TextContent?,
     backgroundContent: Boolean,
-    progressiveColoring: Boolean,
     selectedLine: Boolean,
     contentColor: Color,
     position: Long,
@@ -287,7 +270,6 @@ fun LyricsLineContentView(
 
     LyricsTextView(
         selectedLine = selectedLine,
-        progressiveColoring = progressiveColoring,
         effectDuration = effectDuration,
         progressFraction = progressFraction,
         content = mainText,
@@ -300,7 +282,6 @@ fun LyricsLineContentView(
         val translatedText = translatedContent.getText(backgroundContent)
         LyricsTextView(
             selectedLine = selectedLine,
-            progressiveColoring = progressiveColoring && mainVocals.isEmpty(),
             effectDuration = effectDuration,
             progressFraction = progressFraction,
             content = translatedText,
@@ -317,7 +298,6 @@ fun LyricsLineContentView(
 @Composable
 private fun LyricsTextView(
     selectedLine: Boolean,
-    progressiveColoring: Boolean,
     effectDuration: Int,
     progressFraction: Float,
     content: String,
@@ -335,19 +315,9 @@ private fun LyricsTextView(
 
     val shadow =Shadow.None
 
-    val textStyle by remember(color, selectedLine, progressiveColoring, animatedOrigin) {
+    val textStyle by remember(color, selectedLine, animatedOrigin) {
         derivedStateOf {
-            if (progressiveColoring) {
-                style.copy(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(color, color.copy(alpha = color.alpha / 2)),
-                        startY = animatedOrigin - 10f,
-                        endY = animatedOrigin + 10f
-                    )
-                )
-            } else {
-                style.copy(color = color)
-            }
+            style.copy(color = color)
         }
     }
 

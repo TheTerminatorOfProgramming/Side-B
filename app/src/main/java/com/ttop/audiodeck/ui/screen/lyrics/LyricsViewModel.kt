@@ -111,11 +111,9 @@ class LyricsViewModel(
     }
 
     private fun createViewSettings(): LyricsViewSettings {
-        val progressiveColoring = preferences.getBoolean(Key.PROGRESSIVE_COLORING, false)
         val lineSpacing = preferences.getInt(Key.LINE_SPACING, 40)
         val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
         val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
-        val resumePlaying = preferences.getBoolean(Key.RESUME_PLAYING, true)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
@@ -129,20 +127,16 @@ class LyricsViewModel(
             lineHeight = (1f + (lineSpacing / 100f)).em
         )
         return LyricsViewSettings(
-            progressiveColoring = progressiveColoring,
             syncedStyle = syncedStyle,
-            unsyncedStyle = unsyncedStyle,
-            resumePlayback = resumePlaying
+            unsyncedStyle = unsyncedStyle
         )
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
             Key.LINE_SPACING,
-            Key.PROGRESSIVE_COLORING,
             Key.SYNCED_FONT_SIZE,
-            Key.UNSYNCED_FONT_SIZE,
-            Key.RESUME_PLAYING -> {
+            Key.UNSYNCED_FONT_SIZE -> {
                 _playerLyricsViewSettings.value = createViewSettings()
             }
         }

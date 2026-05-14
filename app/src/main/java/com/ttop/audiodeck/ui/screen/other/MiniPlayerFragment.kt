@@ -246,37 +246,14 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
 
     fun updatePlayPause() {
         setUpProgressStyle()
-        if (Preferences.enablePlayStateVisual) {
-            binding.playStateText.visibility = View.GONE
-            binding.playStateVisual.visibility = View.VISIBLE
 
-            binding.playStateVisual.setImageResource(if (playerViewModel.isPlaying) {
-                R.drawable.ic_play_24dp
-            }else {
-                R.drawable.ic_pause_24dp
-            })
-
-            binding.playStateVisual.imageTintList = Color.WHITE.toColorStateList()
+        binding.playState.setImageResource(if (playerViewModel.isPlaying) {
+            R.drawable.ic_play_24dp
         }else {
-            binding.playStateVisual.visibility = View.GONE
-            binding.playStateText.visibility = View.VISIBLE
+            R.drawable.ic_pause_24dp
+        })
 
-            val status = if (playerViewModel.isPlaying) {
-                "Playing"
-            }else {
-                "Paused"
-            }
-
-            val spannable = SpannableString("Status:\n${status}")
-            spannable.setSpan(
-                StyleSpan(Typeface.BOLD),
-                0, 7,
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-
-            binding.playStateText.text = spannable
-            binding.playStateText.setTextColor(Color.WHITE)
-        }
+        binding.playState.imageTintList = Color.WHITE.toColorStateList()
     }
 
     override fun gestureDetected(gestureType: GestureType): Boolean {

@@ -5,15 +5,8 @@
 
     <PreferenceCategory
         app:title="@string/general_header"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_play_circle_24dp"
-            app:title="@string/resume_playing_on_lyric_selected_title"
-            app:summary="@string/resume_playing_on_lyric_selected_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="resume_playing_on_lyric_selected"/>
+        app:layout="@layout/preference_category_title"
+        app:isPreferenceVisible="false">
 
     </PreferenceCategory>
 
@@ -53,14 +46,6 @@
             app:showSeekBarValue="true"
             app:layout="@layout/list_item_view_seekbar"
             app:key="lyrics_line_spacing"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_blur_linear_24dp"
-            app:title="@string/lyrics_progressive_coloring_title"
-            app:summary="@string/lyrics_progressive_coloring_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="lyrics_progressive_coloring" />
 
     </PreferenceCategory>
 
