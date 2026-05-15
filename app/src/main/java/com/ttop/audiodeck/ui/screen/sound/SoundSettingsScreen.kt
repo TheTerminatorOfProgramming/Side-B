@@ -72,7 +72,6 @@ import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.SliderTokens
-import com.ttop.audiodeck.util.Preferences
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)

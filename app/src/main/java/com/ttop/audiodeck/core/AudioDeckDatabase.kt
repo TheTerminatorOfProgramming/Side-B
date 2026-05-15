@@ -16,7 +16,7 @@ import com.ttop.audiodeck.data.local.room.*
         InclExclEntity::class,
         LyricsEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AudioDeckDatabase : RoomDatabase() {
@@ -38,6 +38,20 @@ abstract class AudioDeckDatabase : RoomDatabase() {
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `QueueEntity` (`id` TEXT NOT NULL, `order` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS LyricsEntity")
+                db.execSQL("""
+                    CREATE TABLE LyricsEntity (
+                        id INTEGER PRIMARY KEY NOT NULL,
+                        lyrics TEXT,
+                        provider TEXT,
+                        is_instrumental INTEGER NOT NULL DEFAULT 0
+                    )
+                """.trimIndent())
             }
         }
     }

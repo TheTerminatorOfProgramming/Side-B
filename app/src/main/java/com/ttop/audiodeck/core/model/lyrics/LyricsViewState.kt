@@ -1,11 +1,11 @@
 package com.ttop.audiodeck.core.model.lyrics
 
 import androidx.compose.runtime.*
-import com.ttop.audiodeck.data.model.lyrics.Lyrics
+import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import kotlin.math.abs
 
 @Stable
-class LyricsViewState(val lyrics: Lyrics?) {
+class LyricsViewState(val lyrics: SyncedLyrics?) {
 
     var position by mutableLongStateOf(0L)
         private set

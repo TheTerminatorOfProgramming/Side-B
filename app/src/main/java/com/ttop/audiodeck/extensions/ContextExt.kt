@@ -33,7 +33,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.widget.Toast

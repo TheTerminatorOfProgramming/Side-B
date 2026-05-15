@@ -19,14 +19,10 @@ package com.ttop.audiodeck.ui.screen.other
 
 import android.annotation.SuppressLint
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.Spannable
-import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
@@ -58,7 +54,6 @@ import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter

@@ -38,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +60,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
-import com.ttop.audiodeck.data.model.lyrics.Lyrics
+import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -80,7 +79,7 @@ fun LyricsView(
     contentColor: Color,
     modifier: Modifier = Modifier,
     playerViewModel: PlayerViewModel,
-    onLineClick: (Lyrics.Line) -> Unit
+    onLineClick: (SyncedLyrics.Line) -> Unit
 ) {
     val density = LocalDensity.current
     val textStyle = settings.syncedStyle
@@ -154,7 +153,7 @@ private fun LyricsLineView(
     selectedLine: Boolean,
     contentColor: Color,
     position: Long,
-    line: Lyrics.Line,
+    line: SyncedLyrics.Line,
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -246,8 +245,8 @@ private fun LyricsLineView(
 
 @Composable
 fun LyricsLineContentView(
-    content: Lyrics.TextContent,
-    translatedContent: Lyrics.TextContent?,
+    content: SyncedLyrics.TextContent,
+    translatedContent: SyncedLyrics.TextContent?,
     backgroundContent: Boolean,
     selectedLine: Boolean,
     contentColor: Color,

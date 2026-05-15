@@ -239,12 +239,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
-            R.id.action_share_now_playing -> {
-                findActivityNavController(R.id.fragment_container)
-                    .navigate(R.id.nav_share)
-                true
-            }
-
             R.id.action_style -> {
                 view?.performHapticFeedback()
                 val dialog = NowPlayingScreenPreferenceDialog()

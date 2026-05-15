@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.screen.library.songs
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater

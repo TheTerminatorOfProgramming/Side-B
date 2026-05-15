@@ -77,6 +77,27 @@
         app:defaultValue="false"
         app:key="ignore_blank_lines_in_lyrics" />
 
+        <ListPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/history_interval_title"
+            app:entries="@array/pref_playlists_cutoff_entries"
+            app:entryValues="@array/pref_playlists_cutoff_values"
+            app:useSimpleSummaryProvider="true"
+            app:defaultValue="this_month"
+            app:dependency="enable_history_playlist"
+            app:layout="@layout/list_item_view"
+            app:key="history_interval"/>
+
+        <ListPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/preferred_lyrics_file_format_title"
+            app:entries="@array/pref_lyrics_file_format_entries"
+            app:entryValues="@array/pref_lyrics_file_format_values"
+            app:useSimpleSummaryProvider="true"
+            app:defaultValue="lrc"
+            app:layout="@layout/list_item_view"
+            app:key="preferred_lyrics_file_format"/>
+
      <SwitchPreferenceCompat
          app:iconSpaceReserved="true"
          app:title="@string/treat_all_lyrics_files_as_utf8_title"

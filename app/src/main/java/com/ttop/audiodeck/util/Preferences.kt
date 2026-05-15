@@ -35,7 +35,6 @@ import com.ttop.audiodeck.extensions.intRes
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
-import com.ttop.audiodeck.ui.screen.MainActivity
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File

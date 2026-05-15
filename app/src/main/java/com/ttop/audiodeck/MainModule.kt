@@ -124,7 +124,11 @@ private val mainModule = module {
 private val roomModule = module {
     single {
         Room.databaseBuilder(androidContext(), AudioDeckDatabase::class.java, "music_database.db")
-            .addMigrations(AudioDeckDatabase.MIGRATION_1_2, AudioDeckDatabase.MIGRATION_2_3)
+            .addMigrations(
+                AudioDeckDatabase.MIGRATION_1_2,
+                AudioDeckDatabase.MIGRATION_2_3,
+                AudioDeckDatabase.MIGRATION_3_4
+            )
             .build()
     }
 
@@ -223,7 +227,6 @@ private val dataModule = module {
         RealLyricsRepository(
             context = androidContext(),
             preferences = get(),
-            contentResolver = get(),
             lyricsDownloadService = get(),
             lyricsDao = get()
         )
@@ -311,7 +314,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        LyricsViewModel(preferences = get(), lyricsRepository = get())
+        LyricsViewModel(preferences = get(), repository = get())
     }
 
     viewModel {

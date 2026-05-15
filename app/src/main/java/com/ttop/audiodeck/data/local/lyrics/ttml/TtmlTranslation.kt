@@ -1,6 +1,6 @@
 package com.ttop.audiodeck.data.local.lyrics.ttml
 
-import com.ttop.audiodeck.data.model.lyrics.Lyrics
+import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.extensions.utilities.collapseSpaces
 import java.util.Locale
 
@@ -124,8 +124,8 @@ class TtmlTranslation(val lang: String, val isInLine: Boolean) {
             return false
         }
 
-        fun getTextContent(): Lyrics.TextContent {
-            return Lyrics.TextContent(
+        fun getTextContent(): SyncedLyrics.TextContent {
+            return SyncedLyrics.TextContent(
                 content = content.orEmpty(),
                 backgroundContent = backgroundContent,
                 rawContent = null,
