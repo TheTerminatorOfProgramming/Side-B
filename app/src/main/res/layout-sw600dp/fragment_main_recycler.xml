@@ -81,19 +81,6 @@
         app:srcCompat="@drawable/ic_shuffle_24dp" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/queue_fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
-        android:contentDescription="@string/playing_queue_label"
-        app:shapeAppearance="@drawable/fab_round"
-        app:fabSize="normal"
-        app:layout_constraintBottom_toTopOf="@+id/shuffle_fab"
-        app:layout_constraintEnd_toEndOf="@+id/shuffle_fab"
-        app:layout_constraintStart_toStartOf="@+id/shuffle_fab"
-        app:srcCompat="@drawable/ic_queue_music_24dp" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/scan_fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -101,9 +88,9 @@
         android:contentDescription="@string/scan_media"
         app:shapeAppearance="@drawable/fab_round"
         app:fabSize="normal"
-        app:layout_constraintBottom_toTopOf="@+id/queue_fab"
-        app:layout_constraintEnd_toEndOf="@+id/queue_fab"
-        app:layout_constraintStart_toStartOf="@+id/queue_fab"
+        app:layout_constraintBottom_toTopOf="@+id/shuffle_fab"
+        app:layout_constraintEnd_toEndOf="@+id/shuffle_fab"
+        app:layout_constraintStart_toStartOf="@+id/shuffle_fab"
         app:srcCompat="@drawable/ic_scan_24dp" />
 
 

@@ -93,13 +93,11 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         _binding = FragmentMainRecyclerBinding.bind(view)
 
         topLevelTransition(view)
-        //setSupportActionBar(toolbar)
 
         initLayoutManager()
         initAdapter()
         checkForMargins()
         setUpRecyclerView()
-        setupToolbar()
 
 
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
@@ -127,22 +125,23 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
 
         binding.scanFab.visibility = View.GONE
-        binding.queueFab.visibility = View.GONE
         binding.shuffleFab.visibility = View.GONE
         isAllFabsVisible = false
         binding.mainFab.shrink()
 
 
-        val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        val mainGestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 binding.mainFab.performHapticFeedback()
 
+                binding.scanFab.hide()
+                binding.shuffleFab.hide()
+                binding.mainFab.shrink()
+
                 popup = PopupMenu(view.context, binding.mainFab)
 
-                // Use the MenuProvider to populate the PopupMenu's internal menu
                 onCreateMenu(popup.menu, popup.menuInflater)
 
-                // Link the selection logic
                 popup.setOnMenuItemClickListener { item ->
                     onMenuItemSelected(item)
                 }
@@ -160,57 +159,65 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 binding.mainFab.performHapticFeedback()
                 isAllFabsVisible = if (!isAllFabsVisible!!) {
                     binding.scanFab.show()
-                    binding.queueFab.show()
                     binding.shuffleFab.show()
                     binding.mainFab.extend()
                     true
                 } else {
                     binding.scanFab.hide()
-                    binding.queueFab.hide()
                     binding.shuffleFab.hide()
                     binding.mainFab.shrink()
                     false
                 }
                 return true
             }
+
+            override fun onLongPress(e: MotionEvent) {
+                if (playerViewModel.queue.isNotEmpty()) {
+                    binding.mainFab.performHapticFeedback()
+
+                    binding.scanFab.hide()
+                    binding.shuffleFab.hide()
+                    binding.mainFab.shrink()
+                    findNavController().navigate(R.id.nav_queue)
+                }
+            }
+        })
+
+        val shuffleGestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                binding.shuffleFab.performHapticFeedback()
+
+                binding.scanFab.hide()
+                binding.shuffleFab.hide()
+                binding.mainFab.shrink()
+
+                onShuffleClicked()
+                return true
+            }
+
+            override fun onLongPress(e: MotionEvent) {
+                binding.shuffleFab.performHapticFeedback()
+
+                binding.scanFab.hide()
+                binding.shuffleFab.hide()
+                binding.mainFab.shrink()
+
+                onShuffleLongClick()
+            }
         })
 
         binding.mainFab.setOnTouchListener { _, event ->
-            gestureDetector.onTouchEvent(event)
+            mainGestureDetector.onTouchEvent(event)
         }
 
-        binding.mainFab.setOnLongClickListener {
-            onShuffleLongClick()
-            true
-        }
-
-        binding.shuffleFab.setOnClickListener {
-            binding.shuffleFab.performHapticFeedback()
-
-            binding.scanFab.hide()
-            binding.queueFab.hide()
-            binding.shuffleFab.hide()
-            binding.mainFab.shrink()
-
-            onShuffleClicked()
-        }
-
-        binding.queueFab.setOnClickListener {
-            binding.queueFab.performHapticFeedback()
-
-            binding.scanFab.hide()
-            binding.queueFab.hide()
-            binding.shuffleFab.hide()
-            binding.mainFab.shrink()
-
-            findNavController().navigate(R.id.nav_queue)
+        binding.shuffleFab.setOnTouchListener { _, event ->
+            shuffleGestureDetector.onTouchEvent(event)
         }
 
         binding.scanFab.setOnClickListener{
             binding.scanFab.performHapticFeedback()
 
             binding.scanFab.hide()
-            binding.queueFab.hide()
             binding.shuffleFab.hide()
             binding.mainFab.shrink()
 
@@ -225,15 +232,11 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         binding.shuffleFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
         binding.shuffleFab.iconTint(requireContext().surfaceColor())
 
-        binding.queueFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
-        binding.queueFab.iconTint(requireContext().surfaceColor())
-
         binding.scanFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
         binding.scanFab.iconTint(requireContext().surfaceColor())
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
-            // Apply the status bar height as top padding
             v.updatePadding(top = insets.top)
             windowInsets
         }
@@ -277,16 +280,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             return true
         }
         return false
-    }
-
-    private fun setupToolbar() {
-//        toolbar.setNavigationOnClickListener {
-//            mainActivity.finishAndRemoveTask()
-//        }
-//
-//        val appName = resources.getString(titleRes)
-//        val title = appName.uppercase(Locale.getDefault())
-//        binding.appBarLayout.title = Html.fromHtml("<b>$title</b>", 0)
     }
 
     private fun setUpRecyclerView() {
@@ -352,13 +345,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     override fun scrollToTop() {
         recyclerView.scrollToPosition(0)
     }
-
-//    override fun onPrepareMenu(menu: Menu) {
-//        toolbar.overflowIcon?.colorFilter =
-//            BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-//                requireContext().primaryColor(),
-//                SRC_IN)
-//    }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_library, menu)
