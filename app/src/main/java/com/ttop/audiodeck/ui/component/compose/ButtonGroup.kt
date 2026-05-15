@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -30,23 +29,25 @@ import kotlin.toString
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> ButtonGroup(
-    modifier: Modifier = Modifier,
     onSelected: (T) -> Unit,
     buttonItems: List<T>,
     buttonStateResolver: (T) -> Boolean,
     buttonIconResolver: @Composable (T, Boolean) -> Painter? = { _, _ -> null },
     buttonTextResolver: @Composable (T) -> String = { it.toString() },
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     borderColor: Color,
     buttonColors: ToggleButtonColors
 ) {
     Row(
-        modifier = modifier.padding(8.dp),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         buttonItems.forEachIndexed { index, item ->
             val isChecked = buttonStateResolver(item)
             val buttonWeight = if (isChecked) 1.5f else 1f
             TonalToggleButton(
+                enabled = enabled,
                 checked = isChecked,
                 onCheckedChange = { onSelected(item) },
                 border = if (isChecked) BorderStroke(4.dp, borderColor) else null,

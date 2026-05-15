@@ -1,11 +1,25 @@
 package com.ttop.audiodeck.ui.screen.lyrics
 
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,18 +30,31 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ttop.audiodeck.data.model.lyrics.Lyrics
-import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
-import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
-import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.PlayerTheme
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
+import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
+import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
+import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.theme.PlayerTheme
+
+sealed class LyricsUiState(open val id: Long) {
+    data class Loading(override val id: Long) : LyricsUiState(id)
+    data class Empty(override val id: Long) : LyricsUiState(id)
+    data class Instrumental(override val id: Long) : LyricsUiState(id)
+    data class Plain(override val id: Long, val lyrics: String) : LyricsUiState(id)
+    data class Synced(override val id: Long, val syncedLyrics: SyncedLyrics) : LyricsUiState(id)
+}
+
+@Composable
+private fun rememberLyricsViewState(lyrics: SyncedLyrics): LyricsViewState {
+    return remember(lyrics) { LyricsViewState(lyrics) }
+}
 
 @Composable
 fun CoverLyricsScreen(
@@ -40,42 +67,28 @@ fun CoverLyricsScreen(
 ) {
     val context = LocalContext.current
 
+    val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
+
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
-
-    val lyricsResult by lyricsViewModel.lyricsResult.collectAsState()
-    val songProgress by playerViewModel.progressFlow.collectAsStateWithLifecycle(
-        initialValue = 0,
-        minActiveState = Lifecycle.State.RESUMED
-    )
-    val lyricsViewState = remember(lyricsResult.syncedLyrics) {
-        LyricsViewState(lyricsResult.syncedLyrics.content)
-    }
-
-    LaunchedEffect(songProgress) {
-        lyricsViewState.updatePosition(songProgress)
-    }
-
-    val plainScrollState = rememberScrollState()
-    LaunchedEffect(lyricsResult.id) {
-        plainScrollState.scrollTo(0)
-    }
+    val uiState by lyricsViewModel.lyricsUiState.collectAsState()
 
     val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
         initial = PlayerColorScheme.themeColorScheme(context)
     )
+
     PlayerTheme(playerColorScheme) {
         Box(modifier = modifier.fillMaxSize()) {
             LyricsSurface(
-                modifier = Modifier.fillMaxSize(),
-                result = lyricsResult,
-                state = lyricsViewState,
+                uiState = uiState,
+                playerViewModel = playerViewModel,
                 settings = lyricsViewSettings,
                 contentColor = Color(playerColorScheme.toolbarColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
-                scrollState = plainScrollState,
                 textAlign = TextAlign.Center,
-                playerViewModel = playerViewModel
-            ) { playerViewModel.seekTo(it.startAt) }
+                isPlaying = isPlaying,
+                onSeekToLine = { playerViewModel.seekTo(it.startAt) },
+                modifier = Modifier.fillMaxSize(),
+            )
 
             FilledIconButton(
                 modifier = Modifier
@@ -131,70 +144,94 @@ fun CoverLyricsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LyricsSurface(
-    result: LyricsResult,
-    state: LyricsViewState,
+    playerViewModel: PlayerViewModel,
+    uiState: LyricsUiState,
     settings: LyricsViewSettings,
     contentColor: Color,
     fadingEdges: FadingEdges,
-    scrollState: ScrollState,
     textAlign: TextAlign?,
-    modifier: Modifier = Modifier,
-    playerViewModel: PlayerViewModel,
-    onSeekToLine: (Lyrics.Line) -> Unit
+    isPlaying: Boolean,
+    onSeekToLine: (SyncedLyrics.Line) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    CompositionLocalProvider(
-        LocalContentColor provides contentColor
-    ) {
-        val contentColor = contentColor
-        Box(modifier) {
-            if (result.loading) {
-                CircularProgressIndicator(
+    val contentColor = contentColor
+
+    Box(modifier) {
+        when (uiState) {
+            is LyricsUiState.Empty -> {
+                Text(
+                    text = stringResource(R.string.no_lyrics_found),
+                    color = contentColor,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .align(Alignment.Center)
+                )
+            }
+
+            is LyricsUiState.Loading -> {
+                CircularWavyProgressIndicator(
+                    color = contentColor,
                     modifier = Modifier.align(Alignment.Center)
                 )
-            } else {
-                when {
-                    state.lyrics != null -> {
-                        LyricsView(
-                            state = state,
-                            settings = settings,
-                            fadingEdges = fadingEdges,
-                            contentColor = contentColor,
-                            playerViewModel = playerViewModel
-                        ) { onSeekToLine(it) }
-                    }
+            }
 
-                    !result.plainLyrics.content.isNullOrBlank() -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .nestedScroll(rememberNestedScrollInteropConnection())
-                                .fadingEdges(fadingEdges)
-                                .verticalScroll(scrollState)
-                                .padding(settings.contentPadding)
-                        ) {
-                            Text(
-                                text = result.plainLyrics.content,
-                                color = contentColor,
-                                textAlign = textAlign,
-                                style = settings.unsyncedStyle,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
+            is LyricsUiState.Instrumental -> {
+                AnimatedEqBars(
+                    color = contentColor,
+                    isPlaying = isPlaying,
+                    barCount = 5,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .align(Alignment.Center)
+                )
+            }
 
-                    else -> {
-                        Text(
-                            text = stringResource(R.string.no_lyrics_found),
-                            color = contentColor,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp)
-                                .align(Alignment.Center)
-                        )
-                    }
+            is LyricsUiState.Plain -> {
+                val scrollState = rememberScrollState()
+
+                val song by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
+                LaunchedEffect(song) {
+                    scrollState.scrollTo(0)
                 }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(rememberNestedScrollInteropConnection())
+                        .fadingEdges(fadingEdges)
+                        .verticalScroll(scrollState)
+                        .padding(settings.contentPadding)
+                ) {
+                    Text(
+                        text = uiState.lyrics,
+                        color = contentColor,
+                        textAlign = textAlign,
+                        style = settings.unsyncedStyle,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            is LyricsUiState.Synced -> {
+                val lyricsViewState = rememberLyricsViewState(uiState.syncedLyrics)
+
+                val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle()
+                LaunchedEffect(progress) {
+                    lyricsViewState.updatePosition(progress)
+                }
+
+                LyricsView(
+                    state = lyricsViewState,
+                    settings = settings,
+                    fadingEdges = fadingEdges,
+                    contentColor = contentColor,
+                    playerViewModel = playerViewModel,
+                    onLineClick = { onSeekToLine(it) }
+                )
             }
         }
     }

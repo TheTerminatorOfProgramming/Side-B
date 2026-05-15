@@ -151,30 +151,20 @@
 
     <!-- Lyrics viewer -->
     <string name="action_hide_lyrics">Hide lyrics</string>
-    <string name="action_import_synchronized_lyrics">Import synced lyrics</string>
-    <string name="action_share_synchronized_lyrics">Share synced lyrics</string>
     <string name="action_show_lyrics">Show lyrics</string>
     <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="choose_lyrics">Choose the type of lyrics</string>
-    <string name="could_not_import_lyrics_for_song_x">Couldn\'t import lyrics for %s</string>
-    <string name="do_you_want_to_import_lrc_lyrics_for_song_x"><![CDATA[Do you want to import synchronized LRC lyrics for <b>%s</b>?]]></string>
     <string name="download_lyrics">Download lyrics</string>
     <string name="downloaded_lyrics">Downloaded</string>
     <string name="embedded_lyrics">Embedded</string>
-    <string name="external_file_lyrics">External file</string>
     <string name="failed_to_update_lyrics">Failed to update lyrics.</string>
-    <string name="import_lyrics_for_song_x">Imported lyrics for %s</string>
-    <string name="lyrics_source_external_file">Lyrics come from an external file. You can\'t edit this file directly from AudioDeck.</string>
     <string name="lyrics_were_updated_successfully">Lyrics were updated successfully.</string>
     <string name="no_lyrics_found">No lyrics found</string>
-    <string name="no_synced_lyrics_found">No synced lyrics found</string>
     <string name="plain_lyrics">Plain</string>
     <string name="search_lyrics">Search lyrics</string>
-    <string name="select_a_file_containing_synchronized_lyrics">Select a LRC file containing synced lyrics.</string>
     <string name="synced_lyrics">Synced</string>
     <string name="there_are_no_changes_to_save">There are no changes to save.</string>
     <string name="write_lyrics_here">Write lyrics here</string>
-    <string name="write_synced_lyrics_here">Write synced lyrics here</string>
 
     <!-- Sleep timer -->
     <string name="action_sleep_timer">Sleep timer</string>
@@ -372,6 +362,7 @@
     <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
     <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
     <string name="lyrics_line_spacing_title">Line spacing</string>
+    <string name="preferred_lyrics_file_format_title">Preferred file format</string>
     <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover.</string>
     <string name="synced_font_size_title">Synced lyrics font size</string>
     <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding. This optimizes the file parsing process but in some cases could result in unusual characters in track lyrics. It might require an app restart</string>
@@ -570,7 +561,6 @@
     <string name="history_label">History</string>
     <string name="horizontal_albums">Horizontal albums</string>
     <string name="horizontal_flip">Horizontal Flip</string>
-    <string name="i_am_listening">I\'m listening…</string>
     <string name="ignore_device_rotation">Ignore device rotation setting</string>
     <string name="ignore_singles">Ignore singles</string>
     <string name="image_size_large">Large (slower)</string>
@@ -749,6 +739,7 @@
     <string name="uncaught_error_restart_app">Restart app</string>
     <string name="uncaught_error_send">Send report</string>
     <string name="uncaught_error_title">Oops! That wasn\'t supposed to happen!</string>
+    <string name="undo_changes">Undo changes</string>
     <string name="unknown_artist">Unknown Artist</string>
     <string name="unknown_year">Unknown Year</string>
     <string name="unplayable_file">Couldn\'t play this track.</string>
@@ -770,4 +761,11 @@
     <string name="you_cannot_select_more_than_x_categories">You can\'t select more than %s categories.</string>
     <string name="you_have_to_select_at_least_two_categories">You have to select at least two categories including settings</string>
     <string name="zoom_out">Zoom Out</string>
+
+
+    <string name="file_lyrics">File</string>
+    <string name="ttml_file_lyrics">TTML</string>
+    <string name="lrc_file_lyrics">LRC</string>
+    <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck.</string>
+    <string name="write_synced_lyrics_here">Write synced lyrics here</string>
 </resources>

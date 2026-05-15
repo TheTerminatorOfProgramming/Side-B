@@ -21,11 +21,9 @@ import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.text.Html
 import android.view.*
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.PopupMenu
-import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
@@ -60,7 +58,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import org.koin.android.ext.android.inject
-import java.util.Locale
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsMainActivityFragment(R.layout.fragment_main_recycler), IScrollHelper,

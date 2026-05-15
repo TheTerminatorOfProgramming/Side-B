@@ -65,6 +65,16 @@
         <item>delete</item>
     </string-array>
 
+    <string-array name="pref_lyrics_file_format_entries">
+        <item>@string/ttml_file_lyrics</item>
+        <item>@string/lrc_file_lyrics</item>
+    </string-array>
+
+    <string-array name="pref_lyrics_file_format_values">
+        <item>ttml</item>
+        <item>lrc</item>
+    </string-array>
+
     <string-array name="pref_playlists_cutoff_entries">
         <item>@string/today</item>
         <item>@string/yesterday</item>
