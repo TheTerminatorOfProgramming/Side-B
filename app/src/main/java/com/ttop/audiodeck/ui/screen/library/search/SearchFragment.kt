@@ -200,7 +200,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupRecyclerView() {
-        searchAdapter = SearchAdapter(requireActivity(), emptyList(), this).apply {
+        searchAdapter = SearchAdapter(requireActivity(), emptyList(), binding.recyclerView, 0,this).apply {
             registerAdapterDataObserver(adapterDataObserver)
         }
         binding.recyclerView.apply {

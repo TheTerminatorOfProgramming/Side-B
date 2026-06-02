@@ -1,5 +1,7 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.ResValue
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
@@ -16,13 +18,14 @@ android {
     compileSdk = 37
     namespace = "com.ttop.audiodeck"
 
+    val currentDateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
     defaultConfig {
         minSdk = 34
         targetSdk = 37
 
         applicationId = namespace
-        versionCode = 20260514
-        versionName = "2026.05.14"
+        versionCode = currentDateTime.replace("-", "").toInt()
+        versionName = currentDateTime
     }
 
     val signingProperties = getProperties("keystore.properties")

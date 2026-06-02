@@ -69,17 +69,6 @@
         app:title="@string/general_header"
         app:layout="@layout/preference_category_title">
 
-        <SeekBarPreference
-            app:title="@string/number_of_categories_title"
-            app:summary="@string/number_of_categories_summary"
-            android:max="9"
-            app:min="5"
-            app:defaultValue="5"
-            app:showSeekBarValue="true"
-            app:updatesContinuously="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="number_of_library_items_allowed"/>
-
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:title="@string/library_categories_title"
             app:summary="@string/library_categories_summary"
@@ -169,7 +158,7 @@
             app:summary="@string/min_song_duration_summary"
             android:max="120"
             app:min="0"
-            app:defaultValue="60"
+            app:defaultValue="15"
             app:showSeekBarValue="true"
             app:layout="@layout/list_item_view_seekbar"
             app:key="minimum_song_duration"/>

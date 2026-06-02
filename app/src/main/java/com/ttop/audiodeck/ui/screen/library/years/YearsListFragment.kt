@@ -68,7 +68,7 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     override fun createAdapter(): YearAdapter {
         notifyLayoutResChanged(itemLayoutRes)
         val dataSet = adapter?.dataSet ?: ArrayList()
-        return YearAdapter(mainActivity, dataSet, itemLayoutRes, this)
+        return YearAdapter(mainActivity, dataSet, recyclerView, 200, itemLayoutRes, this)
     }
 
     override fun yearClick(year: ReleaseYear) {

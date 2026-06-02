@@ -20,6 +20,7 @@ package com.ttop.audiodeck.ui.component.base
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
+import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.MenuRes
 import androidx.fragment.app.FragmentActivity
@@ -27,7 +28,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 
 abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
-    private val activity: FragmentActivity, @MenuRes protected var menuRes: Int
+    private val activity: FragmentActivity, @MenuRes protected var menuRes: Int, recyclerView: RecyclerView?, protected var margin: Int,
 ) : RecyclerView.Adapter<VH>(), ActionMode.Callback {
 
     var actionMode: ActionMode? = null
@@ -36,9 +37,14 @@ abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
         get() = actionMode != null
     private val checked: MutableList<I> = ArrayList()
 
+    open var recycler: RecyclerView? = recyclerView
+
     override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
         val inflater = mode.menuInflater
         inflater?.inflate(menuRes, menu)
+        val params = recycler?.layoutParams as ViewGroup.MarginLayoutParams
+        params.topMargin = margin // Value in pixels
+        recycler?.layoutParams = params
         return true
     }
 
@@ -60,6 +66,9 @@ abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
     override fun onDestroyActionMode(mode: ActionMode) {
         clearChecked()
         actionMode = null
+        val params = recycler?.layoutParams as ViewGroup.MarginLayoutParams
+        params.topMargin = 0 // Value in pixels
+        recycler?.layoutParams = params
         onBackPressedCallback.remove()
     }
 

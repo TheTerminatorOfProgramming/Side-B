@@ -20,6 +20,7 @@ package com.ttop.audiodeck.ui.adapters.song
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentActivity
+import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
@@ -32,10 +33,12 @@ import com.ttop.audiodeck.ui.ISongCallback
 class SimpleSongAdapter(
     context: FragmentActivity,
     songs: List<Song>,
+    recyclerView: RecyclerView?,
+    margin: Int,
     layoutRes: Int,
     sortMode: SongSortMode,
     callback: ISongCallback
-) : SongAdapter(context, songs, layoutRes, sortMode, callback) {
+) : SongAdapter(context, songs, recyclerView, margin, layoutRes, sortMode, callback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         return ViewHolder(LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false))

@@ -67,6 +67,7 @@
 
     <!--ACTION-MODE-STYLE-->
     <style name="ActionModeStyle" parent="@style/Widget.AppCompat.ActionMode">
+        <item name="colorControlNormal">@color/grey</item>
         <item name="background">@android:color/white</item>
         <item name="titleTextStyle">@style/ActionModeTitleTextStyle</item>
         <item name="navigationIconTint">@android:color/black</item>
@@ -74,6 +75,7 @@
     </style>
 
     <style name="ActionModeStyleMD3" parent="@style/Widget.AppCompat.ActionMode">
+        <item name="colorControlNormal">@color/m3_other</item>
         <item name="background">@color/m3_widget_background</item>
         <item name="titleTextStyle">@style/ActionModeTitleTextStyleMD3</item>
         <item name="navigationIconTint">@color/m3_accent_color</item>

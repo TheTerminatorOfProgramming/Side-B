@@ -161,6 +161,8 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         playlistSongAdapter = PlaylistSongAdapter(
             activity = mainActivity,
             dataSet = emptyList(),
+            recyclerView = binding.recyclerView,
+            margin = 0,
             itemLayoutRes = R.layout.item_list,
             isLockDrag = Preferences.lockedPlaylists,
             callback = this

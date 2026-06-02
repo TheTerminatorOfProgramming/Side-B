@@ -266,7 +266,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     }
 
     private fun songAdapter(songs: List<Song> = listOf()): SongAdapter =
-        SongAdapter(requireActivity(), songs, R.layout.item_list, callback = this)
+        SongAdapter(requireActivity(), songs, recyclerView = null, R.layout.item_list, callback = this)
 
     private fun artistAdapter(artists: List<Artist> = listOf()): ArtistAdapter =
         ArtistAdapter(
@@ -274,11 +274,13 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             dataSet = artists,
             itemLayoutRes = R.layout.item_grid_circle_single_row,
             sortMode = ArtistSortMode.AllArtists,
-            callback = this
+            callback = this,
+            recyclerView = binding.recyclerView,
+            margin = 0
         )
 
     private fun albumAdapter(albums: List<Album> = listOf()): AlbumAdapter =
-        AlbumAdapter(requireActivity(), albums, R.layout.item_grid, callback = this)
+        AlbumAdapter(requireActivity(), albums, R.layout.item_grid, callback = this, recyclerView = binding.recyclerView, margin = 0)
 
     private fun linearLayoutManager(): LinearLayoutManager =
         LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)

@@ -110,6 +110,8 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             activity = mainActivity,
             files = dataSet,
             itemLayoutRes = itemLayoutRes,
+            recyclerView = recyclerView,
+            margin = 200,
             sortMode = sortMode,
             songClickBehavior = Preferences.songClickAction,
             playOptionAlwaysVisible = Preferences.playOptionAlwaysVisible,

@@ -148,6 +148,8 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         songAdapter = SimpleSongAdapter(
             context = requireActivity(),
             songs = getArtist().sortedSongs,
+            recyclerView = binding.recyclerView,
+            margin = 0,
             layoutRes = itemLayoutRes,
             sortMode = SongSortMode.ArtistSongs,
             callback = this
@@ -209,7 +211,9 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             activity = requireActivity(),
             dataSet = emptyList(),
             itemLayoutRes = R.layout.item_artist,
-            callback = this
+            callback = this,
+            recyclerView = binding.recyclerView,
+            margin = 0
         )
         similarArtistAdapter = HorizontalListAdapter(getString(R.string.similar_artists), similarAdapter)
 

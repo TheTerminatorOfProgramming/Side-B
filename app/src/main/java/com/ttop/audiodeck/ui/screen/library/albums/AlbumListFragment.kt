@@ -150,7 +150,9 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
             dataSet = dataSet,
             itemLayoutRes = itemLayoutRes,
             sortMode = AlbumSortMode.AllAlbums,
-            callback = this
+            callback = this,
+            recyclerView = recyclerView,
+            margin = 200
         )
     }
 

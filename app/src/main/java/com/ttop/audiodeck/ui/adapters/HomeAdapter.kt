@@ -22,11 +22,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Suggestion
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.IHomeCallback
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -35,7 +39,8 @@ import kotlin.reflect.KProperty
  * @author Christians M. A. (mardous)
  */
 @SuppressLint("NotifyDataSetChanged")
-class HomeAdapter(
+open class HomeAdapter(
+    protected val activity: FragmentActivity,
     dataSet: List<Suggestion>,
     private val callback: IHomeCallback
 ) : RecyclerView.Adapter<HomeAdapter.ViewHolder>() {
@@ -79,6 +84,8 @@ class HomeAdapter(
 
         init {
             moreButton?.setOnClickListener(this)
+            moreButton?.backgroundTintList = activity.primaryColor().toColorStateList()
+            moreButton?.iconTint = activity.surfaceColor().toColorStateList()
         }
 
         private val current: Suggestion?

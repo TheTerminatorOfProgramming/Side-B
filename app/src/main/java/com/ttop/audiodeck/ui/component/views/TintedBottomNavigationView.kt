@@ -38,6 +38,6 @@ class TintedBottomNavigationView @JvmOverloads constructor(
     }
 
     override fun getMaxItemCount(): Int {
-        return Preferences.maximumNumberOfLibraryCategories
+        return 7
     }
 }

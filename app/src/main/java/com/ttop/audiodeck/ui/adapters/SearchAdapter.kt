@@ -39,17 +39,20 @@ import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.media.*
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.ISearchCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
-class SearchAdapter(
-    activity: FragmentActivity,
+open class SearchAdapter(
+    protected val activity: FragmentActivity,
     dataSet: List<Any>,
+    recyclerView: RecyclerView?,
+    margin: Int,
     private val callback: ISearchCallback? = null
-) : AbsMultiSelectAdapter<SearchAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection) {
+) : AbsMultiSelectAdapter<SearchAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection, recyclerView, margin) {
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Any>, _: List<Any> ->
         notifyDataSetChanged()
@@ -91,6 +94,8 @@ class SearchAdapter(
                 val album = dataSet[position] as Album
                 holder.title?.text = album.name.displayArtistName()
                 holder.text?.text = album.albumInfo()
+                holder.title?.setTextColor(activity.primaryColor())
+                holder.text?.setTextColor(activity.primaryColor())
                 holder.image?.let {
                     it.transitionName = album.id.toString()
                     it.albumImage(album)
@@ -101,6 +106,8 @@ class SearchAdapter(
                 val artist = dataSet[position] as Artist
                 holder.title?.text = artist.displayName()
                 holder.text?.text = artist.artistInfo(holder.itemView.context)
+                holder.title?.setTextColor(activity.primaryColor())
+                holder.text?.setTextColor(activity.primaryColor())
                 holder.image?.let {
                     it.transitionName = if (artist.isAlbumArtist) artist.name else artist.id.toString()
                     it.artistImage(artist)
@@ -114,6 +121,8 @@ class SearchAdapter(
                 holder.menu?.isGone = isChecked
                 holder.title?.text = song.title
                 holder.text?.text = song.songInfo()
+                holder.title?.setTextColor(activity.primaryColor())
+                holder.text?.setTextColor(activity.primaryColor())
                 holder.image?.songImage(song)
             }
 
@@ -121,6 +130,8 @@ class SearchAdapter(
                 val playlist = dataSet[position] as PlaylistWithSongs
                 holder.title?.text = playlist.playlistEntity.playlistName
                 holder.text?.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
+                holder.title?.setTextColor(activity.primaryColor())
+                holder.text?.setTextColor(activity.primaryColor())
                 holder.image?.playlistImage(playlist)
             }
 
@@ -128,6 +139,8 @@ class SearchAdapter(
                 val genre = dataSet[position] as Genre
                 holder.title?.text = genre.name
                 holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
+                holder.title?.setTextColor(activity.primaryColor())
+                holder.text?.setTextColor(activity.primaryColor())
             }
 
             else -> holder.title?.text = dataSet[position].toString()

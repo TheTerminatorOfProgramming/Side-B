@@ -226,6 +226,7 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
                 )
             }
         }
+        binding.blur.alpha = 0.25f
     }
 
     fun setUpProgressStyle() {

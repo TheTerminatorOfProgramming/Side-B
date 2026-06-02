@@ -25,6 +25,7 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.RecyclerView
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemAdapter
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemState
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemViewHolder
@@ -46,11 +47,13 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class PlaylistSongAdapter(
     activity: FragmentActivity,
     dataSet: List<Song>,
+    recyclerView: RecyclerView?,
+    margin: Int,
     @LayoutRes
     itemLayoutRes: Int,
     isLockDrag: Boolean,
     callback: ISongCallback? = null
-) : SongAdapter(activity, dataSet, itemLayoutRes, null, callback),
+) : SongAdapter(activity, dataSet, recyclerView, margin, itemLayoutRes, null, callback),
     DraggableItemAdapter<PlaylistSongAdapter.ViewHolder> {
 
     var isLockDrag = isLockDrag

@@ -103,6 +103,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsMode
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.resources.primaryColor
@@ -112,6 +113,9 @@ import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.MediaImage
+import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
+import com.ttop.audiodeck.ui.component.compose.menu.OverflowMenu
+import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -205,6 +209,7 @@ fun LyricsEditorScreen(
         }
     }
 
+    var showNoConnectionDialog by remember { mutableStateOf(false) }
     var showLyricsDownloadDialog by remember { mutableStateOf(false) }
     var showLyricsSearchDialog by remember { mutableStateOf(false) }
     var downloadedLyricsForSelector by rememberSaveable { mutableStateOf<RawLyrics.Remote?>(null) }
@@ -244,6 +249,8 @@ fun LyricsEditorScreen(
     LaunchedEffect(Unit) {
         viewModel.loadEditorContent(song)
     }
+
+    val isLyricsDownloadEnabled by viewModel.lyricsDownloadEnabled.collectAsStateWithLifecycle()
 
     val uiState by viewModel.lyricsEditorUiState.collectAsStateWithLifecycle()
     val editedContent = rememberSaveable(saver = SnapshotMapSaver) { mutableStateMapOf() }
@@ -287,6 +294,18 @@ fun LyricsEditorScreen(
         )
     }
 
+    if (showNoConnectionDialog) {
+        AlertDialog(
+            onDismissRequest = { showNoConnectionDialog = false },
+            text = { Text(stringResource(R.string.connection_unavailable)) },
+            confirmButton = {
+                Button(onClick = { showNoConnectionDialog = false }) {
+                    Text(stringResource(R.string.close_action))
+                }
+            }
+        )
+    }
+
     if (showLyricsDownloadDialog) {
         LyricsSearchDialog(
             song = song,
@@ -318,6 +337,14 @@ fun LyricsEditorScreen(
 
     fun saveContent() {
         viewModel.saveLyrics(song, editedContent)
+    }
+
+    fun downloadLyrics() {
+        if (NetworkFeature.isOnline(context)) {
+            showLyricsDownloadDialog = true
+        } else {
+            showNoConnectionDialog =  true
+        }
     }
 
     fun undoChanges() {
@@ -365,16 +392,47 @@ fun LyricsEditorScreen(
                     }
                 },
                 actions = {
-                    TopAppBarActions(
-                        isLandscape = isLandscape,
-                        enabled = !uiState.isLoading && !isFileSource,
-                        onSaveClick = { saveContent() },
-                        onDownloadClick = { showLyricsDownloadDialog = true },
-                        onSearchClick = { showLyricsSearchDialog = true },
-                        onPasteClick = { pasteFromClipboard() },
-                        onUndoChangesClick = { undoChanges() },
-                        onSelectAllClick = { selectAllText() }
-                    )
+                    if (isLandscape) {
+                        TopAppBarMenu(
+                            showItemIcons = true,
+                            items = listOf(
+                                MenuItem.Button.Action(
+                                    text = stringResource(R.string.action_save),
+                                    icon = painterResource(R.drawable.ic_save_24dp),
+                                    enabled = !uiState.isLoading && !isFileSource,
+                                    onClick = { saveContent() }
+                                ),
+                                MenuItem.Button.Action(
+                                    text = stringResource(R.string.download_lyrics),
+                                    icon = painterResource(R.drawable.ic_download_24dp),
+                                    enabled = !uiState.isLoading && !isFileSource,
+                                    visible = isLyricsDownloadEnabled,
+                                    onClick = { downloadLyrics() }
+                                ),
+                                MenuItem.Button.DropDown(
+                                    text = stringResource(R.string.search_lyrics),
+                                    icon = painterResource(R.drawable.ic_search_24dp),
+                                    onClick = { showLyricsSearchDialog = true }
+                                ),
+                                MenuItem.Button.DropDown(
+                                    text = stringResource(android.R.string.paste),
+                                    icon = painterResource(R.drawable.ic_content_paste_24dp),
+                                    onClick = { pasteFromClipboard() }
+                                ),
+                                MenuItem.Button.DropDown(
+                                    text = stringResource(R.string.select_all_title),
+                                    icon = painterResource(R.drawable.ic_select_all_24dp),
+                                    onClick = { selectAllText() }
+                                ),
+                                MenuItem.Button.DropDown(
+                                    text = stringResource(R.string.undo_changes),
+                                    icon = painterResource(R.drawable.ic_restart_alt_24dp),
+                                    dangerous = true,
+                                    onClick = { undoChanges() }
+                                )
+                            )
+                        )
+                    }
                 }
             )
         },
@@ -382,8 +440,9 @@ fun LyricsEditorScreen(
             if (!isLandscape) {
                 LyricsEditorBottomBar(
                     enabled = !uiState.isLoading && !isFileSource,
+                    downloadEnabled = isLyricsDownloadEnabled,
                     onSearchClick = { showLyricsSearchDialog = true },
-                    onDownloadClick = { showLyricsDownloadDialog = true },
+                    onDownloadClick = { downloadLyrics() },
                     onSelectAllClick = { selectAllText() },
                     onPasteClick = { pasteFromClipboard() },
                     onUndoChangesClick = { undoChanges() },
@@ -683,6 +742,7 @@ private fun LyricsEditorHeader(
 @Composable
 private fun LyricsEditorBottomBar(
     enabled: Boolean,
+    downloadEnabled: Boolean,
     onSearchClick: () -> Unit,
     onDownloadClick: () -> Unit,
     onPasteClick: () -> Unit,
@@ -691,7 +751,7 @@ private fun LyricsEditorBottomBar(
     onSelectAllClick: () -> Unit
 ) {
     val context = LocalContext.current
-    var showMenu by remember { mutableStateOf(false) }
+
     FlexibleBottomAppBar(
         containerColor = Color(context.primaryColor())
     ) {
@@ -707,7 +767,7 @@ private fun LyricsEditorBottomBar(
         }
         IconButton(
             onClick = onDownloadClick,
-            enabled = enabled
+            enabled = enabled && downloadEnabled
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_download_24dp),
@@ -743,152 +803,24 @@ private fun LyricsEditorBottomBar(
                 contentDescription = stringResource(android.R.string.paste)
             )
         }
-        Box {
-            IconButton(
-                onClick = { showMenu = true },
-                enabled = enabled
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more_vert_24dp),
-                    tint = Color(context.surfaceColor()),
-                    contentDescription = stringResource(R.string.action_more)
-                )
-            }
-            DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.select_all_title)) },
-                    onClick = {
-                        onSelectAllClick()
-                        showMenu = false
-                    },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_select_all_24dp),
-                            contentDescription = null
-                        )
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.undo_changes)) },
-                    onClick = {
-                        onUndoChangesClick()
-                        showMenu = false
-                    },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_restart_alt_24dp),
-                            contentDescription = null
-                        )
-                    }
-                )
-            }
-        }
-    }
-}
+        OverflowMenu(
+            enabled = enabled,
+            items = listOf(
+                MenuItem.Button.DropDown(
+                    text = stringResource(R.string.select_all_title),
+                    icon = painterResource(R.drawable.ic_select_all_24dp),
+                    onClick = { onSelectAllClick() }
+                ),
+                MenuItem.Button.DropDown(
+                    text = stringResource(R.string.undo_changes),
+                    icon = painterResource(R.drawable.ic_restart_alt_24dp),
+                    dangerous = true,
+                    onClick = { onUndoChangesClick() }
 
-@Composable
-fun TopAppBarActions(
-    isLandscape: Boolean,
-    enabled: Boolean,
-    onSaveClick: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onSearchClick: () -> Unit,
-    onPasteClick: () -> Unit,
-    onUndoChangesClick: () -> Unit,
-    onSelectAllClick: () -> Unit
-) {
-    var showMenu by remember { mutableStateOf(false) }
-    if (isLandscape) {
-        IconButton(
-            onClick = {
-                onSaveClick()
-                showMenu = false
-            },
-            enabled = enabled
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_save_24dp),
-                contentDescription = stringResource(R.string.action_save)
+
+                )
             )
-        }
-        IconButton(
-            onClick = onDownloadClick,
-            enabled = enabled
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_download_24dp),
-                contentDescription = stringResource(R.string.download_lyrics)
-            )
-        }
-        IconButton(
-            onClick = { showMenu = true },
-            enabled = enabled
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_more_vert_24dp),
-                contentDescription = stringResource(R.string.action_more)
-            )
-        }
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false }
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.search_lyrics)) },
-                onClick = {
-                    onSearchClick()
-                    showMenu = false
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search_24dp),
-                        contentDescription = null
-                    )
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(android.R.string.paste)) },
-                onClick = {
-                    onPasteClick()
-                    showMenu = false
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_content_paste_24dp),
-                        contentDescription = null
-                    )
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.select_all_title)) },
-                onClick = {
-                    onSelectAllClick()
-                    showMenu = false
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_select_all_24dp),
-                        contentDescription = null
-                    )
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.undo_changes)) },
-                onClick = {
-                    onUndoChangesClick()
-                    showMenu = false
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_restart_alt_24dp),
-                        contentDescription = null
-                    )
-                }
-            )
-        }
+        )
     }
 }
 

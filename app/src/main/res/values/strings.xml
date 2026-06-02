@@ -379,8 +379,6 @@
     <string name="index_font_size_title">Index font size</string>
     <string name="index_preview_summary">Show the preview for the alphabet index.</string>
     <string name="index_preview_title">Index preview</string>
-    <string name="number_of_categories_summary">Set the maximum number of library categories allowed. This includes the non-removable settings category. Requires app restart.</string>
-    <string name="number_of_categories_title">Library categories limit</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_title">Rotation lock</string>
@@ -465,6 +463,7 @@
     <string name="album_or_artist_shuffle_all">Shuffle all</string>
     <string name="albums_label">Albums</string>
     <string name="albums_shuffle">Albums shuffle</string>
+    <string name="arranger">Arranger</string>
     <string name="artist">Artist</string>
     <string name="artists_label">Artists</string>
     <string name="artists_shuffle">Artists shuffle</string>
@@ -758,7 +757,7 @@
     <string name="year">Year</string>
     <string name="yes">Yes</string>
     <string name="yesterday">Yesterday</string>
-    <string name="you_cannot_select_more_than_x_categories">You can\'t select more than %s categories.</string>
+    <string name="you_cannot_select_more_than_7_categories">You can\'t select more than 7 categories.</string>
     <string name="you_have_to_select_at_least_two_categories">You have to select at least two categories including settings</string>
     <string name="zoom_out">Zoom Out</string>
 

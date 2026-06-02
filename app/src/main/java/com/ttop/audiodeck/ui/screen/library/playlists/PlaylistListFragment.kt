@@ -78,7 +78,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
     override fun createAdapter(): PlaylistAdapter {
         notifyLayoutResChanged(itemLayoutRes)
         val dataSet = adapter?.dataSet ?: ArrayList()
-        return PlaylistAdapter(mainActivity, dataSet, itemLayoutRes, this)
+        return PlaylistAdapter(mainActivity, dataSet, recyclerView, 200, itemLayoutRes, this)
     }
 
     override fun playlistClick(playlist: PlaylistWithSongs) {

@@ -82,7 +82,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         setupListeners()
         checkForMargins()
 
-        homeAdapter = HomeAdapter(arrayListOf(), this).also {
+        homeAdapter = HomeAdapter(requireActivity(), arrayListOf(), this).also {
             it.registerAdapterDataObserver(adapterDataObserver)
         }
         binding.recyclerView.apply {
@@ -242,7 +242,9 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
                 dataSet = (suggestion.items as List<Artist>),
                 itemLayoutRes = R.layout.item_artist,
                 sortMode = ArtistSortMode.AllArtists,
-                callback = this
+                callback = this,
+                recyclerView = binding.recyclerView,
+                margin = 0
             )
 
             ContentType.TopAlbums,
@@ -250,13 +252,16 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
                 mainActivity,
                 (suggestion.items as List<Album>),
                 R.layout.item_album_gradient,
-                callback = this
+                callback = this,
+                recyclerView = binding.recyclerView,
+                margin = 0
             )
 
             ContentType.Favorites,
             ContentType.NotRecentlyPlayed -> SongAdapter(
                 mainActivity,
                 (suggestion.items as List<Song>),
+                recyclerView = binding.recyclerView,
                 R.layout.item_image,
                 callback = this
             )

@@ -113,17 +113,6 @@ fun Context.webSearch(vararg keys: String?) {
     }
 }
 
-fun Context.isOnline(requestOnlyWifi: Boolean): Boolean {
-    val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val networkCapabilities = cm.getNetworkCapabilities(cm.activeNetwork)
-    if (networkCapabilities != null) {
-        return if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-            true
-        } else networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && !requestOnlyWifi
-    }
-    return false
-}
-
 fun Context.onUI(action: () -> Unit) {
     if (this is Activity) {
         runOnUiThread { action() }

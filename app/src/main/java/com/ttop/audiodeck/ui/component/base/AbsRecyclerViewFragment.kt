@@ -69,8 +69,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     protected var adapter: A? = null
     protected var layoutManager: LM? = null
 
-    //val toolbar: Toolbar get() = binding.appBarLayout.toolbar
-
     lateinit var popup: PopupMenu
 
     abstract val isShuffleVisible: Boolean
@@ -90,12 +88,10 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         _binding = FragmentMainRecyclerBinding.bind(view)
 
         topLevelTransition(view)
-
         initLayoutManager()
         initAdapter()
         checkForMargins()
         setUpRecyclerView()
-
 
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
             binding.mainFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -120,12 +116,21 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         setupAlphabetIndexSize()
 
+        popup = PopupMenu(view.context, binding.mainFab)
+        onCreateMenu(popup.menu, popup.menuInflater)
+
+        popup.setOnMenuItemClickListener { item ->
+            onMenuItemSelected(item)
+        }
+
+        if (Preferences.useFastScroller) {
+            popup.menu.removeItem(R.id.action_toggle_index)
+        }
 
         binding.scanFab.visibility = View.GONE
         binding.shuffleFab.visibility = View.GONE
         isAllFabsVisible = false
         binding.mainFab.shrink()
-
 
         val mainGestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
@@ -134,18 +139,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 binding.scanFab.hide()
                 binding.shuffleFab.hide()
                 binding.mainFab.shrink()
-
-                popup = PopupMenu(view.context, binding.mainFab)
-
-                onCreateMenu(popup.menu, popup.menuInflater)
-
-                popup.setOnMenuItemClickListener { item ->
-                    onMenuItemSelected(item)
-                }
-
-                if (Preferences.useFastScroller) {
-                    popup.menu.removeItem(R.id.action_toggle_index)
-                }
 
                 popup.show()
 

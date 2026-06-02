@@ -9,8 +9,10 @@ import android.app.PendingIntent
 import android.content.*
 import android.os.*
 import android.util.Log
+import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.core.os.postDelayed
 import androidx.media3.common.*
@@ -100,6 +102,18 @@ class PlaybackService :
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
 
+    private var headsetClickCount = 0
+    private val headsetClickRunnable = Runnable {
+        if (!::player.isInitialized) return@Runnable
+        val count = headsetClickCount
+        headsetClickCount = 0
+        when (count) {
+            1 -> if (player.isPlaying) player.pause() else player.play()
+            2 -> player.seekToNext()
+            3 -> player.seekToPrevious()
+        }
+    }
+
     private var fadeOutAnimator: ValueAnimator? = null
 
     val isPlaying: Boolean
@@ -170,7 +184,7 @@ class PlaybackService :
                 .setRenderersFactory(
                     AudioDeckRenderersFactory(this, balanceProcessor, replayGainProcessor)
                         .setEnableAudioFloatOutput(equalizerManager.audioFloatOutput.value)
-                        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+                        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                         .setMediaCodecSelector(AlacWorkaroundCodecSelector())
                         .setEnableDecoderFallback(true)
                 )
@@ -259,6 +273,7 @@ class PlaybackService :
     override fun onDestroy() {
         super.onDestroy()
         eqStateHandler?.removeCallbacksAndMessages(null)
+        uiHandler.removeCallbacks(headsetClickRunnable)
         serviceScope.cancel()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
         audioOutputObserver.stopObserver()
@@ -318,6 +333,27 @@ class PlaybackService :
             availableCommands.build(),
             connectionResult.availablePlayerCommands
         )
+    }
+
+    override fun onMediaButtonEvent(
+        session: MediaSession,
+        controllerInfo: MediaSession.ControllerInfo,
+        intent: Intent
+    ): Boolean {
+        val ke = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+        if (ke != null && (ke.keyCode == KeyEvent.KEYCODE_HEADSETHOOK || ke.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
+            if (ke.action == KeyEvent.ACTION_DOWN && ke.repeatCount == 0) {
+                headsetClickCount++
+                uiHandler.removeCallbacks(headsetClickRunnable)
+                if (headsetClickCount >= 3) {
+                    uiHandler.post(headsetClickRunnable)
+                } else {
+                    uiHandler.postDelayed(headsetClickRunnable, 300)
+                }
+            }
+            return true
+        }
+        return super.onMediaButtonEvent(session, controllerInfo, intent)
     }
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -921,6 +957,7 @@ class PlaybackService :
 
     private fun updateEqualizerSessionState(isPlaying: Boolean) {
         eqStateHandler?.removeCallbacksAndMessages(null)
+        uiHandler.removeCallbacks(headsetClickRunnable)
         if (isPlaying) {
             equalizerManager.setSessionIsActive(true)
         } else {

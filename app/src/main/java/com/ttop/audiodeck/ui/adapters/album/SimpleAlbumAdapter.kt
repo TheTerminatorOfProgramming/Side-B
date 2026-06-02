@@ -30,7 +30,7 @@ class SimpleAlbumAdapter(
     dataSet: List<Album>,
     itemLayoutRes: Int,
     callback: IAlbumCallback? = null
-) : AlbumAdapter(activity, dataSet, itemLayoutRes, callback = callback) {
+) : AlbumAdapter(activity, dataSet, itemLayoutRes, callback = callback, recyclerView = null, margin = 0) {
 
     override fun getAlbumText(holder: ViewHolder, album: Album): String? {
         return if (album.year > 0) {

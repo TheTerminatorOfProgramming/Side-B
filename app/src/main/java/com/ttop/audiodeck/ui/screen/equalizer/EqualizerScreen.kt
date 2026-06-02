@@ -116,6 +116,8 @@ import com.ttop.audiodeck.ui.component.compose.SwitchCard
 import com.ttop.audiodeck.ui.component.compose.TipView
 import com.ttop.audiodeck.ui.component.compose.TitleShapedText
 import com.ttop.audiodeck.ui.component.compose.TitledCard
+import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
+import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import java.util.Locale
@@ -538,160 +540,54 @@ fun EqualizerScreen(
     CollapsibleAppBarScaffold(
         title = stringResource(R.string.equalizer_label),
         actions = {
-            if (!eqState.isDisabledByReason && hasSystemEqualizer) {
-                IconButton(onClick = { eqViewModel.openSystemEqualizer(context) }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_equalizer_24dp),
-                        contentDescription = stringResource(R.string.action_external_eq)
-                    )
-                }
-            }
-
-            IconButton(onClick = { expandedMenu = !expandedMenu }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more_vert_24dp),
-                    contentDescription = stringResource(R.string.action_more)
-                )
-            }
-
-            DropdownMenu(
-                containerColor = playerViewModel.colorScheme.surface,
-                expanded = expandedMenu,
-                onDismissRequest = { expandedMenu = false }
-            ) {
-                DropdownMenuItem(
-                    colors = MenuItemColors(
-                        textColor = Color(playerViewModel.colorScheme.primaryColor),
-                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
-                        disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        containerColor = playerViewModel.colorScheme.surface,
-                        disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+            TopAppBarMenu(
+                items = listOf(
+                    MenuItem.Button.Action(
+                        text = stringResource(R.string.action_external_eq),
+                        icon = painterResource(R.drawable.ic_equalizer_24dp),
+                        onClick = { eqViewModel.openSystemEqualizer(context) },
+                        visible = !eqState.isDisabledByReason && hasSystemEqualizer
                     ),
-                    text = { Text(stringResource(R.string.share_profiles)) },
-                    enabled = eqState.isUsable && eqProfiles.isNotEmpty(),
-                    onClick = {
-                        showShareProfileDialog = true
-                        expandedMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    colors = MenuItemColors(
-                        textColor = Color(playerViewModel.colorScheme.primaryColor),
-                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
-                        disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        containerColor = playerViewModel.colorScheme.surface,
-                        disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                    MenuItem.Button.DropDown(
+                        text = stringResource(R.string.share_profiles),
+                        icon = painterResource(R.drawable.ic_share_24dp),
+                        onClick = { showShareProfileDialog = true },
+                        enabled = eqState.isUsable && eqProfiles.isNotEmpty()
                     ),
-                    text = { Text(stringResource(R.string.export_profiles)) },
-                    enabled = eqState.isUsable && eqProfiles.isNotEmpty(),
-                    onClick = {
-                        showExportDialog = true
-                        expandedMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    colors = MenuItemColors(
-                        textColor = Color(playerViewModel.colorScheme.primaryColor),
-                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
-                        disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        containerColor = playerViewModel.colorScheme.surface,
-                        disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                    MenuItem.Button.DropDown(
+                        text = stringResource(R.string.export_profiles),
+                        icon = painterResource(R.drawable.ic_file_export_24dp),
+                        onClick = { showExportDialog = true },
+                        enabled = eqState.isUsable && eqProfiles.isNotEmpty()
                     ),
-                    text = { Text(stringResource(R.string.import_profiles)) },
-                    enabled = eqState.isUsable,
-                    onClick = {
-                        importProfiles(autoEq = false)
-                        expandedMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    colors = MenuItemColors(
-                        textColor = Color(playerViewModel.colorScheme.primaryColor),
-                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
-                        disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        containerColor = playerViewModel.colorScheme.surface,
-                        disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                    MenuItem.Button.DropDown(
+                        text = stringResource(R.string.import_profiles),
+                        icon = painterResource(R.drawable.ic_file_open_24dp),
+                        onClick = { importProfiles(autoEq = false) },
+                        enabled = eqState.isUsable
                     ),
-                    text = { Text(stringResource(R.string.import_autoeq_profile)) },
-                    enabled = eqState.isUsable,
-                    onClick = {
-                        importProfiles(autoEq = true)
-                        expandedMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    colors = MenuItemColors(
-                        textColor = Color(playerViewModel.colorScheme.primaryColor),
-                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
-                        disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        containerColor = playerViewModel.colorScheme.surface,
-                        disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                    MenuItem.Button.DropDown(
+                        text = stringResource(R.string.import_autoeq_profile),
+                        icon = painterResource(R.drawable.ic_graphic_eq_24dp),
+                        onClick = { importProfiles(autoEq = true) },
+                        enabled = eqState.isUsable
                     ),
-                    text = { Text(stringResource(R.string.set_eq_engine_title)) },
-                    enabled = !eqState.isDisabledByReason,
-                    onClick = {
-                        showSetEngineDialog = true
-                        expandedMenu = false
-                    }
-                )
-                DropdownMenuItem(
-                    colors = MenuItemColors(
-                        textColor = Color(playerViewModel.colorScheme.primaryColor),
-                        leadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        trailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        disabledTextColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.25f),
-                        disabledLeadingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        disabledTrailingIconColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        containerColor = playerViewModel.colorScheme.surface,
-                        disabledContainerColor = playerViewModel.colorScheme.surface.copy(0.25f),
-                        selectedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedLeadingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedTrailingIconColor = Color(playerViewModel.colorScheme.primaryColor),
-                        selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                    MenuItem.Button.DropDown(
+                        text = stringResource(R.string.set_eq_engine_title),
+                        icon = painterResource(R.drawable.ic_equalizer_24dp),
+                        onClick = { showSetEngineDialog = true },
+                        enabled = !eqState.isDisabledByReason,
+                        visible = true
                     ),
-                    text = { Text(stringResource(R.string.reset_equalizer)) },
-                    enabled = eqState.isUsable,
-                    onClick = {
-                        showResetEqDialog = true
-                        expandedMenu = false
-                    }
+                    MenuItem.Button.DropDown(
+                        text = stringResource(R.string.reset_equalizer),
+                        icon = painterResource(R.drawable.ic_restart_alt_24dp),
+                        onClick = { showResetEqDialog = true },
+                        dangerous = true,
+                        enabled = eqState.isUsable
                 )
-            }
+                )
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         miniPlayerMargin = miniPlayerMargin.totalMargin,

@@ -25,6 +25,7 @@ import android.view.ViewGroup
 import android.widget.SectionIndexer
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
+import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
@@ -37,6 +38,7 @@ import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.IArtistCallback
@@ -50,13 +52,15 @@ import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
-class ArtistAdapter(
-    activity: FragmentActivity,
+open class ArtistAdapter(
+    protected val activity: FragmentActivity,
     val sortMode: ArtistSortMode? = null,
     dataSet: List<Artist>,
     private val itemLayoutRes: Int,
     private val callback: IArtistCallback? = null,
-) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection),
+    recyclerView: RecyclerView,
+    margin: Int,
+) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection, recyclerView, margin),
     SectionIndexer, PopupTextProvider {
 
     private var mSectionPositions: ArrayList<Int>? = null
@@ -81,6 +85,9 @@ class ArtistAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getArtistTitle(artist)
         holder.text?.text = getArtistText(holder, artist)
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
+
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = transitionName

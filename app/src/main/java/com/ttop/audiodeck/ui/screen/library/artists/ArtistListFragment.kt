@@ -145,7 +145,9 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             dataSet = dataSet,
             itemLayoutRes = itemLayoutRes,
             sortMode = ArtistSortMode.AllArtists,
-            callback = this
+            callback = this,
+            recyclerView = recyclerView,
+            margin = 200
         )
     }
 

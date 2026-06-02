@@ -21,11 +21,13 @@ import android.view.*
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isGone
+import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -38,13 +40,15 @@ import kotlin.reflect.KProperty
 /**
  * @author Christians M. A. (mardous)
  */
-class PlaylistAdapter(
-    activity: AppCompatActivity,
+open class PlaylistAdapter(
+    protected val activity: AppCompatActivity,
     dataSet: List<PlaylistWithSongs>,
+    recyclerView: RecyclerView?,
+    margin: Int,
     @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IPlaylistCallback? = null
-) : AbsMultiSelectAdapter<PlaylistAdapter.ViewHolder, PlaylistWithSongs>(activity, R.menu.menu_playlists_selection) {
+) : AbsMultiSelectAdapter<PlaylistAdapter.ViewHolder, PlaylistWithSongs>(activity, R.menu.menu_playlists_selection, recyclerView, margin) {
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Any>, _: List<Any> ->
         notifyDataSetChanged()
@@ -70,6 +74,9 @@ class PlaylistAdapter(
         holder.itemView.isActivated = isChecked
         holder.menu?.isGone = isChecked
         holder.title?.text = playlist.playlistEntity.playlistName
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
+
         if (holder.text != null) {
             holder.text.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
         }

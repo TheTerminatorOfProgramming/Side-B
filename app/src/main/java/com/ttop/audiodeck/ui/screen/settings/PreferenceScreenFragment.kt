@@ -43,7 +43,6 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.CoverProvider
 import com.ttop.audiodeck.data.local.room.InclExclDao
-import com.ttop.audiodeck.data.model.network.NetworkFeature.Companion.ALLOW_ONLINE_ARTIST_IMAGES
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
@@ -367,7 +366,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(ALLOW_ONLINE_ARTIST_IMAGES)?.setOnPreferenceChangeListener { _, _ ->
+        findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -447,24 +446,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
-        }
-
-        findPreference<SeekBarPreference>(NUMBER_OF_LIBRARY_ITEMS_ALLOWED)?.setOnPreferenceChangeListener { _, newValue ->
-            val selectedCategories = Preferences.libraryCategories.filter { it.visible }
-            val newLimit = newValue as Int
-
-            if (newLimit < selectedCategories.size) {
-                // 3. Initialize or update and show
-                if (mToast == null) {
-                    mToast = Toast.makeText(context, "Unable to set library categories limit due to current number of categories!", Toast.LENGTH_SHORT)
-                } else {
-                    mToast?.setText("Unable to set library categories limit due to current number of categories!")
-                }
-                mToast?.show()
-                false // Reject the value
-            } else {
-                true // Accept the value
-            }
         }
 
         findPreference<SwitchPreferenceCompat>(ENABLE_EXPERIMENTAL)?.setOnPreferenceChangeListener { _, _ ->

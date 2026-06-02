@@ -45,8 +45,7 @@ class CategoryInfoAdapter(
 
         holder.itemView.setOnClickListener {
             if (!canCheckCategory(categoryInfo)) {
-                holder.itemView.context.showToast(holder.itemView.context.getString(R.string.you_cannot_select_more_than_x_categories,
-                    Preferences.maximumNumberOfLibraryCategories.toString()))
+                holder.itemView.context.showToast(holder.itemView.context.getString(R.string.you_cannot_select_more_than_7_categories))
                 return@setOnClickListener
             }
 

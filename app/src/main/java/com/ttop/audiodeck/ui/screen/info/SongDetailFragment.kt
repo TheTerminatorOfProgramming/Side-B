@@ -317,6 +317,18 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                 playerViewModel = playerViewModel,
                 content = songInfo.publisher
             )
+
+            InfoView(
+                title = stringResource(R.string.lyricist),
+                playerViewModel = playerViewModel,
+                content = songInfo.lyricist
+            )
+
+            InfoView(
+                title = stringResource(R.string.arranger),
+                playerViewModel = playerViewModel,
+                content = songInfo.arranger
+            )
         }
     }
 

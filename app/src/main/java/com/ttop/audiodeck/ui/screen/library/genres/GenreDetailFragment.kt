@@ -101,6 +101,8 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
         songAdapter = SongAdapter(
             activity = requireActivity(),
             dataSet = ArrayList(),
+            recyclerView = binding.recyclerView,
+            margin = 0,
             itemLayoutRes = R.layout.item_list,
             sortMode = SongSortMode.GenreSongs,
             callback = this

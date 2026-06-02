@@ -99,7 +99,6 @@ import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
-import com.ttop.audiodeck.util.NUMBER_OF_LIBRARY_ITEMS_ALLOWED
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.SWIPE_DOWN_TO_DISMISS
@@ -575,8 +574,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     }
                 }
             }
-
-            NUMBER_OF_LIBRARY_ITEMS_ALLOWED-> recreate()
 
             GENERAL_THEME -> {
                 binding.shadow.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {

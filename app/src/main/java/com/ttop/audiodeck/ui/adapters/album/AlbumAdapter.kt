@@ -26,6 +26,7 @@ import android.widget.SectionIndexer
 import androidx.annotation.LayoutRes
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
+import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
@@ -39,6 +40,7 @@ import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
@@ -51,18 +53,21 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import java.util.Locale
+import kotlin.Int
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 import kotlin.toString
 
 open class AlbumAdapter(
-    activity: FragmentActivity,
+    protected val activity: FragmentActivity,
     dataSet: List<Album>,
     @LayoutRes
     protected val itemLayoutRes: Int,
     protected val sortMode: AlbumSortMode? = null,
     protected val callback: IAlbumCallback? = null,
-) : AbsMultiSelectAdapter<AlbumAdapter.ViewHolder, Album>(activity, R.menu.menu_media_selection),
+    recyclerView: RecyclerView?,
+    margin: Int,
+) : AbsMultiSelectAdapter<AlbumAdapter.ViewHolder, Album>(activity, R.menu.menu_media_selection, recyclerView, margin),
     SectionIndexer, PopupTextProvider {
 
     private var mSectionPositions: ArrayList<Int>? = null
@@ -88,6 +93,8 @@ open class AlbumAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = getAlbumTitle(album)
         holder.text?.text = getAlbumText(holder, album)
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {

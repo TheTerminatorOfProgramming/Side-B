@@ -145,6 +145,8 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         simpleSongAdapter = SimpleSongAdapter(
             context = requireActivity(),
             songs = getAlbum().songs,
+            recyclerView = binding.recyclerView,
+            margin = 0,
             layoutRes = itemLayoutRes,
             sortMode = SongSortMode.AlbumSongs,
             callback = this
@@ -181,7 +183,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         }
         createSongAdapter()
 
-        val albumAdapter = AlbumAdapter(requireActivity(), emptyList(), R.layout.item_image, callback = this)
+        val albumAdapter = AlbumAdapter(requireActivity(), emptyList(), R.layout.item_image, callback = this, recyclerView = binding.recyclerView, margin = 0)
         moreAlbumsAdapter = HorizontalListAdapter("", albumAdapter) {
             createSortOrderMenu(it, AlbumSortMode.SimilarAlbums) {
                 loadSimilarContent(getAlbum())

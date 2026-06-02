@@ -80,7 +80,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         val itemLayoutRes = itemLayoutRes
         notifyLayoutResChanged(itemLayoutRes)
         val dataSet = adapter?.dataSet ?: ArrayList()
-        return GenreAdapter(dataSet, itemLayoutRes, this)
+        return GenreAdapter(requireActivity(), dataSet, itemLayoutRes, this)
     }
 
     override fun genreClick(genre: Genre) {

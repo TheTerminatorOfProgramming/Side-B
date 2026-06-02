@@ -14,7 +14,7 @@
         android:id="@+id/blur"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:foreground="@drawable/radial_gradient_miniplayer"
+        android:foreground="@drawable/linear_gradient_miniplayer"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         android:visibility="gone"

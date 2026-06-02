@@ -22,6 +22,7 @@ import android.view.*
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isGone
+import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_YEAR_IMAGE
 import com.ttop.audiodeck.data.model.ReleaseYear
@@ -29,6 +30,7 @@ import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IYearCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -37,13 +39,15 @@ import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
 @SuppressLint("NotifyDataSetChanged")
-class YearAdapter(
-    activity: AppCompatActivity,
+open class YearAdapter(
+    protected val activity: AppCompatActivity,
     dataSet: List<ReleaseYear>,
+    recyclerView: RecyclerView?,
+    margin: Int,
     @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IYearCallback?,
-) : AbsMultiSelectAdapter<YearAdapter.ViewHolder, ReleaseYear>(activity, R.menu.menu_media_selection) {
+) : AbsMultiSelectAdapter<YearAdapter.ViewHolder, ReleaseYear>(activity, R.menu.menu_media_selection, recyclerView, margin) {
 
     var dataSet: List<ReleaseYear> by Delegates.observable(dataSet) { _: KProperty<*>, _: List<ReleaseYear>, _: List<ReleaseYear> ->
         notifyDataSetChanged()
@@ -66,6 +70,9 @@ class YearAdapter(
         holder.menu?.isGone = isChecked
         holder.title?.text = year.name
         holder.text?.text = year.songCount.asNumberOfSongs(holder.itemView.context)
+
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
 
         holder.loadPaletteImage(year, DEFAULT_YEAR_IMAGE)
     }

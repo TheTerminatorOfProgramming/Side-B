@@ -21,6 +21,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
+import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
 import com.ttop.audiodeck.data.model.Genre
@@ -28,6 +29,7 @@ import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.resources.hide
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
@@ -38,7 +40,8 @@ import kotlin.reflect.KProperty
 /**
  * @author Christians M. A. (mardous)
  */
-class GenreAdapter(
+open class GenreAdapter(
+    protected val activity: FragmentActivity,
     dataSet: List<Genre>,
     @LayoutRes
     private val itemLayoutRes: Int,
@@ -62,6 +65,9 @@ class GenreAdapter(
         val genre = dataSet[position]
         holder.title?.text = genre.name
         holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
+
         holder.loadPaletteImage(genre, DEFAULT_GENRE_IMAGE)
     }
 

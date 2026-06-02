@@ -45,7 +45,7 @@ class PlayingQueueSongAdapter(
     current: Int,
     callback: ISongCallback? = null,
     val playerColorScheme: PlayerColorScheme
-) : SongAdapter(activity, playlist, R.layout.item_queue, callback = callback),
+) : SongAdapter(activity, playlist, null, R.layout.item_queue, callback = callback),
     DraggableItemAdapter<PlayingQueueSongAdapter.ViewHolder> {
 
     private var needsUpdate = false

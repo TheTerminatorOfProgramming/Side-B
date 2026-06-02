@@ -141,6 +141,8 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
             dataSet = dataSet,
             itemLayoutRes = itemLayoutRes,
             sortMode = SongSortMode.AllSongs,
+            recyclerView = recyclerView,
+            margin = 200,
             callback = this
         )
     }

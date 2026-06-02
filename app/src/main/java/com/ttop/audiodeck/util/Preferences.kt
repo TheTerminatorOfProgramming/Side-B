@@ -302,7 +302,7 @@ object Preferences : KoinComponent {
         get() = preferences.getInt(ALBUM_MINIMUM_SONGS, 1)
 
     val minimumSongDuration: Int
-        get() = preferences.getInt(MINIMUM_SONG_DURATION, 30)
+        get() = preferences.getInt(MINIMUM_SONG_DURATION, 15)
 
     var hierarchyFolderView: Boolean
         get() = preferences.getBoolean(HIERARCHY_FOLDER_VIEW, false)
@@ -326,9 +326,6 @@ object Preferences : KoinComponent {
 
     fun alphabetFontSize(context: Context): Int =
         preferences.getInt(ALPHABET_INDEX_FONT_SIZE, context.intRes(R.integer.alphabet_font_size))
-
-    val maximumNumberOfLibraryCategories: Int
-        get() = preferences.getInt(NUMBER_OF_LIBRARY_ITEMS_ALLOWED, 5)
 
     var enableExperimentalSettings: Boolean
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
@@ -449,7 +446,6 @@ const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val ALPHABET_INDEX_FONT_SIZE = "alphabet_index_font_size"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
-const val NUMBER_OF_LIBRARY_ITEMS_ALLOWED = "number_of_library_items_allowed"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val USE_FAST_SCROLLER = "use_fast_scroller"
 const val CAROUSEL_EFFECT = "carousel_effect"
