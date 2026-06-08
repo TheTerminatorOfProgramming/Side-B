@@ -27,7 +27,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="?shapeAppearanceCornerLarge"
                 tools:srcCompat="@tools:sample/backgrounds/scenic"/>
 
             <com.google.android.material.button.MaterialButton

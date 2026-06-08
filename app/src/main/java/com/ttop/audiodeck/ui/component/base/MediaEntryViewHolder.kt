@@ -24,6 +24,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.ttop.audiodeck.R
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
@@ -41,6 +42,8 @@ open class MediaEntryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemVi
     val time: TextView? = itemView.findViewById(R.id.time)
     val dragView: View? = itemView.findViewById(R.id.drag_view)
     val paletteColorContainer: View? = itemView.findViewById(R.id.palette_color_container)
+
+    val cardView: MaterialCardView? = itemView.findViewById(R.id.colored_card_view)
 
     init {
         itemView.setOnLongClickListener(this)

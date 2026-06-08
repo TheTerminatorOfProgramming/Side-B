@@ -31,6 +31,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -116,6 +118,7 @@ import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.OverflowMenu
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -162,6 +165,7 @@ sealed class LyricsEditorUiState(open val isLoading: Boolean) {
 fun LyricsEditorScreen(
     song: Song,
     viewModel: LyricsViewModel = koinActivityViewModel(),
+    playerViewModel: PlayerViewModel,
     onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -380,8 +384,17 @@ fun LyricsEditorScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
+        containerColor = Color(playerViewModel.colorScheme.surfaceColor),
         topBar = {
             TopAppBar(
+                colors = TopAppBarColors(
+                    containerColor = Color(playerViewModel.colorScheme.surfaceColor),
+                    scrolledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                    navigationIconContentColor = Color(playerViewModel.colorScheme.primaryColor),
+                    titleContentColor = Color(playerViewModel.colorScheme.primaryColor),
+                    actionIconContentColor = Color(playerViewModel.colorScheme.primaryColor),
+                    subtitleContentColor = Color(playerViewModel.colorScheme.primaryColor)
+                ),
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -395,6 +408,7 @@ fun LyricsEditorScreen(
                     if (isLandscape) {
                         TopAppBarMenu(
                             showItemIcons = true,
+                            playerViewModel = playerViewModel,
                             items = listOf(
                                 MenuItem.Button.Action(
                                     text = stringResource(R.string.action_save),
@@ -439,6 +453,7 @@ fun LyricsEditorScreen(
         bottomBar = {
             if (!isLandscape) {
                 LyricsEditorBottomBar(
+                    playerViewModel = playerViewModel,
                     enabled = !uiState.isLoading && !isFileSource,
                     downloadEnabled = isLyricsDownloadEnabled,
                     onSearchClick = { showLyricsSearchDialog = true },
@@ -467,6 +482,7 @@ fun LyricsEditorScreen(
                 ) {
                     LyricsEditorHeader(
                         song = song,
+                        playerViewModel = playerViewModel,
                         isLoading = uiState.isLoading
                     )
 
@@ -506,6 +522,7 @@ fun LyricsEditorScreen(
                 LyricsEditorHeader(
                     song = song,
                     isLoading = uiState.isLoading,
+                    playerViewModel = playerViewModel,
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                 )
@@ -701,6 +718,7 @@ fun LyricsSourceSelector(
 private fun LyricsEditorHeader(
     song: Song,
     isLoading: Boolean,
+    playerViewModel: PlayerViewModel,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -721,12 +739,13 @@ private fun LyricsEditorHeader(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
+                color = Color(playerViewModel.colorScheme.primaryColor),
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = song.displayArtistName(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color(playerViewModel.colorScheme.primaryColor),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -741,6 +760,7 @@ private fun LyricsEditorHeader(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LyricsEditorBottomBar(
+    playerViewModel: PlayerViewModel,
     enabled: Boolean,
     downloadEnabled: Boolean,
     onSearchClick: () -> Unit,
@@ -804,6 +824,7 @@ private fun LyricsEditorBottomBar(
             )
         }
         OverflowMenu(
+            playerViewModel = playerViewModel,
             enabled = enabled,
             items = listOf(
                 MenuItem.Button.DropDown(

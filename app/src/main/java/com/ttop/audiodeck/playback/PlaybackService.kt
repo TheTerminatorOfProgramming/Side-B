@@ -225,6 +225,8 @@ class PlaybackService :
             build()
         }
 
+        setForegroundServiceTimeoutMs(FOREGROUND_SERVICE_TIMEOUT)
+
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider(
                 this,
@@ -789,6 +791,24 @@ class PlaybackService :
         }
     }
 
+    override fun onTracksChanged(tracks: Tracks) {
+        var sampleRate = -1
+        var channelCount = -1
+        for (group in tracks.groups) {
+            if (group.type == C.TRACK_TYPE_AUDIO) {
+                for (i in 0 until group.length) {
+                    if (group.isTrackSelected(i)) {
+                        val format = group.getTrackFormat(i)
+                        sampleRate = format.sampleRate
+                        channelCount = format.channelCount
+                        break
+                    }
+                }
+            }
+        }
+        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount)
+    }
+
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             QUEUE_NEXT_MODE -> {
@@ -978,5 +998,7 @@ class PlaybackService :
         private const val CHANNEL_ID = "playing_notification"
         private const val MAX_RETRY_COUNT_AFTER_ERROR = 3
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
+
+        private const val FOREGROUND_SERVICE_TIMEOUT = (60 * 1000) * 2L
     }
 }

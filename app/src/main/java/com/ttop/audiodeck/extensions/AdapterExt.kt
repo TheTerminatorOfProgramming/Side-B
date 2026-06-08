@@ -47,6 +47,8 @@ private fun MediaEntryViewHolder.setColor(color: PaletteColor) {
         paletteColorContainer.setBackgroundColor(color.backgroundColor)
     }
 
+    cardView?.strokeColor = color.backgroundColor
+
     imageGradient?.backgroundTintList =
         color.backgroundColor.toColorStateList()
 

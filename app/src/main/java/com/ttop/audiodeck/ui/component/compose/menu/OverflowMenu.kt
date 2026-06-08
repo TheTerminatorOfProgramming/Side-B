@@ -1,5 +1,7 @@
 package com.ttop.audiodeck.ui.component.compose.menu
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -28,9 +30,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @Composable
 fun TopAppBarMenu(
+    playerViewModel: PlayerViewModel,
     items: List<MenuItem>,
     modifier: Modifier = Modifier,
     showItemIcons: Boolean = false,
@@ -59,7 +63,8 @@ fun TopAppBarMenu(
                         Text(
                             text = action.text,
                             maxLines = 1,
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(playerViewModel.colorScheme.primaryColor)
                         )
                     }
                 }
@@ -75,6 +80,7 @@ fun TopAppBarMenu(
             }
 
             DropDownMenuInternal(
+                playerViewModel = playerViewModel,
                 items = dropDownItems,
                 expanded = expanded,
                 showIcons = showItemIcons
@@ -85,6 +91,7 @@ fun TopAppBarMenu(
 
 @Composable
 fun OverflowMenu(
+    playerViewModel: PlayerViewModel,
     items: List<MenuItem>,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -107,6 +114,7 @@ fun OverflowMenu(
         }
 
         DropDownMenuInternal(
+            playerViewModel = playerViewModel,
             items = items,
             expanded = expanded,
             showIcons = showItemIcons
@@ -116,12 +124,13 @@ fun OverflowMenu(
 
 @Composable
 private fun DropDownMenuInternal(
+    playerViewModel: PlayerViewModel,
     items: Collection<MenuItem>,
     expanded: Boolean,
     showIcons: Boolean,
     onDismissRequest: () -> Unit
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, containerColor = Color(playerViewModel.colorScheme.surfaceColor), border = BorderStroke(2.dp, Color(playerViewModel.colorScheme.primaryColor))) {
         items.forEach {
             if (it.visible) when (it) {
                 is MenuItem.Button -> {
@@ -129,11 +138,7 @@ private fun DropDownMenuInternal(
                         text = {
                             Text(
                                 text = it.text,
-                                color = if (it.dangerous) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    Color.Unspecified
-                                },
+                                color = Color(playerViewModel.colorScheme.primaryColor),
                             )
                         },
                         leadingIcon = if (showIcons) {
@@ -142,11 +147,7 @@ private fun DropDownMenuInternal(
                                     Icon(
                                         painter = it.icon,
                                         contentDescription = null,
-                                        tint = if (it.dangerous) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            LocalContentColor.current
-                                        }
+                                        tint = Color(playerViewModel.colorScheme.primaryColor)
                                     )
                                 }
                             }

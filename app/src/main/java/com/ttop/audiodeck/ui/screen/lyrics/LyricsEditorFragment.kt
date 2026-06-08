@@ -26,7 +26,12 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import org.koin.androidx.viewmodel.ext.android.getViewModel
+import kotlin.getValue
+
 /**
  * @author Christians M. A. (mardous)
  */
@@ -35,6 +40,7 @@ class LyricsEditorFragment : Fragment() {
 
     private val args: LyricsEditorFragmentArgs by navArgs()
     private val song get() = args.extraSong
+    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,6 +51,7 @@ class LyricsEditorFragment : Fragment() {
             setContent {
                 AudioDeckTheme {
                     LyricsEditorScreen(
+                        playerViewModel = playerViewModel,
                         song = song,
                         onBackClick = {
                             findNavController().navigateUp()

@@ -29,14 +29,12 @@ import android.view.View
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import coil3.load
-import coil3.request.Disposable
 import coil3.request.crossfade
 import coil3.request.transformations
 import coil3.size.Precision
 import coil3.size.Scale
 import com.commit451.coiltransformations.BlurTransformation
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
@@ -49,7 +47,6 @@ import com.ttop.audiodeck.extensions.resources.setAnimatedWave
 import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerGesturesController.GestureType
@@ -69,8 +66,6 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
 
     private lateinit var primaryColorSpan: ForegroundColorSpan
     private lateinit var secondaryColorSpan: ForegroundColorSpan
-
-    private var disposable: Disposable? = null
 
     private var gesturesController: MiniPlayerGesturesController? = null
 
@@ -101,7 +96,6 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
         onPrepareViewGestures(view)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
-                disposable = binding.image.songImage(currentSong)
                 binding.songTitle.isSelected = true
                 binding.songTitle.text = currentSong.title
                 binding.songArtist.isSelected = true
@@ -235,21 +229,12 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
     }
 
     override fun onDestroyView() {
-        disposable?.dispose()
         super.onDestroyView()
         _binding = null
     }
 
     fun updatePlayPause() {
         setUpProgressStyle()
-
-        binding.playState.setImageResource(if (playerViewModel.isPlaying) {
-            R.drawable.ic_play_24dp
-        }else {
-            R.drawable.ic_pause_24dp
-        })
-
-        binding.playState.imageTintList = Color.WHITE.toColorStateList()
     }
 
     override fun gestureDetected(gestureType: GestureType): Boolean {

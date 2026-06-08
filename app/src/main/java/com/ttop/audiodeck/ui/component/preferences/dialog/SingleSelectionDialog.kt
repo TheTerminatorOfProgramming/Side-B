@@ -111,7 +111,7 @@ class SingleSelectionDialog : PreferenceDialogFragmentCompat() {
         onSelection: (Int) -> Unit
     ) {
         Surface(
-            color = Color (requireContext().surfaceColor()),
+            color = Color(requireContext().surfaceColor()),
             modifier = Modifier.wrapContentHeight()
         ) {
             LazyColumn(

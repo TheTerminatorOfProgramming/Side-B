@@ -69,12 +69,11 @@ fun AboutScreen(
         }
     }
 
-    // --- 2. Dynamic Shape ---
     val bottomSheetShape = if (isScreenRounded && !context.isTablet()) {
-        // Match screen curve, e.g., 24dp
+        // Match screen curve
         RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
     } else {
-        // Square screen, use 0dp or smaller radius
+        // Square screen
         RoundedCornerShape(0.dp)
     }
 

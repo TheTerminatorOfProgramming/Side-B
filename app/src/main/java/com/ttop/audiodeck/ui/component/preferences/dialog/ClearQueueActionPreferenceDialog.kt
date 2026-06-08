@@ -82,7 +82,7 @@ class ClearQueueActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
         onActionClick: (QueueClearingBehavior) -> Unit
     ) {
         Surface(
-            color = Color (requireContext().surfaceColor()),
+            color = Color(requireContext().surfaceColor()),
             modifier = Modifier.wrapContentHeight()
         ) {
             val actions = remember { QueueClearingBehavior.entries.toTypedArray() }

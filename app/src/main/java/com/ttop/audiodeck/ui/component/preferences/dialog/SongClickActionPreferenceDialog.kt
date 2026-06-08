@@ -78,7 +78,7 @@ class SongClickActionPreferenceDialog(fragment: Fragment) : DialogFragment() {
         onActionClick: (SongClickBehavior) -> Unit
     ) {
         Surface(
-            color = Color (requireContext().surfaceColor()),
+            color = Color(requireContext().surfaceColor()),
             modifier = Modifier.wrapContentHeight()
         ) {
             val actions = remember { SongClickBehavior.entries.toTypedArray() }
