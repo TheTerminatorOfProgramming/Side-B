@@ -47,18 +47,15 @@ private fun MediaEntryViewHolder.setColor(color: PaletteColor) {
         paletteColorContainer.setBackgroundColor(color.backgroundColor)
     }
 
-    cardView?.strokeColor = color.backgroundColor
-
     imageGradient?.backgroundTintList =
         color.backgroundColor.toColorStateList()
 
     title?.setTextColor(color.primaryTextColor)
     text?.setTextColor(color.secondaryTextColor)
+    text2?.setTextColor(color.secondaryTextColor)
     imageText?.setTextColor(color.secondaryTextColor)
-    menu?.iconTint = color.secondaryTextColor.toColorStateList()
-    play?.backgroundTintList = color.primaryTextColor.withAlpha(0.85f).toColorStateList()
-    play?.iconTint = getPrimaryTextColor(itemView.context, isDark = color.primaryTextColor.isColorLight)
-        .toColorStateList()
+    menu?.backgroundTintList = color.primaryTextColor.withAlpha(0.85f).toColorStateList()
+    menu?.iconTint = color.backgroundColor.withAlpha(0.85f).toColorStateList()
 }
 
 fun MediaEntryViewHolder.loadPaletteImage(

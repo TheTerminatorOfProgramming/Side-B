@@ -30,15 +30,17 @@
                 tools:srcCompat="@tools:sample/backgrounds/scenic"/>
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/play"
+                android:id="@+id/menu"
                 style="?materialIconButtonFilledStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:scaleY="0.95"
+                android:scaleX="0.95"
                 android:layout_gravity="bottom|end"
-                android:layout_margin="4dp"
+                android:layout_margin="0dp"
                 app:backgroundTint="@color/alpha_surface_container"
                 app:iconTint="?colorOnSurface"
-                app:icon="@drawable/ic_play_24dp" />
+                app:icon="@drawable/ic_more_vert_24dp" />
 
         </com.ttop.audiodeck.ui.component.views.WidthFitSquareLayout>
 
@@ -61,6 +63,17 @@
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingTop="4dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAppearance="?textAppearanceTitleSmall"
+                android:textColor="?android:attr/textColorSecondary"
+                tools:text="@tools:sample/cities"/>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/text2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"

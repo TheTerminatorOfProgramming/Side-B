@@ -23,7 +23,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.adapters.DraggableItemAdapter
-import com.ttop.audiodeck.util.Preferences
 
 
 class CategoryInfoAdapter(

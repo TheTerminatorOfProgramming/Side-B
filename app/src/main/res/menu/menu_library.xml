@@ -52,14 +52,6 @@
                     android:id="@+id/action_view_type_colored_card"
                     android:title="@string/view_type_colored_card"
                     app:showAsAction="never"/>
-                <item
-                    android:id="@+id/action_view_type_circle"
-                    android:title="@string/view_type_circle"
-                    app:showAsAction="never"/>
-                <item
-                    android:id="@+id/action_view_type_image"
-                    android:title="@string/view_type_image"
-                    app:showAsAction="never"/>
             </group>
         </menu>
     </item>

@@ -29,7 +29,6 @@ import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import org.koin.androidx.viewmodel.ext.android.getViewModel
 import kotlin.getValue
 
 /**

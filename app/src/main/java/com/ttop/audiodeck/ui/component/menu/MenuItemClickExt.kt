@@ -34,7 +34,6 @@ import com.ttop.audiodeck.extensions.getShareSongsIntent
 import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.toChooser
-import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.DeletePlaylistDialog
@@ -138,9 +137,10 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
         return false
     }
     return when (menuItem.itemId) {
+
         R.id.action_play -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.openQueue(this, shuffleMode = OpenShuffleMode.Off)
+            playerViewModel.openQueue(this)
             true
         }
 

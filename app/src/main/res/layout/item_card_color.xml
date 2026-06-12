@@ -3,11 +3,11 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/colored_card_view"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
     android:foreground="@drawable/rect_selector_strong"
+    app:strokeWidth="0dp"
     app:cardCornerRadius="0dp"
     tools:ignore="PrivateResource">
 
@@ -33,15 +33,17 @@
                 tools:ignore="ContentDescription"/>
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/play"
+                android:id="@+id/menu"
                 style="?materialIconButtonFilledStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:scaleY="0.95"
+                android:scaleX="0.95"
                 android:layout_gravity="bottom|end"
                 android:layout_margin="4dp"
                 app:backgroundTint="@color/alpha_surface_container"
                 app:iconTint="?colorOnSurface"
-                app:icon="@drawable/ic_play_24dp" />
+                app:icon="@drawable/ic_more_vert_24dp" />
 
         </com.ttop.audiodeck.ui.component.views.WidthFitSquareLayout>
 
@@ -67,6 +69,17 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
                 android:singleLine="true"
+                android:textAppearance="?textAppearanceSubtitle2"
+                android:textStyle="bold"
+                tools:text="@string/home_label"/>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/text2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingTop="4dp"
+                android:singleLine="true"
+                android:textAppearance="?textAppearanceSubtitle2"
                 tools:text="@string/home_label"/>
 
         </LinearLayout>

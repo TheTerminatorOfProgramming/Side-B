@@ -31,7 +31,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.AlbumSortMode
-import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
@@ -44,12 +43,10 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
-import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import java.util.Locale
@@ -92,9 +89,12 @@ open class AlbumAdapter(
         holder.isActivated = isChecked
         holder.menu?.isGone = isChecked
         holder.title?.text = getAlbumTitle(album)
-        holder.text?.text = getAlbumText(holder, album)
+        holder.text?.text = album.displayArtistName()
+        holder.text2?.visibility = View.VISIBLE
+        holder.text2?.text = album.songCountStr(holder.itemView.context)
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
+        holder.text2?.setTextColor(activity.primaryColor())
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
@@ -268,13 +268,6 @@ open class AlbumAdapter(
                     return callback?.albumMenuItemClick(album, item, sharedElements) ?: false
                 }
             })
-            play?.setOnClickListener {
-                val albumSongs = with(SongSortMode.AlbumSongs) {
-                    album.songs.sorted()
-                }
-                getViewModel<PlayerViewModel>()
-                    ?.openQueue(albumSongs, shuffleMode = OpenShuffleMode.Off)
-            }
         }
     }
 

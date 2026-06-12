@@ -32,7 +32,6 @@ import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -122,9 +121,6 @@ open class PlaylistAdapter(
                 override fun onMenuItemClick(item: MenuItem): Boolean =
                     callback?.playlistMenuItemClick(playlist, item) ?: false
             })
-            play?.setOnClickListener {
-                getViewModel<PlayerViewModel>()?.openPlaylist(playlist.playlistEntity)
-            }
         }
 
         private val playlist: PlaylistWithSongs

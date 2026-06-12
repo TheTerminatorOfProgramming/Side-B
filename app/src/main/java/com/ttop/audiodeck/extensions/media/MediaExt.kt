@@ -112,7 +112,13 @@ fun String?.asSectionName(sortMode: SortMode? = null): String {
         return ""
 
     val title = normalizeForSorting(sortMode?.ignoreArticles == true)
-    return if (title.isEmpty()) "" else title[0].toString().toUpperCase(Locale.current)
+    val isAlphabetical = title.firstOrNull()?.isLetter() == true
+    return if (title.isEmpty()) ""
+    else if (isAlphabetical) {
+        title[0].toString().toUpperCase(Locale.current)
+    } else {
+        "#"
+    }
 }
 
 fun String.normalizeForSorting(

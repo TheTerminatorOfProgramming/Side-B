@@ -25,7 +25,6 @@ import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
@@ -38,15 +37,14 @@ import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.media.songInfo
-import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.normalize
 import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
-import com.ttop.audiodeck.libraries.alphabetindex.IndexFastScrollRecyclerView
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -94,9 +92,12 @@ open class SongAdapter(
         holder.isActivated = isChecked
         holder.menu?.isGone = isChecked
         holder.title?.text = getSongTitle(song)
-        holder.text?.text = getSongText(song)
+        holder.text?.text = song.displayArtistName()
+        holder.text2?.visibility = View.VISIBLE
+        holder.text2?.text = song.songDurationStr()
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
+        holder.text2?.setTextColor(activity.primaryColor())
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
@@ -304,7 +305,6 @@ open class SongAdapter(
         }
 
         init {
-            play?.hide()
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = songMenuRes

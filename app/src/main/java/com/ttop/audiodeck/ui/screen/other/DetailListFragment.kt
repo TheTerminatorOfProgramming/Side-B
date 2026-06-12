@@ -272,7 +272,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         ArtistAdapter(
             activity = requireActivity(),
             dataSet = artists,
-            itemLayoutRes = R.layout.item_grid_circle_single_row,
+            itemLayoutRes = R.layout.item_grid_single_row,
             sortMode = ArtistSortMode.AllArtists,
             callback = this,
             recyclerView = binding.recyclerView,

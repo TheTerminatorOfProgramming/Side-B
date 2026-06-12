@@ -8,7 +8,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.util.Preferences
 import dev.chrisbanes.insetter.applyInsetter
 
 class TintedBottomNavigationView @JvmOverloads constructor(

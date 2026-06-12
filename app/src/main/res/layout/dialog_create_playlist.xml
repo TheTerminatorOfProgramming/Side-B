@@ -30,7 +30,6 @@
                 android:layout_height="match_parent"
                 android:background="?attr/colorSurfaceVariant"
                 android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="?shapeAppearanceCornerSmall"
                 tools:ignore="ContentDescription" />
 
             <com.google.android.material.button.MaterialButton

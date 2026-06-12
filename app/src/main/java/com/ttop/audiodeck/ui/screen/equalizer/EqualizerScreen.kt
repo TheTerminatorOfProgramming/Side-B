@@ -31,12 +31,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -47,7 +46,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SegmentedListItem
@@ -122,7 +120,6 @@ import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import java.util.Locale
-import kotlin.math.roundToInt
 private const val PRESET_NAME_MAX_LENGTH = 48
 
 private enum class ProfilesMode(@StringRes val nameRes: Int) {
@@ -822,7 +819,7 @@ fun EqualizerScreen(
                                         bands = bandResponseValues,
                                         valueRange = eqBandCapabilities.bandRange,
                                         enabled = eqState.isUsable,
-                                        color = Color(playerViewModel.colorScheme.primaryColor),
+                                        color = playerViewModel.colorScheme.surface,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(100.dp)
@@ -1294,26 +1291,11 @@ fun EqualizerScreen(
                 }
 
                 item {
-                    var replayGainPreamp by remember(replayGain.preamp) {
-                        mutableFloatStateOf(replayGain.preamp)
-                    }
                     TitledCard(
                         title = stringResource(R.string.replay_gain),
                         iconRes = R.drawable.ic_sound_sampler_24dp,
                         containerColor = Color(playerViewModel.colorScheme.primaryColor),
                         textColor = playerViewModel.colorScheme.surface,
-                        titleEndContent = {
-                            AnimatedVisibility(visible = replayGain.mode.isOn) {
-                                TitleShapedText(
-                                    text = "%+.1f dB".format(
-                                        Locale.ROOT,
-                                        replayGainPreamp
-                                    ),
-                                    containerColor = playerViewModel.colorScheme.surface,
-                                    color = Color(playerViewModel.colorScheme.primaryColor),
-                                )
-                            }
-                        },
                         fontSize = TextUnit.Unspecified,
                         textAlign = null,
                         modifier = Modifier.fillMaxWidth()
@@ -1329,46 +1311,40 @@ fun EqualizerScreen(
                                 visible = replayGain.mode.isOn,
                                 modifier = Modifier.padding(top = 8.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    IconButton(
-                                        onClick = {
-                                            replayGainPreamp = 0f
-                                            eqViewModel.setReplayGain(preamp = replayGainPreamp)
-                                        }
-                                    ) {
-                                        Icon(
-                                            tint = playerViewModel.colorScheme.surface,
-                                            painter = painterResource(R.drawable.ic_restart_alt_24dp),
-                                            contentDescription = null
-                                        )
-                                    }
-
-                                    Slider(
-                                        steps = 29,
-                                        value = replayGainPreamp,
-                                        valueRange = -15f..15f,
-                                        onValueChange = {
-                                            replayGainPreamp = (it / 0.2f).roundToInt() * 0.2f
-                                        },
+                                    ParameterSlider(
+                                        label = stringResource(R.string.rg_with_tag),
+                                        value = replayGain.preamp,
+                                        range = -15f..15f,
                                         onValueChangeFinished = {
-                                            eqViewModel.setReplayGain(preamp = replayGainPreamp)
+                                            eqViewModel.setReplayGain(preamp = it)
                                         },
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = playerViewModel.colorScheme.surface,
-                                            activeTrackColor = playerViewModel.colorScheme.surface,
-                                            activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
-                                            inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
-                                            inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
-                                            disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                                            disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
-                                            disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
-                                            disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
-                                            disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)
-                                        ),
-                                        modifier = Modifier.fillMaxWidth()
+                                        playerViewModel = playerViewModel,
+                                        format = "%+.1f",
+                                        unit = " dB"
+                                    )
+                                    ParameterSlider(
+                                        label = stringResource(R.string.rg_without_tag),
+                                        value = replayGain.preampWithoutGain,
+                                        range = -15f..15f,
+                                        onValueChangeFinished = {
+                                            eqViewModel.setReplayGain(preampWithoutGain = it)
+                                        },
+                                        playerViewModel = playerViewModel,
+                                        format = "%+.1f",
+                                        unit = " dB"
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    ResetButton(
+                                        onClick = {
+                                            eqViewModel.setReplayGain(
+                                                preamp = 0f,
+                                                preampWithoutGain = 0f
+                                            )
+                                        }
                                     )
                                 }
                             }
@@ -1516,9 +1492,17 @@ private fun ProfileSelectorDialog(
                             icon = painterResource(R.drawable.ic_equalizer_24dp),
                             title = stringResource(R.string.no_autoeq_profiles),
                             button = {
-                                Button(onClick = onImportAutoEqProfile) {
+                                Button(
+                                    onClick = onImportAutoEqProfile,
+                                    colors = ButtonColors(
+                                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                                        contentColor = playerViewModel.colorScheme.surface,
+                                        disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+                                        disabledContentColor = playerViewModel.colorScheme.surface,
+                                    )) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_file_open_24dp),
+                                        tint = playerViewModel.colorScheme.surface,
                                         contentDescription = null
                                     )
                                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
@@ -1539,6 +1523,7 @@ private fun ProfileSelectorDialog(
                                     shapes = ListItemDefaults.segmentedShapes(index, autoEqProfiles.size),
                                     profile = profile,
                                     onClick = { onSelectAutoEqProfile(profile) },
+                                    playerViewModel = playerViewModel,
                                     onDeleteClick = { onDeleteAutoEqProfile(profile) }
                                 )
                             }
@@ -1795,11 +1780,13 @@ private fun EqualizerProfileItem(
         selected = isCurrentProfile,
         shapes = shapes,
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = Color(playerViewModel.colorScheme.primaryColor),
+            selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor)
         ),
         leadingContent = {
             Icon(
                 painter = painterResource(R.drawable.ic_equalizer_24dp),
+                tint = Color(playerViewModel.colorScheme.primaryColor),
                 contentDescription = null
             )
         },
@@ -1825,7 +1812,7 @@ private fun EqualizerProfileItem(
             Text(
                 text = profile.getDescription(LocalContext.current),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = playerViewModel.colorScheme.surface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1848,13 +1835,15 @@ private fun AutoEqProfileItem(
     shapes: ListItemShapes,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    playerViewModel: PlayerViewModel,
     modifier: Modifier = Modifier,
 ) {
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = Color(playerViewModel.colorScheme.primaryColor),
+            selectedContainerColor = Color(playerViewModel.colorScheme.primaryColor)
         ),
         leadingContent = {
             Icon(
@@ -2015,7 +2004,8 @@ private fun ParameterSlider(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = playerViewModel.colorScheme.surface,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(72.dp)
         )
         Slider(
@@ -2024,6 +2014,18 @@ private fun ParameterSlider(
             onValueChangeFinished = { onValueChangeFinished(paramLevel) },
             valueRange = range,
             enabled = enabled,
+            colors = SliderDefaults.colors(
+                thumbColor = playerViewModel.colorScheme.surface,
+                activeTrackColor = playerViewModel.colorScheme.surface,
+                activeTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                inactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor),
+                inactiveTickColor = Color(playerViewModel.colorScheme.primaryColor),
+                disabledThumbColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                disabledActiveTrackColor = playerViewModel.colorScheme.surface.copy(0.5f),
+                disabledActiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                disabledInactiveTrackColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f),
+                disabledInactiveTickColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.5f)
+            ),
             modifier = Modifier.weight(1f)
         )
         EQValueText(

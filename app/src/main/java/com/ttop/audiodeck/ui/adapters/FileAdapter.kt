@@ -88,6 +88,7 @@ open class FileAdapter(
         holder.menu?.isGone = isChecked || getItemViewType(position) == VIEW_TYPE_OTHER
         holder.title?.text = getFileTitle(file)
         holder.text?.text = getFileText(holder, file)
+        holder.text2?.visibility = View.GONE
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
         if (getItemViewType(position) == VIEW_TYPE_SONG) {

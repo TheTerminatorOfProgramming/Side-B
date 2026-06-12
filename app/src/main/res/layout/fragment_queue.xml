@@ -5,7 +5,6 @@
     android:layout_height="match_parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
-    app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.RoundedTop"
     app:strokeColor="@color/m3_accent_color"
     app:strokeWidth="4dp">
 

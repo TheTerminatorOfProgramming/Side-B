@@ -65,6 +65,7 @@ open class GenreAdapter(
         val genre = dataSet[position]
         holder.title?.text = genre.name
         holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
+        holder.text2?.visibility = View.GONE
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
 
@@ -94,7 +95,6 @@ open class GenreAdapter(
         }
 
         init {
-            play?.hide()
             menu?.hide()
         }
     }

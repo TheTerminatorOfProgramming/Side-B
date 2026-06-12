@@ -96,6 +96,7 @@ open class SearchAdapter(
                 holder.text?.text = album.albumInfo()
                 holder.title?.setTextColor(activity.primaryColor())
                 holder.text?.setTextColor(activity.primaryColor())
+                holder.text2?.visibility = View.GONE
                 holder.image?.let {
                     it.transitionName = album.id.toString()
                     it.albumImage(album)
@@ -108,6 +109,7 @@ open class SearchAdapter(
                 holder.text?.text = artist.artistInfo(holder.itemView.context)
                 holder.title?.setTextColor(activity.primaryColor())
                 holder.text?.setTextColor(activity.primaryColor())
+                holder.text2?.visibility = View.GONE
                 holder.image?.let {
                     it.transitionName = if (artist.isAlbumArtist) artist.name else artist.id.toString()
                     it.artistImage(artist)
@@ -123,6 +125,7 @@ open class SearchAdapter(
                 holder.text?.text = song.songInfo()
                 holder.title?.setTextColor(activity.primaryColor())
                 holder.text?.setTextColor(activity.primaryColor())
+                holder.text2?.visibility = View.GONE
                 holder.image?.songImage(song)
             }
 
@@ -132,6 +135,7 @@ open class SearchAdapter(
                 holder.text?.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
                 holder.title?.setTextColor(activity.primaryColor())
                 holder.text?.setTextColor(activity.primaryColor())
+                holder.text2?.visibility = View.GONE
                 holder.image?.playlistImage(playlist)
             }
 
@@ -139,6 +143,7 @@ open class SearchAdapter(
                 val genre = dataSet[position] as Genre
                 holder.title?.text = genre.name
                 holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
+                holder.text2?.visibility = View.GONE
                 holder.title?.setTextColor(activity.primaryColor())
                 holder.text?.setTextColor(activity.primaryColor())
             }
@@ -157,6 +162,7 @@ open class SearchAdapter(
         val image: ImageView? = itemView.findViewById(R.id.image)
         val title: TextView? = itemView.findViewById(R.id.title)
         val text: TextView? = itemView.findViewById(R.id.text)
+        val text2: TextView? = itemView.findViewById(R.id.text2)
         val menu: View? = itemView.findViewById(R.id.menu)
 
         init {

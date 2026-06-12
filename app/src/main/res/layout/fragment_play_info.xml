@@ -44,7 +44,6 @@
                 android:scaleType="centerCrop"
                 android:importantForAccessibility="no"
                 tools:src="@tools:sample/backgrounds/scenic[7]"
-                app:shapeAppearanceOverlay="?shapeAppearanceCornerLarge"
                 app:layout_constraintDimensionRatio="1:1"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent" />

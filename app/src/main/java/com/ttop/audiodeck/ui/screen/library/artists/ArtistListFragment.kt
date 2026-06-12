@@ -198,7 +198,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
     override fun getSavedViewType(): GridViewType {
         return GridViewType.entries.firstOrNull {
             it.name == sharedPreferences.getString(VIEW_TYPE, null)
-        } ?: GridViewType.Circle
+        } ?: GridViewType.Normal
     }
 
     override fun saveViewType(viewType: GridViewType) {

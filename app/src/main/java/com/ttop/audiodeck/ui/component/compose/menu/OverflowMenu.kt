@@ -1,7 +1,6 @@
 package com.ttop.audiodeck.ui.component.compose.menu
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -11,7 +10,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -55,6 +53,7 @@ fun TopAppBarMenu(
                     IconButton(onClick = action.onClick) {
                         Icon(
                             painter = action.icon,
+                            tint = Color(playerViewModel.colorScheme.primaryColor),
                             contentDescription = action.text
                         )
                     }

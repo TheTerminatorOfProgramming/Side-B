@@ -31,9 +31,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -49,8 +47,6 @@ import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -58,6 +54,7 @@ import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -589,7 +586,8 @@ fun LyricsSelectorDialog(
                         selectedMode = LyricsMode.Plain
                     },
                     color = Color(context.primaryColor()),
-                    isSelected = selectedMode == LyricsMode.Plain
+                    isSelected = selectedMode == LyricsMode.Plain,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 DialogListItemWithRadio(
@@ -598,7 +596,8 @@ fun LyricsSelectorDialog(
                         selectedMode = LyricsMode.Synced
                     },
                     color = Color(context.primaryColor()),
-                    isSelected = selectedMode == LyricsMode.Synced
+                    isSelected = selectedMode == LyricsMode.Synced,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
@@ -643,7 +642,8 @@ private fun LyricsSearchDialog(
                     onValueChange = { searchTitle = it },
                     label = { Text(stringResource(R.string.title)) },
                     placeholder = { Text(song.title) },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
@@ -654,7 +654,8 @@ private fun LyricsSearchDialog(
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words
                     ),
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
@@ -721,38 +722,81 @@ private fun LyricsEditorHeader(
     playerViewModel: PlayerViewModel,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        MediaImage(
-            model = song,
-            modifier = Modifier
-                .size(72.dp)
-                .clip(MaterialTheme.shapes.small),
-        )
+    val configuration = LocalConfiguration.current
+    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+        configuration.smallestScreenWidthDp >= 600) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            MediaImage(
+                model = song,
+                modifier = Modifier
+                    .size(148.dp)
+                    .clip(MaterialTheme.shapes.medium),
+            )
 
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                color = Color(playerViewModel.colorScheme.primaryColor),
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = song.displayArtistName(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(playerViewModel.colorScheme.primaryColor),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = song.title,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = song.displayArtistName(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (isLoading) {
+                LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            }
         }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MediaImage(
+                model = song,
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(MaterialTheme.shapes.small),
+            )
 
-        if (isLoading) {
-            CircularProgressIndicator(Modifier.size(24.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = song.displayArtistName(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (isLoading) {
+                CircularProgressIndicator(Modifier.size(24.dp))
+            }
         }
     }
 }

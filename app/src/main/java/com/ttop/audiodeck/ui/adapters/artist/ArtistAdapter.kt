@@ -30,13 +30,14 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.ArtistSortMode
-import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
+import com.ttop.audiodeck.extensions.media.albumCountStr
 import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.normalize
@@ -45,7 +46,6 @@ import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import java.util.Locale
@@ -84,9 +84,12 @@ open class ArtistAdapter(
         holder.isActivated = isChecked
         holder.menu?.isGone = isChecked
         holder.title?.text = getArtistTitle(artist)
-        holder.text?.text = getArtistText(holder, artist)
+        holder.text?.text = artist.albumCountStr(holder.itemView.context)
+        holder.text2?.visibility = View.VISIBLE
+        holder.text2?.text = artist.songCountStr(holder.itemView.context)
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
+        holder.text2?.setTextColor(activity.primaryColor())
 
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
@@ -236,12 +239,6 @@ open class ArtistAdapter(
                     return onArtistMenuItemClick(item)
                 }
             })
-            play?.setOnClickListener {
-                val artistSongs = with(SongSortMode.ArtistSongs) {
-                    artist.songs.sorted()
-                }
-                getViewModel<PlayerViewModel>()?.openQueue(artistSongs)
-            }
         }
     }
 

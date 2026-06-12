@@ -14,18 +14,30 @@ plugins {
     alias(libs.plugins.aboutlibraries)
 }
 
+abstract class DateValueSourceCode : ValueSource<Int, ValueSourceParameters.None> {
+    override fun obtain(): Int {
+        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")).toInt()
+    }
+}
+
+abstract class DateValueSourceName : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String {
+        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+    }
+}
+
+
 android {
     compileSdk = 37
     namespace = "com.ttop.audiodeck"
 
-    val currentDateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
     defaultConfig {
         minSdk = 34
         targetSdk = 37
 
         applicationId = namespace
-        versionCode = currentDateTime.replace("-", "").toInt()
-        versionName = currentDateTime
+        versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
+        versionName = providers.of(DateValueSourceName::class.java) {}.get()
     }
 
     val signingProperties = getProperties("keystore.properties")
