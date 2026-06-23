@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.ttop.audiodeck.libraries.alphabetindex.IndexFastScrollRecyclerView
+    <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -55,43 +55,17 @@
 
     </LinearLayout>
 
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/main_fab"
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/menu_fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
-        android:layout_marginHorizontal="45dp"
+        android:contentDescription="@string/menu_label"
+        app:fabCustomSize="45dp"
         app:shapeAppearance="@drawable/fab_round"
-        app:icon="@drawable/ic_more_vert_24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/shuffle_fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
-        android:contentDescription="@string/playing_queue_label"
-        app:shapeAppearance="@drawable/fab_round"
-        app:fabSize="normal"
-        app:layout_constraintBottom_toTopOf="@+id/main_fab"
-        app:layout_constraintEnd_toEndOf="@+id/main_fab"
-        app:srcCompat="@drawable/ic_shuffle_24dp" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/scan_fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
-        android:contentDescription="@string/scan_media"
-        app:shapeAppearance="@drawable/fab_round"
-        app:fabSize="normal"
-        app:layout_constraintBottom_toTopOf="@+id/shuffle_fab"
-        app:layout_constraintEnd_toEndOf="@+id/shuffle_fab"
-        app:layout_constraintStart_toStartOf="@+id/shuffle_fab"
-        app:srcCompat="@drawable/ic_scan_24dp" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:srcCompat="@drawable/ic_more_vert_24dp"/>
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

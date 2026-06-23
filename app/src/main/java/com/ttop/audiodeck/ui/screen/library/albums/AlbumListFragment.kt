@@ -23,9 +23,6 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
-import androidx.core.graphics.BlendModeColorFilterCompat
-import androidx.core.graphics.BlendModeCompat.SRC_IN
-import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
@@ -34,11 +31,8 @@ import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.extensions.dpToPixel
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
@@ -60,38 +54,6 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getAlbums().observe(viewLifecycleOwner) { albums ->
             adapter?.dataSet = albums
-        }
-
-        if (Preferences.useFastScroller) {
-            recyclerView.updatePadding(right = 0)
-        }else {
-            if (Preferences.isIndexVisible) {
-                if (resources.isTablet) {
-                    recyclerView.updatePadding(right = dpToPixel(50f).toInt())
-                }else {
-                    recyclerView.updatePadding(right = dpToPixel(30f).toInt())
-                }
-
-                recyclerView.setIndexBarVisibility(true)
-            }else {
-                recyclerView.updatePadding(right = 0)
-                recyclerView.setIndexBarVisibility(false)
-            }
-        }
-
-        setupAlphabetIndexSize()
-    }
-
-    override fun onPrepareMenu(menu: Menu) {
-        super.onPrepareMenu(menu)
-
-        if (!Preferences.useFastScroller) {
-            val yourdrawable = menu.findItem(R.id.action_toggle_index).icon
-            yourdrawable!!.mutate()
-            yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                requireContext().primaryColor(),
-                SRC_IN
-            )
         }
     }
 
@@ -127,22 +89,6 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
     override fun createAdapter(): AlbumAdapter {
         val itemLayoutRes = itemLayoutRes
         notifyLayoutResChanged(itemLayoutRes)
-        if (Preferences.useFastScroller) {
-            recyclerView.updatePadding(right = 0)
-        }else {
-            if (Preferences.isIndexVisible) {
-                if (resources.isTablet) {
-                    recyclerView.updatePadding(right = dpToPixel(50f).toInt())
-                }else {
-                    recyclerView.updatePadding(right = dpToPixel(30f).toInt())
-                }
-
-                recyclerView.setIndexBarVisibility(true)
-            }else {
-                recyclerView.updatePadding(right = 0)
-                recyclerView.setIndexBarVisibility(false)
-            }
-        }
 
         val dataSet: List<Album> = adapter?.dataSet ?: ArrayList()
         return AlbumAdapter(

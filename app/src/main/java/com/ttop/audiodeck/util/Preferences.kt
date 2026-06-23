@@ -108,10 +108,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
 
-    var isIndexVisible: Boolean
-        get() = preferences.getBoolean(INDEX_VISIBLE, true)
-        set(value) = preferences.edit { putBoolean(INDEX_VISIBLE, value) }
-
     var isQueueLocked: Boolean
         get() = preferences.getBoolean(LOCKED_QUEUE, false)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
@@ -119,10 +115,6 @@ object Preferences : KoinComponent {
     var rotationLock: String?
         get() = preferences.getString(ROTATION_LOCK, "sensor")
         set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
-
-    var isIndexPreviewShown
-        get() = preferences.getBoolean(INDEX_PREVIEW, false)
-        set(value) = preferences.edit { putBoolean(INDEX_PREVIEW, value) }
 
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen) =
         "player_${nps.name.lowercase()}_color_scheme"
@@ -173,9 +165,6 @@ object Preferences : KoinComponent {
     val enableScrollingText: Boolean
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
-    val displayAlbumTitle
-        get() = preferences.getBoolean(DISPLAY_ALBUM_TITLE, true)
-
     val displayExtraInfo: Boolean
         get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
 
@@ -195,14 +184,6 @@ object Preferences : KoinComponent {
                         content == MetadataField.Content.SampleRate
             )
         }
-
-    var preferRemainingTime: Boolean
-        get() = preferences.getBoolean(PREFER_REMAINING_TIME, false)
-        set(value) = preferences.edit { putBoolean(PREFER_REMAINING_TIME, value) }
-
-    var preferAlbumArtistName: Boolean
-        get() = preferences.getBoolean(PREFER_ALBUM_ARTIST_NAME, false)
-        set(value) = preferences.edit { putBoolean(PREFER_ALBUM_ARTIST_NAME, value) }
 
     var clearQueueAction: QueueClearingBehavior
         get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, QueueClearingBehavior.RemoveAllSongs)
@@ -324,16 +305,9 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
 
-    fun alphabetFontSize(context: Context): Int =
-        preferences.getInt(ALPHABET_INDEX_FONT_SIZE, context.intRes(R.integer.alphabet_font_size))
-
     var enableExperimentalSettings: Boolean
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
-
-    var useFastScroller: Boolean
-        get() = preferences.getBoolean(USE_FAST_SCROLLER, false)
-        set(value) = preferences.edit { putBoolean(USE_FAST_SCROLLER, value) }
 
     var isCarouselEffect: Boolean
         get() = preferences.getBoolean(CAROUSEL_EFFECT, false)
@@ -401,11 +375,8 @@ const val SWIPE_DOWN_TO_DISMISS  = "swipe_down_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
-const val DISPLAY_ALBUM_TITLE = "display_album_title"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
-const val PREFER_REMAINING_TIME = "prefer_remaining_time"
-const val PREFER_ALBUM_ARTIST_NAME = "prefer_album_artist_name_on_np"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
 const val ON_SONG_CLICK_ACTION = "on_song_click_action"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
@@ -438,14 +409,11 @@ const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"
-const val INDEX_VISIBLE = "index_visible"
 const val ROTATION_LOCK = "rotation_lock"
-const val INDEX_PREVIEW = "index_preview"
 const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val VOICE_SEARCH_DEFAULT = "voice_search_default"
-const val ALPHABET_INDEX_FONT_SIZE = "alphabet_index_font_size"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
-const val USE_FAST_SCROLLER = "use_fast_scroller"
 const val CAROUSEL_EFFECT = "carousel_effect"
+const val SCAN_MEDIA = "scan_media"

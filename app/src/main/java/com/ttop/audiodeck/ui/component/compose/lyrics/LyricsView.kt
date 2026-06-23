@@ -18,7 +18,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +33,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -51,11 +51,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
@@ -63,13 +65,8 @@ import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.ranges.coerceIn
-
-private val TextStyle.minimumPadding: Dp
-    get() = (lineHeight.value * 8).dp
 
 @Composable
 fun LyricsView(
@@ -78,7 +75,6 @@ fun LyricsView(
     fadingEdges: FadingEdges,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    playerViewModel: PlayerViewModel,
     onLineClick: (SyncedLyrics.Line) -> Unit
 ) {
     val density = LocalDensity.current
@@ -102,8 +98,8 @@ fun LyricsView(
                         value = activeItem.offset - targetOffset,
                         animationSpec = tween(
                             durationMillis = run {
-                                (state.lyrics?.lines?.getOrNull(state.currentLineIndex + 1)?.startAt ?: 0) -
-                                        (state.lyrics?.lines?.getOrNull(state.currentLineIndex)?.startAt ?: 0)
+                                (state.lyrics?.lines?.getOrNull(state.currentLineIndex + 1)?.start ?: 0) -
+                                        (state.lyrics?.lines?.getOrNull(state.currentLineIndex)?.start ?: 0)
                             }.let {
                                 (it / 2).coerceIn(100, 1000).toInt()
                             },
@@ -125,6 +121,7 @@ fun LyricsView(
     LazyColumn(
         state = listState,
         contentPadding = settings.contentPadding,
+        verticalArrangement = Arrangement.spacedBy(settings.lineSpacing.dp),
         modifier = modifier
             .nestedScroll(rememberNestedScrollInteropConnection())
             .fadingEdges(edges = fadingEdges)
@@ -135,14 +132,12 @@ fun LyricsView(
             LyricsLineView(
                 selectedLine = index == state.currentLineIndex,
                 contentColor = contentColor,
-                position = state.position,
+                progressMillis = state.position,
                 line = line,
                 textStyle = textStyle,
                 modifier = Modifier
                     .animateItem(placementSpec = tween(durationMillis = 1000)),
-                onClick = {
-                    onLineClick(line)
-                }
+                onClick = { onLineClick(line) }
             )
         }
     }
@@ -152,91 +147,109 @@ fun LyricsView(
 private fun LyricsLineView(
     selectedLine: Boolean,
     contentColor: Color,
-    position: Long,
+    progressMillis: Long,
     line: SyncedLyrics.Line,
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val animatedAlpha by animateFloatAsState(
-        targetValue = if (selectedLine) 1f else .5f,
-        animationSpec = tween(durationMillis = 400),
-        label = "current-line-alpha-animation"
-    )
-
-    val color = if (selectedLine) {
-        contentColor.copy(alpha = animatedAlpha)
-    } else {
-        contentColor.copy(alpha = 0.5f)
-    }
-
     val scale by animateFloatAsState(
         targetValue = if (selectedLine) 1.1f else 1f,
         animationSpec = tween(durationMillis = 700),
         label = "current-line-scale-animation"
     )
+    val textAlign = TextAlign.Center
 
-    LyricsLineBox(
-        style = textStyle,
-        align = TextAlign.Center,
-        onClick = onClick
-    ) { transformOrigin ->
-        if (line.isEmpty) {
-            BubblesLine(
-                selectedLine = selectedLine,
-                color = color,
-                fontSize = textStyle.fontSize,
-                position = position,
-                startMillis = line.startAt,
-                endMillis = line.end,
-                modifier = Modifier.align(
-                    Alignment.Center
+    val transformOrigin = when (textAlign) {
+        TextAlign.End -> TransformOrigin(1f, 1f)
+        TextAlign.Start -> TransformOrigin(0f, 1f)
+        else -> TransformOrigin.Center
+    }
+
+    val paddingValues = when (textAlign) {
+        TextAlign.End -> PaddingValues(start = 32.dp, end = 8.dp)
+        TextAlign.Start -> PaddingValues(start = 8.dp, end = 32.dp)
+        else -> PaddingValues(horizontal = 32.dp)
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .clickable(
+                    indication = null,
+                    interactionSource = null,
+                    onClick = onClick
                 )
-            )
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(textStyle.minimumPadding - 4.dp),
-                modifier = modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        this.transformOrigin = transformOrigin
-                        scaleX = scale
-                        scaleY = scale
-                    }
-            ) {
-                LyricsLineContentView(
-                    content = line.content,
-                    translatedContent = line.translation,
-                    backgroundContent = false,
+                .padding(paddingValues)
+        ) {
+            if (line.isEmpty) {
+                BubblesLine(
                     selectedLine = selectedLine,
-                    contentColor = color,
-                    position = position,
-                    startMillis = line.startAt,
+                    color = contentColor,
+                    fontSize = textStyle.fontSize,
+                    progressMillis = progressMillis,
+                    startMillis = line.start,
                     endMillis = line.end,
-                    style = textStyle,
-                    align = TextAlign.Center
+                    modifier = Modifier.align(
+                        when (textAlign) {
+                            TextAlign.End -> Alignment.CenterEnd
+                            TextAlign.Center -> Alignment.Center
+                            else -> Alignment.CenterStart
+                        }
+                    )
                 )
-
-                if (line.content.hasBackgroundVocals) {
-                    if (line.translation?.isEmpty == false) {
-                        Spacer(modifier = Modifier.height(textStyle.minimumPadding * 2))
-                    }
+            } else {
+                Column(
+                    horizontalAlignment = when (textAlign) {
+                        TextAlign.End -> Alignment.End
+                        TextAlign.Center -> Alignment.CenterHorizontally
+                        else -> Alignment.Start
+                    },
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            this.transformOrigin = transformOrigin
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                ) {
                     LyricsLineContentView(
                         content = line.content,
                         translatedContent = line.translation,
-                        backgroundContent = true,
+                        backgroundContent = false,
                         selectedLine = selectedLine,
-                        contentColor = color,
-                        position = position,
-                        startMillis = line.startAt,
+                        mayBeActive = progressMillis in line.start..line.end,
+                        contentColor = contentColor,
+                        progressMillis = progressMillis,
+                        startMillis = line.start,
                         endMillis = line.end,
-                        style = textStyle.copy(
-                            fontSize = textStyle.fontSize / 1.40f,
-                            fontWeight = FontWeight.Normal
-                        ),
-                        align = TextAlign.Center
+                        style = textStyle,
+                        align = textAlign
                     )
+
+                    if (line.content.hasBackgroundVocals) {
+                        if (line.translation?.isEmpty == false) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        LyricsLineContentView(
+                            content = line.content,
+                            translatedContent = line.translation,
+                            backgroundContent = true,
+                            selectedLine = selectedLine,
+                            mayBeActive = progressMillis in line.backgroundStart..line.backgroundEnd,
+                            contentColor = contentColor,
+                            progressMillis = progressMillis,
+                            startMillis = line.start,
+                            endMillis = line.end,
+                            style = textStyle.copy(
+                                fontSize = textStyle.fontSize / 1.60f,
+                                fontWeight = FontWeight.Normal
+                            ),
+                            align = textAlign
+                        )
+                    }
                 }
             }
         }
@@ -249,27 +262,25 @@ fun LyricsLineContentView(
     translatedContent: SyncedLyrics.TextContent?,
     backgroundContent: Boolean,
     selectedLine: Boolean,
+    mayBeActive: Boolean,
     contentColor: Color,
-    position: Long,
+    progressMillis: Long,
     startMillis: Long,
     endMillis: Long,
     style: TextStyle,
     align: TextAlign
 ) {
     val progressFraction = when {
-        position < startMillis -> 0f
-        position > endMillis -> 1f
-        else -> ((position - startMillis).toFloat() / (endMillis - startMillis).toFloat()).coerceIn(0f, 1f)
+        progressMillis < startMillis -> 0f
+        progressMillis > endMillis -> 1f
+        else -> ((progressMillis - startMillis).toFloat() / (endMillis - startMillis).toFloat()).coerceIn(0f, 1f)
     }
 
-    val effectDuration = ((endMillis - startMillis) / 2).coerceAtMost(500).toInt()
-
-    val mainVocals = content.getVocals(backgroundContent)
     val mainText = content.getText(backgroundContent)
 
-    LyricsTextView(
+    LineSyncedView(
         selectedLine = selectedLine,
-        effectDuration = effectDuration,
+        mayBeActive = mayBeActive,
         progressFraction = progressFraction,
         content = mainText,
         color = contentColor,
@@ -279,9 +290,9 @@ fun LyricsLineContentView(
 
     if (translatedContent != null && !translatedContent.isEmpty) {
         val translatedText = translatedContent.getText(backgroundContent)
-        LyricsTextView(
+        LineSyncedView(
             selectedLine = selectedLine,
-            effectDuration = effectDuration,
+            mayBeActive = mayBeActive,
             progressFraction = progressFraction,
             content = translatedText,
             color = contentColor,
@@ -295,9 +306,9 @@ fun LyricsLineContentView(
 }
 
 @Composable
-private fun LyricsTextView(
+private fun LineSyncedView(
     selectedLine: Boolean,
-    effectDuration: Int,
+    mayBeActive: Boolean,
     progressFraction: Float,
     content: String,
     color: Color,
@@ -307,16 +318,28 @@ private fun LyricsTextView(
 ) {
     var textHeight by remember { mutableFloatStateOf(0f) }
 
+    val animatedAlpha by animateFloatAsState(
+        targetValue = if (mayBeActive) 1f else .4f,
+        animationSpec = tween(durationMillis = 400),
+        label = "current-line-alpha-animation"
+    )
+
     val animatedOrigin by animateFloatAsState(
-        targetValue = if (selectedLine) progressFraction * textHeight else 0f,
+        targetValue = if (mayBeActive) progressFraction * textHeight else 0f,
         label = "line-gradient-origin"
     )
 
-    val shadow =Shadow.None
+    val shadow = Shadow.None
 
     val textStyle by remember(color, selectedLine, animatedOrigin) {
         derivedStateOf {
-            style.copy(color = color)
+            style.copy(
+                color = if (selectedLine) {
+                    color.copy(alpha = animatedAlpha)
+                } else {
+                    color.copy(alpha = .4f)
+                }
+            )
         }
     }
 
@@ -331,53 +354,6 @@ private fun LyricsTextView(
     )
 }
 
-@Composable
-private fun LyricsLineBox(
-    style: TextStyle,
-    align: TextAlign,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.(transformOrigin: TransformOrigin) -> Unit
-) {
-    val transformOrigin = when (align) {
-        TextAlign.End ->TransformOrigin(1f, 1f)
-        TextAlign.Start ->TransformOrigin(0f, 1f)
-        else -> TransformOrigin.Center
-    }
-
-    val verticalPadding = style.minimumPadding * 2
-    val paddingValues = when (align) {
-        TextAlign.End -> PaddingValues(
-            start = 32.dp,
-            top = verticalPadding,
-            end = 8.dp,
-            bottom = verticalPadding
-        )
-
-        TextAlign.Start -> PaddingValues(
-            start = 8.dp,
-            top = verticalPadding,
-            end = 32.dp,
-            bottom = verticalPadding
-        )
-
-        else -> PaddingValues(horizontal = 32.dp, vertical = verticalPadding)
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(
-                indication = null,
-                interactionSource = null,
-                onClick = onClick
-            )
-            .padding(paddingValues)
-    ) {
-        content(transformOrigin)
-    }
-}
-
 /**
  * From [Lotus music player](https://github.com/dn0ne/lotus)
  */
@@ -386,7 +362,7 @@ private fun BubblesLine(
     selectedLine: Boolean,
     color: Color,
     fontSize: TextUnit,
-    position: Long,
+    progressMillis: Long,
     startMillis: Long,
     endMillis: Long,
     modifier: Modifier = Modifier
@@ -395,9 +371,9 @@ private fun BubblesLine(
         mutableFloatStateOf(0f)
     }
 
-    val progressFraction by remember(position) {
+    val progressFraction by remember(progressMillis) {
         derivedStateOf {
-            ((position.toFloat() - startMillis) / (endMillis - startMillis))
+            ((progressMillis.toFloat() - startMillis) / (endMillis - startMillis))
                 .coerceIn(0f, 1f)
         }
     }

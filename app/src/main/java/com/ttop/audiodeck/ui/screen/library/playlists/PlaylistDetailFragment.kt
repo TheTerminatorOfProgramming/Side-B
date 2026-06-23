@@ -173,9 +173,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = wrappedAdapter
         binding.recyclerView.itemAnimator = RefactoredDefaultItemAnimator()
-        if (Preferences.useFastScroller) {
-            binding.recyclerView.createFastScroller()
-        }
+        binding.recyclerView.createFastScroller()
         recyclerViewDragDropManager?.attachRecyclerView(binding.recyclerView)
         playlistSongAdapter!!.registerAdapterDataObserver(adapterDataObserver)
     }

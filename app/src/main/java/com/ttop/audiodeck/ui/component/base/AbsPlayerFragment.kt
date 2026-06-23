@@ -527,14 +527,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     }
 
     fun getSongArtist(song: Song): CharSequence {
-        val artistName = if (Preferences.preferAlbumArtistName) {
-            song.albumArtistName().displayArtistName()
-        } else {
-            song.displayArtistName()
-        }
-        if (Preferences.displayAlbumTitle) {
-            return buildInfoString(artistName, song.albumName)
-        }
+        val artistName = song.displayArtistName()
         return artistName
     }
 

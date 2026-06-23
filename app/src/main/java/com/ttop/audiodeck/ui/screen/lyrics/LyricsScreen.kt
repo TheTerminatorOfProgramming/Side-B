@@ -86,7 +86,7 @@ fun CoverLyricsScreen(
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
                 isPlaying = isPlaying,
-                onSeekToLine = { playerViewModel.seekTo(it.startAt) },
+                onSeekToLine = { playerViewModel.seekTo(it.start) },
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -229,7 +229,6 @@ private fun LyricsSurface(
                     settings = settings,
                     fadingEdges = fadingEdges,
                     contentColor = contentColor,
-                    playerViewModel = playerViewModel,
                     onLineClick = { onSeekToLine(it) }
                 )
             }

@@ -136,7 +136,6 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_folder_detail, menu)
-        menu.removeItem(R.id.action_toggle_index)
         SongSortMode.FolderSongs.createMenu(menu)
     }
 

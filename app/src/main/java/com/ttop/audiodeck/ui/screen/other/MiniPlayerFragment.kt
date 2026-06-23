@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.screen.other
 
 import android.annotation.SuppressLint
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -51,13 +52,14 @@ import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGesturesController.Listener {
+class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGesturesController.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
@@ -100,7 +102,7 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
                 binding.songTitle.text = currentSong.title
                 binding.songArtist.isSelected = true
                 binding.songArtist.text = currentSong.displayArtistName()
-                binding.songTotalTime.text = currentSong.duration.durationStr()
+
                 applyBlur(currentSong)
             }
         }
@@ -108,6 +110,7 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.progressFlow.collect { progress ->
                 binding.songCurrentProgress.text = progress.durationStr()
+                binding.songTotalTime.text = (playerViewModel.currentSong.duration - progress).coerceAtLeast(0L).durationStr()
             }
         }
 
@@ -267,5 +270,11 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
             listener = this
         )
         view.setOnTouchListener(gesturesController)
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        when (key) {
+
+        }
     }
 }

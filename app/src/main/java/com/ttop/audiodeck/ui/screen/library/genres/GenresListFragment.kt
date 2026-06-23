@@ -24,7 +24,6 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
-import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
@@ -37,7 +36,6 @@ import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.adapters.GenreAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.util.Preferences
 
 class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, GridLayoutManager>(),
     IGenreCallback {
@@ -53,17 +51,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         }
 
         checkForMargins(recyclerView)
-
-        launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect {
-                checkForMargins(recyclerView)
-            }
-        }
-
-        if (!Preferences.useFastScroller){
-            recyclerView.updatePadding(right = 0)
-            recyclerView.setIndexBarVisibility(false)
-        }
     }
 
     override fun onResume() {
@@ -89,7 +76,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
-        menu.removeItem(R.id.action_toggle_index)
         menu.removeItem(R.id.action_view_type)
         GenreSortMode.AllGenres.createMenu(menu)
     }

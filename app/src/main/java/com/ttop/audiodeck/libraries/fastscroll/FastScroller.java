@@ -289,7 +289,7 @@ public class FastScroller {
 
         float eventX = event.getX();
         float eventY = event.getY();
-        Rect padding = getPadding();
+        //Rect padding = getPadding();
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
 
@@ -304,16 +304,24 @@ public class FastScroller {
                 break;
             case MotionEvent.ACTION_MOVE:
 
-                if (!mDragging && isInViewTouchTarget(mTrackView, mDownX, mDownY)
-                        && Math.abs(eventY - mDownY) > mTouchSlop) {
-                    if (isInViewTouchTarget(mThumbView, mDownX, mDownY)) {
-                        mDragStartY = mLastY;
-                        mDragStartThumbOffset = mThumbOffset;
-                    } else {
-                        mDragStartY = eventY;
-                        mDragStartThumbOffset = (int) (eventY - padding.top - mThumbHeight / 2f);
-                        scrollToThumbOffset(mDragStartThumbOffset);
-                    }
+//                if (!mDragging && isInViewTouchTarget(mTrackView, mDownX, mDownY)
+//                        && Math.abs(eventY - mDownY) > mTouchSlop) {
+//                    if (isInViewTouchTarget(mThumbView, mDownX, mDownY)) {
+//                        mDragStartY = mLastY;
+//                        mDragStartThumbOffset = mThumbOffset;
+//                    }
+//                    else {
+//                        mDragStartY = eventY;
+//                        mDragStartThumbOffset = (int) (eventY - padding.top - mThumbHeight / 2f);
+//                        scrollToThumbOffset(mDragStartThumbOffset);
+//                    }
+//                    setDragging(true);
+//                }
+
+                if (!mDragging && isInViewTouchTarget(mThumbView, mDownX, mDownY)) {
+                    mDragStartY = mLastY;
+                    mDragStartThumbOffset = mThumbOffset;
+
                     setDragging(true);
                 }
 
@@ -398,7 +406,7 @@ public class FastScroller {
             mView.getParent().requestDisallowInterceptTouchEvent(true);
         }
 
-        mTrackView.setPressed(mDragging);
+        //mTrackView.setPressed(mDragging);
         mThumbView.setPressed(mDragging);
 
         if (mDragging) {

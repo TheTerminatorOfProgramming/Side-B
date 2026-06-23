@@ -8,6 +8,7 @@ import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.model.LRCLibResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.userAgent
@@ -20,6 +21,11 @@ class LrcLibApi(private val client: HttpClient) : LyricsApi {
     override suspend fun downloadLyrics(song: Song, title: String, artist: String): RawLyrics.Remote? {
         val lyrics = client.get("https://lrclib.net/api/search") {
             userAgent("AudioDeck v${BuildConfig.VERSION_NAME} (https://github.com/TheTerminatorOfProgramming/AudioDeck)")
+            timeout {
+                connectTimeoutMillis = 5000
+                socketTimeoutMillis = 10000
+                requestTimeoutMillis = 15000
+            }
             url.encodedParameters.append("q", "$artist $title".encodeURLParameter())
             url.encodedParameters.append("album_name", song.albumName.encodeURLParameter())
         }.body<List<LRCLibResponse>>()

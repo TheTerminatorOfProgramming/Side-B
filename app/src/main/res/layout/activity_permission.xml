@@ -88,11 +88,6 @@
                 app:buttonText="@string/grant_access_action"
                 app:buttonIcon="@drawable/ic_image_24dp"/>
 
-            <include
-                android:id="@+id/scroller_type"
-                layout="@layout/permission_switch"
-                />
-
         </LinearLayout>
 
     </ScrollView>

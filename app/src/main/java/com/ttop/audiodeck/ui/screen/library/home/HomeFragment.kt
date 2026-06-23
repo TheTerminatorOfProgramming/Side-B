@@ -80,7 +80,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         setupTitle()
         colorButtons()
         setupListeners()
-        checkForMargins()
 
         homeAdapter = HomeAdapter(requireActivity(), arrayListOf(), this).also {
             it.registerAdapterDataObserver(adapterDataObserver)
@@ -105,11 +104,8 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
                 libraryViewModel.forceReload(ReloadType.Suggestions)
             }
         }
-        launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect {
-                checkForMargins()
-            }
-        }
+
+        checkForMargins(binding.recyclerView)
 
         applyWindowInsetsFromView(view)
     }
@@ -165,10 +161,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         binding.empty.isVisible = !currentContent.isLoading && homeAdapter.isNullOrEmpty
     }
 
-    private fun checkForMargins() {
-        checkForMargins(binding.recyclerView)
-    }
-
     fun colorButtons() {
         binding.history.elevatedAccentColor()
         binding.lastAdded.elevatedAccentColor()
@@ -208,7 +200,7 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
     override fun onResume() {
         super.onResume()
-        checkForMargins()
+        checkForMargins(binding.recyclerView)
     }
 
     override fun onPause() {
@@ -337,7 +329,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
         menu.removeItem(R.id.action_grid_size)
         menu.removeItem(R.id.action_view_type)
         menu.removeItem(R.id.action_sort_order)
-        menu.removeItem(R.id.action_toggle_index)
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

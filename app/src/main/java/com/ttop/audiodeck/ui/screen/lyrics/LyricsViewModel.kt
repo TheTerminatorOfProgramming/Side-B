@@ -23,6 +23,7 @@ import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.model.network.NetworkFeature.*
+import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -58,7 +59,7 @@ class LyricsViewModel(
     private val _saveEvent = Channel<LyricsEditorResult>(Channel.BUFFERED)
     val saveEvent = _saveEvent.receiveAsFlow()
 
-    private val _downloadEvent = Channel<RawLyrics.Remote?>(Channel.BUFFERED)
+    private val _downloadEvent = Channel<RawLyrics.Remote>(Channel.BUFFERED)
     val downloadEvent = _downloadEvent.receiveAsFlow()
 
     private val _permissionRequestEvent = Channel<List<Uri>>(Channel.BUFFERED)
@@ -78,6 +79,13 @@ class LyricsViewModel(
         lyricsJob?.cancel()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onCleared()
+    }
+
+    fun getSearchUrl(song: Song): String {
+        val url = "https://lrclib.net/search/"
+        val query = if (song.isArtistNameUnknown()) song.title
+        else "${song.artistName} ${song.title}"
+        return url + Uri.encode(query)
     }
 
     fun loadEditorContent(song: Song) = viewModelScope.launch(IO) {
@@ -137,7 +145,7 @@ class LyricsViewModel(
                 if (onlineLyrics != null) {
                     _downloadEvent.send(onlineLyrics)
                 } else {
-                    _downloadEvent.send(null)
+                    _downloadEvent.send(RawLyrics.Remote())
                 }
                 _lyricsEditorUiState.value = uiState.copy(isLoading = false)
             }
@@ -290,23 +298,26 @@ class LyricsViewModel(
 
     private fun createViewSettings(): LyricsViewSettings {
         val lineSpacing = preferences.getInt(Key.LINE_SPACING, 40)
+        val syncedBoldFont = preferences.getBoolean(Key.SYNCED_BOLD_FONT, false)
+        val unsyncedBoldFont = preferences.getBoolean(Key.UNSYNCED_BOLD_FONT, false)
         val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
         val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = if (syncedBoldFont) FontWeight.Bold else FontWeight.Normal,
             lineHeight = (1f + (lineSpacing / 100f)).em
         )
         val unsyncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = unsyncedFontSize.sp,
-            fontWeight = FontWeight.Normal,
+            fontWeight = if (unsyncedBoldFont) FontWeight.Bold else FontWeight.Normal,
             lineHeight = (1f + (lineSpacing / 100f)).em
         )
         return LyricsViewSettings(
             syncedStyle = syncedStyle,
-            unsyncedStyle = unsyncedStyle
+            unsyncedStyle = unsyncedStyle,
+            lineSpacing = ((lineSpacing / 2) + 8).coerceIn(8, 48)
         )
     }
 
@@ -320,7 +331,9 @@ class LyricsViewModel(
         when (key) {
             Key.LINE_SPACING,
             Key.SYNCED_FONT_SIZE,
-            Key.UNSYNCED_FONT_SIZE -> {
+            Key.UNSYNCED_FONT_SIZE,
+            Key.SYNCED_BOLD_FONT,
+            Key.UNSYNCED_BOLD_FONT-> {
                 _playerLyricsViewSettings.value = createViewSettings()
             }
             NetworkFeature.NETWORK_FEATURES_KEY,

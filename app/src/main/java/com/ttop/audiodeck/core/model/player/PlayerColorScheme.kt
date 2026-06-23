@@ -23,11 +23,13 @@ import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.toColor
 import com.kyant.m3color.hct.Hct
 import com.kyant.m3color.scheme.SchemeContent
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.extensions.isNightMode
+import com.ttop.audiodeck.extensions.resources.lighten
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.withAlpha
@@ -142,7 +144,7 @@ data class PlayerColorScheme(
                 ),
                 blurToken = BlurToken.None,
                 shadowToken = ShadowToken.None,
-                surfaceColor = context.surfaceColor(),
+                surfaceColor = context.surfaceColor().lighten(0.05f),
                 primaryColor = context.primaryColor(),
                 toolbarColor = context.primaryColor(),
                 playButtonColor = context.surfaceColor(),

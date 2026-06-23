@@ -23,14 +23,11 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.annotation.LayoutRes
-import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
-import com.ttop.audiodeck.extensions.dpToPixel
 import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.extensions.showToast
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {
@@ -119,28 +116,25 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         if (selectedViewType != null) {
             item.isChecked = !item.isChecked
             this.viewType = selectedViewType
-            if (Preferences.useFastScroller) {
-                recyclerView.updatePadding(right = 0)
-            }else {
-                if (Preferences.isIndexVisible) {
-                    if (resources.isTablet) {
-                        recyclerView.updatePadding(right = dpToPixel(50f).toInt())
-                    }else {
-                        recyclerView.updatePadding(right = dpToPixel(30f).toInt())
-                    }
-
-                    recyclerView.setIndexBarVisibility(true)
-                }else {
-                    recyclerView.updatePadding(right = 0)
-                    recyclerView.setIndexBarVisibility(false)
-                }
-            }
 
             return true
         }
         if (handleGridSizeMenuItem(item)) {
             return true
         }
+
+        when (item.itemId) {
+
+            R.id.action_shuffle -> {
+                onShuffleClicked()
+            }
+
+            R.id.action_shuffle_advanced -> {
+                onShuffleLongClick()
+            }
+        }
+
+
         return super.onMenuItemSelected(item)
     }
 

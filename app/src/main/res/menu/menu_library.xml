@@ -39,7 +39,7 @@
         android:title="@string/action_view_type"
         app:showAsAction="never">
         <menu>
-            <group android:checkableBehavior="single">
+            <group>
                 <item
                     android:id="@+id/action_view_type_normal"
                     android:title="@string/view_type_normal"
@@ -63,9 +63,20 @@
         </menu>
     </item>
     <item
-        android:orderInCategory="10"
-        android:id="@+id/action_toggle_index"
-        android:title="@string/action_toggle_index"
-        android:icon="@drawable/ic_toggle_off_24dp"
-        app:showAsAction="always" />
+        android:id="@+id/action_shuffle_menu"
+        android:title="@string/shuffle_action"
+        app:showAsAction="never">
+        <menu>
+            <group android:checkableBehavior="none">
+                <item
+                    android:id="@+id/action_shuffle"
+                    android:title="@string/shuffle_action"
+                    app:showAsAction="never"/>
+                <item
+                    android:id="@+id/action_shuffle_advanced"
+                    android:title="@string/action_shuffle_advanced"
+                    app:showAsAction="never"/>
+            </group>
+        </menu>
+    </item>
 </menu>

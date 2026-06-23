@@ -75,6 +75,7 @@ class PlayingQueueSongAdapter(
         val dragview = holder.dragView as ImageView
         holder.title?.setTextColor(playerColorScheme.primaryColor)
         holder.text?.setTextColor(playerColorScheme.primaryColor)
+        holder.text2?.setTextColor(playerColorScheme.primaryColor)
         dragview.imageTintList = playerColorScheme.primaryColor.toColorStateList()
         holder.menu?.iconTint = playerColorScheme.primaryColor.toColorStateList()
     }
@@ -90,6 +91,7 @@ class PlayingQueueSongAdapter(
         holder.image?.alpha = alpha
         holder.title?.alpha = alpha
         holder.text?.alpha = alpha
+        holder.text2?.alpha = alpha
         holder.paletteColorContainer?.alpha = alpha
         holder.dragView?.alpha = alpha
         holder.menu?.alpha = alpha

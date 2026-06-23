@@ -25,6 +25,14 @@
             app:layout="@layout/list_item_view_seekbar"
             app:key="synced_lyrics_font_size"/>
 
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_format_bold_24dp"
+            app:title="@string/lyrics_bold_synced_title"
+            app:summary="@string/lyrics_bold_synced_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="synced_lyrics_bold_font" />
+
         <SeekBarPreference
             app:icon="@drawable/ic_format_size_24dp"
             app:title="@string/unsynced_font_size_title"
@@ -35,6 +43,14 @@
             app:showSeekBarValue="true"
             app:layout="@layout/list_item_view_seekbar"
             app:key="unsynced_lyrics_font_size"/>
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/ic_format_bold_24dp"
+            app:title="@string/lyrics_bold_unsynced_title"
+            app:summary="@string/lyrics_bold_unsynced_summary"
+            app:defaultValue="false"
+            app:layout="@layout/list_item_view_switch"
+            app:key="synced_lyrics_bold_font" />
 
         <SeekBarPreference
             app:icon="@drawable/ic_format_line_spacing_24dp"

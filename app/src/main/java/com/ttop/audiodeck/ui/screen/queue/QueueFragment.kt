@@ -41,6 +41,7 @@ import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
@@ -59,6 +60,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * @author Christians M. A. (mardous)
@@ -125,13 +127,9 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.adapter = wrappedAdapter
         binding.recyclerView.itemAnimator = RefactoredDefaultItemAnimator()
-
+        binding.recyclerView.createFastScroller()
         dragDropManager!!.attachRecyclerView(_binding!!.recyclerView)
         layoutManager!!.scrollToPosition(position.next)
-
-        if (Preferences.useFastScroller) {
-            binding.recyclerView.createFastScroller()
-        }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.isPlayingFlow.collect { isPlaying ->
@@ -143,14 +141,15 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { song ->
                 binding.currentItem.title.text = song.title
-                binding.currentItem.text.text = song.songInfo()
+                binding.currentItem.text.text = song.artistName
+                binding.currentItem.text2.text = song.songDurationStr()
                 binding.currentItem.image.songImage(song)
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(playerViewModel.queueFlow, playerViewModel.positionFlow) { queue, position ->
                 Pair(queue, position)
-            }.debounce(QUEUE_DEBOUNCE).collectLatest { (queue, position) ->
+            }.debounce(QUEUE_DEBOUNCE.milliseconds).collectLatest { (queue, position) -> //IF ISSUES CHANGE THIS BACK
                 // debounce queue updates to avoid UI flickering
                 if (queue.isEmpty()) {
                     findNavController().navigateUp()

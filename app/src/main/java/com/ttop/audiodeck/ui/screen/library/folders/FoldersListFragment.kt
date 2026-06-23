@@ -81,7 +81,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { fileSystem ->
             showFolders(fileSystem)
         }
-        recyclerView.setIndexBarVisibility(false)
     }
 
     override fun handleBackPress(): Boolean {
@@ -227,7 +226,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         super.onCreateMenu(menu, inflater)
         inflater.inflate(R.menu.menu_folders, menu)
         menu.removeItem(R.id.action_view_type)
-        menu.removeItem(R.id.action_toggle_index)
         menu.findItem(R.id.action_hierarchy_view)?.isChecked = Preferences.hierarchyFolderView
     }
 

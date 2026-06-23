@@ -19,7 +19,6 @@ package com.ttop.audiodeck.ui.adapters.song
 
 import android.annotation.SuppressLint
 import android.view.*
-import android.widget.SectionIndexer
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
@@ -43,8 +42,6 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.extensions.utilities.normalize
-import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -53,8 +50,6 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import org.koin.androidx.viewmodel.ext.android.getViewModel
-import java.util.Locale
-import kotlin.toString
 
 @SuppressLint("NotifyDataSetChanged")
 @Suppress("LeakingThis")
@@ -66,10 +61,8 @@ open class SongAdapter(
     @LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
     protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,
-) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection, recyclerView, margin), SectionIndexer, PopupTextProvider {
-
-    private var mSectionPositions: ArrayList<Int>? = null
-    private var sectionsTranslator = HashMap<Int, Int>()
+) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection, recyclerView, margin),
+    PopupTextProvider {
 
     open var dataSet: List<Song> = dataSet
         set(value) {
@@ -95,9 +88,10 @@ open class SongAdapter(
         holder.text?.text = song.displayArtistName()
         holder.text2?.visibility = View.VISIBLE
         holder.text2?.text = song.songDurationStr()
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
-        holder.text2?.setTextColor(activity.primaryColor())
+
+        //holder.title?.setTextColor(activity.primaryColor())
+        //holder.text?.setTextColor(activity.primaryColor())
+        //holder.text2?.setTextColor(activity.primaryColor())
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
@@ -105,7 +99,7 @@ open class SongAdapter(
         } else {
             holder.image?.transitionName = song.id.toString()
         }
-        holder.loadPaletteImage(song, DEFAULT_SONG_IMAGE)
+        holder.loadPaletteImage(song, DEFAULT_SONG_IMAGE, activity)
     }
 
     private fun getSongTitle(song: Song): String {
@@ -159,102 +153,6 @@ open class SongAdapter(
             SortKey.FileName -> song.fileName.asSectionName(sortMode)
             else -> song.title.asSectionName(sortMode)
         }
-    }
-
-    override fun getSections(): Array<Any>? {
-        val strAlphabets: ArrayList<String> = ArrayList()
-
-        for (i in dataSet.indices) {
-            when (sortMode!!.selectedKey) {
-                SortKey.AZ -> {
-                    val name: String = dataSet[i].title
-                    if (name.trim().isEmpty()) continue
-                    val word =  name.take(1).normalize()
-
-                    if (!strAlphabets.contains(word.uppercase())) {
-                        strAlphabets.add(word.uppercase())
-                    }
-                }
-                SortKey.FileName -> {
-                    val name: String = dataSet[i].fileName
-                    if (name.trim().isEmpty()) continue
-                    val word =  name.take(1).normalize()
-
-                    if (!strAlphabets.contains(word.uppercase())) {
-                        strAlphabets.add(word.uppercase())
-                    }
-                }
-                SortKey.Artist -> {
-                    val name = if (Preferences.preferAlbumArtistName) {
-                        dataSet[i].albumArtistName?.get(0).toString()
-                    }else {
-                        dataSet[i].artistName[0].toString()
-                    }
-                    if (name.trim().isEmpty()) continue
-                    val word =  name.take(1).normalize()
-
-                    if (!strAlphabets.contains(word.uppercase())) {
-                        strAlphabets.add(word.uppercase())
-                    }
-                }
-                SortKey.Album -> {
-                    val name : String = dataSet[i].albumName[0].toString()
-                    if (name.trim().isEmpty()) continue
-                    val word =  name.take(1).normalize()
-
-                    if (!strAlphabets.contains(word.uppercase())) {
-                        strAlphabets.add(word.uppercase())
-                    }
-                }
-                SortKey.Year -> {
-                    val name = dataSet[i].year
-                    if (!strAlphabets.contains(name.toString())) {
-                        strAlphabets.add(name.toString())
-                    }
-                }
-                else ->{}
-            }
-        }
-
-        val sections: MutableList<String> = ArrayList(strAlphabets.size)
-
-        mSectionPositions = ArrayList()
-        run {
-            var i = 0
-            val size = dataSet.size
-            while (i < size) {
-                val section = when (sortMode!!.selectedKey) {
-                    SortKey.AZ -> dataSet[i].title[0].toString().uppercase(Locale.getDefault())
-                    SortKey.Artist -> {
-                        if (Preferences.preferAlbumArtistName) {
-                            dataSet[i].albumArtistName?.get(0).toString().uppercase(Locale.getDefault())
-                        }else {
-                            dataSet[i].artistName[0].toString().uppercase(Locale.getDefault())
-                        }
-                    }
-                    SortKey.Album -> dataSet[i].albumName[0].toString().uppercase(Locale.getDefault())
-                    SortKey.Year -> dataSet[i].year.toString()
-                    else -> dataSet[i].title[0].toString().uppercase(Locale.getDefault())
-                }
-
-                if (!sections.contains(section)) {
-                    sections.add(section)
-                    mSectionPositions?.add(i)
-                }
-                i++
-            }
-        }
-
-        sectionsTranslator = sectionsHelper(sections, strAlphabets)
-        return strAlphabets.toTypedArray()
-    }
-
-    override fun getPositionForSection(sectionIndex: Int): Int {
-        return mSectionPositions!![sectionsTranslator[sectionIndex]!!]
-    }
-
-    override fun getSectionForPosition(position: Int): Int {
-        return 0
     }
 
     open inner class ViewHolder(view: View) : MediaEntryViewHolder(view) {

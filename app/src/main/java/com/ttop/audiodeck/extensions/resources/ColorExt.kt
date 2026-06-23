@@ -33,6 +33,7 @@ import androidx.appcompat.view.menu.ActionMenuItemView
 import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat.setTint
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
@@ -65,6 +66,18 @@ fun Fragment.surfaceColor() = requireContext().surfaceColor()
 @ColorInt
 fun Context.surfaceColor() = resolveColor(com.google.android.material.R.attr.colorSurface)
 
+fun Int.lighten(factor: Float): Int {
+    val hsl = FloatArray(3)
+    // 1. Convert Int color to HSL
+    ColorUtils.colorToHSL(this, hsl)
+
+    // 2. Increase the Lightness component (index 2)
+    hsl[2] = hsl[2] + (1f - hsl[2]) * factor.coerceIn(0f, 1f)
+
+    // 3. Convert HSL back to Int color, preserving original alpha
+    return ColorUtils.HSLToColor(hsl) and 0x00FFFFFF or (this and 0xFF000000.toInt())
+}
+
 fun Fragment.accentColor() = requireContext().accentColor()
 
 @ColorInt
@@ -75,6 +88,9 @@ fun Fragment.primaryColor() = requireContext().primaryColor()
 
 @ColorInt
 fun Context.primaryColor() = resolveColor(androidx.appcompat.R.attr.colorPrimary)
+
+@ColorInt
+fun Context.colorControlHighlight() = resolveColor(androidx.appcompat.R.attr.colorControlHighlight)
 
 @ColorInt
 fun Fragment.textColorPrimary() = requireContext().textColorPrimary()

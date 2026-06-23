@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.screen.player.styles.simplestyle
 
 import android.animation.AnimatorSet
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -40,6 +41,7 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -78,6 +80,12 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
             insets
         }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                playerToolbar.menu.findItem(R.id.action_favorite).iconTintList = ColorStateList.valueOf(scheme.toolbarColor)
+            }
+        }
     }
 
     private fun setupToolbar() {
@@ -102,10 +110,9 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
         val oldPrimaryControlColor = this.primaryControlColor
         primaryControlColor = scheme.primaryColor
-
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
+            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor),
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }

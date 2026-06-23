@@ -155,9 +155,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            if (Preferences.useFastScroller) {
-                createFastScroller(disablePopup = true)
-            }
+
+            createFastScroller(disablePopup = true)
         }
         libraryViewModel.lastAddedSongs().observe(viewLifecycleOwner) { songs ->
             songAdapter.dataSet = songs
@@ -170,9 +169,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            if (Preferences.useFastScroller) {
-                createFastScroller(disablePopup = true)
-            }
+
+            createFastScroller(disablePopup = true)
         }
         launchAndRepeatWithViewLifecycle {
             libraryViewModel.playCountSongsFlow().collect { songs ->
@@ -187,9 +185,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            if (Preferences.useFastScroller) {
-                createFastScroller(disablePopup = true)
-            }
+
+            createFastScroller(disablePopup = true)
         }
         launchAndRepeatWithViewLifecycle {
             libraryViewModel.historySongsFlow().collect { songs ->
@@ -204,9 +201,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            if (Preferences.useFastScroller) {
-                createFastScroller(disablePopup = true)
-            }
+
+            createFastScroller(disablePopup = true)
         }
         libraryViewModel.notRecentlyPlayedSongs().observe(viewLifecycleOwner) { songs ->
             songAdapter.dataSet = songs
@@ -219,9 +215,8 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         binding.recyclerView.apply {
             adapter = songAdapter
             layoutManager = linearLayoutManager()
-            if (Preferences.useFastScroller) {
-                createFastScroller(disablePopup = true)
-            }
+
+            createFastScroller(disablePopup = true)
         }
         launchAndRepeatWithViewLifecycle {
             libraryViewModel.favoriteSongsFlow().collect { songs ->

@@ -21,6 +21,7 @@ import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.isValidCategory
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.playback.Playback

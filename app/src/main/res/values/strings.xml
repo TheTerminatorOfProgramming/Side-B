@@ -253,10 +253,10 @@
     <string name="ignore_articles_when_sorting_title">Ignore articles when sorting</string>
     <string name="library_categories_summary">Configure visibility and order of library categories.</string>
     <string name="library_categories_title">Library categories</string>
+    <string name="scan_media_summary">Scan for new songs.</string>
+    <string name="scan_media_title">Scan media</string>
     <string name="swipe_to_dismiss_title">Swipe down to dismiss</string>
     <string name="swipe_to_dismiss_summary">Swipe down on the mini player to stop playback and clear the playing queue.</string>
-    <string name="use_fast_scroller_summary">Use the fast scroller instead of the index. The fast scroller is more compatible than the index.</string>
-    <string name="use_fast_scroller_title">Use fast scroller</string>
 
     <!-- Library preferences -->
     <string name="album_min_songs_summary">How many tracks (at least) must have an album to be shown in your library.</string>
@@ -314,7 +314,6 @@
 
     <!-- Now playing preferences -->
     <string name="carousel_effect_title">Carousel effect</string>
-    <string name="display_album_name_title">Display album name</string>
     <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc.</string>
     <string name="display_extra_info_title">Display extra info</string>
     <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
@@ -322,10 +321,6 @@
     <string name="now_playing_screen_title">Style</string>
     <string name="open_on_play_summary">Expand the Now Playing panel automatically after start playing a track.</string>
     <string name="open_on_play_title">Open on play</string>
-    <string name="prefer_album_artist_name_summary">Shows the Album-artist\'s name instead of Track-artist\'s name (if available).</string>
-    <string name="prefer_album_artist_name_title">Prefer Album-artist\'s name</string>
-    <string name="prefer_remaining_time_summary">Display remaining time instead of the track\'s duration.</string>
-    <string name="prefer_remaining_time_title">Prefer remaining time</string>
     <string name="scrolling_text_summary">Scrolls track titles when too long to fit. May use slightly more battery.</string>
     <string name="scrolling_text_title">Enable scrolling text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel.</string>
@@ -367,6 +362,10 @@
     <string name="instrumental_tracks_identifiers_title">Instrumental track identifiers</string>
     <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers.</string>
     <string name="instrumental_tracks_mark_by_title_title">Mark by title</string>
+    <string name="lyrics_bold_synced_title">Bold synced lyrics</string>
+    <string name="lyrics_bold_synced_summary">Display synced lyrics in bold font.</string>
+    <string name="lyrics_bold_unsynced_title">Bold unsynced lyrics</string>
+    <string name="lyrics_bold_unsynced_summary">Display unsynced lyrics in bold font.</string>
     <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
     <string name="lyrics_line_spacing_title">Line spacing</string>
     <string name="preferred_lyrics_file_format_title">Preferred file format</string>
@@ -382,10 +381,6 @@
     <!-- Advanced preferences -->
     <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
     <string name="backup_data_title">Create backup</string>
-    <string name="index_font_size_summary">Set the size for alphabet index font.</string>
-    <string name="index_font_size_title">Index font size</string>
-    <string name="index_preview_summary">Show the preview for the alphabet index.</string>
-    <string name="index_preview_title">Index preview</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_title">Rotation lock</string>
@@ -449,10 +444,10 @@
     <string name="action_seek_forward">Seek forward</string>
     <string name="action_set_as_start_directory">Set as start directory</string>
     <string name="action_share">Share</string>
+    <string name="action_shuffle_advanced">Advanced Shuffle</string>
     <string name="action_shuffle_play">Shuffle play</string>
     <string name="action_sort_order">Sort by</string>
     <string name="action_tag_editor">Tag editor</string>
-    <string name="action_toggle_index">Toggle index</string>
     <string name="action_toggle_playlist_lock">Lock/unlock playlist</string>
     <string name="action_toggle_queue_lock">Lock/unlock queue</string>
     <string name="action_view_type">View type</string>
@@ -487,6 +482,7 @@
     <string name="bit_perfect_is_active">Bit-perfect is active</string>
     <string name="bit_perfect_title">Bit-Perfect Audio</string>
     <string name="blacklist_directory">Blacklist directory</string>
+    <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck.</string>
     <string name="cascading">Cascading</string>
     <string name="changes_saved_successfully">Changes saved successfully.</string>
@@ -595,6 +591,7 @@
     <string name="lrc_file_lyrics">LRC</string>
     <string name="lyricist">Lyricist</string>
     <string name="lyrics">Lyrics</string>
+    <string name="menu_label">Menu</string>
     <string name="metadata_label">Metadata</string>
     <string name="new_playlist_action">New</string>
     <string name="new_playlist_title">New playlist</string>
@@ -756,6 +753,7 @@
     <string name="welcome_to_x">Welcome to %s</string>
     <string name="x_selected">%d selected</string>
     <string name="year">Year</string>
+    <string name="yes">Yes</string>
     <string name="yesterday">Yesterday</string>
     <string name="you_cannot_select_more_than_7_categories">You can\'t select more than 7 categories.</string>
     <string name="you_have_to_select_at_least_two_categories">You have to select at least two categories including settings</string>

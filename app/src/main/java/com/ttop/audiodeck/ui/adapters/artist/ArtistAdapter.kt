@@ -22,13 +22,11 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.SectionIndexer
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
-import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.isActivated
@@ -40,15 +38,12 @@ import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.utilities.normalize
-import com.ttop.audiodeck.libraries.alphabetindex.Helpers.Companion.sectionsHelper
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
-import java.util.Locale
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -61,10 +56,7 @@ open class ArtistAdapter(
     recyclerView: RecyclerView,
     margin: Int,
 ) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection, recyclerView, margin),
-    SectionIndexer, PopupTextProvider {
-
-    private var mSectionPositions: ArrayList<Int>? = null
-    private var sectionsTranslator = HashMap<Int, Int>()
+    PopupTextProvider {
 
     private var albumArtistsOnly = false
 
@@ -87,9 +79,9 @@ open class ArtistAdapter(
         holder.text?.text = artist.albumCountStr(holder.itemView.context)
         holder.text2?.visibility = View.VISIBLE
         holder.text2?.text = artist.songCountStr(holder.itemView.context)
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
-        holder.text2?.setTextColor(activity.primaryColor())
+        //holder.title?.setTextColor(activity.primaryColor())
+        //holder.text?.setTextColor(activity.primaryColor())
+        //holder.text2?.setTextColor(activity.primaryColor())
 
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
@@ -97,7 +89,7 @@ open class ArtistAdapter(
         } else {
             holder.image?.transitionName = transitionName
         }
-        holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE)
+        holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE, activity)
     }
 
     private fun getArtistTitle(artist: Artist): String {
@@ -130,70 +122,6 @@ open class ArtistAdapter(
 
     override fun getPopupText(view: View, position: Int): CharSequence {
         return dataSet.getOrNull(position)?.displayName()?.asSectionName(sortMode) ?: ""
-    }
-
-    override fun getSections(): Array<Any>? {
-        val strAlphabets: ArrayList<String> = ArrayList()
-
-        for (i in dataSet.indices) {
-            when (sortMode!!.selectedKey) {
-                SortKey.AZ -> {
-                    val name: String = dataSet[i].name
-                    if (name.trim().isEmpty()) continue
-                    val word =name.substring(0, 1).normalize()
-
-                    if (!strAlphabets.contains(word.uppercase())) {
-                        strAlphabets.add(word.uppercase())
-                    }
-                }
-                SortKey.SongCount -> {
-                    val name : String = dataSet[i].songCount.toString()
-                    if (!strAlphabets.contains(name.uppercase())) {
-                        strAlphabets.add(name.uppercase())
-                    }
-                }
-                SortKey.AlbumCount-> {
-                    val name : String = dataSet[i].albumCount.toString()
-                    if (!strAlphabets.contains(name.uppercase())) {
-                        strAlphabets.add(name.uppercase())
-                    }
-                }
-                else -> {}
-            }
-        }
-
-        val sections: MutableList<String> = ArrayList(strAlphabets.size)
-
-        mSectionPositions = ArrayList()
-        run {
-            var i = 0
-            val size = dataSet.size
-            while (i < size) {
-                val section = when (sortMode!!.selectedKey) {
-                    SortKey.AZ -> dataSet[i].name[0].toString().uppercase(Locale.getDefault())
-                    SortKey.SongCount -> dataSet[i].songCount.toString()
-                    SortKey.AlbumCount -> dataSet[i].albumCount.toString()
-                    else -> dataSet[i].name[0].toString().uppercase(Locale.getDefault())
-                }
-
-                if (!sections.contains(section)) {
-                    sections.add(section)
-                    mSectionPositions?.add(i)
-                }
-                i++
-            }
-        }
-
-        sectionsTranslator = sectionsHelper(sections, strAlphabets)
-        return strAlphabets.toTypedArray()
-    }
-
-    override fun getPositionForSection(sectionIndex: Int): Int {
-        return mSectionPositions!![sectionsTranslator[sectionIndex]!!]
-    }
-
-    override fun getSectionForPosition(position: Int): Int {
-        return 0
     }
 
     open inner class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {

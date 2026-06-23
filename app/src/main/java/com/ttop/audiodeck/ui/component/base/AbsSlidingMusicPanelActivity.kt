@@ -23,6 +23,9 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
@@ -56,11 +59,13 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.navigation.NavigationBarView
+import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
@@ -104,6 +109,8 @@ import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.SWIPE_DOWN_TO_DISMISS
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.extensions.showToast
 
 
 /**
@@ -219,12 +226,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
         mediaControllerOwner.attachTo(this)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
-
-        binding.shadow.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
-            R.drawable.shadow_up_bottomsheet_m3
-        }else {
-            R.drawable.shadow_up_bottomsheet
-        })
     }
 
     protected open fun onConnected(controller: MediaController) {
@@ -268,8 +269,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     private fun setupNavigationView() {
-        navigationView.labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_SELECTED
-        if (navigationView is TintedNavigationRailView) {
+        navigationView.labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_UNLABELED
+        if (navigationView is NavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
         }
     }
@@ -332,14 +333,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         hideBottomSheet(
             hide = hideBottomSheet,
             animate = animate,
-            isBottomNavVisible = visible && navigationView is TintedBottomNavigationView
+            isBottomNavVisible = visible && navigationView is BottomNavigationView
         )
     }
 
     private fun hideBottomSheet(
         hide: Boolean,
         animate: Boolean = false,
-        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is TintedBottomNavigationView
+        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is BottomNavigationView
     ) {
         val miniPlayerHeight = dip(R.dimen.mini_player_height)
         val bottomNavHeight = dip(R.dimen.bottom_nav_height)
@@ -412,13 +413,13 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     fun expandPanel() {
+        showToast("HELLO2")
         panelState = STATE_EXPANDED
     }
 
     fun getBottomSheetBehavior() = bottomSheetBehavior
 
     protected open fun onPanelCollapsed() {
-        binding.shadow.alpha = 0f
         setMiniPlayerAlphaProgress(0f)
         // restore values
         setLightStatusBar()
@@ -493,7 +494,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         binding.navigationView.translationY = progress * 500
         binding.navigationView.alpha = alpha
         binding.playerContainer.alpha = (progress - 0.2F) / 0.2F
-        binding.shadow.alpha = (progress - 0.2F) / 0.2F
     }
 
     private fun onPaletteColorChanged() {
@@ -573,14 +573,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                             .navigate(R.id.nav_read_images_permission)
                     }
                 }
-            }
-
-            GENERAL_THEME -> {
-                binding.shadow.background = ContextCompat.getDrawable(this, if (Preferences.generalTheme == GeneralTheme.MD3) {
-                    R.drawable.shadow_up_bottomsheet_m3
-                }else {
-                    R.drawable.shadow_up_bottomsheet
-                })
             }
         }
     }

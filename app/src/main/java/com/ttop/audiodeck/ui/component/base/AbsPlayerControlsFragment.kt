@@ -186,15 +186,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         }
     }
 
-    override fun onClick(view: View) {
-        when (view) {
-            songTotalTime -> {
-                val preferRemainingTime = Preferences.preferRemainingTime
-                Preferences.preferRemainingTime = !preferRemainingTime
-            }
-        }
-    }
-
     override fun onLongClick(view: View): Boolean {
         if (view.id == R.id.songInfo) {
             NowPlayingExtraInfoPreferenceDialog().show(childFragmentManager, "NOW_PLAYING_EXTRA_INFO")
@@ -259,11 +250,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             seekBar?.max = total.toInt()
         }
         songCurrentProgress?.text = progress.durationStr()
-        songTotalTime?.text = if (Preferences.preferRemainingTime) {
-            (total - progress).coerceAtLeast(0L).durationStr()
-        } else {
-            total.durationStr()
-        }
+        songTotalTime?.text = (total - progress).coerceAtLeast(0L).durationStr()
     }
 
     protected abstract fun onSongInfoChanged(currentSong: Song, nextSong: Song)
@@ -342,8 +329,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
                 val marquee = sharedPreferences.getBoolean(key, false)
                 setMarquee(songTitleView, songArtistView, songInfoView, marquee = marquee)
             }
-            DISPLAY_ALBUM_TITLE,
-            PREFER_ALBUM_ARTIST_NAME -> onSongInfoChanged(playerViewModel.currentSong, playerViewModel.nextSong)
             DISPLAY_EXTRA_INFO,
             EXTRA_INFO -> playerViewModel.generateExtraInfo()
         }

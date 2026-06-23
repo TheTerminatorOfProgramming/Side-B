@@ -23,7 +23,6 @@ import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -36,7 +35,6 @@ import androidx.navigation.fragment.findNavController
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
@@ -70,17 +68,6 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 class LibraryPreferencesFragment : PreferenceScreenFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_library)
-
-        if (Preferences.useFastScroller) {
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
-            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = false
-            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = false
-        }else {
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
-            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = true
-            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = true
-        }
     }
 }
 
@@ -165,22 +152,10 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
     private val preferences: SharedPreferences by inject()
-    private var mToast: Toast? = null
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences)
 
         findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
-
-        if (Preferences.useFastScroller) {
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
-            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = false
-            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = false
-        }else {
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
-            findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
-            findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = true
-            findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = true
-        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -256,6 +231,15 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<Preference>(SCAN_MEDIA)?.setOnPreferenceClickListener {
+            libraryViewModel.scanAllPaths(requireContext()).observe(requireActivity()) {
+                showToast(R.string.scan_finished)
+            }
+
+            view?.performHapticFeedback()
+            true
+        }
+
         //NOW PLAYING
         findPreference<SwitchPreferenceCompat>(SWIPE_DOWN_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
@@ -272,22 +256,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(DISPLAY_ALBUM_TITLE)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(PREFER_REMAINING_TIME)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(PREFER_ALBUM_ARTIST_NAME)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -318,6 +287,16 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("mark_instrumental_tracks_by_title")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("unsynced_lyrics_bold_font")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("synced_lyrics_bold_font")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -438,11 +417,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
@@ -461,11 +435,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         //EXPERIMENTAL
 
         findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(USE_FAST_SCROLLER)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -571,18 +540,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             ON_SONG_CLICK_ACTION,
             ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
             ENABLE_EXPERIMENTAL -> restartActivity()
-            USE_FAST_SCROLLER -> {
-                if (Preferences.useFastScroller) {
-                    findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = true
-                    findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = false
-                    findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = false
-                }else {
-                    findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isChecked = false
-                    findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.isVisible = false
-                    findPreference<SwitchPreferenceCompat>(INDEX_PREVIEW)?.isVisible = true
-                    findPreference<SeekBarPreference>(ALPHABET_INDEX_FONT_SIZE)?.isVisible = true
-                }
-            }
         }
     }
 

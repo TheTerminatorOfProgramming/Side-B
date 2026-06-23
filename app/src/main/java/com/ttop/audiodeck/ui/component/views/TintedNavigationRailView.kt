@@ -17,7 +17,7 @@ class TintedNavigationRailView @JvmOverloads constructor(
 
     init {
         if (!isInEditMode) {
-            labelVisibilityMode = LABEL_VISIBILITY_SELECTED
+            labelVisibilityMode = LABEL_VISIBILITY_UNLABELED
 
             val iconColor = context.primaryColor()
 

@@ -30,11 +30,15 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.applyWindowInsets
+import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.dpToMargin
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -67,7 +71,8 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                         MediaEvent.FavoriteContentChanged -> onFavoriteContentChanged()
                         MediaEvent.MediaContentChanged -> onMediaContentChanged()
                         MediaEvent.PlaybackStarted -> {
-                            if (preferences.getBoolean(OPEN_ON_PLAY, false)) {
+                            if (preferences.getBoolean(OPEN_ON_PLAY, true)) {
+                                showToast("HELLO")
                                 mainActivity.expandPanel()
                             }
                         }
@@ -88,23 +93,35 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         )
     }
 
-    open fun checkForMargins(view: View) {
+    protected fun checkForMargins(view: View) {
         if (mainActivity.isBottomNavVisible) {
-            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = if (resources.isTablet) {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        dpToMargin(70, requireContext())
-                    } else {
-                        dpToMargin(0, requireContext())
+            launchAndRepeatWithViewLifecycle {
+                playerViewModel.queueFlow.collect {
+                    if (resources.isTablet) {
+                        if (playerViewModel.queue.isNotEmpty()) {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = dip(R.dimen.mini_player_height)
+                            }
+                        } else {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = 0
+                            }
+                        }
+                    }else {
+                        if (playerViewModel.queue.isNotEmpty()) {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
+                            }
+                        } else {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = dip(R.dimen.bottom_nav_height)
+                            }
+                        }
                     }
-                } else {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        dpToMargin(135, requireContext())
-                    } else {
-                        dpToMargin(80, requireContext())
-                    }
+
                 }
             }
+
         }
     }
 }

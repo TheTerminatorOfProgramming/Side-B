@@ -34,6 +34,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,6 +106,7 @@ import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
@@ -119,6 +121,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinActivityViewModel
+import kotlin.time.Duration.Companion.milliseconds
 
 private val SnapshotMapSaver = Saver<SnapshotStateMap<LyricsSource, String>, Bundle>(
     save = { map ->
@@ -182,7 +185,7 @@ fun LyricsEditorScreen(
     }
 
     LaunchedEffect(Unit) {
-        delay(1000) // Wait until the editor is fully visible
+        delay(500.milliseconds) // Wait until the editor is fully visible
         viewModel.preparePermissionRequest(song)
     }
 
@@ -211,6 +214,7 @@ fun LyricsEditorScreen(
     }
 
     var showNoConnectionDialog by remember { mutableStateOf(false) }
+    var showManualSearchDialog by remember { mutableStateOf(false) }
     var showLyricsDownloadDialog by remember { mutableStateOf(false) }
     var showLyricsSearchDialog by remember { mutableStateOf(false) }
     var downloadedLyricsForSelector by rememberSaveable { mutableStateOf<RawLyrics.Remote?>(null) }
@@ -236,6 +240,8 @@ fun LyricsEditorScreen(
                 textFieldState.setContent(it.plain?.lyrics)
             } else if (it.hasSynced) {
                 textFieldState.setContent(it.synced?.lyrics)
+            } else {
+                showManualSearchDialog = true
             }
         }
     }
@@ -291,6 +297,28 @@ fun LyricsEditorScreen(
                     }
                 }
                 downloadedLyricsForSelector = null
+            }
+        )
+    }
+
+    if (showManualSearchDialog) {
+        AlertDialog(
+            onDismissRequest = { showManualSearchDialog = false },
+            text = { Text(stringResource(R.string.cannot_download_lyrics)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        context.openUrl(viewModel.getSearchUrl(song))
+                        showManualSearchDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.yes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showManualSearchDialog = false }) {
+                    Text(stringResource(R.string.close_action))
+                }
             }
         )
     }
@@ -587,6 +615,7 @@ fun LyricsSelectorDialog(
                     },
                     color = Color(context.primaryColor()),
                     isSelected = selectedMode == LyricsMode.Plain,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -597,6 +626,7 @@ fun LyricsSelectorDialog(
                     },
                     color = Color(context.primaryColor()),
                     isSelected = selectedMode == LyricsMode.Synced,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
             }

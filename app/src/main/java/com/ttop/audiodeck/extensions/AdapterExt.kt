@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.extensions
 
+import android.app.Activity
 import androidx.cardview.widget.CardView
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -28,8 +29,7 @@ import com.google.android.material.card.MaterialCardView
 import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.palette.PaletteProcessor
-import com.ttop.audiodeck.extensions.resources.getPrimaryTextColor
-import com.ttop.audiodeck.extensions.resources.isColorLight
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -61,6 +61,7 @@ private fun MediaEntryViewHolder.setColor(color: PaletteColor) {
 fun MediaEntryViewHolder.loadPaletteImage(
     data: Any?,
     placeholderRes: Int,
+    activity: Activity,
     builder: ImageRequest.Builder.() -> Unit = {}
 ) =
     image?.load(data) {
@@ -81,6 +82,10 @@ fun MediaEntryViewHolder.loadPaletteImage(
                         }
                         if (isActive) setColor(color)
                     }
+                }else {
+                    title?.setTextColor(activity.primaryColor())
+                    text?.setTextColor(activity.primaryColor())
+                   text2?.setTextColor(activity.primaryColor())
                 }
             })
     }

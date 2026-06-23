@@ -71,10 +71,10 @@ open class YearAdapter(
         holder.title?.text = year.name
         holder.text?.text = year.songCount.asNumberOfSongs(holder.itemView.context)
         holder.text2?.visibility = View.GONE
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
+        //holder.title?.setTextColor(activity.primaryColor())
+       //holder.text?.setTextColor(activity.primaryColor())
 
-        holder.loadPaletteImage(year, DEFAULT_YEAR_IMAGE)
+        holder.loadPaletteImage(year, DEFAULT_YEAR_IMAGE, activity)
     }
 
     override fun getItemCount(): Int = dataSet.size
