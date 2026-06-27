@@ -470,7 +470,7 @@ fun EqualizerScreen(
     var changeBandCountState by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     val changeBandCountEvent by eqViewModel.changeBandCountEvent.collectAsState(null)
     LaunchedEffect(changeBandCountEvent) {
-        changeBandCountEvent?.let { success ->
+        changeBandCountEvent?.let { (success, _) ->
             if (success) {
                 context.showToast(R.string.band_configuration_changed_successfully)
             } else {
@@ -795,7 +795,11 @@ fun EqualizerScreen(
                                     visible = eqState.enabled && showBandCountSelector
                                 ) {
                                     ButtonGroup(
-                                        onSelected = { changeBandCountState = Pair(it, true) },
+                                        onSelected = { newBandCount ->
+                                            if (newBandCount != eqState.preferredBandCount) {
+                                                changeBandCountState = Pair(newBandCount, true)
+                                            }
+                                        },
                                         buttonItems = availableBandCounts,
                                         buttonStateResolver = { it == eqState.preferredBandCount },
                                         borderColor =  playerViewModel.colorScheme.surface,

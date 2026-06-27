@@ -22,7 +22,7 @@
         style="@style/BottomSheetStyle"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:behavior_hideable="true"
+        app:behavior_hideable="false"
         app:behavior_peekHeight="0dp"
         app:enableEdgeToEdge="true"
         app:gestureInsetBottomIgnored="true"
@@ -33,7 +33,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"/>
 
-        <fragment
+        <androidx.fragment.app.FragmentContainerView
             android:id="@+id/mini_player_container"
             android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
             android:layout_width="match_parent"

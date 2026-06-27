@@ -2,6 +2,7 @@ package com.ttop.audiodeck.ui.screen.lyrics
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -82,6 +83,7 @@ fun CoverLyricsScreen(
                 uiState = uiState,
                 playerViewModel = playerViewModel,
                 settings = lyricsViewSettings,
+                contentPadding = PaddingValues(vertical = 72.dp, horizontal = 12.dp),
                 contentColor = Color(playerColorScheme.toolbarColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
@@ -150,6 +152,7 @@ private fun LyricsSurface(
     playerViewModel: PlayerViewModel,
     uiState: LyricsUiState,
     settings: LyricsViewSettings,
+    contentPadding: PaddingValues,
     contentColor: Color,
     fadingEdges: FadingEdges,
     textAlign: TextAlign?,
@@ -204,7 +207,7 @@ private fun LyricsSurface(
                         .nestedScroll(rememberNestedScrollInteropConnection())
                         .fadingEdges(fadingEdges)
                         .verticalScroll(scrollState)
-                        .padding(settings.contentPadding)
+                        .padding(contentPadding)
                 ) {
                     Text(
                         text = uiState.lyrics,
@@ -227,6 +230,7 @@ private fun LyricsSurface(
                 LyricsView(
                     state = lyricsViewState,
                     settings = settings,
+                    contentPadding = contentPadding,
                     fadingEdges = fadingEdges,
                     contentColor = contentColor,
                     onLineClick = { onSeekToLine(it) }

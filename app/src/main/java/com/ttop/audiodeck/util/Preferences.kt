@@ -100,10 +100,6 @@ object Preferences : KoinComponent {
         get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Default)
         set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
 
-    var swipeDownToDismiss: Boolean
-        get() = preferences.getBoolean(SWIPE_DOWN_TO_DISMISS, false)
-        set(value) = preferences.edit { putBoolean(SWIPE_DOWN_TO_DISMISS, value) }
-
     var showLyricsOnCover: Boolean
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
@@ -371,7 +367,6 @@ const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val OPEN_ON_PLAY = "open_on_play"
-const val SWIPE_DOWN_TO_DISMISS  = "swipe_down_to_dismiss"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"

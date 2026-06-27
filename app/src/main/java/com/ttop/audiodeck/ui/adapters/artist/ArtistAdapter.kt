@@ -79,9 +79,9 @@ open class ArtistAdapter(
         holder.text?.text = artist.albumCountStr(holder.itemView.context)
         holder.text2?.visibility = View.VISIBLE
         holder.text2?.text = artist.songCountStr(holder.itemView.context)
-        //holder.title?.setTextColor(activity.primaryColor())
-        //holder.text?.setTextColor(activity.primaryColor())
-        //holder.text2?.setTextColor(activity.primaryColor())
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
+        holder.text2?.setTextColor(activity.primaryColor())
 
         val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {

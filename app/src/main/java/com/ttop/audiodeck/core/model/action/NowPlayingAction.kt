@@ -80,4 +80,8 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_fast_forward_24dp,
         titleRes = R.string.action_seek_forward
     ),
+    StyleSettings(
+        iconRes = R.drawable.ic_settings_applications_24dp,
+        titleRes = R.string.now_playing_screen_title
+    ),
 }

@@ -47,7 +47,7 @@ import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.ISongCallback

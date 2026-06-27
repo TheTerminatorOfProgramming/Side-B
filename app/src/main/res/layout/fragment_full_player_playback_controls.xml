@@ -5,8 +5,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/control_container"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:layout_gravity="bottom"
+    android:layout_height="wrap_content"
+
     android:layoutDirection="ltr"
     tools:ignore="UnusedAttribute">
 
@@ -57,7 +57,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/soundSettings"
-        style="@style/PlayerIconButton"
+        style="@style/PlayerIconButton.Medium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:icon="@drawable/ic_volume_up_24dp"
@@ -88,12 +88,22 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/sleepTimer"
-        style="@style/PlayerIconButton"
+        style="@style/PlayerIconButton.Medium"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:icon="@drawable/ic_timer_24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/styleSettings"
+        style="@style/PlayerIconButton.Medium"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:icon="@drawable/ic_settings_applications_24dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/soundSettings"
+        app:layout_constraintEnd_toStartOf="@+id/sleepTimer"/>
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/progressGuideline"
@@ -189,9 +199,9 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/playPauseButton"
-        style="@style/PlayerIconButton.Large"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        style="@style/PlayerIconButton.MediumLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginVertical="8dp"
         app:icon="@drawable/ic_play_24dp"
         app:layout_constraintHorizontal_bias="0.5"
@@ -231,12 +241,12 @@
         android:id="@+id/queueInfoContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="12dp"
+        android:layout_marginHorizontal="20dp"
         app:layout_constrainedWidth="true"
-        app:layout_constraintTop_toTopOf="@id/soundSettings"
-        app:layout_constraintBottom_toBottomOf="@id/soundSettings"
-        app:layout_constraintStart_toEndOf="@id/soundSettings"
-        app:layout_constraintEnd_toStartOf="@id/sleepTimer">
+        android:background="@drawable/fab_round"
+        app:layout_constraintBottom_toTopOf="@+id/styleSettings"
+        app:layout_constraintStart_toStartOf="@id/soundSettings"
+        app:layout_constraintEnd_toEndOf="@id/sleepTimer">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/queueInfo"
@@ -245,11 +255,10 @@
             android:paddingVertical="8dp"
             android:layout_gravity="center"
             android:gravity="center"
-            android:freezesText="true"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:scrollHorizontally="true"
             android:singleLine="true"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:background="?selectableItemBackground"
             tools:text="Next: Something"/>
     </FrameLayout>
 

@@ -34,6 +34,7 @@ import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
 /**
@@ -136,8 +137,14 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
 
     override fun onClick(view: View) {
         when (view) {
-            binding.repeatButton -> playerViewModel.cycleRepeatMode()
-            binding.shuffleButton -> playerViewModel.toggleShuffleMode()
+            binding.repeatButton -> {
+                view.performHapticFeedback()
+                playerViewModel.cycleRepeatMode()
+            }
+            binding.shuffleButton -> {
+                view.performHapticFeedback()
+                playerViewModel.toggleShuffleMode()
+            }
         }
     }
 

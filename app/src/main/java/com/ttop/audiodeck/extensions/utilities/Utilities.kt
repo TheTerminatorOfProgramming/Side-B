@@ -41,6 +41,8 @@ private val arabicBlocks: Set<Character.UnicodeBlock> by lazy {
 
 fun String.collapseSpaces() = trim().replace(SPACES_REGEX, " ")
 
+fun String?.isWhitespace() = this != null && this.length == 1 && this[0] == ' '
+
 fun String.normalize(): String =
     Normalizer.normalize(this, Normalizer.Form.NFD)
         .replace("\\p{M}".toRegex(), "")

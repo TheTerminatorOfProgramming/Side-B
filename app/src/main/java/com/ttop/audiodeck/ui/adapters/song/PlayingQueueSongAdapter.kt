@@ -28,12 +28,15 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemState
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemViewHolder
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.resources.hitTest
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.extensions.loadPaletteImage
+import com.ttop.audiodeck.extensions.loadPaletteImageQueue
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.getViewModel
@@ -44,8 +47,8 @@ class PlayingQueueSongAdapter(
     private var playlist: MutableList<Song>,
     current: Int,
     callback: ISongCallback? = null,
-    val playerColorScheme: PlayerColorScheme
-) : SongAdapter(activity, playlist, null, R.layout.item_queue, callback = callback),
+    val playerViewModel: PlayerViewModel
+) : SongAdapter(activity, playlist, null, 0,R.layout.item_queue, callback = callback),
     DraggableItemAdapter<PlayingQueueSongAdapter.ViewHolder> {
 
     private var needsUpdate = false
@@ -62,6 +65,7 @@ class PlayingQueueSongAdapter(
 
     override fun onBindViewHolder(holder: SongAdapter.ViewHolder, position: Int) {
         super.onBindViewHolder(holder, position)
+        val song: Song = dataSet[position]
         holder.title?.isSelected = holder.itemViewType == CURRENT
         if (holder.itemViewType == HISTORY || holder.itemViewType == CURRENT) {
             setAlpha(holder, 0.5f)
@@ -73,11 +77,13 @@ class PlayingQueueSongAdapter(
         }
 
         val dragview = holder.dragView as ImageView
-        holder.title?.setTextColor(playerColorScheme.primaryColor)
-        holder.text?.setTextColor(playerColorScheme.primaryColor)
-        holder.text2?.setTextColor(playerColorScheme.primaryColor)
-        dragview.imageTintList = playerColorScheme.primaryColor.toColorStateList()
-        holder.menu?.iconTint = playerColorScheme.primaryColor.toColorStateList()
+        dragview.imageTintList = playerViewModel.colorScheme.primaryColor.toColorStateList()
+        holder.menu?.iconTint = playerViewModel.colorScheme.primaryColor.toColorStateList()
+        holder.title?.setTextColor(playerViewModel.colorScheme.primaryColor)
+        holder.text?.setTextColor(playerViewModel.colorScheme.primaryColor)
+        holder.text2?.setTextColor(playerViewModel.colorScheme.primaryColor)
+
+        holder.loadPaletteImageQueue(song, DEFAULT_SONG_IMAGE, activity, playerViewModel)
     }
 
     fun setPlayingQueue(playlist: MutableList<Song>, position: Int) {

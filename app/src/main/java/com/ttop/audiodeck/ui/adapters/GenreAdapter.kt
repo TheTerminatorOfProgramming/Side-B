@@ -66,8 +66,8 @@ open class GenreAdapter(
         holder.title?.text = genre.name
         holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
         holder.text2?.visibility = View.GONE
-        //holder.title?.setTextColor(activity.primaryColor())
-        //holder.text?.setTextColor(activity.primaryColor())
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
 
         holder.loadPaletteImage(genre, DEFAULT_GENRE_IMAGE, activity)
     }

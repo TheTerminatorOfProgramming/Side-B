@@ -83,7 +83,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
             binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = it.totalMargin
+                bottomMargin = dip(R.dimen.bottom_nav_mini_player_height) + 10
             }
         }
 
@@ -95,8 +95,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 }
             }
         }
-
-        checkForMargins(binding.recyclerView)
 
         popup = PopupMenu(view.context, binding.menuFab)
         onCreateMenu(popup.menu, popup.menuInflater)
@@ -110,9 +108,32 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             popup.show()
         }
 
-
         binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().colorControlHighlight().withAlpha(0.7f))
         binding.menuFab.iconTint(requireContext().surfaceColor().withAlpha(0.7f))
+
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+
+                if (dy > 10 && binding.menuFab.isShown) {
+                    binding.menuFab.hide()
+                }
+
+                if (dy < -10) {
+                    binding.menuFab.hide()
+                }
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                super.onScrollStateChanged(recyclerView, newState)
+
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    binding.menuFab.show()
+                }
+            }
+        })
+
+
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
@@ -204,7 +225,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     override fun onResume() {
         super.onResume()
-        checkForMargins(binding.recyclerView)
     }
 
     override fun onDestroyView() {

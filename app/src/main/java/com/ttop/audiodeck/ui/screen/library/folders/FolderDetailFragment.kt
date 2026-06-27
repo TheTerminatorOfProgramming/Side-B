@@ -42,7 +42,7 @@ import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment

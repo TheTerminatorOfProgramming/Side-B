@@ -50,17 +50,6 @@
             app:layout_constraintTop_toTopOf="@id/playerAlbumCoverFragment"
             android:visibility="gone" />
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/playerToolbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:navigationIcon="@drawable/ic_volume_up_24dp"
-            tools:menu="@menu/menu_now_playing" />
-
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/playerAlbumCoverFragment"
             android:name="com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment"
@@ -78,7 +67,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/playerAlbumCoverFragment"
-            app:layout_constraintBottom_toTopOf="@id/playerToolbar">
+            app:layout_constraintBottom_toBottomOf="parent">
 
             <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/playbackControlsFragment"

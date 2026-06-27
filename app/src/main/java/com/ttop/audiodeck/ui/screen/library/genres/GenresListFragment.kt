@@ -49,14 +49,11 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         libraryViewModel.getGenres().observe(viewLifecycleOwner) { genres ->
             adapter?.dataSet = genres
         }
-
-        checkForMargins(recyclerView)
     }
 
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Genres)
-        checkForMargins(recyclerView)
     }
 
     override fun createLayoutManager(): GridLayoutManager {

@@ -58,7 +58,7 @@ class FullPlayerFragment : AbsPlayerFragment(R.layout.fragment_full_player) {
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
         menu.removeItem(R.id.action_favorite)
-        menu.removeItem(R.id.sleepTimer)
+        menu.removeItem(R.id.action_sleep_timer)
     }
 
     override fun onCreateChildFragments() {

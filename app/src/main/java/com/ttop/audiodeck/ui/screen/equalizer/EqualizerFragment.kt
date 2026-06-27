@@ -69,7 +69,6 @@ class EqualizerFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         if (arguments.fromPlayer && playerViewModel.queue.isNotEmpty()) {
-            showToast("HELLO1")
             (activity as? MainActivity)?.expandPanel()
         }
     }

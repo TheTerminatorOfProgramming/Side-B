@@ -37,8 +37,8 @@ import com.ttop.audiodeck.data.model.QueuePosition
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.getQueueItems
-import com.ttop.audiodeck.playback.progress.ProgressObserver
-import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.playback.ProgressObserver
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
 import com.ttop.audiodeck.util.EXTRA_INFO
@@ -330,6 +330,10 @@ class PlayerViewModel(
         } else {
             mediaController?.play()
         }
+    }
+
+    fun play() {
+        mediaController?.play()
     }
 
     fun seekToNext() {

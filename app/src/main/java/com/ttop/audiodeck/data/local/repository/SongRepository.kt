@@ -320,6 +320,7 @@ class RealSongRepository(
         val artistName = cursor.getStringSafe(AudioColumns.ARTIST) ?: ""
         val albumArtistName = cursor.getStringSafe(AudioColumns.ALBUM_ARTIST)
         val genreName = cursor.getStringSafe(AudioColumns.GENRE)
+        val volumeName = cursor.getStringSafe(AudioColumns.VOLUME_NAME)
         return Song(
             id,
             data,
@@ -335,7 +336,8 @@ class RealSongRepository(
             artistId,
             artistName,
             albumArtistName,
-            genreName
+            genreName,
+            volumeName
         )
     }
 
@@ -368,6 +370,7 @@ class RealSongRepository(
         fun getBaseProjection(idColumn: String = AudioColumns._ID): Array<String> {
             var baseProjection = BASE_PROJECTION
             baseProjection += AudioColumns.GENRE
+            baseProjection += AudioColumns.VOLUME_NAME
             if (idColumn != AudioColumns._ID) {
                 return baseProjection.copyOf().apply { set(0, idColumn) }
             }

@@ -83,9 +83,9 @@ open class AlbumAdapter(
         holder.text?.text = album.displayArtistName()
         holder.text2?.visibility = View.VISIBLE
         holder.text2?.text = album.songCountStr(holder.itemView.context)
-        //holder.title?.setTextColor(activity.primaryColor())
-        //holder.text?.setTextColor(activity.primaryColor())
-        //holder.text2?.setTextColor(activity.primaryColor())
+        holder.title?.setTextColor(activity.primaryColor())
+        holder.text?.setTextColor(activity.primaryColor())
+        holder.text2?.setTextColor(activity.primaryColor())
         // Check if imageContainer exists, so we can have a smooth transition without
         // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {

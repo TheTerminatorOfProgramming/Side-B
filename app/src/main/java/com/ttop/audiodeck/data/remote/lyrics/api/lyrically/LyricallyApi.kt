@@ -22,7 +22,7 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.remote.lyrics.AppleMusicSearchResponse
+import com.ttop.audiodeck.data.remote.lyrics.ITunesSearchResponse
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricText
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricsResponse
@@ -41,6 +41,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.apache.commons.text.similarity.JaroWinklerSimilarity
 import java.net.URLEncoder
+import kotlin.collections.copy
+import kotlin.collections.get
+import kotlin.compareTo
 import kotlin.math.abs
 
 /**
@@ -54,18 +57,15 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
     override val name: String = "Lyrically"
     override val networkFeature = NetworkFeature.Lyrics.Lyrically
 
-    private val tokenManager = TokenManager()
-    private val json = Json {
-        ignoreUnknownKeys = true
-    }
+    private val searchHelper = PaxsenixSearchHelper(client)
 
     override suspend fun downloadLyrics(
         song: Song,
         title: String,
         artist: String
     ): RawLyrics.Remote? {
-        val searchResponse = getAppleMusicSearchResponse(title, artist)
-        if (searchResponse != null) {
+        val searchResponse = searchHelper.getAppleMusicSearchResponse(title, artist)
+        if (searchResponse != null && searchResponse.size > 0) {
             var lyrics: RawLyrics.Remote? = null
 
             val scoredIds = getScoredAppleMusicIds(title, artist, song.duration, searchResponse)
@@ -88,53 +88,6 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
         }
 
         return null
-    }
-
-    private suspend fun getAppleMusicSearchResponse(
-        songTitle: String,
-        artistName: String
-    ): AppleMusicSearchResponse? {
-        val search = withContext(Dispatchers.IO) {
-            URLEncoder.encode("$songTitle $artistName", Charsets.UTF_8.toString())
-        }
-        val token = tokenManager.getToken(client)
-        val response = client.get(
-            "$SEARCH_URL/search?" +
-                    "term=$search&" +
-                    "types=songs&" +
-                    "limit=25&" +
-                    "l=en-US&" +
-                    "platform=web&" +
-                    "format[resources]=map&" +
-                    "include[songs]=artists&" +
-                    "extend=artistUrl"
-        ) {
-            header("Authorization", "Bearer $token")
-            header("Origin", "https://music.apple.com")
-            header("Referer", "https://music.apple.com/")
-            header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:95.0) Gecko/20100101 Firefox/95.0")
-            header("Accept", "application/json")
-            header("Accept-Language", "en-US,en;q=0.5")
-            header("x-apple-renewal", "true")
-        }
-
-        val responseBody = response.bodyAsText(Charsets.UTF_8)
-
-        if (response.status.value !in 200..299) {
-            // Token might be expired, clear it and retry once
-            if (response.status.value == 401) {
-                tokenManager.clearToken()
-            }
-            return null
-        }
-
-        val searchResponse = try {
-            json.decodeFromString<AppleMusicSearchResponse>(responseBody)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to decode search response", e)
-            return null
-        }
-        return searchResponse
     }
 
     private fun parseLyricallyResponse(response: LyricallyLyricsResponse): RawLyrics.Remote {
@@ -210,32 +163,25 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
         songTitle: String,
         songArtist: String,
         songDurationInMillis: Long,
-        searchResponse: AppleMusicSearchResponse
-    ): List<Pair<String, Double>> {
-        val songs = searchResponse.results.songs?.data
-            ?: return emptyList()
-
-        return songs.mapNotNull { song ->
+        searchResponse: ITunesSearchResponse
+    ): List<Pair<Long, Double>> {
+        return searchResponse.results.map { song ->
             val songId = song.id
-            val songDetail = searchResponse.resources?.songs?.get(songId)
-            if (songDetail != null) {
-                val attributes = songDetail.attributes
 
-                val titleScore = JW_SIMILARITY.apply(songTitle, attributes.name)
-                val artistScore = JW_SIMILARITY.apply(songArtist, attributes.artistName)
+            val titleScore = JW_SIMILARITY.apply(songTitle, song.name)
+            val artistScore = JW_SIMILARITY.apply(songArtist, song.artist)
 
-                val durationDiff = attributes.durationInMillis
-                    ?.let { duration -> abs(duration - songDurationInMillis) } ?: 0
+            val durationDiff = song.durationInMillis
+                ?.let { duration -> abs(duration - songDurationInMillis) } ?: 0
 
-                val durationScore = when {
-                    durationDiff <= 2000 -> 1.0 // Excellent match
-                    durationDiff <= 5000 -> 0.6 // Good match
-                    durationDiff <= 10000 -> 0.2 // Acceptable match
-                    else -> -1.0 // Likely wrong version
-                }
+            val durationScore = when {
+                durationDiff <= 2000 -> 1.0 // Excellent match
+                durationDiff <= 5000 -> 0.6 // Good match
+                durationDiff <= 10000 -> 0.2 // Acceptable match
+                else -> -1.0 // Likely wrong version
+            }
 
-                songId to (artistScore + titleScore + durationScore)
-            } else null
+            songId to (artistScore + titleScore + durationScore)
         }.sortedByDescending { it.second }
     }
 
@@ -271,11 +217,8 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
     companion object {
         private const val TAG = "LyricallyApi"
 
-        private const val LYRICS_URL = "https://lyrics.paxsenix.org"
-        private const val SEARCH_URL = "https://amp-api.music.apple.com/v1/catalog/us"
-
-        private const val USER_AGENT = "BoomingMusic/${BuildConfig.VERSION_NAME}"
-
         private val JW_SIMILARITY = JaroWinklerSimilarity()
+        private const val USER_AGENT = "BoomingMusic/${BuildConfig.VERSION_NAME}"
+        private const val LYRICS_URL = "https://lyrics.paxsenix.org"
     }
 }

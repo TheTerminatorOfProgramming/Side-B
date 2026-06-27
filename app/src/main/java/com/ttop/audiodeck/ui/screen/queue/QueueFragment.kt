@@ -22,8 +22,11 @@ import android.app.Dialog
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MenuItem
+import android.view.RoundedCorner
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -40,6 +43,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.media.songInfo
@@ -109,8 +113,7 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
             playlist = playlist.toMutableList(),
             current = position.current,
             callback = this,
-            playerColorScheme = playerViewModel.colorScheme
-
+            playerViewModel = playerViewModel
         ).also { adapter ->
             dragDropManager = RecyclerViewDragDropManager().also { manager ->
                 wrappedAdapter = manager.createWrappedAdapter(adapter)
@@ -127,7 +130,6 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.adapter = wrappedAdapter
         binding.recyclerView.itemAnimator = RefactoredDefaultItemAnimator()
-        binding.recyclerView.createFastScroller()
         dragDropManager!!.attachRecyclerView(_binding!!.recyclerView)
         layoutManager!!.scrollToPosition(position.next)
 
@@ -138,6 +140,7 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
                 )
             }
         }
+
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { song ->
                 binding.currentItem.title.text = song.title
@@ -146,10 +149,28 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
                 binding.currentItem.image.songImage(song)
             }
         }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                binding.currentItem.title.setTextColor(playerViewModel.colorScheme.primaryColor)
+                binding.currentItem.text.setTextColor(playerViewModel.colorScheme.primaryColor)
+                binding.currentItem.text2.setTextColor(playerViewModel.colorScheme.primaryColor)
+                binding.currentItem.dragView.imageTintList = ColorStateList.valueOf(scheme.primaryColor)
+                binding.currentItem.menu.iconTint = scheme.primaryColor.toColorStateList()
+                binding.divider.dividerColor = scheme.primaryColor
+
+                binding.currentItem.root.setBackgroundColor(scheme.surfaceColor)
+                binding.recyclerView.setBackgroundColor(scheme.surfaceColor)
+
+                binding.cardView.strokeColor = scheme.primaryColor
+                binding.cardView.backgroundTintList = scheme.surfaceColor.toColorStateList()
+            }
+        }
+
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(playerViewModel.queueFlow, playerViewModel.positionFlow) { queue, position ->
                 Pair(queue, position)
-            }.debounce(QUEUE_DEBOUNCE.milliseconds).collectLatest { (queue, position) -> //IF ISSUES CHANGE THIS BACK
+            }.debounce(QUEUE_DEBOUNCE.milliseconds).collectLatest { (queue, position) ->
                 // debounce queue updates to avoid UI flickering
                 if (queue.isEmpty()) {
                     findNavController().navigateUp()
@@ -162,16 +183,6 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
                 }
             }
         }
-
-        binding.currentItem.title.setTextColor(playerViewModel.colorScheme.primaryColor)
-        binding.currentItem.text.setTextColor(playerViewModel.colorScheme.primaryColor)
-        binding.currentItem.dragView.imageTintList = ColorStateList.valueOf(playerViewModel.colorScheme.primaryColor)
-        binding.currentItem.menu.iconTint = playerViewModel.colorScheme.primaryColor.toColorStateList()
-        binding.divider.dividerColor = playerViewModel.colorScheme.primaryColor
-
-        binding.currentItem.root.setBackgroundColor(playerViewModel.colorScheme.surfaceColor)
-        binding.recyclerView.setBackgroundColor(playerViewModel.colorScheme.surfaceColor)
-        binding.cardView.strokeColor = playerViewModel.colorScheme.primaryColor
     }
 
     override fun onClick(view: View) {

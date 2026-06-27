@@ -50,7 +50,7 @@ import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.resources.*
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.HeaderAdapter

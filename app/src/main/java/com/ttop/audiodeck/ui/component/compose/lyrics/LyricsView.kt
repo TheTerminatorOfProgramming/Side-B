@@ -72,6 +72,7 @@ import kotlin.math.sin
 fun LyricsView(
     state: LyricsViewState,
     settings: LyricsViewSettings,
+    contentPadding: PaddingValues,
     fadingEdges: FadingEdges,
     contentColor: Color,
     modifier: Modifier = Modifier,
@@ -84,12 +85,14 @@ fun LyricsView(
     val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
 
+    val lineSpacing = settings.lineSpacing.dp
+
     LaunchedEffect(state.currentLineIndex) {
         if (state.currentLineIndex >= 0) {
             if (!isInDragGesture && !isScrollInProgress) {
                 val layoutInfo = listState.layoutInfo
                 val viewportHeight = with(layoutInfo) { viewportEndOffset - viewportStartOffset }
-                val bottomPadding = with(density) { settings.contentPadding.calculateBottomPadding().toPx() }
+                val bottomPadding = with(density) { contentPadding.calculateBottomPadding().toPx() }
                 val activeItem = layoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
                 if (activeItem != null) {
                     val itemSize = activeItem.size
@@ -120,7 +123,7 @@ fun LyricsView(
 
     LazyColumn(
         state = listState,
-        contentPadding = settings.contentPadding,
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(settings.lineSpacing.dp),
         modifier = modifier
             .nestedScroll(rememberNestedScrollInteropConnection())
@@ -135,8 +138,9 @@ fun LyricsView(
                 progressMillis = state.position,
                 line = line,
                 textStyle = textStyle,
+                lineSpacing = lineSpacing,
                 modifier = Modifier
-                    .animateItem(placementSpec = tween(durationMillis = 1000)),
+                    .animateItem(placementSpec = tween(durationMillis = 500)),
                 onClick = { onLineClick(line) }
             )
         }
@@ -150,6 +154,7 @@ private fun LyricsLineView(
     progressMillis: Long,
     line: SyncedLyrics.Line,
     textStyle: TextStyle,
+    lineSpacing: Dp,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -217,10 +222,10 @@ private fun LyricsLineView(
                 ) {
                     LyricsLineContentView(
                         content = line.content,
-                        translatedContent = line.translation,
+                        translatedContent = null,
+                        transliterationContent = null,
                         backgroundContent = false,
                         selectedLine = selectedLine,
-                        mayBeActive = progressMillis in line.start..line.end,
                         contentColor = contentColor,
                         progressMillis = progressMillis,
                         startMillis = line.start,
@@ -229,22 +234,22 @@ private fun LyricsLineView(
                         align = textAlign
                     )
 
-                    if (line.content.hasBackgroundVocals) {
+                    if (line.content.hasBackgroundSyllables) {
                         if (line.translation?.isEmpty == false) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(lineSpacing))
                         }
                         LyricsLineContentView(
                             content = line.content,
-                            translatedContent = line.translation,
+                            translatedContent = null,
+                            transliterationContent = null,
                             backgroundContent = true,
                             selectedLine = selectedLine,
-                            mayBeActive = progressMillis in line.backgroundStart..line.backgroundEnd,
                             contentColor = contentColor,
                             progressMillis = progressMillis,
                             startMillis = line.start,
                             endMillis = line.end,
                             style = textStyle.copy(
-                                fontSize = textStyle.fontSize / 1.60f,
+                                fontSize = textStyle.fontSize / 1.40f,
                                 fontWeight = FontWeight.Normal
                             ),
                             align = textAlign
@@ -260,9 +265,9 @@ private fun LyricsLineView(
 fun LyricsLineContentView(
     content: SyncedLyrics.TextContent,
     translatedContent: SyncedLyrics.TextContent?,
+    transliterationContent: SyncedLyrics.TextContent?,
     backgroundContent: Boolean,
     selectedLine: Boolean,
-    mayBeActive: Boolean,
     contentColor: Color,
     progressMillis: Long,
     startMillis: Long,
@@ -278,26 +283,40 @@ fun LyricsLineContentView(
 
     val mainText = content.getText(backgroundContent)
 
-    LineSyncedView(
+    LineTextView(
+        plainText = mainText,
         selectedLine = selectedLine,
-        mayBeActive = mayBeActive,
+        contentColor = contentColor,
         progressFraction = progressFraction,
-        content = mainText,
-        color = contentColor,
         style = style,
         align = align
     )
 
-    if (translatedContent != null && !translatedContent.isEmpty) {
-        val translatedText = translatedContent.getText(backgroundContent)
-        LineSyncedView(
+    if (transliterationContent != null && !transliterationContent.isEmpty) {
+        LineTextView(
+            plainText = transliterationContent.getText(backgroundContent),
             selectedLine = selectedLine,
-            mayBeActive = mayBeActive,
+            contentColor = contentColor,
             progressFraction = progressFraction,
-            content = translatedText,
-            color = contentColor,
             style = style.copy(
                 fontSize = style.fontSize / 1.40,
+                fontWeight = FontWeight.Normal
+            ),
+            align = align
+        )
+    }
+
+    if (translatedContent != null && !translatedContent.isEmpty) {
+        val fontSizeDivider =
+            if (transliterationContent != null && !transliterationContent.isEmpty) 1.60f else 1.40f
+
+        LineTextView(
+            plainText = translatedContent.getText(backgroundContent),
+            selectedLine = selectedLine,
+            contentColor = contentColor,
+            progressFraction = progressFraction,
+            style = style.copy(
+                fontSize = style.fontSize / fontSizeDivider,
                 fontWeight = FontWeight.Normal
             ),
             align = align
@@ -306,9 +325,31 @@ fun LyricsLineContentView(
 }
 
 @Composable
+private fun LineTextView(
+    plainText: String,
+    selectedLine: Boolean,
+    contentColor: Color,
+    progressFraction: Float,
+    style: TextStyle,
+    align: TextAlign,
+    modifier: Modifier = Modifier
+) {
+    if (plainText.isNotBlank()) {
+        LineSyncedView(
+            selectedLine = selectedLine,
+            progressFraction = progressFraction,
+            content = plainText,
+            color = contentColor,
+            style = style,
+            align = align,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
 private fun LineSyncedView(
     selectedLine: Boolean,
-    mayBeActive: Boolean,
     progressFraction: Float,
     content: String,
     color: Color,
@@ -319,13 +360,13 @@ private fun LineSyncedView(
     var textHeight by remember { mutableFloatStateOf(0f) }
 
     val animatedAlpha by animateFloatAsState(
-        targetValue = if (mayBeActive) 1f else .4f,
-        animationSpec = tween(durationMillis = 400),
+        targetValue = if (selectedLine) 1f else .4f,
+        animationSpec = tween(400),
         label = "current-line-alpha-animation"
     )
 
     val animatedOrigin by animateFloatAsState(
-        targetValue = if (mayBeActive) progressFraction * textHeight else 0f,
+        targetValue = if (selectedLine) progressFraction * textHeight else 0f,
         label = "line-gradient-origin"
     )
 
@@ -333,13 +374,7 @@ private fun LineSyncedView(
 
     val textStyle by remember(color, selectedLine, animatedOrigin) {
         derivedStateOf {
-            style.copy(
-                color = if (selectedLine) {
-                    color.copy(alpha = animatedAlpha)
-                } else {
-                    color.copy(alpha = .4f)
-                }
-            )
+            style.copy(color = color.copy(alpha = animatedAlpha))
         }
     }
 

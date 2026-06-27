@@ -20,6 +20,9 @@ package com.ttop.audiodeck.ui.screen.other
 import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -29,28 +32,37 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
 import coil3.load
+import coil3.request.Disposable
 import coil3.request.crossfade
 import coil3.request.transformations
 import coil3.size.Precision
 import coil3.size.Scale
 import com.commit451.coiltransformations.BlurTransformation
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
+import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setAnimatedWave
 import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.extensions.resources.withAlpha
-import com.ttop.audiodeck.ui.screen.other.MiniPlayerGesturesController.GestureType
+import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
+import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
+import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
@@ -59,9 +71,10 @@ import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGesturesController.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
+class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), SkipButtonTouchHandler.Callback {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
+    val libraryViewModel: LibraryViewModel by activityViewModel()
 
     private var _binding: FragmentMiniPlayerBinding? = null
     private val binding get() = _binding!!
@@ -69,41 +82,21 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
     private lateinit var primaryColorSpan: ForegroundColorSpan
     private lateinit var secondaryColorSpan: ForegroundColorSpan
 
-    private var gesturesController: MiniPlayerGesturesController? = null
-
-    private val handler = Handler(Looper.getMainLooper())
-    private val repeatInterval = 500L // 5 seconds
-
-    private val seekForward = object : Runnable {
-        override fun run() {
-            playerViewModel.seekForward() // Execute the action
-            view?.performHapticFeedback()
-            handler.postDelayed(this, repeatInterval) // Schedule next execution
-        }
-    }
-
-    private val seekBack = object : Runnable {
-        override fun run() {
-            playerViewModel.seekBack() // Execute the action
-            view?.performHapticFeedback()
-            handler.postDelayed(this, repeatInterval) // Schedule next execution
-        }
-    }
+    private var disposable: Disposable? = null
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMiniPlayerBinding.bind(view)
         binding.progressBar.installWavyAnimatorCleanup()
-        onPrepareViewGestures(view)
+        binding.progressBar.trackColor = requireContext().primaryColor().withAlpha(0.5f)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
+                disposable = binding.image.songImage(currentSong)
                 binding.songTitle.isSelected = true
                 binding.songTitle.text = currentSong.title
                 binding.songArtist.isSelected = true
                 binding.songArtist.text = currentSong.displayArtistName()
-
-                applyBlur(currentSong)
             }
         }
 
@@ -125,105 +118,71 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
                     binding.progressBar.setProgressCompat(it.progress.toInt(), true)
                 }
         }
+
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.isPlayingFlow.collect { _ ->
-                updatePlayPause()
+                setUpProgressStyle()
             }
         }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect { queue ->
+                if (queue.isEmpty()) {
+                    binding.progressBar.visibility = View.GONE
+                    binding.songTotalTime.visibility = View.GONE
+                    binding.songCurrentProgress.visibility = View.GONE
+                    binding.emptyQueue.visibility = View.VISIBLE
+                    binding.emptyQueue2.visibility = View.VISIBLE
+                    binding.image.isVisible = false
+                    binding.next.isVisible = false
+                    binding.queue.isVisible = false
+                    binding.previous.isVisible = false
+                }else {
+                    binding.progressBar.visibility = View.VISIBLE
+                    binding.songTotalTime.visibility = View.VISIBLE
+                    binding.songCurrentProgress.visibility = View.VISIBLE
+                    binding.emptyQueue.visibility = View.GONE
+                    binding.emptyQueue2.visibility = View.GONE
+                    binding.image.isVisible = true
+                    binding.next.isVisible = true
+                    binding.queue.isVisible = true
+                    binding.previous.isVisible = true
+                }
+            }
+        }
+
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
-        updatePlayPause()
         setUpProgressStyle()
 
-        binding.songTitle.setTextColor(Color.WHITE)
-        binding.songArtist.setTextColor(Color.WHITE)
-        binding.songTotalTime.setTextColor(Color.WHITE)
-        binding.songCurrentProgress.setTextColor(Color.WHITE)
-        binding.progressBar.trackColor = Color.WHITE.withAlpha(0.5f)
-        binding.progressBar.setIndicatorColor(Color.WHITE)
+        binding.queue.setOnClickListener {
+            findNavController().navigate(R.id.nav_queue)
+            view.performHapticFeedback()
+        }
+
+        binding.next.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_NEXT))
+        binding.previous.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_PREVIOUS))
 
         val gestureDetector =
             GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-                private var isOnDoubleTapTriggered = false
-
-
                 override fun onSingleTapUp(event: MotionEvent): Boolean {
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        if (!isOnDoubleTapTriggered) {
-                            playerViewModel.togglePlayPause()
-                            view.performHapticFeedback()
+                    if (playerViewModel.queue.isEmpty()) {
+                        libraryViewModel.allSongs().observe(viewLifecycleOwner) {
+                            playerViewModel.openAndShuffleQueue(it)
                         }
-                        isOnDoubleTapTriggered = false
-                    }, 120) // Delay in milliseconds
+                    }else {
+                        playerViewModel.togglePlayPause()
+                    }
+
+                    view.performHapticFeedback()
                     return true
-                }
-
-                override fun onDoubleTap(e: MotionEvent): Boolean {
-                            isOnDoubleTapTriggered = true
-                    // e.x is the horizontal position of the tap
-                    // view.width / 2 divides the view in half
-                    if (e.x < (view.width / 2)) {
-                        // Left side double-tapped!
-                        // Trigger your action here
-                        playerViewModel.seekToPrevious()
-                        view.performHapticFeedback()
-                        view.performHapticFeedback()
-                        return true
-                    }else if (e.x > (view.width / 2)) {
-                        // Right side double-tapped!
-                        // Trigger your action here
-                        playerViewModel.seekToNext()
-                        view.performHapticFeedback()
-                        view.performHapticFeedback()
-                        return true
-                    }
-                    return false
-                }
-
-                override fun onLongPress(e: MotionEvent)  {
-                    isOnDoubleTapTriggered = true
-                    // e.x is the horizontal position of the tap
-                    // view.width / 2 divides the view in half
-                    if (e.x < (view.width / 2)) {
-                        // Left side double-tapped!
-                        // Trigger your action here
-                        handler.post(seekBack)
-                    }else if (e.x > (view.width / 2)) {
-                        // Right side double-tapped!
-                        // Trigger your action here
-                        handler.post(seekForward)
-                    }
                 }
             })
 
         view.setOnTouchListener { _, event ->
             gestureDetector.onTouchEvent(event)
-            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-                handler.removeCallbacks(seekForward)
-                handler.removeCallbacks(seekBack)
-            }
-            true // Consumed
+            true
         }
-    }
-
-    private fun applyBlur(song: Song) {
-        binding.blur.let {
-            it.isVisible = true
-            it.load(song) {
-                size(256)
-                precision(Precision.INEXACT)
-                scale(Scale.FILL)
-                memoryCacheKey("nowplaying:song:${song.id}")
-                crossfade(500)
-                transformations(
-                    BlurTransformation(
-                        context = it.context,
-                        radius = 0.25f
-                    )
-                )
-            }
-        }
-        binding.blur.alpha = 0.25f
     }
 
     fun setUpProgressStyle() {
@@ -231,50 +190,38 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), MiniPlayerGes
         binding.progressBar.setWavy(playerViewModel.isPlaying)
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
-    }
-
-    fun updatePlayPause() {
-        setUpProgressStyle()
-    }
-
-    override fun gestureDetected(gestureType: GestureType): Boolean {
-        return when (gestureType) {
-            is GestureType.Fling -> {
-                when (gestureType.direction) {
-                    GestureType.Fling.DIRECTION_LEFT -> {
-                        playerViewModel.seekToNext()
-                        true
-                    }
-
-                    GestureType.Fling.DIRECTION_RIGHT -> {
-                        playerViewModel.seekToPrevious()
-                        true
-                    }
-
-                    else -> false
-                }
+    override fun onSkipButtonHold(direction: Int) {
+        when (direction) {
+            DIRECTION_NEXT -> {
+                playerViewModel.seekForward()
+                requireView().performHapticFeedback()
+            }
+            DIRECTION_PREVIOUS -> {
+                playerViewModel.seekBack()
+                requireView().performHapticFeedback()
             }
         }
     }
 
-    fun onPrepareViewGestures(view: View) {
-        gesturesController = MiniPlayerGesturesController(
-            context = view.context,
-            acceptedGestures = setOf(
-                GestureType.Fling(GestureType.Fling.DIRECTION_LEFT),
-                GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT)
-            ),
-            listener = this
-        )
-        view.setOnTouchListener(gesturesController)
+    override fun onSkipButtonTap(direction: Int) {
+        when (direction) {
+            DIRECTION_NEXT -> {
+                playerViewModel.seekToNext()
+                requireView().performHapticFeedback()
+            }
+            DIRECTION_PREVIOUS -> {
+                playerViewModel.seekToPrevious()
+                requireView().performHapticFeedback()
+            }
+        }
     }
 
-    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
-        when (key) {
+    fun getSkipButtonTouchHandler(direction: Int): SkipButtonTouchHandler {
+        return SkipButtonTouchHandler(direction, this)
+    }
 
-        }
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

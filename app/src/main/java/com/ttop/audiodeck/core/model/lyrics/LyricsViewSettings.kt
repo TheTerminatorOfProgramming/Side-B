@@ -12,8 +12,6 @@ class LyricsViewSettings(
     val lineSpacing: Int
 ) {
 
-    val contentPadding: PaddingValues = PaddingValues(vertical = 72.dp, horizontal = 8.dp)
-
     interface Key {
         companion object {
             const val LINE_SPACING = "lyrics_line_spacing"

@@ -49,6 +49,7 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.extensions.getShapeAppearanceModel
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.*
@@ -107,9 +108,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         super.onViewCreated(view, savedInstanceState)
         view.layoutDirection = View.LAYOUT_DIRECTION_LTR
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.colorSchemeFlow.collect { scheme ->
-                lastPlaybackControlsColor = scheme.toolbarColor
-                lastDisabledPlaybackControlsColor = scheme.toolbarColor.withAlpha(0.5f)
+            playerViewModel.colorSchemeFlow.collect { _ ->
+                getLastPlaybackControlsColors()
+                getLastDisabledPlaybackControlsColors()
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -196,15 +197,27 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onSkipButtonHold(direction: Int) {
         when (direction) {
-            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.seekForward()
-            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.seekBack()
+            SkipButtonTouchHandler.DIRECTION_NEXT -> {
+                playerViewModel.seekForward()
+                requireView().performHapticFeedback()
+            }
+            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> {
+                playerViewModel.seekBack()
+                requireView().performHapticFeedback()
+            }
         }
     }
 
     override fun onSkipButtonTap(direction: Int) {
         when (direction) {
-            SkipButtonTouchHandler.DIRECTION_NEXT -> playerViewModel.seekToNext()
-            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> playerViewModel.seekToPrevious()
+            SkipButtonTouchHandler.DIRECTION_NEXT -> {
+                playerViewModel.seekToNext()
+                requireView().performHapticFeedback()
+            }
+            SkipButtonTouchHandler.DIRECTION_PREVIOUS -> {
+                playerViewModel.seekToPrevious()
+                requireView().performHapticFeedback()
+            }
         }
     }
 
@@ -258,6 +271,19 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     protected abstract fun onExtraInfoChanged(extraInfo: String?)
 
     protected abstract fun onUpdatePlayPause(isPlaying: Boolean)
+
+   open fun setPlaybackControlsColors(playbackColor: Int, disabledPlaybackColor: Int) {
+       lastPlaybackControlsColor = playbackColor
+       lastDisabledPlaybackControlsColor = disabledPlaybackColor
+   }
+
+    open fun getLastPlaybackControlsColors(): Int {
+        return lastPlaybackControlsColor
+    }
+
+    open fun getLastDisabledPlaybackControlsColors(): Int {
+        return lastDisabledPlaybackControlsColor
+    }
 
     open fun onUpdateRepeatMode(repeatMode: Int) {
         val iconResource = when (repeatMode) {
@@ -313,6 +339,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     protected fun getNextSongInfo(nextSong: Song) =
         playerFragment?.getNextSongInfo(nextSong)
+
+    protected fun getNextSongInfoSimple(nextSong: Song) =
+        playerFragment?.getNextSongInfoSimple(nextSong)
 
     protected fun isExtraInfoEnabled() =
         playerFragment?.isExtraInfoEnabled() ?: false

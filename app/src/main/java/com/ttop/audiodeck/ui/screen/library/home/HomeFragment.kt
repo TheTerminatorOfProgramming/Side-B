@@ -105,8 +105,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
             }
         }
 
-        checkForMargins(binding.recyclerView)
-
         applyWindowInsetsFromView(view)
     }
 
@@ -200,7 +198,6 @@ class HomeFragment : AbsMainActivityFragment(R.layout.fragment_home),
 
     override fun onResume() {
         super.onResume()
-        checkForMargins(binding.recyclerView)
     }
 
     override fun onPause() {

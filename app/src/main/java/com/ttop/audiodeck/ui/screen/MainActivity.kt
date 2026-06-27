@@ -26,7 +26,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.library.MediaIDs
-import com.ttop.audiodeck.playback.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.util.Preferences
@@ -180,12 +180,11 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_about,
                 R.id.nav_licenses,
                 R.id.nav_equalizer-> {
-                    setBottomNavVisibility(visible = false, hideBottomSheet = true)
+                    setBottomNavVisibility(visible = false)
                 }
 
                 R.id.nav_settings-> setBottomNavVisibility(
-                    visible = false,
-                    hideBottomSheet = false
+                    visible = false
                 )
 
                 else -> setBottomNavVisibility(

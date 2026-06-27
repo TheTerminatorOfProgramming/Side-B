@@ -470,6 +470,13 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 playerViewModel.seekForward()
                 true
             }
+
+            NowPlayingAction.StyleSettings -> {
+                view?.performHapticFeedback()
+                val dialog = NowPlayingScreenPreferenceDialog()
+                dialog.show(requireActivity().supportFragmentManager, "NowPlayingScreenDialog")
+                true
+            }
         }
     }
 
@@ -540,6 +547,18 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 getString(R.string.next_song_x_by_artist_x, nextSong.title, nextSong.displayArtistName())
             } else {
                 getString(R.string.next_song_x, nextSong.title)
+            }
+        } else {
+            getString(R.string.list_end)
+        }
+    }
+
+    fun getNextSongInfoSimple(nextSong: Song): String {
+        return if (nextSong != Song.emptySong) {
+            if (!nextSong.isArtistNameUnknown()) {
+                getString(R.string.next_song_x_by_artist_x_simple, nextSong.title, nextSong.displayArtistName())
+            } else {
+                getString(R.string.next_song_x_simple, nextSong.title)
             }
         } else {
             getString(R.string.list_end)

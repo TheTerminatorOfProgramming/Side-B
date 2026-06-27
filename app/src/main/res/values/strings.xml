@@ -93,6 +93,8 @@
     <string name="delete_profile_label">Delete profile</string>
     <string name="delete_profile_x">Delete profile \"%s\"?</string>
     <string name="edit_profile_label">Edit profile</string>
+    <string name="empty_queue">No queued tracks</string>
+    <string name="empty_queue_shuffle">Tap to create a new shuffled queue</string>
     <string name="enable_audio_float_output_description">Enables 32-bit floating-point audio for better sound quality. Keep in mind this will turn off features like ReplayGain, skip silence, and volume balance. It might use a bit more battery, and you’ll need to restart the app for it to take effect.</string>
     <string name="enable_audio_float_output_title">High-Precision Audio Output</string>
     <string name="enable_audio_offload_description">Allows the device to process audio directly through its hardware, reducing CPU usage and saving battery. This feature is only supported on certain devices. Some effects or features may not work while its enabled. A restart is required for changes to take effect.</string>
@@ -255,8 +257,6 @@
     <string name="library_categories_title">Library categories</string>
     <string name="scan_media_summary">Scan for new songs.</string>
     <string name="scan_media_title">Scan media</string>
-    <string name="swipe_to_dismiss_title">Swipe down to dismiss</string>
-    <string name="swipe_to_dismiss_summary">Swipe down on the mini player to stop playback and clear the playing queue.</string>
 
     <!-- Library preferences -->
     <string name="album_min_songs_summary">How many tracks (at least) must have an album to be shown in your library.</string>
@@ -596,7 +596,9 @@
     <string name="new_playlist_action">New</string>
     <string name="new_playlist_title">New playlist</string>
     <string name="next_song_x">Next • %1$s</string>
+    <string name="next_song_x_simple">%1$s</string>
     <string name="next_song_x_by_artist_x">Next • %1$s by %2$s</string>
+    <string name="next_song_x_by_artist_x_simple">%1$s by %2$s</string>
     <string name="no">No</string>
     <string name="no_albums_label">No albums</string>
     <string name="no_artists_label">No artists</string>

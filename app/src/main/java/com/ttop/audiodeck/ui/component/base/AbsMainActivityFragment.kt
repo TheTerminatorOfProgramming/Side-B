@@ -72,7 +72,6 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                         MediaEvent.MediaContentChanged -> onMediaContentChanged()
                         MediaEvent.PlaybackStarted -> {
                             if (preferences.getBoolean(OPEN_ON_PLAY, true)) {
-                                showToast("HELLO")
                                 mainActivity.expandPanel()
                             }
                         }
@@ -91,37 +90,5 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         view.applyWindowInsets(
             left = isLandscape() && mainActivity.navigationView.isGone, right = true, bottom = true
         )
-    }
-
-    protected fun checkForMargins(view: View) {
-        if (mainActivity.isBottomNavVisible) {
-            launchAndRepeatWithViewLifecycle {
-                playerViewModel.queueFlow.collect {
-                    if (resources.isTablet) {
-                        if (playerViewModel.queue.isNotEmpty()) {
-                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                                bottomMargin = dip(R.dimen.mini_player_height)
-                            }
-                        } else {
-                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                                bottomMargin = 0
-                            }
-                        }
-                    }else {
-                        if (playerViewModel.queue.isNotEmpty()) {
-                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                                bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
-                            }
-                        } else {
-                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                                bottomMargin = dip(R.dimen.bottom_nav_height)
-                            }
-                        }
-                    }
-
-                }
-            }
-
-        }
     }
 }

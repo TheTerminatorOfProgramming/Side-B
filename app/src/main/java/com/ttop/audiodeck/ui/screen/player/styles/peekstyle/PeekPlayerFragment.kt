@@ -60,9 +60,6 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
     override val colorSchemeMode: PlayerColorSchemeMode
         get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Peek)
 
-    override val playerToolbar: Toolbar
-        get() = binding.playerToolbar
-
     override val blurView: ImageView
         get() = binding.blur
 
@@ -74,7 +71,6 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentPeekPlayerBinding.bind(view)
-        setupToolbar()
         inflateMenuInView(playerToolbar)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
             val navigationBar = insets.getInsets(Type.systemBars())
@@ -83,42 +79,31 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
             v.updatePadding(left = displayCutout.left, right = displayCutout.right)
             insets
         }
-
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.colorSchemeFlow.collect { scheme ->
-                playerToolbar.menu.findItem(R.id.action_favorite).iconTintList = ColorStateList.valueOf(scheme.toolbarColor)
-            }
-        }
     }
 
-    private fun setupToolbar() {
-        playerToolbar.setNavigationOnClickListener {
-            onQuickActionEvent(NowPlayingAction.SoundSettings)
-        }
+    override fun onIsFavoriteChanged(isFavorite: Boolean, withAnimation: Boolean) {
+        controlsFragment.setFavorite(isFavorite, withAnimation)
     }
 
     override fun onMenuInflated(menu: Menu) {
         super.onMenuInflated(menu)
-        menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.setShowAsAction(R.id.action_sleep_timer, MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.setShowAsAction(R.id.action_equalizer, MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.setShowAsAction(R.id.action_style, MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.removeItem(R.id.action_favorite)
+        menu.removeItem(R.id.action_sleep_timer)
+        menu.removeItem(R.id.action_style)
+    }
+
+    override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        primaryControlColor = scheme.primaryColor
+        return mutableListOf(
+            binding.root.surfaceTintTarget(scheme.surfaceColor),
+        ).also {
+            it.addAll(playerControlsFragment.getTintTargets(scheme))
+        }
     }
 
     override fun onCreateChildFragments() {
         super.onCreateChildFragments()
         controlsFragment = whichFragment(R.id.playbackControlsFragment)
-    }
-
-    override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val oldPrimaryControlColor = this.primaryControlColor
-        primaryControlColor = scheme.primaryColor
-        return mutableListOf(
-            binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor),
-        ).also {
-            it.addAll(playerControlsFragment.getTintTargets(scheme))
-        }
     }
 
     override fun onDestroyView() {

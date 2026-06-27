@@ -241,10 +241,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //NOW PLAYING
-        findPreference<SwitchPreferenceCompat>(SWIPE_DOWN_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
 
         findPreference<SwitchPreferenceCompat>(OPEN_ON_PLAY)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
@@ -423,11 +419,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(ENABLE_EXPERIMENTAL)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(SWIPE_DOWN_TO_DISMISS)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }

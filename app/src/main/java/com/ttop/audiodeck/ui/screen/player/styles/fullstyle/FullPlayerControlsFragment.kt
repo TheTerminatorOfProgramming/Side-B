@@ -20,6 +20,7 @@ package com.ttop.audiodeck.ui.screen.player.styles.fullstyle
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar
@@ -36,13 +37,18 @@ import com.ttop.audiodeck.databinding.FragmentFullPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme.Mode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
+import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.backgroundColor
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
 class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_full_player_playback_controls) {
@@ -85,6 +91,7 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
         setViewAction(binding.soundSettings, NowPlayingAction.SoundSettings)
         setViewAction(binding.sleepTimer, NowPlayingAction.SleepTimer)
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
+        setViewAction(binding.styleSettings, NowPlayingAction.StyleSettings)
         popupMenu = playerFragment?.inflateMenuInView(binding.menu)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
             val displayCutout = insets.getInsets(Type.displayCutout())
@@ -96,6 +103,47 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
         binding.text.isSelected = true
         binding.songInfo.isSelected = true
         binding.queueInfo.isSelected = true
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.playPauseButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.nextButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.previousButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.favorite.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.menu.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.soundSettings.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.styleSettings.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.sleepTimer.rippleColor = scheme.surfaceColor.toColorStateList()
+
+                binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
+                binding.queueInfo.setTextColor(scheme.surfaceColor)
+
+                val foregroundDrawable = binding.queueInfoContainer.foreground
+
+                if (foregroundDrawable is RippleDrawable) {
+                    // Set your ripple color using ColorStateList for dynamic tints
+                    val colorStateList = scheme.surfaceColor.toColorStateList()
+                    foregroundDrawable.setColor(colorStateList)
+                }
+
+                when (scheme.mode) {
+                    Mode.VibrantColor -> {
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
+                    }
+                    Mode.AppTheme -> {
+                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
+                    }
+                    Mode.VibrantGradient -> {
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
+                    }
+                    Mode.Blur -> {
+                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
+                    }
+                }
+            }
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -109,9 +157,18 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
 
     override fun onClick(view: View) {
         when (view) {
-            binding.shuffleButton -> playerViewModel.toggleShuffleMode()
-            binding.repeatButton -> playerViewModel.cycleRepeatMode()
-            binding.playPauseButton -> playerViewModel.togglePlayPause()
+            binding.repeatButton -> {
+                view.performHapticFeedback()
+                playerViewModel.cycleRepeatMode()
+            }
+            binding.shuffleButton -> {
+                view.performHapticFeedback()
+                playerViewModel.toggleShuffleMode()
+            }
+            binding.playPauseButton -> {
+                view.performHapticFeedback()
+                playerViewModel.togglePlayPause()
+            }
         }
     }
 
@@ -127,23 +184,23 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.toolbarColor,
-            scheme.toolbarColor.withAlpha(0.5f)
+            scheme.surfaceColor,
+            scheme.surfaceColor.withAlpha(0.5f)
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.toolbarColor,
-            scheme.toolbarColor.withAlpha(0.5f)
+            scheme.surfaceColor,
+            scheme.surfaceColor.withAlpha(0.5f)
         )
 
         return listOfNotNull(
-            binding.playPauseButton.iconButtonTintTarget(oldPlayPauseColor, scheme.toolbarColor),
+            binding.playPauseButton.iconButtonTintTarget(oldPlayPauseColor, scheme.surfaceColor),
             binding.progressSlider.tintTarget(oldSliderColor, scheme.toolbarColor),
             binding.menu.iconButtonTintTarget(oldControlColor, scheme.toolbarColor),
             binding.favorite.iconButtonTintTarget(oldControlColor, scheme.toolbarColor),
-            binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.toolbarColor),
-            binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.toolbarColor),
+            binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.surfaceColor),
+            binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.surfaceColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
             binding.title.tintTarget(oldPrimaryTextColor, scheme.toolbarColor),
@@ -153,7 +210,12 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
             binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.sleepTimer.iconButtonTintTarget(oldControlColor, scheme.toolbarColor),
             binding.soundSettings.iconButtonTintTarget(oldControlColor, scheme.toolbarColor),
-            binding.queueInfo.tintTarget(oldControlColor, scheme.toolbarColor)
+            binding.styleSettings.iconButtonTintTarget(oldControlColor, scheme.toolbarColor),
+            binding.shuffleButton.surfaceTintTarget(scheme.primaryColor),
+            binding.playPauseButton.surfaceTintTarget(scheme.primaryColor),
+            binding.nextButton.surfaceTintTarget(scheme.primaryColor),
+            binding.previousButton.surfaceTintTarget(scheme.primaryColor),
+            binding.repeatButton.surfaceTintTarget(scheme.primaryColor)
         )
     }
 
