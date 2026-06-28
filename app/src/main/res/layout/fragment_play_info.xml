@@ -17,8 +17,8 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?actionBarSize"
-            app:navigationIcon="?homeAsUpIndicator"
-            app:layout_scrollFlags="noScroll" />
+            app:layout_scrollFlags="noScroll"
+            app:navigationIcon="?homeAsUpIndicator" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -39,29 +39,29 @@
                 android:id="@+id/album_cover"
                 android:layout_width="0dp"
                 android:layout_height="184dp"
-                android:layout_marginTop="@dimen/info_view_margin_horizontal"
                 android:layout_marginStart="@dimen/info_view_margin_horizontal"
-                android:scaleType="centerCrop"
+                android:layout_marginTop="@dimen/info_view_margin_horizontal"
                 android:importantForAccessibility="no"
-                tools:src="@tools:sample/backgrounds/scenic[7]"
+                android:scaleType="centerCrop"
                 app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toStartOf="parent" />
+                tools:src="@tools:sample/backgrounds/scenic[7]" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/item_name"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:layout_marginStart="@dimen/info_view_margin_horizontal"
+                android:layout_marginTop="16dp"
                 android:layout_marginEnd="@dimen/info_view_margin_horizontal"
-                android:maxLines="4"
                 android:ellipsize="end"
+                android:maxLines="4"
                 android:textAppearance="?textAppearanceDisplaySmall"
-                app:layout_constraintTop_toBottomOf="@+id/album_cover"
-                app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                tools:text="@tools:sample/lorem"/>
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/album_cover"
+                tools:text="@tools:sample/lorem" />
 
             <FrameLayout
                 android:layout_width="match_parent"
@@ -86,44 +86,44 @@
                     <com.google.android.material.divider.MaterialDivider
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp"
                         android:layout_marginStart="@dimen/info_view_margin_horizontal"
-                        android:layout_marginEnd="@dimen/info_view_margin_horizontal"/>
+                        android:layout_marginEnd="@dimen/info_view_margin_horizontal"
+                        android:layout_marginBottom="16dp" />
 
                     <com.ttop.audiodeck.ui.component.views.InfoView
                         android:id="@+id/playCount"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:infoTitle="@string/played"
-                        tools:infoText="@tools:sample/lorem"/>
+                        tools:infoText="@tools:sample/lorem" />
 
                     <com.ttop.audiodeck.ui.component.views.InfoView
                         android:id="@+id/skipCount"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:infoTitle="@string/skipped"
-                        tools:infoText="@tools:sample/lorem"/>
+                        tools:infoText="@tools:sample/lorem" />
 
                     <com.ttop.audiodeck.ui.component.views.InfoView
                         android:id="@+id/lastPlayDate"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:infoTitle="@string/last_played"
-                        tools:infoText="@tools:sample/lorem"/>
+                        tools:infoText="@tools:sample/lorem" />
 
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/mostPlayedTracks"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
                         android:layout_marginStart="@dimen/info_view_margin_horizontal"
+                        android:layout_marginTop="16dp"
                         android:layout_marginEnd="@dimen/info_view_margin_horizontal"
-                        android:maxLines="4"
                         android:ellipsize="end"
+                        android:maxLines="4"
+                        android:text="@string/track_play_counts"
                         android:textAppearance="?textAppearanceHeadlineSmall"
                         android:textColor="?android:textColorSecondary"
-                        android:text="@string/track_play_counts"
-                        android:visibility="gone"/>
+                        android:visibility="gone" />
 
                 </LinearLayout>
 

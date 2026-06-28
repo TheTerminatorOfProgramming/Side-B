@@ -5,19 +5,19 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/rect_selector_strong"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:paddingStart="16dp"
-    android:paddingEnd="8dp"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="8dp">
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.5"/>
+        app:layout_constraintGuide_percent="0.5" />
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/image"
@@ -27,20 +27,20 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:srcCompat="@tools:sample/backgrounds/scenic"/>
+        tools:srcCompat="@tools:sample/backgrounds/scenic" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:singleLine="true"
         android:ellipsize="marquee"
+        android:singleLine="true"
         android:textAlignment="viewStart"
         android:textAppearance="?textAppearanceTitleMedium"
+        app:layout_constraintBottom_toTopOf="@+id/guideline"
         app:layout_constraintEnd_toStartOf="@+id/menu"
         app:layout_constraintStart_toEndOf="@+id/image"
-        app:layout_constraintBottom_toTopOf="@+id/guideline"
         tools:text="@tools:sample/lorem" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -51,8 +51,8 @@
         android:maxLines="1"
         android:textAlignment="viewStart"
         android:textAppearance="?textAppearanceBodyMedium"
-        app:layout_constraintStart_toEndOf="@+id/image"
         app:layout_constraintEnd_toStartOf="@+id/time"
+        app:layout_constraintStart_toEndOf="@+id/image"
         app:layout_constraintTop_toBottomOf="@id/guideline"
         tools:text="@tools:sample/full_names" />
 
@@ -60,8 +60,8 @@
         android:id="@+id/time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="4dp"
         android:maxLines="1"
+        android:paddingHorizontal="4dp"
         android:textAppearance="?textAppearanceBodyMedium"
         app:layout_constraintEnd_toStartOf="@id/menu"
         app:layout_constraintTop_toBottomOf="@id/guideline"

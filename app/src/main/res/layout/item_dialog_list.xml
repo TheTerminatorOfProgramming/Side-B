@@ -1,16 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="12dp"
     android:background="?colorSurface"
-    android:paddingBottom="12dp"
-    android:paddingEnd="?dialogPreferredPadding"
+    android:gravity="center_vertical"
     android:paddingStart="?dialogPreferredPadding"
-    android:gravity="center_vertical">
+    android:paddingTop="12dp"
+    android:paddingEnd="?dialogPreferredPadding"
+    android:paddingBottom="12dp">
 
     <ImageView
         android:id="@+id/icon_view"
@@ -19,8 +18,8 @@
         android:layout_marginEnd="16dp"
         android:scaleType="center"
         app:tint="?colorControlNormal"
-        tools:srcCompat="@drawable/ic_music_note_24dp"
-        tools:ignore="ContentDescription" />
+        tools:ignore="ContentDescription"
+        tools:srcCompat="@drawable/ic_music_note_24dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -31,19 +30,19 @@
             android:id="@+id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="1"
             android:ellipsize="end"
+            android:maxLines="1"
             android:textAppearance="?textAppearanceBody2"
-            tools:text="@tools:sample/lorem"/>
+            tools:text="@tools:sample/lorem" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="2"
             android:ellipsize="end"
+            android:maxLines="2"
             android:textAppearance="?textAppearanceCaption"
-            tools:text="@tools:sample/lorem"/>
+            tools:text="@tools:sample/lorem" />
 
     </LinearLayout>
 

@@ -502,6 +502,7 @@
     <string name="clear_queue">Clear queue</string>
     <string name="close_action">Close</string>
     <string name="comment">Comment</string>
+    <string name="compact">Compact</string>
     <string name="compact_song_view">Compact track view</string>
     <string name="composer">Composer</string>
     <string name="conductor">Conductor</string>
@@ -535,7 +536,6 @@
     <string name="download_image">Download image</string>
     <string name="empty_label">Empty</string>
     <string name="failed_to_save_playlist">Failed to save playlist.</string>
-    <string name="fast_scroller_title">Use Fast Scroller</string>
     <string name="favorites_label">Favorites</string>
     <string name="file_label">File</string>
     <string name="file_lyrics">File</string>
@@ -616,7 +616,6 @@
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle tracks</string>
     <string name="parallax">Parallax</string>
     <string name="past_three_months">Past three months</string>
-    <string name="peek">Peek</string>
     <string name="permission_exact_alarms_description">Permission to schedule exact alarms is required for the sleep timer to work properly</string>
     <string name="permission_exact_alarms_title">Schedule exact alarms</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage.</string>
@@ -675,7 +674,6 @@
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d.</string>
     <string name="saving_changes">Saving changes</string>
     <string name="scan_finished">Scan finished.</string>
-    <string name="scan_media">Scan media</string>
     <string name="search_album_x_label">Search album: %s</string>
     <string name="search_artist_x_label">Search artist: %s</string>
     <string name="search_from_x_label">Search from \"%s\"</string>
@@ -697,7 +695,6 @@
     <string name="shuffle_albums_ordered_songs">Shuffle albums, ordered tracks</string>
     <string name="shuffle_all_label">Shuffle all</string>
     <string name="shuffle_artists_ordered_songs">Shuffle artists, ordered tracks</string>
-    <string name="shuffle_button_tip">Tap for normal shuffle. Long press for advanced options.</string>
     <string name="shuffle_mode">Shuffle mode</string>
     <string name="similar_artists">Similar artists</string>
     <string name="simple">Simple</string>

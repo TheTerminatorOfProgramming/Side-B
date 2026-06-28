@@ -55,7 +55,6 @@ import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
@@ -65,7 +64,6 @@ import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu

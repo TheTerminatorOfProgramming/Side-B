@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -27,7 +26,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                tools:srcCompat="@drawable/default_audio_art"/>
+                tools:srcCompat="@drawable/default_audio_art" />
 
         </com.ttop.audiodeck.ui.component.views.WidthFitSquareLayout>
 
@@ -47,29 +46,29 @@
                     android:id="@+id/title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:maxLines="1"
                     android:ellipsize="end"
+                    android:maxLines="1"
                     android:textAppearance="?textAppearanceBody1"
                     android:textStyle="bold"
-                    tools:text="@tools:sample/full_names"/>
+                    tools:text="@tools:sample/full_names" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="4dp"
-                    android:maxLines="1"
                     android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingTop="4dp"
                     android:textAppearance="?textAppearanceBody2"
                     android:textColor="?android:attr/textColorSecondary"
-                    tools:text="@tools:sample/cities"/>
+                    tools:text="@tools:sample/cities" />
 
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menu"
                 style="@style/MenuButtonStyle"
-                android:layout_gravity="center_vertical"/>
+                android:layout_gravity="center_vertical" />
 
         </LinearLayout>
 

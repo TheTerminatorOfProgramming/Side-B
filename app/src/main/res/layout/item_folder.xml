@@ -5,10 +5,10 @@
     style="?materialAlertDialogBodyTextStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
     android:background="?selectableItemBackground"
+    android:drawablePadding="16dp"
+    android:gravity="center_vertical"
+    android:minHeight="?android:attr/listPreferredItemHeightSmall"
     android:paddingStart="?dialogPreferredPadding"
     android:paddingEnd="?dialogPreferredPadding"
-    android:minHeight="?android:attr/listPreferredItemHeightSmall"
-    android:drawablePadding="16dp"
     app:drawableStartCompat="@drawable/ic_folder_24dp" />

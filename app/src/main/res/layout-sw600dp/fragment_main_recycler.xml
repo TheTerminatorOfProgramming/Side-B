@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -14,9 +13,8 @@
         android:overScrollMode="@integer/overScrollMode"
         android:scrollbars="none"
         android:transitionGroup="true"
-        android:layout_marginBottom="@dimen/mini_player_height"
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-        tools:listitem="@layout/item_list"/>
+        tools:listitem="@layout/item_list" />
 
     <LinearLayout
         android:id="@android:id/empty"
@@ -26,10 +24,10 @@
         android:gravity="center"
         android:orientation="vertical"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
         tools:visibility="visible">
 
         <com.google.android.material.textview.MaterialTextView
@@ -43,7 +41,7 @@
             android:textAlignment="center"
             android:textAppearance="?textAppearanceHeadline5"
             android:textColor="?android:attr/textColorSecondary"
-            tools:visibility="visible"/>
+            tools:visibility="visible" />
 
     </LinearLayout>
 
@@ -51,13 +49,14 @@
         android:id="@+id/menu_fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="145dp"
         android:contentDescription="@string/menu_label"
         app:fabCustomSize="45dp"
-        app:shapeAppearance="@drawable/fab_round"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:srcCompat="@drawable/ic_more_vert_24dp"/>
+        app:layout_constraintStart_toStartOf="parent"
+        app:shapeAppearance="@drawable/fab_round"
+        app:srcCompat="@drawable/ic_more_vert_24dp" />
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

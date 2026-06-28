@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:overScrollMode="@integer/overScrollMode"
-        android:scrollbars="none"/>
+        android:scrollbars="none" />
 
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:id="@+id/progressIndicator"
@@ -18,17 +18,17 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:indeterminate="true"
-        app:trackCornerRadius="16dp"
-        app:indicatorSize="48dp"/>
+        app:indicatorSize="48dp"
+        app:trackCornerRadius="16dp" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@android:id/empty"
         style="?materialAlertDialogBodyTextStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center"
         android:paddingStart="?dialogPreferredPadding"
         android:paddingEnd="?dialogPreferredPadding"
-        android:gravity="center"
-        android:visibility="gone"/>
+        android:visibility="gone" />
 
 </FrameLayout>

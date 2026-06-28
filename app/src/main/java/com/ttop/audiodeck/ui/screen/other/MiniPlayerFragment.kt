@@ -18,14 +18,7 @@
 package com.ttop.audiodeck.ui.screen.other
 
 import android.annotation.SuppressLint
-import android.content.SharedPreferences
-import android.graphics.Color
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -33,22 +26,14 @@ import android.view.View
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
-import coil3.load
 import coil3.request.Disposable
-import coil3.request.crossfade
-import coil3.request.transformations
-import coil3.size.Precision
-import coil3.size.Scale
-import com.commit451.coiltransformations.BlurTransformation
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
-import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
-import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
@@ -56,7 +41,6 @@ import com.ttop.audiodeck.extensions.resources.setAnimatedWave
 import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
@@ -64,7 +48,6 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter

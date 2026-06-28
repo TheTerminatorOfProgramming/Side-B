@@ -29,7 +29,6 @@ import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
@@ -38,7 +37,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
 import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
@@ -81,12 +79,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         initAdapter()
         setUpRecyclerView()
 
-        libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
-            binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = dip(R.dimen.bottom_nav_mini_player_height) + 10
-            }
-        }
-
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.mediaEvent.collect {
                 if (it == MediaEvent.PlaybackStarted) {
@@ -108,7 +100,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             popup.show()
         }
 
-        binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().colorControlHighlight().withAlpha(0.7f))
+        binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor().withAlpha(0.7f))
         binding.menuFab.iconTint(requireContext().surfaceColor().withAlpha(0.7f))
 
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -132,8 +124,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 }
             }
         })
-
-
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
@@ -221,10 +211,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             R.id.action_import_playlist -> ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
         }
         return false
-    }
-
-    override fun onResume() {
-        super.onResume()
     }
 
     override fun onDestroyView() {

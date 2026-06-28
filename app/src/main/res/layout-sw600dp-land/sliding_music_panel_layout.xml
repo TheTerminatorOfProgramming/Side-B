@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainContent"
@@ -16,9 +15,9 @@
             style="?navigationRailStyle"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            app:menuGravity="center"
             app:itemHorizontalTranslationEnabled="false"
             app:menu="@menu/menu_bottom_navigation"
+            app:menuGravity="center"
             tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
 
         <androidx.fragment.app.FragmentContainerView
@@ -45,14 +44,14 @@
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/player_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"/>
+            android:layout_height="match_parent" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/mini_player_container"
             android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
             android:layout_width="match_parent"
             android:layout_height="@dimen/mini_player_height"
-            tools:layout="@layout/fragment_mini_player"/>
+            tools:layout="@layout/fragment_mini_player" />
 
     </FrameLayout>
 

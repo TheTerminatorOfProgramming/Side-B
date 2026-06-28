@@ -5,10 +5,10 @@
     android:id="@+id/buttonGroup"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="8dp"
     android:gravity="center"
-    app:singleSelection="true"
+    android:paddingVertical="8dp"
     app:selectionRequired="true"
+    app:singleSelection="true"
     tools:checkedButton="@+id/systemDefault">
 
     <com.google.android.material.button.MaterialButton

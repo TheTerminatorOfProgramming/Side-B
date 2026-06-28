@@ -26,7 +26,6 @@ import android.widget.TextView
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.centerPivot
 import com.ttop.audiodeck.core.model.action.NowPlayingAction

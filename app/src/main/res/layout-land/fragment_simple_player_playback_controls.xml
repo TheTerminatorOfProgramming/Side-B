@@ -3,16 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:layoutDirection="ltr">
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:layout_marginTop="16dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:layout_marginTop="16dp"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:singleLine="true"
@@ -29,12 +30,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:layout_marginTop="10dp"
         android:ellipsize="end"
-        android:singleLine="true"
         android:gravity="center"
-        android:layout_marginTop="5dp"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
+        android:singleLine="true"
         android:textAppearance="?textAppearanceBody1"
         android:textColor="?android:attr/textColorSecondary"
         app:layout_constraintEnd_toEndOf="parent"
@@ -47,10 +48,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:layout_marginTop="10dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"
-        android:layout_marginTop="5dp"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:textColor="?android:attr/textColorSecondary"
@@ -79,10 +80,10 @@
         style="@style/SquigglySlider"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="20dp"
         app:layout_constraintEnd_toStartOf="@id/songTotalTime"
         app:layout_constraintStart_toEndOf="@id/songCurrentProgress"
-        app:layout_constraintTop_toBottomOf="@id/queueInfoContainer"
+        app:layout_constraintTop_toBottomOf="@id/songInfo"
         tools:progress="50" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -104,55 +105,31 @@
         style="@style/PlayerIconButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="20dp"
         android:layout_marginEnd="25dp"
         app:icon="@drawable/ic_repeat_24dp"
-        app:layout_constraintTop_toBottomOf="@+id/progressSlider"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/guideline"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/progressSlider" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/shuffleButton"
         style="@style/PlayerIconButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
         android:layout_marginStart="25dp"
+        android:layout_marginTop="20dp"
         app:icon="@drawable/ic_shuffle_24dp"
-        app:layout_constraintTop_toBottomOf="@+id/progressSlider"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@+id/guideline"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/progressSlider" />
 
-    <FrameLayout
-        android:id="@+id/queueInfoContainer"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        app:layout_constrainedWidth="true"
-        app:layout_constraintTop_toBottomOf="@id/songInfo"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/queueInfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingVertical="4dp"
-            android:paddingHorizontal="48dp"
-            android:gravity="center"
-            android:freezesText="true"
-            android:singleLine="true"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:background="?selectableItemBackground"
-            tools:text="Next: Something"/>
-    </FrameLayout>
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.5"/>
+        app:layout_constraintGuide_percent="0.5" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

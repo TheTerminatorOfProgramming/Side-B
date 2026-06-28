@@ -30,7 +30,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.adapters.GenreAdapter

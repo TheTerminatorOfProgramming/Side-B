@@ -15,10 +15,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.peekstyle
+package com.ttop.audiodeck.ui.screen.player.styles.compactstyle
 
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.RippleDrawable
@@ -34,7 +33,6 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.FragmentPeekPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
@@ -47,19 +45,18 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
-import com.ttop.audiodeck.extensions.resources.applyColor
+import com.ttop.audiodeck.databinding.FragmentCompactPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
 /**
  * @author Christians M. A. (mardous)
  */
-class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_peek_player_playback_controls) {
+class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_compact_player_playback_controls) {
 
-    private var _binding: FragmentPeekPlayerPlaybackControlsBinding? = null
+    private var _binding: FragmentCompactPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
 
     override val seekBar: SeekBar
@@ -91,7 +88,7 @@ class PeekPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_p
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentPeekPlayerPlaybackControlsBinding.bind(view)
+        _binding = FragmentCompactPlayerPlaybackControlsBinding.bind(view)
         setupListeners()
         setViewAction(binding.favorite, NowPlayingAction.ToggleFavoriteState)
         setViewAction(binding.soundSettings, NowPlayingAction.SoundSettings)

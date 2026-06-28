@@ -5,8 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:backgroundTint="?colorSurface"
-    app:titleTextColor="?colorPrimary"
-    app:navigationIconTint="?colorPrimary"
     app:layout_scrollFlags="noScroll"
     app:navigationIcon="@drawable/ic_close_24dp"
-    app:titleCentered="true" />
+    app:navigationIconTint="?colorPrimary"
+    app:titleCentered="true"
+    app:titleTextColor="?colorPrimary" />

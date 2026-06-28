@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainContent"
@@ -15,7 +14,7 @@
         android:background="?colorSurface"
         app:defaultNavHost="true"
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-        tools:layout="@layout/fragment_home"/>
+        tools:layout="@layout/fragment_home" />
 
     <FrameLayout
         android:id="@+id/sheet_view"
@@ -31,14 +30,14 @@
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/player_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"/>
+            android:layout_height="match_parent" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/mini_player_container"
             android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
             android:layout_width="match_parent"
             android:layout_height="@dimen/mini_player_height"
-            tools:layout="@layout/fragment_mini_player"/>
+            tools:layout="@layout/fragment_mini_player" />
 
     </FrameLayout>
 
@@ -50,9 +49,9 @@
         android:layout_gravity="bottom"
         android:minHeight="@dimen/bottom_nav_height"
         app:itemGravity="center"
-        app:itemIconGravity="@integer/bottomNavViewItemIconGravity"
         app:itemHorizontalTranslationEnabled="false"
+        app:itemIconGravity="@integer/bottomNavViewItemIconGravity"
         app:menu="@menu/menu_bottom_navigation"
-        tools:viewBindingType="com.google.android.material.navigation.NavigationBarView"/>
+        tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

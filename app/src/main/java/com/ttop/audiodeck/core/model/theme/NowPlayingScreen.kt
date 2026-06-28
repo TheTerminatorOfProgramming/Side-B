@@ -45,6 +45,14 @@ enum class NowPlayingScreen(
         supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
     ),
+    Compact(
+        R.string.compact,
+        R.drawable.compact,
+        R.layout.fragment_album_cover_compact,
+        supportsCoverLyrics = true,
+        supportsCarouselEffect = true,
+        supportsCustomCornerRadius = true
+    ),
     Full(
         R.string.full,
         R.drawable.full,
@@ -53,18 +61,10 @@ enum class NowPlayingScreen(
         supportsCarouselEffect = false,
         supportsCustomCornerRadius = false
     ),
-    Peek(
-        R.string.peek,
-        R.drawable.peek,
-        R.layout.fragment_album_cover_peek,
-        supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
-        supportsCustomCornerRadius = true
-    ),
     Simple(
         R.string.simple,
         R.drawable.simple,
-        R.layout.fragment_album_cover_peek,
+        R.layout.fragment_album_cover_compact,
         supportsCoverLyrics = true,
         supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
@@ -79,13 +79,15 @@ enum class NowPlayingScreen(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.VibrantColor
             )
+
             Default,
-            Peek -> listOf(
+            Compact -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.Blur,
                 PlayerColorSchemeMode.VibrantColor,
                 PlayerColorScheme.Mode.VibrantGradient
             )
+
             Simple -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.Blur,
@@ -103,7 +105,7 @@ enum class NowPlayingScreen(
         get() = when (this) {
             Default,
             Full,
-            Peek,
+            Compact,
             Simple -> listOf(
                 PlayerTransition.Simple,
                 PlayerTransition.Cascading,

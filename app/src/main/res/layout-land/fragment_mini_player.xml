@@ -8,8 +8,8 @@
     android:focusable="true"
     android:orientation="horizontal"
     app:cardBackgroundColor="?colorSurface"
-    app:strokeColor="?colorPrimary"
     app:cardCornerRadius="0dp"
+    app:strokeColor="?colorPrimary"
     app:strokeWidth="2dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -61,8 +61,8 @@
             android:scrollHorizontally="true"
             android:singleLine="true"
             android:textAppearance="?textAppearanceSubtitle2"
-            android:textStyle="bold"
             android:textColor="?colorPrimary"
+            android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@id/previous"
             app:layout_constraintStart_toEndOf="@id/image"
             app:layout_constraintTop_toTopOf="parent"
@@ -89,11 +89,11 @@
             android:layout_gravity="center"
             android:layout_marginHorizontal="5dp"
             app:indicatorColor="?colorPrimary"
-            app:trackStopIndicatorSize="0dp"
             app:layout_constraintBottom_toBottomOf="@+id/songCurrentProgress"
             app:layout_constraintEnd_toStartOf="@+id/songTotalTime"
             app:layout_constraintStart_toEndOf="@+id/songCurrentProgress"
             app:layout_constraintTop_toTopOf="@+id/songCurrentProgress"
+            app:trackStopIndicatorSize="0dp"
             tools:progress="75" />
 
         <com.google.android.material.textview.MaterialTextView
@@ -125,8 +125,8 @@
             android:scrollHorizontally="true"
             android:singleLine="true"
             android:textAppearance="?textAppearanceLabelMediumEmphasized"
-            android:textStyle="bold"
             android:textColor="?colorPrimary"
+            android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/previous"
             app:layout_constraintStart_toEndOf="@id/image"
@@ -147,9 +147,9 @@
             android:singleLine="true"
             android:text="@string/empty_queue"
             android:textAppearance="?textAppearanceSubtitle2"
+            android:textColor="?colorPrimary"
             android:textStyle="bold"
             android:visibility="gone"
-            android:textColor="?colorPrimary"
             app:layout_constraintBottom_toTopOf="@id/guideline"
             app:layout_constraintEnd_toStartOf="@id/previous"
             app:layout_constraintStart_toEndOf="@id/image"
@@ -170,9 +170,9 @@
             android:singleLine="true"
             android:text="@string/empty_queue_shuffle"
             android:textAppearance="?textAppearanceCaption"
+            android:textColor="?colorPrimary"
             android:textStyle="bold"
             android:visibility="gone"
-            android:textColor="?colorPrimary"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/previous"
             app:layout_constraintStart_toEndOf="@id/image"
@@ -184,13 +184,13 @@
             style="@style/PlayerIconButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:icon="@drawable/ic_previous_24dp"
             android:backgroundTint="?colorPrimary"
-            app:rippleColor="?colorSurface"
+            app:icon="@drawable/ic_previous_24dp"
             app:iconTint="?colorSurface"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/queue"
             app:layout_constraintTop_toTopOf="parent"
+            app:rippleColor="?colorSurface"
             tools:ignore="MissingPrefix" />
 
         <com.google.android.material.button.MaterialButton
@@ -199,12 +199,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:backgroundTint="?colorPrimary"
-            app:rippleColor="?colorSurface"
-            app:iconTint="?colorSurface"
             app:icon="@drawable/ic_queue_music_24dp"
+            app:iconTint="?colorSurface"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/next"
             app:layout_constraintTop_toTopOf="parent"
+            app:rippleColor="?colorSurface"
             tools:ignore="MissingPrefix" />
 
         <com.google.android.material.button.MaterialButton
@@ -214,12 +214,12 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="4dp"
             android:backgroundTint="?colorPrimary"
-            app:rippleColor="?colorSurface"
-            app:iconTint="?colorSurface"
             app:icon="@drawable/ic_next_24dp"
+            app:iconTint="?colorSurface"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
+            app:rippleColor="?colorSurface"
             tools:ignore="MissingPrefix" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

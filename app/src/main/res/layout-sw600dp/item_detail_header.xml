@@ -5,15 +5,15 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingStart="@dimen/header_margin_horizontal"
-    android:paddingEnd="@dimen/header_margin_horizontal"
-    android:paddingTop="16dp">
+    android:paddingTop="16dp"
+    android:paddingEnd="@dimen/header_margin_horizontal">
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.5"/>
+        app:layout_constraintGuide_percent="0.5" />
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/image"
@@ -23,7 +23,7 @@
         app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:srcCompat="@tools:sample/backgrounds/scenic[8]"/>
+        tools:srcCompat="@tools:sample/backgrounds/scenic[8]" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/title"
@@ -31,15 +31,15 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:maxLines="2"
         android:ellipsize="end"
+        android:maxLines="2"
         android:textAppearance="?textAppearanceHeadlineSmall"
         app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toTopOf="@+id/guideline"
-        app:layout_constraintStart_toEndOf="@+id/image"
         app:layout_constraintEnd_toStartOf="@+id/actions"
+        app:layout_constraintStart_toEndOf="@+id/image"
         tools:ignore="MissingPrefix"
-        tools:text="@tools:sample/cities"/>
+        tools:text="@tools:sample/cities" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/subtitle"
@@ -49,24 +49,24 @@
         android:textAppearance="?textAppearanceTitleMedium"
         android:textColor="?android:attr/textColorSecondary"
         app:layout_constrainedWidth="true"
-        app:layout_constraintTop_toBottomOf="@+id/guideline"
-        app:layout_constraintStart_toStartOf="@+id/title"
         app:layout_constraintEnd_toEndOf="@+id/title"
+        app:layout_constraintStart_toStartOf="@+id/title"
+        app:layout_constraintTop_toBottomOf="@+id/guideline"
         tools:ignore="MissingPrefix"
-        tools:text="@tools:sample/full_names"/>
+        tools:text="@tools:sample/full_names" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/description"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:ellipsize="end"
         android:textAppearance="?textAppearanceSubtitle2"
         android:textColor="?colorOnSurfaceVariant"
-        android:ellipsize="end"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@+id/subtitle"
-        app:layout_constraintStart_toStartOf="@+id/title"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@+id/title"
+        app:layout_constraintTop_toBottomOf="@+id/subtitle"
         tools:maxLines="3"
         tools:text="@tools:sample/lorem/random" />
 
@@ -76,9 +76,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:gravity="center_vertical"
-        app:layout_constraintTop_toTopOf="@+id/guideline"
         app:layout_constraintBottom_toBottomOf="@+id/guideline"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/guideline">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/playAction"

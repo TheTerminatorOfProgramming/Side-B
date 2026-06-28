@@ -3,7 +3,6 @@ package com.ttop.audiodeck.data.local.lyrics.ttml
 import android.util.Log
 import com.ttop.audiodeck.data.LyricsParser
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
-import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException

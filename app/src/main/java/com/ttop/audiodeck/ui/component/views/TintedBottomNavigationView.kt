@@ -3,12 +3,9 @@ package com.ttop.audiodeck.ui.component.views
 import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
-import android.view.View
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.ttop.audiodeck.extensions.resources.colorControlHighlight
-import com.ttop.audiodeck.extensions.resources.lighten
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor

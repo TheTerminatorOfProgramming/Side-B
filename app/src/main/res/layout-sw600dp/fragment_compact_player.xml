@@ -37,7 +37,7 @@
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
             android:visibility="gone"
-            tools:src="@tools:sample/backgrounds/scenic"/>
+            tools:src="@tools:sample/backgrounds/scenic" />
 
         <ImageView
             android:id="@+id/shadow"
@@ -46,9 +46,9 @@
             android:foreground="@drawable/shadow_up_strong_player"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
+            android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toTopOf="@id/playerAlbumCoverFragment"
-            android:visibility="gone" />
+            app:layout_constraintTop_toTopOf="@id/playerAlbumCoverFragment" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/playerAlbumCoverFragment"
@@ -57,25 +57,25 @@
             android:layout_height="0dp"
             android:layout_marginTop="16dp"
             app:layout_constraintDimensionRatio="1:1"
-            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
         <FrameLayout
             android:id="@+id/playbackControlsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/playerAlbumCoverFragment"
-            app:layout_constraintBottom_toBottomOf="parent">
+            app:layout_constraintTop_toBottomOf="@+id/playerAlbumCoverFragment">
 
             <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/playbackControlsFragment"
-                android:name="com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerControlsFragment"
+                android:name="com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerControlsFragment"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                tools:layout="@layout/fragment_peek_player_playback_controls" />
+                tools:layout="@layout/fragment_compact_player_playback_controls" />
 
         </FrameLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

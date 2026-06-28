@@ -1,9 +1,7 @@
 package com.ttop.audiodeck.core.model.lyrics
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
 
 @Immutable
 class LyricsViewSettings(

@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        tools:src="@tools:sample/backgrounds/scenic[2]"
-        tools:ignore="ContentDescription,UnusedAttribute" />
+        tools:ignore="ContentDescription,UnusedAttribute"
+        tools:src="@tools:sample/backgrounds/scenic[2]" />
 
 </FrameLayout>

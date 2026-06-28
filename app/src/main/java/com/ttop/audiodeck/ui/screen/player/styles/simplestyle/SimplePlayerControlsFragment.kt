@@ -27,14 +27,17 @@ import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentSimplePlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme.Mode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
+import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
 /**
@@ -88,29 +91,51 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
                 }
             }
         }
-        setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
+
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
+
+                when (scheme.mode) {
+                    Mode.VibrantColor -> {
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
+                    }
+                    Mode.AppTheme -> {
+                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
+                    }
+                    Mode.VibrantGradient -> {
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
+                    }
+                    Mode.Blur -> {
+                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
+                    }
+                }
+            }
+        }
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
-        val oldSliderColor = binding.progressSlider.progressTintList?.defaultColor
-        val oldSecondaryTextColor = binding.songCurrentProgress.currentTextColor
+        val oldSliderColor = binding.progressSlider.backgroundColor
         val oldPrimaryTextColor = binding.title.currentTextColor
+        val oldSecondaryTextColor = binding.text.currentTextColor
 
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.toolbarColor,
-            scheme.toolbarColor.withAlpha(0.5f)
+            scheme.surfaceColor,
+            scheme.surfaceColor.withAlpha(0.5f)
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.toolbarColor,
-            scheme.toolbarColor.withAlpha(0.5f)
+            scheme.surfaceColor,
+            scheme.surfaceColor.withAlpha(0.5f)
         )
 
         return listOfNotNull(
-            oldSliderColor?.let { binding.progressSlider.tintTarget(it, scheme.toolbarColor) },
+            oldSliderColor.let { binding.progressSlider.tintTarget(it, scheme.toolbarColor) },
             binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
@@ -118,7 +143,8 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
             binding.title.tintTarget(oldPrimaryTextColor, scheme.toolbarColor),
             binding.text.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
-            binding.queueInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor)
+            binding.shuffleButton.surfaceTintTarget(scheme.primaryColor),
+            binding.repeatButton.surfaceTintTarget(scheme.primaryColor)
         )
     }
 
@@ -126,7 +152,6 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
         _binding?.let { nonNullBinding ->
             nonNullBinding.title.text = currentSong.title
             nonNullBinding.text.text = getSongArtist(currentSong)
-            nonNullBinding.queueInfo.text = getNextSongInfo(nextSong)
         }
     }
 

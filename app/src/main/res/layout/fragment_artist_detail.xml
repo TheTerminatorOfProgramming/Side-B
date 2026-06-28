@@ -15,8 +15,8 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?actionBarSize"
-            app:navigationIcon="?homeAsUpIndicator"
-            app:layout_scrollFlags="noScroll" />
+            app:layout_scrollFlags="noScroll"
+            app:navigationIcon="?homeAsUpIndicator" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

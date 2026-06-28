@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -20,13 +19,13 @@
         android:layout_height="wrap_content"
         android:textAppearance="?textAppearanceSubtitle1"
         android:textColor="?colorPrimary"
+        android:textStyle="bold"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        android:textStyle="bold"
         tools:maxLines="@string/grid_size_1"
-        tools:text="@tools:sample/lorem"/>
+        tools:text="@tools:sample/lorem" />
 
     <com.ttop.audiodeck.ui.component.views.BaselineGridTextView
         android:id="@android:id/summary"
@@ -40,7 +39,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@android:id/title"
         tools:maxLines="2"
-        tools:text="@tools:sample/lorem/random"/>
+        tools:text="@tools:sample/lorem/random" />
 
     <SeekBar
         android:id="@+id/seekbar"
@@ -54,14 +53,14 @@
         android:maxHeight="2dp"
         android:paddingStart="0dp"
         android:paddingEnd="0dp"
-        android:thumbOffset="0dp"
-        android:thumb="@drawable/seekbar_thumb_stroke"
-        android:progressTint="?colorPrimary"
         android:progressBackgroundTint="@android:color/transparent"
+        android:progressTint="?colorPrimary"
+        android:thumb="@drawable/seekbar_thumb_stroke"
+        android:thumbOffset="0dp"
         app:layout_constraintEnd_toStartOf="@+id/seekbar_value"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@android:id/summary"
-        tools:progress="50"/>
+        tools:progress="50" />
 
     <TextView
         android:id="@+id/seekbar_value"
@@ -74,5 +73,5 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/seekbar"
-        tools:text="20"/>
+        tools:text="20" />
 </androidx.constraintlayout.widget.ConstraintLayout>

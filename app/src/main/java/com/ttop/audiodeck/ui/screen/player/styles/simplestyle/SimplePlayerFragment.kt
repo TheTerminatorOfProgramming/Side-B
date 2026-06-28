@@ -19,6 +19,7 @@ package com.ttop.audiodeck.ui.screen.player.styles.simplestyle
 
 import android.animation.AnimatorSet
 import android.content.res.ColorStateList
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -42,6 +43,8 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.resources.textColorSecondary
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -73,6 +76,26 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
         _binding = FragmentSimplePlayerBinding.bind(view)
         setupToolbar()
         inflateMenuInView(playerToolbar)
+        setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
+                binding.queueInfo.setTextColor(scheme.surfaceColor)
+
+                val foregroundDrawable = binding.queueInfoContainer.foreground
+
+                if (foregroundDrawable is RippleDrawable) {
+                    // Set your ripple color using ColorStateList for dynamic tints
+                    val colorStateList = scheme.surfaceColor.toColorStateList()
+                    foregroundDrawable.setColor(colorStateList)
+                }
+            }
+        }
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.nextSongFlow.collect { nextSong ->
+                binding.queueInfo.text = getNextSongInfo(nextSong)
+            }
+        }
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
             val navigationBar = insets.getInsets(Type.systemBars())
             v.updatePadding(bottom = navigationBar.bottom)
@@ -109,10 +132,11 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player) 
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
         val oldPrimaryControlColor = this.primaryControlColor
+        val oldSecondaryTextColor = this.textColorSecondary()
         primaryControlColor = scheme.primaryColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor),
+            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }

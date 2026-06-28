@@ -15,24 +15,19 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.peekstyle
+package com.ttop.audiodeck.ui.screen.player.styles.compactstyle
 
 import android.animation.AnimatorSet
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
-import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.updatePadding
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.FragmentPeekPlayerBinding
 import com.ttop.audiodeck.extensions.whichFragment
-import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
@@ -40,25 +35,24 @@ import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
-import com.ttop.audiodeck.core.model.player.tintTarget
-import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.databinding.FragmentCompactPlayerBinding
 import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
  */
-class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
+class CompactPlayerFragment : AbsPlayerFragment(R.layout.fragment_compact_player) {
 
-    private var _binding: FragmentPeekPlayerBinding? = null
+    private var _binding: FragmentCompactPlayerBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var controlsFragment: PeekPlayerControlsFragment
+    private lateinit var controlsFragment: CompactPlayerControlsFragment
 
     override val playerControlsFragment: AbsPlayerControlsFragment
         get() = controlsFragment
 
     override val colorSchemeMode: PlayerColorSchemeMode
-        get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Peek)
+        get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Compact)
 
     override val blurView: ImageView
         get() = binding.blur
@@ -70,7 +64,7 @@ class PeekPlayerFragment : AbsPlayerFragment(R.layout.fragment_peek_player) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentPeekPlayerBinding.bind(view)
+        _binding = FragmentCompactPlayerBinding.bind(view)
         inflateMenuInView(playerToolbar)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
             val navigationBar = insets.getInsets(Type.systemBars())

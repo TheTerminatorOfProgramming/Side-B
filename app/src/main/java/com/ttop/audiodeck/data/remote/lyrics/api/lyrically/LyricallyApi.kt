@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.data.remote.lyrics.api.lyrically
 
-import android.util.Log
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
@@ -33,17 +32,9 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.userAgent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import org.apache.commons.text.similarity.JaroWinklerSimilarity
-import java.net.URLEncoder
-import kotlin.collections.copy
-import kotlin.collections.get
-import kotlin.compareTo
 import kotlin.math.abs
 
 /**

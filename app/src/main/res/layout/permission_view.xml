@@ -1,31 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="16dp"
-    android:paddingBottom="16dp"
     android:minHeight="?listPreferredItemHeight"
     android:paddingStart="?listPreferredItemPaddingStart"
-    android:paddingEnd="?listPreferredItemPaddingEnd">
+    android:paddingTop="16dp"
+    android:paddingEnd="?listPreferredItemPaddingEnd"
+    android:paddingBottom="16dp">
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/number"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:gravity="center"
-        android:ellipsize="end"
-        android:maxLines="1"
         android:background="@drawable/floating_surface_oval"
         android:backgroundTint="?colorSurfaceContainer"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
         android:textStyle="bold"
         app:layout_constraintDimensionRatio="1:1"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/title"
-        tools:text="1"/>
+        tools:text="1" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/title"
@@ -36,10 +35,10 @@
         android:textAlignment="viewStart"
         android:textAppearance="?textAppearanceSubtitle1"
         app:layout_constrainedWidth="true"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
         app:layout_constraintEnd_toEndOf="parent"
-        tools:text="@string/permission_exact_alarms_title"/>
+        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="@string/permission_exact_alarms_title" />
 
     <com.ttop.audiodeck.ui.component.views.BaselineGridTextView
         android:id="@+id/text"
@@ -50,10 +49,10 @@
         android:textAppearance="?textAppearanceBody2"
         android:textColor="?android:textColorSecondary"
         app:layout_constrainedWidth="true"
-        app:layout_constraintTop_toBottomOf="@+id/title"
-        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
         app:layout_constraintEnd_toEndOf="@+id/title"
-        tools:text="@string/permission_exact_alarms_description"/>
+        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintTop_toBottomOf="@+id/title"
+        tools:text="@string/permission_exact_alarms_description" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/button"
@@ -63,11 +62,11 @@
         android:layout_marginTop="8dp"
         android:paddingVertical="12dp"
         app:iconGravity="start"
-        app:layout_constraintTop_toBottomOf="@+id/text"
-        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@+id/guideline_front_margin"
+        app:layout_constraintTop_toBottomOf="@+id/text"
         tools:icon="@drawable/ic_bluetooth_connected_24dp"
-        tools:text="@string/grant_access_action"/>
+        tools:text="@string/grant_access_action" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline_front_margin"

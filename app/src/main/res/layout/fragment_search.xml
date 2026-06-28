@@ -16,8 +16,8 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?actionBarSize"
-            app:navigationIcon="?homeAsUpIndicator"
-            app:layout_scrollFlags="scroll|enterAlways">
+            app:layout_scrollFlags="scroll|enterAlways"
+            app:navigationIcon="?homeAsUpIndicator">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -29,12 +29,12 @@
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
+                    android:background="@android:color/transparent"
                     android:ellipsize="end"
                     android:gravity="start|center_vertical"
-                    android:background="@android:color/transparent"
-                    android:inputType="text|textAutoComplete|textNoSuggestions"
-                    android:imeOptions="actionSearch"
                     android:hint="@string/search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text|textAutoComplete|textNoSuggestions"
                     android:paddingStart="8dp"
                     android:textAlignment="viewStart"
                     tools:ignore="Autofill,RtlSymmetry" />
@@ -72,12 +72,12 @@
             android:id="@+id/filterScrollView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:overScrollMode="@integer/overScrollMode"
             android:clipToPadding="false"
+            android:overScrollMode="@integer/overScrollMode"
+            android:paddingStart="16dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="6dp"
             android:scrollbars="none">
 
             <com.google.android.material.chip.ChipGroup
@@ -133,9 +133,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
+        android:overScrollMode="@integer/overScrollMode"
         android:scrollbarStyle="outsideOverlay"
         android:scrollbars="vertical"
-        android:overScrollMode="@integer/overScrollMode"
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
         tools:listitem="@layout/item_list" />
 
@@ -144,9 +144,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:gravity="center"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:gravity="center"
         android:text="@string/no_results"
         android:textAlignment="gravity"
         android:textAppearance="?textAppearanceHeadline6"

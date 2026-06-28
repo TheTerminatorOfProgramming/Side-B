@@ -23,9 +23,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
@@ -37,12 +34,10 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
 import androidx.core.view.get
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.core.view.updateLayoutParams
@@ -55,7 +50,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.navigation.NavigationBarView
@@ -64,8 +58,6 @@ import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
-import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
-import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
@@ -84,8 +76,6 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
-import com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
-import com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
 import com.ttop.audiodeck.ui.screen.info.PlayInfoFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
@@ -96,11 +86,9 @@ import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.peekstyle.PeekPlayerFragment
+import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.CAROUSEL_EFFECT
-import com.ttop.audiodeck.util.GENERAL_THEME
-import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -108,8 +96,6 @@ import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
-import com.ttop.audiodeck.extensions.showToast
 
 
 /**
@@ -147,9 +133,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         set(value) { bottomSheetBehavior.state = value }
     private var panelStateBefore: Int? = null
     private var panelStateCurrent: Int? = null
-    val isBottomNavVisible: Boolean
-        get() = navigationView.isVisible
-        //get() = navigationView.isVisible && navigationView is BottomNavigationView || navigationView.isVisible && navigationView is NavigationRailView
 
     val isBottomSheetHidden: Boolean
         get() = panelState == STATE_COLLAPSED && bottomSheetBehavior.peekHeight == 0
@@ -289,7 +272,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             ViewTreeObserver.OnGlobalLayoutListener {
             override fun onGlobalLayout() {
                 binding.sheetView.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                if (nowPlayingScreen == NowPlayingScreen.Peek  ||  nowPlayingScreen == NowPlayingScreen.Simple) {
+                if (nowPlayingScreen == NowPlayingScreen.Compact  ||  nowPlayingScreen == NowPlayingScreen.Simple) {
                     slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
                         height = ViewGroup.LayoutParams.WRAP_CONTENT
                     }
@@ -490,7 +473,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     setLightNavigationBar(isColorLight)
                     setLightStatusBar(false)
                 }
-                NowPlayingScreen.Peek,
+                NowPlayingScreen.Compact,
                 NowPlayingScreen.Simple -> setLightNavigationBar(isColorLight)
             }
         }
@@ -510,7 +493,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             NOW_PLAYING_SCREEN -> {
                 chooseFragmentForTheme()
                 slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-                    height = if (nowPlayingScreen == NowPlayingScreen.Peek || nowPlayingScreen == NowPlayingScreen.Simple) {
+                    height = if (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple) {
                           ViewGroup.LayoutParams.WRAP_CONTENT
                     } else {
                         ViewGroup.LayoutParams.MATCH_PARENT
@@ -560,8 +543,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         nowPlayingScreen = Preferences.nowPlayingScreen
 
         val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
+            NowPlayingScreen.Compact -> CompactPlayerFragment()
             NowPlayingScreen.Full -> FullPlayerFragment()
-            NowPlayingScreen.Peek -> PeekPlayerFragment()
             NowPlayingScreen.Simple -> SimplePlayerFragment()
             else -> ClassicPlayerFragment()
         }

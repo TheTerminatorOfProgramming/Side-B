@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -10,19 +9,19 @@
         android:id="@+id/heading_title"
         android:layout_width="0dp"
         android:layout_height="?listPreferredItemHeightSmall"
+        android:background="?selectableItemBackground"
+        android:ellipsize="marquee"
+        android:gravity="center_vertical"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:singleLine="true"
-        android:ellipsize="marquee"
-        android:gravity="center_vertical"
         android:textAlignment="gravity"
         android:textAppearance="?textAppearanceTitleLarge"
         android:textStyle="bold"
-        android:background="?selectableItemBackground"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        tools:text="@string/last_added_label"/>
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="@string/last_added_label" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/more"
@@ -33,30 +32,30 @@
         app:backgroundTint="?colorSurfaceContainer"
         app:icon="@drawable/ic_arrow_forward_24dp"
         app:iconTint="?colorOnSurface"
-        app:layout_constraintBottom_toTopOf="@+id/guideline"
-        app:layout_constraintTop_toTopOf="@+id/heading_title"
         app:layout_constraintBottom_toBottomOf="@+id/heading_title"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintBottom_toTopOf="@+id/guideline"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/heading_title" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        app:layout_constraintGuide_begin="48dp"/>
+        app:layout_constraintGuide_begin="48dp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:nestedScrollingEnabled="false"
+        android:overScrollMode="never"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:scrollbars="none"
-        android:clipToPadding="false"
-        android:overScrollMode="never"
-        android:nestedScrollingEnabled="false"
         app:layout_constraintTop_toBottomOf="@+id/heading_title"
         tools:itemCount="1"
-        tools:listitem="@layout/item_image"/>
+        tools:listitem="@layout/item_image" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

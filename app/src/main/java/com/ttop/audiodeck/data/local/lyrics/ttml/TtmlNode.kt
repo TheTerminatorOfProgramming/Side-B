@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.data.local.lyrics.ttml
 
-import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 import com.ttop.audiodeck.extensions.utilities.isWhitespace
 
 /**

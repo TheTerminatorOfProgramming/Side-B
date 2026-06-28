@@ -4,33 +4,33 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingHorizontal="24dp"
     android:gravity="center"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp">
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
+        android:text="@string/uncaught_error_title"
         android:textAppearance="?textAppearanceHeadline6"
         android:textStyle="bold"
-        android:text="@string/uncaught_error_title"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/message"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
+        android:text="@string/uncaught_error_message"
         android:textAppearance="?textAppearanceSubtitle2"
         android:textColor="?android:textColorSecondary"
-        android:text="@string/uncaught_error_message"
-        app:layout_constraintTop_toBottomOf="@+id/title"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/title" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/error_report"
@@ -40,16 +40,16 @@
         android:layout_marginTop="16dp"
         android:layout_marginBottom="16dp"
         app:layout_constrainedHeight="true"
-        app:layout_constraintTop_toBottomOf="@+id/message"
-        app:layout_constraintBottom_toTopOf="@+id/send_report">
+        app:layout_constraintBottom_toTopOf="@+id/send_report"
+        app:layout_constraintTop_toBottomOf="@+id/message">
 
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="16dp"
             android:clipToPadding="false"
-            android:scrollbars="none"
-            android:overScrollMode="never">
+            android:overScrollMode="never"
+            android:padding="16dp"
+            android:scrollbars="none">
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/error_report_text"
@@ -89,11 +89,11 @@
         android:id="@+id/restart_app"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
         android:layout_marginStart="4dp"
+        android:layout_marginBottom="16dp"
         android:text="@string/uncaught_error_restart_app"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/send_report"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/send_report" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -22,11 +22,8 @@ import android.app.Dialog
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MenuItem
-import android.view.RoundedCorner
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -43,11 +40,8 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentQueueBinding
 import com.ttop.audiodeck.extensions.applyBottomWindowInsets
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.songDurationStr
-import com.ttop.audiodeck.extensions.media.songInfo
-import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast

@@ -21,8 +21,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingStart="@dimen/header_margin_horizontal"
-    android:paddingEnd="@dimen/header_margin_horizontal"
-    android:paddingTop="16dp">
+    android:paddingTop="16dp"
+    android:paddingEnd="@dimen/header_margin_horizontal">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/image"
@@ -32,8 +32,8 @@
         android:layout_marginEnd="275dp"
         android:scaleType="centerCrop"
         app:layout_constraintDimensionRatio="1:1"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         tools:srcCompat="@tools:sample/backgrounds/scenic[5]" />
 
@@ -46,9 +46,9 @@
         android:textAlignment="center"
         android:textAppearance="?textAppearanceTitleLargeEmphasized"
         android:textStyle="bold"
-        app:layout_constraintTop_toBottomOf="@+id/image"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/image"
         tools:text="@tools:sample/cities" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -58,9 +58,9 @@
         android:singleLine="true"
         android:textAlignment="center"
         android:textAppearance="?textAppearanceTitleMedium"
-        app:layout_constraintTop_toBottomOf="@+id/title"
-        app:layout_constraintStart_toStartOf="@+id/title"
         app:layout_constraintEnd_toEndOf="@+id/title"
+        app:layout_constraintStart_toStartOf="@+id/title"
+        app:layout_constraintTop_toBottomOf="@+id/title"
         tools:text="@tools:sample/full_names" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -68,15 +68,15 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
+        android:ellipsize="end"
         android:textAlignment="center"
         android:textAppearance="?textAppearanceSubtitle2"
         android:textColor="?colorOnSurfaceVariant"
-        android:ellipsize="end"
         android:visibility="gone"
         app:layout_constrainedWidth="true"
-        app:layout_constraintTop_toBottomOf="@+id/subtitle"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/subtitle"
         tools:maxLines="3"
         tools:text="@tools:sample/lorem/random" />
 
@@ -86,14 +86,14 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:layout_marginEnd="8dp"
-        android:contentDescription="@string/shuffle_action"
         android:backgroundTint="?colorPrimary"
-        app:iconTint="?colorSurface"
-        app:iconGravity="textStart"
+        android:contentDescription="@string/shuffle_action"
         app:icon="@drawable/ic_shuffle_24dp"
-        app:layout_constraintTop_toTopOf="@+id/playAction"
+        app:iconGravity="textStart"
+        app:iconTint="?colorSurface"
         app:layout_constraintBottom_toBottomOf="@+id/playAction"
-        app:layout_constraintEnd_toStartOf="@+id/playAction"/>
+        app:layout_constraintEnd_toStartOf="@+id/playAction"
+        app:layout_constraintTop_toTopOf="@+id/playAction" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/playAction"
@@ -101,14 +101,14 @@
         android:layout_width="80dp"
         android:layout_height="80dp"
         android:layout_marginTop="16dp"
-        android:contentDescription="@string/action_play"
         android:backgroundTint="?colorPrimary"
-        app:iconTint="?colorSurface"
-        app:iconGravity="textStart"
+        android:contentDescription="@string/action_play"
         app:icon="@drawable/ic_play_24dp"
-        app:layout_constraintTop_toBottomOf="@+id/description"
+        app:iconGravity="textStart"
+        app:iconTint="?colorSurface"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/description" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/searchAction"
@@ -116,13 +116,13 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:layout_marginStart="8dp"
-        android:contentDescription="@string/search_label"
         android:backgroundTint="?colorPrimary"
-        app:iconTint="?colorSurface"
-        app:iconGravity="textStart"
+        android:contentDescription="@string/search_label"
         app:icon="@drawable/ic_search_24dp"
-        app:layout_constraintTop_toTopOf="@+id/playAction"
+        app:iconGravity="textStart"
+        app:iconTint="?colorSurface"
         app:layout_constraintBottom_toBottomOf="@+id/playAction"
-        app:layout_constraintStart_toEndOf="@+id/playAction"/>
+        app:layout_constraintStart_toEndOf="@+id/playAction"
+        app:layout_constraintTop_toTopOf="@+id/playAction" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

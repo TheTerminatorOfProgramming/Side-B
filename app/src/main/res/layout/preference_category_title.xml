@@ -8,12 +8,12 @@
         android:id="@android:id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="0dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="10dp"
-        android:textAppearance="?textAppearanceTitleLarge"
-        android:textStyle="bold"
-        android:textColor="?colorPrimary"
         android:gravity="center"
+        android:paddingStart="0dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:textAppearance="?textAppearanceTitleLarge"
+        android:textColor="?colorPrimary"
+        android:textStyle="bold"
         tools:text="@tools:sample/full_names" />
 </LinearLayout>

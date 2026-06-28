@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical">
 
     <androidx.viewpager.widget.ViewPager
@@ -12,8 +12,8 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingLeft="56dp"
-        android:paddingRight="56dp"
-        android:paddingTop="20dp">
+        android:paddingTop="20dp"
+        android:paddingRight="56dp">
 
         <androidx.viewpager.widget.PagerTitleStrip
             android:id="@+id/page_indicator"
@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
             android:paddingTop="16dp"
-            android:paddingBottom="16dp"/>
+            android:paddingBottom="16dp" />
 
     </androidx.viewpager.widget.ViewPager>
 
@@ -29,30 +29,30 @@
         android:id="@+id/color_scheme"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
         android:layout_marginStart="24dp"
+        android:layout_marginTop="5dp"
         android:layout_marginEnd="24dp" />
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/carousel_effect"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
         android:layout_marginStart="24dp"
+        android:layout_marginTop="5dp"
         android:layout_marginEnd="24dp"
         android:paddingStart="15dp"
         android:paddingEnd="0dp"
-        app:thumbTint="?colorSurface"
-        app:trackTint="?colorPrimary"
         android:text="@string/carousel_effect_title"
-        android:textStyle="bold"/>
+        android:textStyle="bold"
+        app:thumbTint="?colorSurface"
+        app:trackTint="?colorPrimary" />
 
     <Spinner
         android:id="@+id/transition"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
         android:layout_marginStart="24dp"
+        android:layout_marginTop="5dp"
         android:layout_marginEnd="24dp" />
 
 </LinearLayout>
