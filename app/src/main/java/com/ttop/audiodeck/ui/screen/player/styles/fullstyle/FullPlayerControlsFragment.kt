@@ -120,14 +120,6 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
                 binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
                 binding.queueInfo.setTextColor(scheme.surfaceColor)
 
-                val foregroundDrawable = binding.queueInfoContainer.foreground
-
-                if (foregroundDrawable is RippleDrawable) {
-                    // Set your ripple color using ColorStateList for dynamic tints
-                    val colorStateList = scheme.surfaceColor.toColorStateList()
-                    foregroundDrawable.setColor(colorStateList)
-                }
-
                 when (scheme.mode) {
                     Mode.VibrantColor -> {
                         setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
@@ -137,9 +129,6 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
                     }
                     Mode.VibrantGradient -> {
                         setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
-                    }
-                    Mode.Blur -> {
-                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
                     }
                 }
             }

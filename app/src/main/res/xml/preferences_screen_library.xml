@@ -19,6 +19,17 @@
         app:title="@string/ui_header"
         app:layout="@layout/preference_category_title">
 
+        <SeekBarPreference
+            app:iconSpaceReserved="true"
+            app:title="@string/scrollbar_padding_title"
+            app:summary="@string/scrollbar_padding_summary"
+            android:max="500"
+            app:min="0"
+            app:defaultValue="0"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="scrollbar_padding"/>
+
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
             app:title="@string/ignore_articles_when_sorting_title"

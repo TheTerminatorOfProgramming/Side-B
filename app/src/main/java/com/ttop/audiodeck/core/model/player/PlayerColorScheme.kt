@@ -78,10 +78,6 @@ data class PlayerColorScheme(
             R.string.player_color_mode_app_theme_title,
             R.string.player_color_mode_app_theme_description
         ),
-        Blur(
-            R.string.player_color_mode_blur_title,
-            R.string.player_color_mode_blur_description
-        ),
         VibrantColor(
             R.string.player_color_mode_vibrant_color_title,
             R.string.player_color_mode_vibrant_color_description
@@ -169,35 +165,6 @@ data class PlayerColorScheme(
             )
         }
 
-        private suspend fun blurColorScheme(
-            baseContext: Context,
-            colorBackground: Int
-        ) = withContext(IO) {
-            val sourceHct = Hct.fromInt(colorBackground)
-            val colorScheme = SchemeContent(
-                sourceHct,
-                baseContext.isNightMode,
-                baseContext.systemContrast.toDouble()
-            )
-
-            val color = if (baseContext.isNightMode) {
-                ContextCompat.getColor(baseContext, android.R.color.white)
-            }else {
-                ContextCompat.getColor(baseContext, android.R.color.black)
-            }
-
-            PlayerColorScheme(
-                mode = Mode.Blur,
-                appThemeToken = AppThemeToken.None,
-                blurToken = BlurToken(isBlur = true, blurRadius = 25f),
-                shadowToken = ShadowToken.None,
-                surfaceColor = colorScheme.surface,
-                primaryColor = color,
-                toolbarColor = color,
-                playButtonColor = colorScheme.onSurfaceVariant.withAlpha(0.7f)
-            )
-        }
-
         private fun vibrantGradientScheme(context: Context, color: PaletteColor): PlayerColorScheme {
             return PlayerColorScheme(
                 mode = Mode.VibrantGradient,
@@ -218,7 +185,6 @@ data class PlayerColorScheme(
         ): PlayerColorScheme {
             val colorScheme = when (mode) {
                 Mode.AppTheme -> themeColorScheme(context)
-                Mode.Blur -> blurColorScheme(context, color.backgroundColor)
                 Mode.VibrantColor -> vibrantColorScheme(color)
                 Mode.VibrantGradient -> vibrantGradientScheme(context, color)
             }

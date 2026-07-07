@@ -119,7 +119,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     }
 
     private fun applyCurrentTransition() {
-        if (nps.supportsCarouselEffect && Preferences.isCarouselEffect && !resources.isLandscape) {
+        if (nps.supportsCarouselEffect && Preferences.isCarouselEffect) {
             val metrics = resources.displayMetrics
             val ratio = metrics.heightPixels.toFloat() / metrics.widthPixels.toFloat()
             val padding = if (ratio >= 1.777f) 40 else 100
@@ -192,12 +192,12 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         }
     }
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         if (Preferences.getNowPlayingColorSchemeKey(nps) == key) {
             requestColor(currentPosition)
         } else when (key) {
             LYRICS_ON_COVER -> {
-                val isShowLyrics = sharedPreferences.getBoolean(key, false)
+                val isShowLyrics = preferences.getBoolean(key, false)
                 if (isShowLyrics && !binding.coverLyricsFragment.isVisible) {
                     showLyrics()
                 } else if (!isShowLyrics && binding.coverLyricsFragment.isVisible) {

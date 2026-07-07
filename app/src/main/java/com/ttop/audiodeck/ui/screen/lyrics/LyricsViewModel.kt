@@ -53,7 +53,7 @@ class LyricsViewModel(
     private val _lyricsEditorUiState = MutableStateFlow<LyricsEditorUiState>(LyricsEditorUiState.Disposed)
     val lyricsEditorUiState = _lyricsEditorUiState.asStateFlow()
 
-    private val _lyricsDownloadEnabled = MutableStateFlow(isLyricsDownloadEnabled(application))
+    private val _lyricsDownloadEnabled = MutableStateFlow(isLyricsDownloadEnabled())
     val lyricsDownloadEnabled = _lyricsDownloadEnabled.asStateFlow()
 
     private val _saveEvent = Channel<LyricsEditorResult>(Channel.BUFFERED)
@@ -157,47 +157,6 @@ class LyricsViewModel(
 
     fun deleteLyrics() = viewModelScope.launch(IO) {
         repository.deleteAllLyrics()
-    }
-
-    fun importCustomFont(context: Context, uri: Uri) = liveData(IO) {
-        try {
-            val fontsDir = File(context.filesDir, "fonts").apply { mkdirs() }
-            val fileName = context.contentResolver.query(uri, null, null, null, null)
-                ?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if (nameIndex != -1) cursor.getString(nameIndex) else null
-                    } else null
-                } ?: "custom_font_${System.currentTimeMillis()}.ttf"
-
-            val outFile = File(fontsDir, fileName)
-
-            var isValid = fileName.lowercase().endsWith(".ttf") || fileName.lowercase().endsWith(".otf")
-            if (isValid) {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    val header = ByteArray(4)
-                    if (input.read(header) == 4) {
-                        val hex = header.joinToString("") { "%02X".format(it) }
-                        isValid = hex == "00010000" || hex == "4F54544F" // TTF or OTF
-                    }
-                }
-            }
-
-            if (isValid) {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    outFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
-                }
-            } else {
-                outFile.delete()
-            }
-
-            emit(isValid && outFile.length() > 0)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            emit(false)
-        }
     }
 
     fun updateSong(song: Song) {
@@ -321,13 +280,11 @@ class LyricsViewModel(
         )
     }
 
-    private fun isLyricsDownloadEnabled(context: Context): Boolean {
-        return Lyrics.BetterLyrics.isAvailable(context, false) ||
-                Lyrics.Lyrically.isAvailable(context, false) ||
-                Lyrics.LRCLib.isAvailable(context, false)
+    private fun isLyricsDownloadEnabled(): Boolean {
+        return Lyrics.BetterLyrics.isEnabled || Lyrics.Lyrically.isEnabled || Lyrics.LRCLib.isEnabled
     }
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             Key.LINE_SPACING,
             Key.SYNCED_FONT_SIZE,
@@ -340,7 +297,7 @@ class LyricsViewModel(
             NetworkFeature.BETTERLYRICS_ENABLED_KEY,
             NetworkFeature.LYRICALLY_ENABLED_KEY,
             NetworkFeature.LRCLIB_ENABLED_KEY -> {
-                _lyricsDownloadEnabled.value = isLyricsDownloadEnabled(getApplication())
+                _lyricsDownloadEnabled.value = isLyricsDownloadEnabled()
             }
             INSTRUMENTAL_TRACK_IDENTIFIERS,
             MARK_INSTRUMENTAL_BY_TITLE -> {

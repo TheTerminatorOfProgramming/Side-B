@@ -83,14 +83,12 @@ enum class NowPlayingScreen(
             Default,
             Compact -> listOf(
                 PlayerColorSchemeMode.AppTheme,
-                PlayerColorSchemeMode.Blur,
                 PlayerColorSchemeMode.VibrantColor,
                 PlayerColorScheme.Mode.VibrantGradient
             )
 
             Simple -> listOf(
                 PlayerColorSchemeMode.AppTheme,
-                PlayerColorSchemeMode.Blur,
                 PlayerColorSchemeMode.VibrantColor
             )
         }

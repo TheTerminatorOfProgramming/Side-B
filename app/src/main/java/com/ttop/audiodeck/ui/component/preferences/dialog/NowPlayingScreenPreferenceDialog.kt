@@ -44,6 +44,8 @@ import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
@@ -194,6 +196,13 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             collection.addView(binding.root)
 
             binding.image.setImageResource(nowPlayingScreen.drawableResId)
+
+            if (!context.resources.isTablet && context.resources.isLandscape) {
+                binding.image.visibility = View.GONE
+            }else {
+                binding.image.visibility = View.VISIBLE
+            }
+
             return binding.root
         }
 

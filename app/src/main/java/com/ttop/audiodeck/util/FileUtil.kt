@@ -29,8 +29,6 @@ import java.io.File
 
 object FileUtil : KoinComponent {
 
-    // Publicly accessible directories
-    const val AUDIODECK_ARTWORK_DIRECTORY_NAME = "AudioDeck Artwork"
     const val PLAYLISTS_DIRECTORY_NAME = "Playlists"
 
     // Directories that are accessible only for AudioDeck

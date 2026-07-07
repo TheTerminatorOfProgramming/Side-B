@@ -569,6 +569,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 STATE_COLLAPSED -> onPanelCollapsed()
                 //STATE_HIDDEN -> playerViewModel.clearQueue(QueueClearingBehavior.RemoveAllSongs)
             }
+
+            Preferences.panelState = newState
         }
 
         override fun onSlide(bottomSheet: View, slideOffset: Float) {

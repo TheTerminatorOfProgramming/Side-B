@@ -38,7 +38,9 @@ import kotlin.getValue
 class LyricsEditorFragment : Fragment() {
 
     private val args: LyricsEditorFragmentArgs by navArgs()
+
     private val song get() = args.extraSong
+
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
     override fun onCreateView(

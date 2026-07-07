@@ -723,10 +723,10 @@ class PlaybackService :
                 if (preferences.getBoolean(ENABLE_HISTORY, true)) {
                     repository.upsertSongInHistory(newSong)
                 }
-                if (NetworkFeature.Lastfm.NowPlaying.isAvailable(this@PlaybackService)) {
+                if (NetworkFeature.Lastfm.NowPlaying.isAvailable) {
                     launch { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
                 }
-                if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable(this@PlaybackService)) {
+                if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable) {
                     launch { repository.updateNowPlaying(ScrobblingService.ListenBrainz, newSong) }
                 }
             }
@@ -738,10 +738,10 @@ class PlaybackService :
                         song = previousSong,
                         timePlayed = timestampMillis
                     )
-                    if (NetworkFeature.Lastfm.Scrobbling.isAvailable(this@PlaybackService)) {
+                    if (NetworkFeature.Lastfm.Scrobbling.isAvailable) {
                         launch { repository.scrobble(ScrobblingService.Lastfm, previousSong, timestampSeconds) }
                     }
-                    if (NetworkFeature.ListenBrainz.Scrobbling.isAvailable(this@PlaybackService)) {
+                    if (NetworkFeature.ListenBrainz.Scrobbling.isAvailable) {
                         launch { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
                     }
                 } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
@@ -790,25 +790,25 @@ class PlaybackService :
             }
         }
     }
-
-    override fun onTracksChanged(tracks: Tracks) {
-        var sampleRate = -1
-        var channelCount = -1
-        for (group in tracks.groups) {
-            if (group.type == C.TRACK_TYPE_AUDIO) {
-                for (i in 0 until group.length) {
-                    if (group.isTrackSelected(i)) {
-                        val format = group.getTrackFormat(i)
-                        sampleRate = format.sampleRate
-                        channelCount = format.channelCount
-                        break
-                    }
-                }
-            }
-        }
-        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount)
-    }
-
+    /*
+       override fun onTracksChanged(tracks: Tracks) {
+           var sampleRate = -1
+           var channelCount = -1
+           for (group in tracks.groups) {
+               if (group.type == C.TRACK_TYPE_AUDIO) {
+                   for (i in 0 until group.length) {
+                       if (group.isTrackSelected(i)) {
+                           val format = group.getTrackFormat(i)
+                           sampleRate = format.sampleRate
+                           channelCount = format.channelCount
+                           break
+                       }
+                   }
+               }
+           }
+           audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount)
+       }
+       */
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             QUEUE_NEXT_MODE -> {

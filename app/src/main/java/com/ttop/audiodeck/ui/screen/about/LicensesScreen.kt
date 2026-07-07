@@ -74,7 +74,6 @@ fun OSSLicensesScreen(
                 libraries = libraries,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = paddingValues,
-                showDescription = true,
                 licenseDialogConfirmText = stringResource(R.string.close_action)
             )
         }

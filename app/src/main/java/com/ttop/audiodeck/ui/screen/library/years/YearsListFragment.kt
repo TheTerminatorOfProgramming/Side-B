@@ -23,7 +23,9 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup.MarginLayoutParams
 import androidx.core.content.edit
+import androidx.core.view.updateLayoutParams
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
@@ -47,11 +49,19 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
         libraryViewModel.getYears().observe(viewLifecycleOwner) { releaseYears ->
             adapter?.dataSet = releaseYears
         }
+
+        recyclerView.updateLayoutParams<MarginLayoutParams> {
+            bottomMargin = 0
+        }
     }
 
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Years)
+
+        recyclerView.updateLayoutParams<MarginLayoutParams> {
+            bottomMargin = 0
+        }
     }
 
     override fun createLayoutManager(): GridLayoutManager {

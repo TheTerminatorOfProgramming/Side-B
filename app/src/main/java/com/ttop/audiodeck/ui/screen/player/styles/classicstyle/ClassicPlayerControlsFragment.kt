@@ -41,10 +41,13 @@ import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.extensions.isLandscapeTablet
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
+import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
 
 /**
  * @author Christians M. A. (mardous)
@@ -89,12 +92,14 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         binding.nextButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_NEXT))
         binding.previousButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_PREVIOUS))
 
-        setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
+        if (binding.queueInfo != null) {
+            setViewAction(binding.queueInfo!!, NowPlayingAction.OpenPlayQueue)
+        }
 
         binding.title.isSelected = true
         binding.text.isSelected = true
         binding.songInfo.isSelected = true
-        binding.queueInfo.isSelected = true
+        binding.queueInfo?.isSelected = true
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
@@ -104,16 +109,8 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
                 binding.previousButton.rippleColor = scheme.surfaceColor.toColorStateList()
                 binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
 
-                binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
-                binding.queueInfo.setTextColor(scheme.surfaceColor)
-
-                val foregroundDrawable = binding.queueInfoContainer.foreground
-
-                if (foregroundDrawable is RippleDrawable) {
-                    // Set your ripple color using ColorStateList for dynamic tints
-                    val colorStateList = scheme.surfaceColor.toColorStateList()
-                    foregroundDrawable.setColor(colorStateList)
-                }
+                binding.queueInfoContainer?.backgroundTintList = scheme.primaryColor.toColorStateList()
+                binding.queueInfo?.setTextColor(scheme.surfaceColor)
 
                 when (scheme.mode) {
                     Mode.VibrantColor -> {
@@ -125,9 +122,6 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
                     Mode.VibrantGradient -> {
                         setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
                     }
-                    Mode.Blur -> {
-                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
-                    }
                 }
             }
         }
@@ -137,7 +131,7 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         _binding?.let { nonNullBinding ->
             nonNullBinding.title.text = currentSong.title
             nonNullBinding.text.text = getSongArtist(currentSong)
-            nonNullBinding.queueInfo.text = getNextSongInfoSimple(nextSong)
+            nonNullBinding.queueInfo?.text = getNextSongInfoSimple(nextSong)
         }
     }
 

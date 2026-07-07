@@ -273,6 +273,8 @@
     <string name="min_song_duration_title">Minimum track duration</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
     <string name="recursive_folder_actions_title">Actions affecting subfolders</string>
+    <string name="scrollbar_padding_summary">Set the amount of horizontal padding the scrollbar has.</string>
+    <string name="scrollbar_padding_title">Scrollbar padding</string>
     <string name="trash_music_summary">Send deleted files to trash.</string>
     <string name="trash_music_title">Send to trash</string>
     <string name="whitelist_summary">Only the content of whitelisted folders is shown in your library.</string>
@@ -347,6 +349,8 @@
     <string name="on_song_click_queue_next_summary">The selected track will be added to the next position in the queue.</string>
     <string name="on_song_click_queue_next_title">Queue next</string>
     <string name="on_song_click_title">When selecting a track</string>
+    <string name="play_all_songs_when_searching_summary">When enabled, selecting a searched song queues the entire library. Subject to the "When selecting a song" setting.</string>
+    <string name="play_all_songs_when_searching_title">Play all songs when searching</string>
     <string name="play_option_always_visible_summary">If enabled, the \"Play\" option will always appear in a track\'s menu, regardless of tap behavior settings.</string>
     <string name="play_option_always_visible_title">Keep \"Play\" option visible</string>
     <string name="play_option_whole_list_summary">If enabled, selecting \"Play\" from a track\'s menu will start playback of the entire playlist. If disabled, only the chosen track will play.</string>
@@ -381,13 +385,14 @@
     <!-- Advanced preferences -->
     <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
     <string name="backup_data_title">Create backup</string>
+    <string name="enable_experimental_summary">Enables the experimental settings.</string>
+    <string name="enable_experimental_title">Enable experimental</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_title">Rotation lock</string>
+    <string name="use_google_font_title">Use google flex font</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
     <string name="voice_search_title">Voice search as default</string>
-    <string name="enable_experimental_summary">Enables the experimental settings.</string>
-    <string name="enable_experimental_title">Enable experimental</string>
 
     <!-- Experimental preferences -->
 
@@ -548,6 +553,7 @@
     <string name="genres_label">Genres</string>
     <string name="get_started">Get Started</string>
     <string name="go_to_label">Go to</string>
+    <string name="go_to_position">Re-sync position</string>
     <string name="grant_access_action">Grant access</string>
     <string name="granted">Granted</string>
     <string name="grid_size_1" translatable="false">1</string>

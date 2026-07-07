@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.edit
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
@@ -199,6 +200,9 @@ object Preferences : KoinComponent {
             SongClickBehavior.PlayOnlyThisSong
         }
 
+    val playAllSongsWhenSearching: Boolean
+        get() = preferences.getBoolean(PLAY_ALL_SONGS_WHEN_SEARCHING, false)
+
     val albumShuffleMode: GroupShuffleMode
         get() = getGroupShuffleMode(ALBUM_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_ALBUMS)
 
@@ -309,6 +313,16 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(CAROUSEL_EFFECT, false)
         set(value) = preferences.edit { putBoolean(CAROUSEL_EFFECT, value) }
 
+    val scrollbarPadding: Int
+        get() = preferences.getInt(SCROLLBAR_PADDING, 0)
+
+    var panelState: Int
+        get() = preferences.getInt(PANEL_STATE, STATE_COLLAPSED)
+        set(value) = preferences.edit { putInt(PANEL_STATE, value) }
+
+    val isCustomFont: Boolean
+        get() = preferences.getBoolean(USE_CUSTOM_FONT, false)
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -377,6 +391,7 @@ const val ON_SONG_CLICK_ACTION = "on_song_click_action"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val PLAY_OPTION_ALWAYS_VISIBLE = "play_option_always_visible"
 const val PLAY_OPTION_PLAYS_WHOLE_LIST = "play_option_whole_list"
+const val PLAY_ALL_SONGS_WHEN_SEARCHING = "play_all_songs_when_searching"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val MP3_INDEX_SEEKING = "mp3_index_seeking"
@@ -412,3 +427,6 @@ const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val CAROUSEL_EFFECT = "carousel_effect"
 const val SCAN_MEDIA = "scan_media"
+const val SCROLLBAR_PADDING = "scrollbar_padding"
+const val PANEL_STATE = "panel_state"
+const val USE_CUSTOM_FONT = "use_custom_font"

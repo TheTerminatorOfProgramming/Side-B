@@ -40,7 +40,6 @@
             android:id="@+id/text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:alpha="0.75"
             android:ellipsize="marquee"
             android:focusable="true"
             android:focusableInTouchMode="true"
@@ -213,7 +212,7 @@
         android:id="@+id/songInfo"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:alpha="0.75"
+        android:layout_marginBottom="8dp"
         android:ellipsize="marquee"
         android:focusable="true"
         android:focusableInTouchMode="true"
@@ -229,36 +228,11 @@
         android:textAlignment="center"
         android:textAppearance="?textAppearanceBody2"
         app:layout_constrainedWidth="true"
-        app:layout_constraintBottom_toTopOf="@id/queueInfoContainer"
+        app:layout_constraintBottom_toTopOf="@id/styleSettings"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/playPauseButton"
         tools:ignore="SmallSp"
         tools:text="Info" />
-
-    <FrameLayout
-        android:id="@+id/queueInfoContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="20dp"
-        android:background="@drawable/fab_round"
-        app:layout_constrainedWidth="true"
-        app:layout_constraintBottom_toTopOf="@+id/styleSettings"
-        app:layout_constraintEnd_toEndOf="@id/sleepTimer"
-        app:layout_constraintStart_toStartOf="@id/soundSettings">
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/queueInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:ellipsize="marquee"
-            android:gravity="center"
-            android:marqueeRepeatLimit="marquee_forever"
-            android:paddingVertical="8dp"
-            android:scrollHorizontally="true"
-            android:singleLine="true"
-            tools:text="Next: Something" />
-    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -27,6 +27,7 @@ import android.graphics.drawable.ColorDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.*
+import android.view.ViewGroup.MarginLayoutParams
 import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
@@ -65,6 +66,7 @@ import com.ttop.audiodeck.R
 import com.skydoves.balloon.*
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import com.ttop.audiodeck.libraries.fastscroll.FastScrollerBuilder
+import com.ttop.audiodeck.util.Preferences
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
@@ -352,6 +354,8 @@ fun ViewGroup.createFastScroller(disablePopup: Boolean = false): FastScroller {
     if (disablePopup) {
         fastScrollerBuilder.setPopupTextProvider { _, _ -> "" }
     }
+    fastScrollerBuilder.setPadding(0, Preferences.scrollbarPadding,0,Preferences.scrollbarPadding)
+    fastScrollerBuilder.disableScrollbarAutoHide()
     return fastScrollerBuilder.build()
 }
 

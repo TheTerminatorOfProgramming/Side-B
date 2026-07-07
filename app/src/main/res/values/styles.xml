@@ -186,4 +186,9 @@
         <item name="android:textColorHint">?colorPrimary</item>
     </style>
 
+    <style name="CustomFontThemeOverlay">
+        <item name="fontFamily">@font/googlesansflex</item>
+        <item name="android:fontFamily">@font/googlesansflex</item>
+    </style>
+
 </resources>

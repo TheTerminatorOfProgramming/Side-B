@@ -27,6 +27,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import coil3.request.Disposable
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
@@ -46,6 +47,7 @@ import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
+import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -54,10 +56,13 @@ import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), SkipButtonTouchHandler.Callback {
+open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), SkipButtonTouchHandler.Callback {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
+
+    protected val mainActivity: MainActivity
+        get() = requireActivity() as MainActivity
 
     private var _binding: FragmentMiniPlayerBinding? = null
     private val binding get() = _binding!!
@@ -176,12 +181,16 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), SkipButtonTou
     override fun onSkipButtonHold(direction: Int) {
         when (direction) {
             DIRECTION_NEXT -> {
-                playerViewModel.seekForward()
-                requireView().performHapticFeedback()
+                if (mainActivity.panelState == STATE_COLLAPSED) {
+                    playerViewModel.seekForward()
+                    requireView().performHapticFeedback()
+                }
             }
             DIRECTION_PREVIOUS -> {
-                playerViewModel.seekBack()
-                requireView().performHapticFeedback()
+                if (mainActivity.panelState == STATE_COLLAPSED) {
+                    playerViewModel.seekBack()
+                    requireView().performHapticFeedback()
+                }
             }
         }
     }
@@ -189,12 +198,16 @@ class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player), SkipButtonTou
     override fun onSkipButtonTap(direction: Int) {
         when (direction) {
             DIRECTION_NEXT -> {
-                playerViewModel.seekToNext()
-                requireView().performHapticFeedback()
+                if (mainActivity.panelState == STATE_COLLAPSED) {
+                    playerViewModel.seekToNext()
+                    requireView().performHapticFeedback()
+                }
             }
             DIRECTION_PREVIOUS -> {
-                playerViewModel.seekToPrevious()
-                requireView().performHapticFeedback()
+                if (mainActivity.panelState == STATE_COLLAPSED) {
+                    playerViewModel.seekToPrevious()
+                    requireView().performHapticFeedback()
+                }
             }
         }
     }

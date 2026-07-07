@@ -76,6 +76,9 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
@@ -298,7 +301,34 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                     }
 
                     GestureType.Fling.DIRECTION_UP -> {
-                        findNavController().navigate(R.id.nav_queue)
+
+                        when (Preferences.nowPlayingScreen) {
+                            NowPlayingScreen.Default -> {
+                                if (requireContext().resources.isTablet) {
+                                    if (!requireContext().resources.isLandscape){
+                                        findNavController().navigate(R.id.nav_queue)
+                                    }
+                                }else {
+                                    findNavController().navigate(R.id.nav_queue)
+                                }
+                            }
+
+                            NowPlayingScreen.Compact -> {
+                                if (!requireContext().resources.isTablet){
+                                    findNavController().navigate(R.id.nav_queue)
+                                }
+                            }
+
+                            NowPlayingScreen.Full -> {
+                                findNavController().navigate(R.id.nav_queue)
+                            }
+
+                            NowPlayingScreen.Simple -> {
+                                if (!requireContext().resources.isTablet){
+                                    findNavController().navigate(R.id.nav_queue)
+                                }
+                            }
+                        }
                         true
                     }
 

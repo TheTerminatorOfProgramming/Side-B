@@ -189,6 +189,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             }
         }
 
+        findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
         findPreference<Preference>(LAST_ADDED_CUTOFF)?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, _ ->
                 libraryViewModel.forceReload(ReloadType.Suggestions)
@@ -274,7 +279,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //LYRICS
-
         findPreference<Preference>("clear_lyrics")
             ?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
             lyricsViewModel.deleteLyrics()
@@ -418,17 +422,18 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<Preference>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            requireActivity().recreate()
+            true
+        }
+
         findPreference<SwitchPreferenceCompat>(ENABLE_EXPERIMENTAL)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
 
         //EXPERIMENTAL
-
-        findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
 
         //ABOUT
         findPreference<Preference>("about")?.summary =

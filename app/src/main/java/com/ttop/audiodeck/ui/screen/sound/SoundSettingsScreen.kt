@@ -671,41 +671,45 @@ fun SoundSettingsSheet(
                                 .fillMaxWidth()
                                 .padding(bottom = 16.dp)
                         ) {
-                                LabeledSwitch(
-                                    checked = bitPerfect,
-                                    title = stringResource(R.string.bit_perfect_title),
-                                    description = stringResource(R.string.bit_perfect_description),
-                                    playerViewModel = playerViewModel,
-                                    switchColors = SwitchDefaults.colors(
-                                        checkedIconColor = playerViewModel.colorScheme.surface,
-                                        checkedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
-                                        checkedTrackColor = playerViewModel.colorScheme.surface,
-                                        uncheckedIconColor = playerViewModel.colorScheme.surface,
-                                        uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
-                                        uncheckedTrackColor = playerViewModel.colorScheme.surface,
-                                        disabledCheckedIconColor = playerViewModel.colorScheme.surface,
-                                        disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
-                                            0.5f
-                                        ),
-                                        disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(
-                                            0.5f
-                                        ),
-                                        disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
-                                        disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
-                                            0.5f
-                                        ),
-                                        disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(
-                                            0.5f
-                                        ),
-                                        checkedBorderColor = Color.Transparent,
-                                        uncheckedBorderColor = Color.Transparent,
-                                        disabledCheckedBorderColor = Color.Transparent,
-                                        disabledUncheckedBorderColor = Color.Transparent
-                                    )
-                                ) { checked ->
-                                    viewModel.setEnableBitPerfect(checked)
-                                }
-
+                            /*
+                         Bit-perfect is temporarily disabled due to incompatibilities
+                         experienced by some users. While the necessary fixes are being made,
+                         the feature will remain disabled for users.
+                             LabeledSwitch(
+                                 checked = bitPerfect,
+                                 title = stringResource(R.string.bit_perfect_title),
+                                 description = stringResource(R.string.bit_perfect_description),
+                                 playerViewModel = playerViewModel,
+                                 switchColors = SwitchDefaults.colors(
+                                     checkedIconColor = playerViewModel.colorScheme.surface,
+                                     checkedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
+                                     checkedTrackColor = playerViewModel.colorScheme.surface,
+                                     uncheckedIconColor = playerViewModel.colorScheme.surface,
+                                     uncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor),
+                                     uncheckedTrackColor = playerViewModel.colorScheme.surface,
+                                     disabledCheckedIconColor = playerViewModel.colorScheme.surface,
+                                     disabledCheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
+                                         0.5f
+                                     ),
+                                     disabledCheckedTrackColor = playerViewModel.colorScheme.surface.copy(
+                                         0.5f
+                                     ),
+                                     disabledUncheckedIconColor = playerViewModel.colorScheme.surface,
+                                     disabledUncheckedThumbColor = Color(playerViewModel.colorScheme.primaryColor).copy(
+                                         0.5f
+                                     ),
+                                     disabledUncheckedTrackColor = playerViewModel.colorScheme.surface.copy(
+                                         0.5f
+                                     ),
+                                     checkedBorderColor = Color.Transparent,
+                                     uncheckedBorderColor = Color.Transparent,
+                                     disabledCheckedBorderColor = Color.Transparent,
+                                     disabledUncheckedBorderColor = Color.Transparent
+                                 )
+                             ) { checked ->
+                                 viewModel.setEnableBitPerfect(checked)
+                             }
+                         */
                             LabeledSwitch(
                                 checked = audioOffload,
                                 title = stringResource(R.string.enable_audio_offload_title),

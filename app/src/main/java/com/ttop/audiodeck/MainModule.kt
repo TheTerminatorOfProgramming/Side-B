@@ -23,7 +23,6 @@ import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.coil.CustomPlaylistImageManager
 import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
-import com.ttop.audiodeck.data.local.AlbumCoverSaver
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MediaStoreWriter
 import com.ttop.audiodeck.data.local.repository.*
@@ -76,7 +75,7 @@ val networkModule = module {
         ListenBrainzService(client = get())
     }
     single {
-        LyricsDownloadService(context = get(), client = get())
+        LyricsDownloadService(client = get())
     }
 }
 
@@ -106,9 +105,6 @@ private val mainModule = module {
     }
     single {
         MediaStoreWriter(contentResolver = get())
-    }
-    single {
-        AlbumCoverSaver(context = androidContext(), mediaStoreWriter = get())
     }
     single {
         CustomArtistImageManager(context = androidContext())
@@ -249,7 +245,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        PlayerViewModel(preferences = get(), repository = get(), albumCoverSaver = get())
+        PlayerViewModel(preferences = get(), repository = get())
     }
 
     viewModel {

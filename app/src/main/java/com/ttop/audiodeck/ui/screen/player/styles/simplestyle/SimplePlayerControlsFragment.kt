@@ -108,9 +108,6 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
                     Mode.VibrantGradient -> {
                         setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
                     }
-                    Mode.Blur -> {
-                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
-                    }
                 }
             }
         }

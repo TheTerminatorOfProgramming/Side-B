@@ -23,7 +23,9 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup.MarginLayoutParams
 import androidx.core.content.edit
+import androidx.core.view.updateLayoutParams
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
@@ -81,6 +83,10 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { fileSystem ->
             showFolders(fileSystem)
         }
+
+        recyclerView.updateLayoutParams<MarginLayoutParams> {
+            bottomMargin = 0
+        }
     }
 
     override fun handleBackPress(): Boolean {
@@ -96,6 +102,10 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Folders)
+
+        recyclerView.updateLayoutParams<MarginLayoutParams> {
+            bottomMargin = 0
+        }
     }
 
     override fun createLayoutManager(): GridLayoutManager {

@@ -351,10 +351,10 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         disabledControlColor: Int = lastDisabledPlaybackControlsColor
     ) = if (isEnabled) controlColor else disabledControlColor
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             ENABLE_SCROLLING_TEXT -> {
-                val marquee = sharedPreferences.getBoolean(key, false)
+                val marquee = preferences.getBoolean(key, false)
                 setMarquee(songTitleView, songArtistView, songInfoView, marquee = marquee)
             }
             DISPLAY_EXTRA_INFO,

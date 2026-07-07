@@ -283,12 +283,14 @@ fun LyricsEditorScreen(
                     LyricsMode.Plain -> {
                         textFieldState.setContent(downloadedLyricsForSelector?.plain?.lyrics)
                     }
+
                     LyricsMode.Synced -> {
                         textFieldState.setContent(downloadedLyricsForSelector?.synced?.lyrics)
                     }
                 }
                 downloadedLyricsForSelector = null
-            }
+            },
+            playerViewModel = playerViewModel
         )
     }
 
@@ -360,7 +362,7 @@ fun LyricsEditorScreen(
     }
 
     fun downloadLyrics() {
-        if (NetworkFeature.isOnline(context)) {
+        if (NetworkFeature.isOnline(ignoreWifiSetting = true)) {
             showLyricsDownloadDialog = true
         } else {
             showNoConnectionDialog =  true
@@ -506,6 +508,7 @@ fun LyricsEditorScreen(
                         enabled = !uiState.isLoading,
                         selectedSource = selectedSource,
                         onSourceSelected = { selectedSource = it },
+                        playerViewModel = playerViewModel,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -547,6 +550,7 @@ fun LyricsEditorScreen(
                     enabled = !uiState.isLoading,
                     selectedSource = selectedSource,
                     onSourceSelected = { selectedSource = it },
+                    playerViewModel = playerViewModel,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
@@ -557,16 +561,16 @@ fun LyricsEditorScreen(
                         Text(stringResource(R.string.write_lyrics_here))
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(context.primaryColor()),
-                        focusedTextColor = Color(context.primaryColor()),
-                        focusedLabelColor = Color(context.primaryColor()),
-                        focusedPrefixColor = Color(context.primaryColor()),
-                        focusedSuffixColor = Color(context.primaryColor()),
-                        unfocusedBorderColor = Color(context.primaryColor()),
-                        unfocusedTextColor = Color(context.primaryColor()),
-                        unfocusedLabelColor = Color(context.primaryColor()),
-                        unfocusedPrefixColor = Color(context.primaryColor()),
-                        unfocusedSuffixColor = Color(context.primaryColor()),
+                        focusedBorderColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedLabelColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedPrefixColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedSuffixColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedBorderColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedTextColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedLabelColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedPrefixColor = Color(playerViewModel.colorScheme.primaryColor),
+                        unfocusedSuffixColor = Color(playerViewModel.colorScheme.primaryColor),
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -588,6 +592,7 @@ fun LyricsEditorScreen(
 
 @Composable
 fun LyricsSelectorDialog(
+    playerViewModel: PlayerViewModel,
     onDismissRequest: () -> Unit,
     onModeSelected: (LyricsMode) -> Unit
 ) {
@@ -604,7 +609,7 @@ fun LyricsSelectorDialog(
                     onClick = {
                         selectedMode = LyricsMode.Plain
                     },
-                    color = Color(context.primaryColor()),
+                    color = Color(playerViewModel.colorScheme.primaryColor),
                     isSelected = selectedMode == LyricsMode.Plain,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -615,7 +620,7 @@ fun LyricsSelectorDialog(
                     onClick = {
                         selectedMode = LyricsMode.Synced
                     },
-                    color = Color(context.primaryColor()),
+                    color = Color(playerViewModel.colorScheme.primaryColor),
                     isSelected = selectedMode == LyricsMode.Synced,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -706,6 +711,7 @@ fun LyricsSourceSelector(
     selectedSource: LyricsSource,
     onSourceSelected: (LyricsSource) -> Unit,
     modifier: Modifier = Modifier,
+    playerViewModel: PlayerViewModel,
     enabled: Boolean = true
 ) {
     val context = LocalContext.current
@@ -722,14 +728,14 @@ fun LyricsSourceSelector(
             } else null
         },
         enabled = enabled,
-        borderColor = Color(context.surfaceColor()),
+        borderColor = Color(playerViewModel.colorScheme.surfaceColor),
         buttonColors = ToggleButtonDefaults.toggleButtonColors(
-            containerColor = Color(context.surfaceColor()),
-            contentColor = Color(context.primaryColor()),
-            disabledContainerColor = Color(context.primaryColor()),
-            disabledContentColor = Color(context.primaryColor()),
-            checkedContainerColor = Color(context.primaryColor()),
-            checkedContentColor = Color(context.surfaceColor()),
+            containerColor = Color(playerViewModel.colorScheme.surfaceColor),
+            contentColor = Color(playerViewModel.colorScheme.primaryColor),
+            disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+            disabledContentColor = Color(playerViewModel.colorScheme.primaryColor),
+            checkedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
+            checkedContentColor = Color(playerViewModel.colorScheme.surfaceColor),
         ),
         modifier = modifier
     )
@@ -838,7 +844,7 @@ private fun LyricsEditorBottomBar(
     val context = LocalContext.current
 
     FlexibleBottomAppBar(
-        containerColor = Color(context.primaryColor())
+        containerColor = Color(playerViewModel.colorScheme.primaryColor)
     ) {
         IconButton(
             onClick = onSearchClick,
@@ -846,7 +852,7 @@ private fun LyricsEditorBottomBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_search_24dp),
-                tint = Color(context.surfaceColor()),
+                tint = Color(playerViewModel.colorScheme.surfaceColor),
                 contentDescription = stringResource(R.string.search_lyrics)
             )
         }
@@ -856,7 +862,7 @@ private fun LyricsEditorBottomBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_download_24dp),
-                tint = Color(context.surfaceColor()),
+                tint = Color(playerViewModel.colorScheme.surfaceColor),
                 contentDescription = stringResource(R.string.download_lyrics)
             )
         }
@@ -867,14 +873,14 @@ private fun LyricsEditorBottomBar(
                 pressedShape = IconButtonDefaults.smallPressedShape
             ),
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = Color(context.surfaceColor()),
-                disabledContainerColor = Color(context.surfaceColor()).copy(0.7f)
+                containerColor = Color(playerViewModel.colorScheme.surfaceColor),
+                disabledContainerColor = Color(playerViewModel.colorScheme.surfaceColor).copy(0.7f)
             ),
             enabled = enabled
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_save_24dp),
-                tint = Color(context.primaryColor()),
+                tint = Color(playerViewModel.colorScheme.primaryColor),
                 contentDescription = stringResource(R.string.action_save)
             )
         }
@@ -884,7 +890,7 @@ private fun LyricsEditorBottomBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_content_paste_24dp),
-                tint = Color(context.surfaceColor()),
+                tint = Color(playerViewModel.colorScheme.surfaceColor),
                 contentDescription = stringResource(android.R.string.paste)
             )
         }

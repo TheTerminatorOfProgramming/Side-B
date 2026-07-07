@@ -22,7 +22,9 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup.MarginLayoutParams
 import androidx.core.content.edit
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
@@ -54,6 +56,10 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         libraryViewModel.getSongs().observe(viewLifecycleOwner) { songs ->
             adapter?.dataSet = songs
         }
+
+        recyclerView.updateLayoutParams<MarginLayoutParams> {
+            bottomMargin = 0
+        }
     }
 
     override fun onShuffleClicked() {
@@ -66,6 +72,10 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Songs)
+
+        recyclerView.updateLayoutParams<MarginLayoutParams> {
+            bottomMargin = 0
+        }
     }
 
     override fun onPause() {

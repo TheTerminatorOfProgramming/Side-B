@@ -124,6 +124,7 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.adapter = wrappedAdapter
         binding.recyclerView.itemAnimator = RefactoredDefaultItemAnimator()
+
         dragDropManager!!.attachRecyclerView(_binding!!.recyclerView)
         layoutManager!!.scrollToPosition(position.next)
 
@@ -151,13 +152,13 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
                 binding.currentItem.text2.setTextColor(playerViewModel.colorScheme.primaryColor)
                 binding.currentItem.dragView.imageTintList = ColorStateList.valueOf(scheme.primaryColor)
                 binding.currentItem.menu.iconTint = scheme.primaryColor.toColorStateList()
-                binding.divider.dividerColor = scheme.primaryColor
+                binding.currentDivider.dividerColor = scheme.primaryColor
+                binding.topDivider.dividerColor = scheme.primaryColor
+                binding.leftDivider.dividerColor = scheme.primaryColor
+                binding.rightDivider.dividerColor = scheme.primaryColor
 
                 binding.currentItem.root.setBackgroundColor(scheme.surfaceColor)
                 binding.recyclerView.setBackgroundColor(scheme.surfaceColor)
-
-                binding.cardView.strokeColor = scheme.primaryColor
-                binding.cardView.backgroundTintList = scheme.surfaceColor.toColorStateList()
             }
         }
 
@@ -223,10 +224,8 @@ class QueueFragment : BottomSheetDialogFragment(R.layout.fragment_queue),
             R.id.action_lock -> {
                 Preferences.isQueueLocked = !Preferences.isQueueLocked
                 if (Preferences.isQueueLocked) {
-                    item.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_24dp)
                     showToast(ContextCompat.getString(requireContext(), R.string.queue_locked))
                 }else {
-                    item.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock_open_24dp)
                     showToast(ContextCompat.getString(requireContext(), R.string.queue_unlocked))
                 }
                 playingQueueAdapter?.notifyDataSetChanged()

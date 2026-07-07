@@ -28,8 +28,8 @@ class TintedBottomNavigationView @JvmOverloads constructor(
 
             labelVisibilityMode = LABEL_VISIBILITY_UNLABELED
 
-            val iconColor = context.primaryColor()
-            val iconColor1 = context.colorControlHighlight()
+            val iconColor = context.colorControlHighlight()
+            val iconColor1 = context.primaryColor()
 
             setItemColors(iconColor, iconColor1)
             itemRippleColor = ColorStateList.valueOf(ContextCompat.getColor(context, android.R.color.transparent))

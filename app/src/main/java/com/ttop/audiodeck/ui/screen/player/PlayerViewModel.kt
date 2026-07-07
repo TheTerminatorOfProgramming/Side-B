@@ -29,7 +29,6 @@ import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.data.local.AlbumCoverSaver
 import com.ttop.audiodeck.data.local.repository.Repository
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.mapper.toSongs
@@ -41,6 +40,7 @@ import com.ttop.audiodeck.playback.ProgressObserver
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
+import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.Preferences.getExtraInfoContent
@@ -61,7 +61,6 @@ const val QUEUE_DEBOUNCE = 100L
 class PlayerViewModel(
     private val preferences: SharedPreferences,
     private val repository: Repository,
-    private val albumCoverSaver: AlbumCoverSaver
 ) : ViewModel(), Player.Listener {
 
     private val queueMutex = Mutex()
@@ -670,12 +669,6 @@ class PlayerViewModel(
         } else if (result.isFailure) {
             Log.e(TAG, "Failed to load color scheme", result.exceptionOrNull())
         }
-    }
-
-    fun saveCover(song: Song) = liveData(IO) {
-        emit(SaveCoverResult(true))
-        val uri = albumCoverSaver.saveArtwork(song)
-        emit(SaveCoverResult(false, uri))
     }
 
     companion object {
