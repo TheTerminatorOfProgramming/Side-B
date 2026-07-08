@@ -52,9 +52,7 @@ import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.data.model.QueuePosition
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerBinding
-import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isLandscapeTablet
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.toColorStateList

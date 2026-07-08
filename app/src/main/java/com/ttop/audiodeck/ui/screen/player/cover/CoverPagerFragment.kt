@@ -41,7 +41,6 @@ import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentPlayerAlbumCoverBinding
-import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.keepScreenOn
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController

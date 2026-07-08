@@ -153,7 +153,7 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
         }
         launchAndRepeatWithViewLifecycle {
             playerViewModel.nextSongFlow.collect { nextSong ->
-                binding.queueInfo?.text = getNextSongInfo(nextSong)
+                binding.queueInfo?.text = getNextSongInfoSimple(nextSong)
             }
         }
 

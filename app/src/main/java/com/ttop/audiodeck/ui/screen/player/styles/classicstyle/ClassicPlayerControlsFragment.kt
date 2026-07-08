@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 
 import android.graphics.Color
-import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar
@@ -41,13 +40,10 @@ import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
-import com.ttop.audiodeck.extensions.isLandscapeTablet
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
-import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
 
 /**
  * @author Christians M. A. (mardous)

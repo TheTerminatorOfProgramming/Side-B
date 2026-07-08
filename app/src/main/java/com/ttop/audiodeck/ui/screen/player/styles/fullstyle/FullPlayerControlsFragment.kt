@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.screen.player.styles.fullstyle
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar
@@ -212,7 +211,7 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
         _binding?.let { nonNullBinding ->
             nonNullBinding.title.text = currentSong.title
             nonNullBinding.text.text = getSongArtist(currentSong)
-            nonNullBinding.queueInfo.text = getNextSongInfo(nextSong)
+            nonNullBinding.queueInfo.text = getNextSongInfoSimple(nextSong)
         }
     }
 

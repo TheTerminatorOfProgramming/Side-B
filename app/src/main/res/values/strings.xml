@@ -637,8 +637,6 @@
     <string name="played">Played</string>
     <string name="player_color_mode_app_theme_description">Use the app\'s color scheme</string>
     <string name="player_color_mode_app_theme_title">App theme</string>
-    <string name="player_color_mode_blur_description">Blurred background with app theme colors</string>
-    <string name="player_color_mode_blur_title">Blur</string>
     <string name="player_color_mode_vibrant_color_description">Use album colors for controls</string>
     <string name="player_color_mode_vibrant_color_title">Vibrant color</string>
     <string name="player_color_mode_vibrant_gradient_description">Use vibrant color mode with a gradient shadow</string>

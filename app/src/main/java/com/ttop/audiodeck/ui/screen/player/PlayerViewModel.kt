@@ -40,7 +40,6 @@ import com.ttop.audiodeck.playback.ProgressObserver
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
-import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.Preferences.getExtraInfoContent

@@ -23,20 +23,14 @@ import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
-import com.kyant.m3color.hct.Hct
-import com.kyant.m3color.scheme.SchemeContent
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.extensions.isNightMode
 import com.ttop.audiodeck.extensions.resources.lighten
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.resources.withAlpha
-import com.ttop.audiodeck.extensions.systemContrast
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.withContext
 
 typealias PlayerColorSchemeMode = PlayerColorScheme.Mode
 
