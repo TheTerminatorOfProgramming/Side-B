@@ -18,33 +18,24 @@
 package com.ttop.audiodeck.ui.screen.settings
 
 import android.os.Bundle
-import android.text.Html
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.activity.OnBackPressedCallback
-import androidx.navigation.NavController
-import androidx.navigation.NavDestination
-import androidx.navigation.fragment.NavHostFragment
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import java.util.Locale
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), NavController.OnDestinationChangedListener {
+class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings) {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
-
-    private var childNavController: NavController? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -56,21 +47,20 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), Na
             }
         }
 
+        binding.appBarLayout.title = getString(R.string.settings_title)
+
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()
 
-        val navHostFragment = childFragmentManager.findFragmentById(R.id.contentFrame) as NavHostFragment
-        childNavController = navHostFragment.navController.apply {
-            addOnDestinationChangedListener(this@SettingsFragment)
+
+        if (savedInstanceState == null) {
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.contentFrame, PreferenceScreenFragment())
+                .commit()
+        } else {
+            val frag = parentFragmentManager.findFragmentById(R.id.contentFrame) as PreferenceScreenFragment?
+            frag?.preparePreferences()
         }
-
-
-    }
-
-    override fun onDestinationChanged(controller: NavController, destination: NavDestination, arguments: Bundle?) {
-        binding.appBarLayout.title = destination.label ?: getString(R.string.settings_title)
-        val title = binding.appBarLayout.title.toString().uppercase(Locale.getDefault())
-        binding.appBarLayout.title = Html.fromHtml("<b>$title</b>", 0)
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
@@ -79,26 +69,12 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), Na
 
     override fun onResume() {
         super.onResume()
-        getOnBackPressedDispatcher().addCallback(viewLifecycleOwner, onBackPressedCallback)
+        val frag = parentFragmentManager.findFragmentById(R.id.contentFrame) as PreferenceScreenFragment?
+        frag?.preparePreferences()
     }
 
     override fun onDestroy() {
         _binding = null
         super.onDestroy()
-        childNavController?.removeOnDestinationChangedListener(this)
-    }
-
-    private val onBackPressedCallback = object : OnBackPressedCallback(true) {
-        override fun handleOnBackPressed() {
-            if (mainActivity.panelState != BottomSheetBehavior.STATE_COLLAPSED) {
-                mainActivity.collapsePanel()
-                return
-            }
-            if (childNavController?.popBackStack() == false) {
-                remove()
-                getOnBackPressedDispatcher().onBackPressed()
-                return
-            }
-        }
     }
 }

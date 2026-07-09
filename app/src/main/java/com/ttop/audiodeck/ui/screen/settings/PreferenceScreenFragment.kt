@@ -63,54 +63,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-
-
-class LibraryPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_library)
-    }
-}
-
-class NowPlayingPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_now_playing)
-    }
-}
-
-class PlaybackPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_playback)
-    }
-}
-
-class LyricsPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_lyrics)
-    }
-}
-class MetadataPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_metadata)
-    }
-}
-
-class NetworkPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_network)
-    }
-}
-
-class AdvancedPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_advanced)
-    }
-}
-
-class ExperimentalPreferencesFragment : PreferenceScreenFragment() {
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_experimental)
-    }
-}
+import kotlin.getValue
 
 open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener {
@@ -153,9 +106,16 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
     private val preferences: SharedPreferences by inject()
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences)
+        addPreferencesFromResource(R.xml.preferences_screen_library)
+        addPreferencesFromResource(R.xml.preferences_screen_now_playing)
+        addPreferencesFromResource(R.xml.preferences_screen_playback)
+        addPreferencesFromResource(R.xml.preferences_screen_lyrics)
+        addPreferencesFromResource(R.xml.preferences_screen_metadata)
+        addPreferencesFromResource(R.xml.preferences_screen_network)
+        addPreferencesFromResource(R.xml.preferences_screen_advanced)
+        addPreferencesFromResource(R.xml.preferences_screen_experimental)
 
-        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+        //findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -452,23 +412,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             } else {
                 super.onDisplayPreferenceDialog(preference)
             }
-        }
-    }
-
-    override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        val settingsScreen = preference.key.toEnum<SettingsScreen>()
-        return when {
-            settingsScreen != null -> {
-                findNavController().navigate(settingsScreen.navAction)
-                true
-            }
-
-            preference.key == "about" -> {
-                findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
-                true
-            }
-
-            else -> super.onPreferenceTreeClick(preference)
         }
     }
 
