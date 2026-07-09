@@ -55,14 +55,14 @@ class App : Application(), SingletonImageLoader.Factory {
 
         if (BuildConfig.DEBUG) enableStrictMode()
 
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        //val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         // we cannot call setDefaultValues for multiple fragment based XML preference
         // files with readAgain flag set to false, so always check KEY_HAS_SET_DEFAULT_VALUES
-        if (!prefs.getBoolean(PreferenceManager.KEY_HAS_SET_DEFAULT_VALUES, false)) {
-            for (screen in SettingsScreen.entries) {
-                PreferenceManager.setDefaultValues(this, screen.layoutRes, true)
-            }
-        }
+        //if (!prefs.getBoolean(PreferenceManager.KEY_HAS_SET_DEFAULT_VALUES, false)) {
+        //    for (screen in SettingsScreen.entries) {
+        //        PreferenceManager.setDefaultValues(this, screen.layoutRes, true)
+       //     }
+        //}
 
         // setting Error activity
         CaocConfig.Builder.create()

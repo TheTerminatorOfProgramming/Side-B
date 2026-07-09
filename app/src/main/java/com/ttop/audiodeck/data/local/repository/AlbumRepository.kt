@@ -86,10 +86,9 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
                 DEFAULT_SORT_ORDER
             )
         }
-        val minSongCount = Preferences.minimumSongCountForAlbum
         val songs = songRepository.songs(songCursor)
         return splitIntoAlbums(songs, sortMode = AlbumSortMode.SimilarAlbums).filter {
-            it.songCount >= minSongCount
+            it.songCount >= 1
         }
     }
 

@@ -134,39 +134,6 @@
             app:layout="@layout/list_item_view_switch_alt"
             app:key="blacklist_enabled"/>
 
-        <SeekBarPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/min_song_duration_title"
-            app:summary="@string/min_song_duration_summary"
-            android:max="120"
-            app:min="0"
-            app:defaultValue="15"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="minimum_song_duration"/>
-
-        <SeekBarPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/artist_min_songs_title"
-            app:summary="@string/artist_min_songs_summary"
-            android:max="8"
-            app:min="1"
-            app:defaultValue="1"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="artist_minimum_songs"/>
-
-        <SeekBarPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/album_min_songs_title"
-            app:summary="@string/album_min_songs_summary"
-            android:max="8"
-            app:min="1"
-            app:defaultValue="1"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="album_minimum_songs"/>
-
     </PreferenceCategory>
 
 </PreferenceScreen>

@@ -41,12 +41,11 @@ class LyricsDownloadService(client: HttpClient) {
     suspend fun remoteLyrics(
         song: Song,
         title: String = song.title,
-        artist: String = song.albumArtistName(),
-        fromUser: Boolean = false
+        artist: String = song.albumArtistName()
     ): RawLyrics.Remote {
         var result = RawLyrics.Remote()
 
-        if (song == Song.emptySong || !NetworkFeature.isOnline(ignoreWifiSetting = fromUser))
+        if (song == Song.emptySong || !NetworkFeature.isOnline())
             return result
 
         try {

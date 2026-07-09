@@ -202,10 +202,7 @@ class RealSongRepository(
     }
 
     fun makeSongCursor(queryDispatcher: MediaQueryDispatcher, ignoreBlacklist: Boolean = false): Cursor? {
-        val minimumSongDuration = Preferences.minimumSongDuration
-        if (minimumSongDuration > 0) {
-            queryDispatcher.addSelection("${AudioColumns.DURATION} >= ${minimumSongDuration * 1000}")
-        }
+        queryDispatcher.addSelection("${AudioColumns.DURATION} >= ${120 * 1000}")
 
         if (!ignoreBlacklist) {
             // Whitelist

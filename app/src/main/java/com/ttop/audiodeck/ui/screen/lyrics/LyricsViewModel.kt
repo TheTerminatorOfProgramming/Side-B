@@ -289,7 +289,6 @@ class LyricsViewModel(
             Key.UNSYNCED_BOLD_FONT-> {
                 _playerLyricsViewSettings.value = createViewSettings()
             }
-            NetworkFeature.NETWORK_FEATURES_KEY,
             NetworkFeature.BETTERLYRICS_ENABLED_KEY,
             NetworkFeature.LYRICALLY_ENABLED_KEY,
             NetworkFeature.LRCLIB_ENABLED_KEY -> {

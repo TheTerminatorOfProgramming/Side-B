@@ -1,163 +1,142 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.preference.PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
-
-    <SwitchPreferenceCompat
-        app:icon="@drawable/ic_language_24dp"
-        app:title="@string/network_features_title"
-        app:defaultValue="true"
-        app:layout="@layout/list_item_view_switch"
-        app:key="network_features"/>
-
-    <SwitchPreferenceCompat
-        app:icon="@drawable/ic_network_wifi_24dp"
-        app:title="@string/wifi_only_network_features_title"
-        app:summary="@string/wifi_only_network_features_summary"
-        app:defaultValue="true"
-        app:layout="@layout/list_item_view_switch"
-        app:dependency="network_features"
-        app:key="wifi_only_network"/>
-
     <PreferenceCategory
-        app:title="@string/images_title"
         app:layout="@layout/preference_category_title"
-        app:dependency="network_features">
+        app:title="@string/images_title">
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_artist_24dp"
-            app:title="@string/online_artist_images_title"
-            app:summary="@string/online_artist_images_summary"
             app:defaultValue="true"
+            app:icon="@drawable/ic_artist_24dp"
+            app:key="allow_online_artist_images"
             app:layout="@layout/list_item_view_switch"
-            app:key="allow_online_artist_images"/>
+            app:summary="@string/online_artist_images_summary"
+            app:title="@string/online_artist_images_title" />
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_album_24dp"
-            app:title="@string/online_album_covers_title"
-            app:summary="@string/online_album_covers_summary"
             app:defaultValue="false"
+            app:icon="@drawable/ic_album_24dp"
+            app:key="allow_online_album_covers"
             app:layout="@layout/list_item_view_switch"
-            app:key="allow_online_album_covers"/>
+            app:summary="@string/online_album_covers_summary"
+            app:title="@string/online_album_covers_title" />
 
         <ListPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/preferred_image_size_title"
+            app:defaultValue="medium"
             app:entries="@array/pref_image_size_entries"
             app:entryValues="@array/pref_image_size_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="medium"
+            app:iconSpaceReserved="true"
+            app:key="preferred_image_size"
             app:layout="@layout/list_item_view"
-            app:key="preferred_image_size"/>
+            app:title="@string/preferred_image_size_title"
+            app:useSimpleSummaryProvider="true" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/lastfm_title"
         app:layout="@layout/preference_category_title"
-        app:dependency="network_features">
+        app:title="@string/lastfm_title">
 
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:icon="@drawable/ic_person_24dp"
-            app:title="@string/lastfm_login_title"
+            app:key="lastfm_login"
+            app:layout="@layout/list_item_view"
             app:summary="@string/lastfm_login_summary"
-            app:layout="@layout/list_item_view"
-            app:key="lastfm_login"/>
+            app:title="@string/lastfm_login_title" />
 
         <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:dependency="lastfm_login"
             app:iconSpaceReserved="true"
-            app:title="@string/lastfm_scrobbling_title"
+            app:key="lastfm_scrobbling_enabled"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/lastfm_scrobbling_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:dependency="lastfm_login"
-            app:key="lastfm_scrobbling_enabled"/>
+            app:title="@string/lastfm_scrobbling_title" />
 
         <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:dependency="lastfm_login"
             app:iconSpaceReserved="true"
-            app:title="@string/lastfm_now_playing_title"
+            app:key="lastfm_now_playing_enabled"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/lastfm_now_playing_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:dependency="lastfm_login"
-            app:key="lastfm_now_playing_enabled"/>
+            app:title="@string/lastfm_now_playing_title" />
 
         <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/lastfm_biography_title"
-            app:summary="@string/lastfm_biography_summary"
             app:defaultValue="true"
+            app:iconSpaceReserved="true"
+            app:key="lastfm_info_enabled"
             app:layout="@layout/list_item_view_switch"
-            app:key="lastfm_info_enabled"/>
+            app:summary="@string/lastfm_biography_summary"
+            app:title="@string/lastfm_biography_title" />
 
     </PreferenceCategory>
 
 
     <PreferenceCategory
-        app:title="@string/listenbrainz_title"
         app:layout="@layout/preference_category_title"
-        app:dependency="network_features">
+        app:title="@string/listenbrainz_title">
 
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:icon="@drawable/ic_person_24dp"
-            app:title="@string/listenbrainz_login_title"
-            app:summary="@string/listenbrainz_login_summary"
+            app:key="listenbrainz_login"
             app:layout="@layout/list_item_view"
-            app:key="listenbrainz_login"/>
+            app:summary="@string/listenbrainz_login_summary"
+            app:title="@string/listenbrainz_login_title" />
 
         <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:dependency="listenbrainz_login"
             app:iconSpaceReserved="true"
-            app:title="@string/listenbrainz_scrobbling_title"
+            app:key="listenbrainz_scrobbling_enabled"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/listenbrainz_scrobbling_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:dependency="listenbrainz_login"
-            app:key="listenbrainz_scrobbling_enabled"/>
+            app:title="@string/listenbrainz_scrobbling_title" />
 
         <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/listenbrainz_now_playing_title"
-            app:summary="@string/listenbrainz_now_playing_summary"
             app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
             app:dependency="listenbrainz_login"
-            app:key="listenbrainz_now_playing_enabled"/>
+            app:iconSpaceReserved="true"
+            app:key="listenbrainz_now_playing_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/listenbrainz_now_playing_summary"
+            app:title="@string/listenbrainz_now_playing_title" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/lyrics_preferences_title"
         app:layout="@layout/preference_category_title"
-        app:dependency="network_features">
+        app:title="@string/lyrics_preferences_title">
 
         <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/use_lrclib_provider_title"
-            app:summary="@string/use_lrclib_provider_summary"
             app:defaultValue="true"
+            app:iconSpaceReserved="true"
+            app:key="lrclib_enabled"
             app:layout="@layout/list_item_view_switch"
-            app:key="lrclib_enabled"/>
+            app:summary="@string/use_lrclib_provider_summary"
+            app:title="@string/use_lrclib_provider_title" />
 
         <SwitchPreferenceCompat
+            app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:title="@string/use_betterlyrics_provider_title"
+            app:key="betterlyrics_enabled"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/use_betterlyrics_provider_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="betterlyrics_enabled"/>
+            app:title="@string/use_betterlyrics_provider_title" />
 
         <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/use_lyrically_provider_title"
-            app:summary="@string/use_lyrically_provider_summary"
             app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="lyrically_enabled"
             app:layout="@layout/list_item_view_switch"
-            app:key="lyrically_enabled"/>
+            app:summary="@string/use_lyrically_provider_summary"
+            app:title="@string/use_lyrically_provider_title" />
 
         <Preference
             app:icon="@drawable/ic_delete_24dp"
-            app:title="@string/delete_downloaded_lyrics_title"
-            app:summary="@string/delete_downloaded_lyrics_summary"
+            app:key="clear_lyrics"
             app:layout="@layout/list_item_view"
-            app:key="clear_lyrics"/>
+            app:summary="@string/delete_downloaded_lyrics_summary"
+            app:title="@string/delete_downloaded_lyrics_title" />
 
     </PreferenceCategory>
 

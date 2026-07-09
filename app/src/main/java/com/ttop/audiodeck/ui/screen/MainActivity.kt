@@ -161,7 +161,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 return@addOnDestinationChangedListener
             }
             when (destination.id) {
-                R.id.nav_home,
                 R.id.nav_songs,
                 R.id.nav_albums,
                 R.id.nav_artists,

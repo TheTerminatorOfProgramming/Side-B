@@ -49,9 +49,8 @@ class RealArtistRepository(
         val songs = songRepository.songs(
             songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
         )
-        val minimumSongCount = Preferences.minimumSongCountForArtist
         val artists = splitIntoArtists(albumRepository.splitIntoAlbums(songs)).filter {
-            it.songCount >= minimumSongCount
+            it.songCount >= 1
         }
         return sortArtists(artists)
     }
@@ -99,9 +98,8 @@ class RealArtistRepository(
         val songs = songRepository.songs(
             songRepository.makeSongCursor(null, null, "lower(${AudioColumns.ALBUM_ARTIST})")
         )
-        val minimumSongCount = Preferences.minimumSongCountForArtist
         val albumArtists = splitIntoAlbumArtists(albumRepository.splitIntoAlbums(songs)).filter {
-            it.songCount >= minimumSongCount
+            it.songCount >= 1
         }
         return sortArtists(albumArtists)
     }

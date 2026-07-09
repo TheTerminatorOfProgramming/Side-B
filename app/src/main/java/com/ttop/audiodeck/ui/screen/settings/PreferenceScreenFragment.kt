@@ -351,16 +351,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //NETWORK
-        findPreference<SwitchPreferenceCompat>("network_features")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("wifi_only_network")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true

@@ -192,7 +192,7 @@ class RealLyricsRepository(
             return null
         }
         return try {
-            lyricsDownloadService.remoteLyrics(song, searchTitle, searchArtist, fromUser = true)
+            lyricsDownloadService.remoteLyrics(song, searchTitle, searchArtist)
         } catch (_: Exception) {
             null
         }

@@ -48,14 +48,13 @@ object Preferences : KoinComponent {
     private val preferences: SharedPreferences by inject()
     private val context: Context by inject()
     val defaultCategories = listOf(
-        CategoryInfo(CategoryInfo.Category.Home, false),
         CategoryInfo(CategoryInfo.Category.Songs, true),
         CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Artists, true),
         CategoryInfo(CategoryInfo.Category.Playlists, true),
         CategoryInfo(CategoryInfo.Category.Genres, false),
         CategoryInfo(CategoryInfo.Category.Years, false),
-        CategoryInfo(CategoryInfo.Category.Folders, false),
+        CategoryInfo(CategoryInfo.Category.Folders, true),
         CategoryInfo(CategoryInfo.Category.Settings, true)
     )
 
@@ -276,14 +275,8 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(BLACKLIST_ENABLED, true)
         set(value) = preferences.edit { putBoolean(BLACKLIST_ENABLED, value) }
 
-    val minimumSongCountForArtist: Int
-        get() = preferences.getInt(ARTIST_MINIMUM_SONGS, 1)
-
     val minimumSongCountForAlbum: Int
         get() = preferences.getInt(ALBUM_MINIMUM_SONGS, 1)
-
-    val minimumSongDuration: Int
-        get() = preferences.getInt(MINIMUM_SONG_DURATION, 15)
 
     var hierarchyFolderView: Boolean
         get() = preferences.getBoolean(HIERARCHY_FOLDER_VIEW, false)
@@ -408,9 +401,7 @@ const val IGNORE_SINGLES = "ignore_singles"
 const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
-const val ARTIST_MINIMUM_SONGS = "artist_minimum_songs"
 const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
-const val MINIMUM_SONG_DURATION = "minimum_song_duration"
 const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
 const val START_DIRECTORY = "start_directory"
