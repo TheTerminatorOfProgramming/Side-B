@@ -61,7 +61,6 @@ open class FileAdapter(
     margin: Int,
     private var sortMode: FileSortMode,
     var songClickBehavior: SongClickBehavior,
-    var playOptionAlwaysVisible: Boolean,
     private val callback: IFileCallback?,
 ) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_media_selection, recyclerView, margin) {
 
@@ -210,7 +209,7 @@ open class FileAdapter(
 
                     override fun onPreparePopup(menu: Menu) {
                         menu.findItem(R.id.action_play)
-                            ?.isVisible = !songClickBehavior.isAbleToPlay || playOptionAlwaysVisible
+                            ?.isVisible = !songClickBehavior.isAbleToPlay
 
                         itemView.performHapticFeedback()
                     }

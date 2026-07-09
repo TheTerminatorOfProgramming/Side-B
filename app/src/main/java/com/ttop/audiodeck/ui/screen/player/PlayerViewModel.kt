@@ -568,29 +568,8 @@ class PlayerViewModel(
         }
     }
 
-    fun clearQueue(behavior: QueueClearingBehavior = Preferences.clearQueueAction) {
-        when (behavior) {
-            QueueClearingBehavior.RemoveAllSongs -> {
-                mediaController?.clearMediaItems()
-            }
-
-            QueueClearingBehavior.RemoveAllSongsExceptCurrentlyPlaying -> {
-                mediaController?.let { controller ->
-                    if (controller.mediaItemCount > 1) {
-                        val currentItem = controller.currentMediaItemIndex
-                        if (currentItem == C.INDEX_UNSET) return
-                        if (currentItem == 0) {
-                            controller.removeMediaItems(1, controller.mediaItemCount)
-                        } else {
-                            controller.removeMediaItems(0, currentItem)
-                            if (controller.mediaItemCount > 1) {
-                                controller.removeMediaItems(1, controller.mediaItemCount)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    fun clearQueue() {
+        mediaController?.clearMediaItems()
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)

@@ -106,6 +106,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
     private val preferences: SharedPreferences by inject()
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        addPreferencesFromResource(R.xml.preferences_screen_about)
         addPreferencesFromResource(R.xml.preferences_screen_library)
         addPreferencesFromResource(R.xml.preferences_screen_now_playing)
         addPreferencesFromResource(R.xml.preferences_screen_playback)
@@ -129,7 +130,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         preparePreferences()
 
         onUpdateNowPlayingScreen()
-        onUpdateQueuePreferences()
 
         if (listView != null) {
             listView.isVerticalScrollBarEnabled = false
@@ -154,12 +154,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(LAST_ADDED_CUTOFF)?.onPreferenceChangeListener =
-            Preference.OnPreferenceChangeListener { _, _ ->
-                libraryViewModel.forceReload(ReloadType.Suggestions)
-                true
-            }
-
         findPreference<SwitchWithButtonPreference>(WHITELIST_ENABLED)?.apply {
             setButtonPressedListener(object : SwitchWithButtonPreference.OnButtonPressedListener {
                 override fun onButtonPressed() {
@@ -177,11 +171,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(TRASH_MUSIC_FILES)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(ENABLE_HISTORY)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -206,12 +195,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //NOW PLAYING
-
-        findPreference<SwitchPreferenceCompat>(OPEN_ON_PLAY)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
@@ -223,16 +206,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //PLAYBACK
-        findPreference<SwitchPreferenceCompat>(PLAY_OPTION_ALWAYS_VISIBLE)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(PLAY_OPTION_PLAYS_WHOLE_LIST)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_COMPLETION)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
@@ -247,16 +220,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("mark_instrumental_tracks_by_title")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("unsynced_lyrics_bold_font")?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("synced_lyrics_bold_font")?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }
@@ -401,8 +364,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             LIBRARY_CATEGORIES -> CategoriesPreferenceDialog()
             NOW_PLAYING_SCREEN -> NowPlayingScreenPreferenceDialog()
             EXTRA_INFO -> NowPlayingExtraInfoPreferenceDialog()
-            ON_SONG_CLICK_ACTION -> SongClickActionPreferenceDialog(this)
-            ON_CLEAR_QUEUE_ACTION -> ClearQueueActionPreferenceDialog(this)
             LASTFM_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.Lastfm)
             LISTENBRAINZ_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.ListenBrainz)
             else -> null
@@ -466,17 +427,8 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         when (key) {
             NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
             ROTATION_LOCK -> autoRotate()
-            ON_SONG_CLICK_ACTION,
-            ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
             ENABLE_EXPERIMENTAL -> restartActivity()
         }
-    }
-
-    private fun onUpdateQueuePreferences() {
-        findPreference<Preference>(ON_SONG_CLICK_ACTION)
-            ?.summary = getString(Preferences.songClickAction.titleRes)
-        findPreference<Preference>(ON_CLEAR_QUEUE_ACTION)
-            ?.summary = getString(Preferences.clearQueueAction.titleRes)
     }
 
     override fun onDestroyView() {

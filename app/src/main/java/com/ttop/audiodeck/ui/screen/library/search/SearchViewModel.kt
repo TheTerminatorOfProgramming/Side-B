@@ -63,7 +63,7 @@ class SearchViewModel(private val repository: Repository) : ViewModel() {
             songs.indexOfSong(song.id).coerceAtLeast(0)
         }
         if (startPos != -1) {
-            _queueFlow.emit(Triple(songs, startPos, Preferences.songClickAction))
+            _queueFlow.emit(Triple(songs, startPos, SongClickBehavior.PlayWholeList))
         }
     }
 

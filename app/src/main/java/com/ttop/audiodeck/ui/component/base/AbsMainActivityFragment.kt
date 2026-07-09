@@ -34,7 +34,6 @@ import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.util.OPEN_ON_PLAY
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -63,9 +62,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                         MediaEvent.FavoriteContentChanged -> onFavoriteContentChanged()
                         MediaEvent.MediaContentChanged -> onMediaContentChanged()
                         MediaEvent.PlaybackStarted -> {
-                            if (preferences.getBoolean(OPEN_ON_PLAY, true)) {
-                                mainActivity.expandPanel()
-                            }
+                            mainActivity.expandPanel()
                         }
                         MediaEvent.PlaybackRestored -> {}
                     }

@@ -1,115 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.preference.PreferenceScreen
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        app:title="@string/general_header"
         app:layout="@layout/preference_category_title"
-        app:isPreferenceVisible="false">
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/visuals_header"
-        app:layout="@layout/preference_category_title">
+        app:title="@string/lyrics">
 
         <SeekBarPreference
+            android:max="@integer/lyrics_font_size_max"
+            app:defaultValue="24"
             app:icon="@drawable/ic_format_size_24dp"
-            app:title="@string/synced_font_size_title"
+            app:key="synced_lyrics_font_size"
+            app:layout="@layout/list_item_view_seekbar"
+            app:min="@integer/lyrics_font_size_min"
+            app:showSeekBarValue="true"
             app:summary="@string/synced_font_size_summary"
-            android:max="@integer/lyrics_font_size_max"
-            app:min="@integer/lyrics_font_size_min"
-            app:defaultValue="24"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="synced_lyrics_font_size"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_format_bold_24dp"
-            app:title="@string/lyrics_bold_synced_title"
-            app:summary="@string/lyrics_bold_synced_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="synced_lyrics_bold_font" />
+            app:title="@string/synced_font_size_title" />
 
         <SeekBarPreference
+            android:max="@integer/lyrics_font_size_max"
+            app:defaultValue="24"
             app:icon="@drawable/ic_format_size_24dp"
-            app:title="@string/unsynced_font_size_title"
-            app:summary="@string/unsynced_font_size_summary"
-            android:max="@integer/lyrics_font_size_max"
+            app:key="unsynced_lyrics_font_size"
+            app:layout="@layout/list_item_view_seekbar"
             app:min="@integer/lyrics_font_size_min"
-            app:defaultValue="24"
             app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="unsynced_lyrics_font_size"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_format_bold_24dp"
-            app:title="@string/lyrics_bold_unsynced_title"
-            app:summary="@string/lyrics_bold_unsynced_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="synced_lyrics_bold_font" />
-
-        <SeekBarPreference
-            app:icon="@drawable/ic_format_line_spacing_24dp"
-            app:title="@string/lyrics_line_spacing_title"
-            app:summary="@string/lyrics_line_spacing_summary"
-            android:max="@integer/lyrics_spacing_max"
-            app:min="@integer/lyrics_spacing_min"
-            app:defaultValue="40"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="lyrics_line_spacing"/>
+            app:summary="@string/unsynced_font_size_summary"
+            app:title="@string/unsynced_font_size_title" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/advanced_title"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/advanced_lyrics_title">
 
-    <EditTextPreference
-        app:iconSpaceReserved="true"
-        app:title="@string/instrumental_tracks_identifiers_title"
-        app:summary="@string/instrumental_tracks_identifiers_summary"
-        app:layout="@layout/list_item_view"
-        app:defaultValue="@string/instrumental_identifiers"
-        app:key="instrumental_track_identifiers"/>
-
-    <SwitchPreferenceCompat
-        app:iconSpaceReserved="true"
-        app:title="@string/instrumental_tracks_mark_by_title_title"
-        app:summary="@string/instrumental_tracks_mark_by_title_summary"
-        app:layout="@layout/list_item_view_switch"
-        app:defaultValue="false"
-        app:key="mark_instrumental_tracks_by_title"/>
-
-    <SwitchPreferenceCompat
-        app:iconSpaceReserved="true"
-        app:title="@string/ignore_blank_lines_title"
-        app:summary="@string/ignore_blank_lines_summary"
-        app:layout="@layout/list_item_view_switch"
-        app:defaultValue="false"
-        app:key="ignore_blank_lines_in_lyrics" />
-
-        <ListPreference
+        <EditTextPreference
+            app:defaultValue="@string/instrumental_identifiers"
             app:iconSpaceReserved="true"
-            app:title="@string/preferred_lyrics_file_format_title"
-            app:entries="@array/pref_lyrics_file_format_entries"
-            app:entryValues="@array/pref_lyrics_file_format_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="lrc"
+            app:key="instrumental_track_identifiers"
             app:layout="@layout/list_item_view"
-            app:key="preferred_lyrics_file_format"/>
+            app:summary="@string/instrumental_tracks_identifiers_summary"
+            app:title="@string/instrumental_tracks_identifiers_title" />
 
-     <SwitchPreferenceCompat
-         app:iconSpaceReserved="true"
-         app:title="@string/treat_all_lyrics_files_as_utf8_title"
-         app:summary="@string/treat_all_lyrics_files_as_utf8_summary"
-         app:layout="@layout/list_item_view_switch"
-         app:defaultValue="true"
-         app:key="force_utf8_encoding_for_lyrics"/>
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="mark_instrumental_tracks_by_title"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/instrumental_tracks_mark_by_title_summary"
+            app:title="@string/instrumental_tracks_mark_by_title_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="ignore_blank_lines_in_lyrics"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/ignore_blank_lines_summary"
+            app:title="@string/ignore_blank_lines_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="true"
+            app:key="force_utf8_encoding_for_lyrics"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/treat_all_lyrics_files_as_utf8_summary"
+            app:title="@string/treat_all_lyrics_files_as_utf8_title" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:layout="@layout/preference_category_title"
+        app:title="@string/lyrics_providers_title">
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="true"
+            app:key="lrclib_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/use_lrclib_provider_summary"
+            app:title="@string/use_lrclib_provider_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="betterlyrics_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/use_betterlyrics_provider_summary"
+            app:title="@string/use_betterlyrics_provider_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="lyrically_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/use_lyrically_provider_summary"
+            app:title="@string/use_lyrically_provider_title" />
+
+        <Preference
+            app:icon="@drawable/ic_delete_24dp"
+            app:key="clear_lyrics"
+            app:layout="@layout/list_item_view"
+            app:summary="@string/delete_downloaded_lyrics_summary"
+            app:title="@string/delete_downloaded_lyrics_title" />
 
     </PreferenceCategory>
 

@@ -217,12 +217,14 @@
     <string name="about_title">About</string>
     <string name="advanced_summary">Other settings for advanced users</string>
     <string name="advanced_title">Advanced</string>
+    <string name="advanced_lyrics_title">Advanced lyrics</string>
     <string name="experimental_summary">Settings currently under testing</string>
     <string name="experimental_title">Experimental</string>
     <string name="library_summary">Library related settings</string>
     <string name="library_title">Library &amp; UI</string>
     <string name="lyrics_preferences_summary">Adjust lyrics related options</string>
     <string name="lyrics_preferences_title">Lyrics</string>
+    <string name="lyrics_providers_title">Lyrics providers</string>
     <string name="metadata_summary">Settings related to album and artists images</string>
     <string name="metadata_title">Metadata</string>
     <string name="network_summary">Manage internet features.</string>
@@ -265,10 +267,6 @@
     <string name="artist_min_songs_title">Artist minimum track count</string>
     <string name="blacklist_summary">The content of blacklisted folders is hidden from your library.</string>
     <string name="blacklist_title">Blacklist</string>
-    <string name="enable_history_summary">Allows the application to record the tracks you\'ve been listening to. If you disable it the entire history will be cleared.</string>
-    <string name="enable_history_title">Enable History</string>
-    <string name="history_interval_title">History interval</string>
-    <string name="last_added_interval_title">Last added interval</string>
     <string name="min_song_duration_summary">How many seconds (at least) must last a track to be shown in your library.</string>
     <string name="min_song_duration_title">Minimum track duration</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
@@ -372,7 +370,6 @@
     <string name="lyrics_bold_unsynced_summary">Display unsynced lyrics in bold font.</string>
     <string name="lyrics_line_spacing_summary">Adjust the space between lyric lines.</string>
     <string name="lyrics_line_spacing_title">Line spacing</string>
-    <string name="preferred_lyrics_file_format_title">Preferred file format</string>
     <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover.</string>
     <string name="synced_font_size_title">Synced lyrics font size</string>
     <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding. This optimizes the file parsing process but in some cases could result in unusual characters in track lyrics. It might require an app restart</string>
