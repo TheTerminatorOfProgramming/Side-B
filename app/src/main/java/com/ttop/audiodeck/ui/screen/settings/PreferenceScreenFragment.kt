@@ -106,7 +106,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
     private val preferences: SharedPreferences by inject()
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_about)
         addPreferencesFromResource(R.xml.preferences_screen_library)
         addPreferencesFromResource(R.xml.preferences_screen_now_playing)
         addPreferencesFromResource(R.xml.preferences_screen_playback)
@@ -115,8 +114,9 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         addPreferencesFromResource(R.xml.preferences_screen_network)
         addPreferencesFromResource(R.xml.preferences_screen_advanced)
         addPreferencesFromResource(R.xml.preferences_screen_experimental)
+        addPreferencesFromResource(R.xml.preferences_screen_about)
 
-        //findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -316,6 +316,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
         //ADVANCED
         findPreference<Preference>(BACKUP_DATA)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
             createBackupLauncher.launch(
                 getFormattedFileName(
                     "Backup",
@@ -326,6 +327,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<Preference>(RESTORE_DATA)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
             selectBackupLauncher.launch(arrayOf("application/*"))
             true
         }
@@ -349,6 +351,12 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         //EXPERIMENTAL
 
         //ABOUT
+        findPreference<Preference>("about")?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+            true
+        }
+
         findPreference<Preference>("about")?.summary =
             getString(R.string.about_summary, BuildConfig.VERSION_NAME)
     }
@@ -427,7 +435,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         when (key) {
             NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
             ROTATION_LOCK -> autoRotate()
-            ENABLE_EXPERIMENTAL -> restartActivity()
         }
     }
 

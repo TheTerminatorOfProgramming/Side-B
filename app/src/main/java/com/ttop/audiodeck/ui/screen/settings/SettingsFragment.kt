@@ -17,28 +17,35 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import androidx.fragment.app.commit
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.ROTATION_LOCK
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings) {
+class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
+    SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        preferences.registerOnSharedPreferenceChangeListener(this)
         _binding = FragmentSettingsBinding.bind(view)
         with(binding.appBarLayout.toolbar) {
             setNavigationIcon(R.drawable.ic_back_24dp)
@@ -76,5 +83,20 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings) {
     override fun onDestroy() {
         _binding = null
         super.onDestroy()
+        preferences.unregisterOnSharedPreferenceChangeListener(this)
+    }
+
+    fun reloadFragment() {
+        parentFragmentManager.beginTransaction()
+            .replace(R.id.contentFrame, PreferenceScreenFragment())
+            .commit()
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        when (key) {
+            ENABLE_EXPERIMENTAL -> {
+                reloadFragment()
+            }
+        }
     }
 }
