@@ -134,9 +134,6 @@ object Preferences : KoinComponent {
         }
     }
 
-    fun getNowPlayingImageCornerRadius(context: Context): Int =
-        preferences.getInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, context.intRes(R.integer.now_playing_corner_radius))
-
     fun getNowPlayingTransitionKey(nps: NowPlayingScreen) =
         "player_${nps.name.lowercase()}_transition"
 
@@ -279,8 +276,13 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(CAROUSEL_EFFECT, false)
         set(value) = preferences.edit { putBoolean(CAROUSEL_EFFECT, value) }
 
-    val scrollbarPadding: Int
-        get() = preferences.getInt(SCROLLBAR_PADDING, 0)
+    var isScrollbarCompact: Boolean
+        get() = preferences.getBoolean(COMPACT_SCROLLBAR, false)
+        set(value) = preferences.edit { putBoolean(COMPACT_SCROLLBAR, value) }
+
+    var compactScrollbarTopPadding: Int
+        get() = preferences.getInt(COMPACT_SCROLLBAR_TOP_PADDING, 0)
+        set(value) = preferences.edit { putInt(COMPACT_SCROLLBAR_TOP_PADDING, value) }
 
     var panelState: Int
         get() = preferences.getInt(PANEL_STATE, STATE_COLLAPSED)
@@ -347,7 +349,6 @@ const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
-const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
@@ -383,6 +384,7 @@ const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val CAROUSEL_EFFECT = "carousel_effect"
 const val SCAN_MEDIA = "scan_media"
-const val SCROLLBAR_PADDING = "scrollbar_padding"
+const val COMPACT_SCROLLBAR = "compact_scrollbar"
+const val COMPACT_SCROLLBAR_TOP_PADDING = "compact_scrollbar_top_padding"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"

@@ -2,7 +2,6 @@
 <resources>
 	<integer name="bottomNavViewItemIconGravity">0</integer>
 
-	<integer name="now_playing_corner_radius">0</integer>
 	<integer name="overScrollMode">0</integer>
 	<integer name="short_anim_time">150</integer>
 

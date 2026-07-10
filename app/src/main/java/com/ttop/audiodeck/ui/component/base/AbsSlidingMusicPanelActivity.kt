@@ -90,7 +90,6 @@ import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.CAROUSEL_EFFECT
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
-import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
@@ -502,7 +501,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 miniPlayerFragment?.setUpProgressStyle()
             }
 
-            NOW_PLAYING_IMAGE_CORNER_RADIUS,
             CAROUSEL_EFFECT -> {
                 chooseFragmentForTheme()
             }

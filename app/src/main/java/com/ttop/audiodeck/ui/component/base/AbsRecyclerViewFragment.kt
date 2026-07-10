@@ -28,6 +28,7 @@ import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
@@ -47,6 +48,7 @@ import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
+import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
@@ -124,6 +126,13 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 }
             }
         })
+
+        recyclerView.doOnLayout { view ->
+            val targetHeight = (view.height * 0.5).toInt()
+            if (Preferences.compactScrollbarTopPadding != targetHeight) {
+                Preferences.compactScrollbarTopPadding = targetHeight
+            }
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())

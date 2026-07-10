@@ -75,6 +75,7 @@ import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.BackupContent
 import com.ttop.audiodeck.util.BackupHelper
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
+import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
@@ -232,6 +233,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(COMPACT_SCROLLBAR)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             true
         }

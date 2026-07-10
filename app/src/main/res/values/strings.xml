@@ -267,12 +267,12 @@
     <string name="artist_min_songs_title">Artist minimum track count</string>
     <string name="blacklist_summary">The content of blacklisted folders is hidden from your library.</string>
     <string name="blacklist_title">Blacklist</string>
+    <string name="compact_scrollbar_summary">Have the scrollbar only use half the screen size for the height for easy access.</string>
+    <string name="compact_scrollbar_title">Use compact scrollbar</string>
     <string name="min_song_duration_summary">How many seconds (at least) must last a track to be shown in your library.</string>
     <string name="min_song_duration_title">Minimum track duration</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
     <string name="recursive_folder_actions_title">Actions affecting subfolders</string>
-    <string name="scrollbar_padding_summary">Set the amount of horizontal padding the scrollbar has.</string>
-    <string name="scrollbar_padding_title">Scrollbar padding</string>
     <string name="trash_music_summary">Send deleted files to trash.</string>
     <string name="trash_music_title">Send to trash</string>
     <string name="whitelist_summary">Only the content of whitelisted folders is shown in your library.</string>
@@ -387,6 +387,7 @@
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_title">Rotation lock</string>
+    <string name="use_google_font_summary">Use the google flex font for the app font.</string>
     <string name="use_google_font_title">Use google flex font</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
     <string name="voice_search_title">Voice search as default</string>
