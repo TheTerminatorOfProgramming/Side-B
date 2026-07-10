@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
@@ -98,6 +99,7 @@ fun AboutScreen(
             AboutHeader(
                 version = viewModel.appVersion,
                 formalVersion = "v2.4.0",
+                official = false,
                 installDate = viewModel.getInstallDate(context),
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
@@ -117,6 +119,7 @@ fun AboutScreen(
 fun AboutHeader(
     version: String,
     formalVersion: String,
+    official: Boolean = false,
     installDate: String,
     onGitHubClick: () -> Unit = {},
     onIntroClick: () -> Unit = {},
@@ -155,6 +158,15 @@ fun AboutHeader(
                 color = composeColor1,
                 maxLines = 1
             )
+            if (!BuildConfig.DEBUG) {
+                Text(
+                    text = if (official) stringResource(R.string.official) else stringResource(R.string.unofficial),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = composeColor1,
+
+                    maxLines = 1
+                )
+            }
             Text(
                 text = version,
                 style = MaterialTheme.typography.bodySmall,

@@ -2,7 +2,7 @@
 <androidx.preference.PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
-        app:title="@string/images_title">
+        app:title="@string/network_title">
 
         <SwitchPreferenceCompat
             app:defaultValue="true"
@@ -71,7 +71,6 @@
 
     </PreferenceCategory>
 
-
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
         app:title="@string/listenbrainz_title">
@@ -100,43 +99,6 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/listenbrainz_now_playing_summary"
             app:title="@string/listenbrainz_now_playing_title" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/lyrics_preferences_title">
-
-        <SwitchPreferenceCompat
-            app:defaultValue="true"
-            app:iconSpaceReserved="true"
-            app:key="lrclib_enabled"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/use_lrclib_provider_summary"
-            app:title="@string/use_lrclib_provider_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="betterlyrics_enabled"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/use_betterlyrics_provider_summary"
-            app:title="@string/use_betterlyrics_provider_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="lyrically_enabled"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/use_lyrically_provider_summary"
-            app:title="@string/use_lyrically_provider_title" />
-
-        <Preference
-            app:icon="@drawable/ic_delete_24dp"
-            app:key="clear_lyrics"
-            app:layout="@layout/list_item_view"
-            app:summary="@string/delete_downloaded_lyrics_summary"
-            app:title="@string/delete_downloaded_lyrics_title" />
 
     </PreferenceCategory>
 

@@ -1,105 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.preference.PreferenceScreen
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+<androidx.preference.PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        app:title="@string/general_header"
-        app:layout="@layout/preference_category_title">
-
+        app:layout="@layout/preference_category_title"
+        app:title="@string/playback_title">
 
         <SwitchPreferenceCompat
+            app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:title="@string/mp3_index_seeking_title"
+            app:key="mp3_index_seeking"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/mp3_index_seeking_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="mp3_index_seeking"/>
+            app:title="@string/mp3_index_seeking_title" />
 
         <SwitchPreferenceCompat
-            app:icon="@drawable/ic_play_24dp"
-            app:title="@string/play_option_always_visible_title"
-            app:summary="@string/play_option_always_visible_summary"
             app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="play_option_always_visible"/>
-
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_playlist_play_24dp"
-            app:title="@string/play_option_whole_list_title"
-            app:summary="@string/play_option_whole_list_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="play_option_whole_list"/>
-
-        <SwitchPreferenceCompat
             app:icon="@drawable/ic_search_24dp"
-            app:title="@string/play_all_songs_when_searching_title"
-            app:summary="@string/play_all_songs_when_searching_summary"
-            app:defaultValue="false"
+            app:key="play_all_songs_when_searching"
             app:layout="@layout/list_item_view_switch"
-            app:key="play_all_songs_when_searching"/>
-
-        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
-            app:icon="@drawable/ic_touch_app_24dp"
-            app:title="@string/on_song_click_title"
-            app:useSimpleSummaryProvider="false"
-            app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="on_song_click_action"/>
+            app:summary="@string/play_all_songs_when_searching_summary"
+            app:title="@string/play_all_songs_when_searching_title" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/playing_queue_label"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/playing_queue_label">
 
         <ListPreference
-            app:title="@string/queue_next_mode_title"
+            app:defaultValue="1"
             app:entries="@array/queue_next_mode_entries"
             app:entryValues="@array/queue_next_mode_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="1"
+            app:key="queue_next_mode"
             app:layout="@layout/list_item_view"
-            app:key="queue_next_mode"/>
+            app:title="@string/queue_next_mode_title"
+            app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
-            app:title="@string/clear_queue_on_completion_title"
-            app:summary="@string/clear_queue_on_completion_summary"
             app:defaultValue="false"
+            app:key="clear_queue_on_completion"
             app:layout="@layout/list_item_view_switch"
-            app:key="clear_queue_on_completion"/>
-
-        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
-            app:icon="@drawable/ic_clear_all_24dp"
-            app:title="@string/on_clear_queue_title"
-            app:useSimpleSummaryProvider="false"
-            app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="on_clear_queue_action"/>
+            app:summary="@string/clear_queue_on_completion_summary"
+            app:title="@string/clear_queue_on_completion_title" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/shuffle_mode_header"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/shuffle_mode_header">
 
         <ListPreference
-            app:title="@string/album_shuffle_mode_title"
+            app:defaultValue="shuffle_albums"
             app:entries="@array/pref_album_shuffle_mode_entries"
             app:entryValues="@array/pref_album_shuffle_mode_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="shuffle_albums"
+            app:key="album_shuffle_mode"
             app:layout="@layout/list_item_view"
-            app:key="album_shuffle_mode"/>
+            app:title="@string/album_shuffle_mode_title"
+            app:useSimpleSummaryProvider="true" />
 
         <ListPreference
-            app:title="@string/artist_shuffle_mode_title"
+            app:defaultValue="shuffle_all"
             app:entries="@array/pref_artist_shuffle_mode_entries"
             app:entryValues="@array/pref_artist_shuffle_mode_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="shuffle_all"
+            app:key="artist_shuffle_mode"
             app:layout="@layout/list_item_view"
-            app:key="artist_shuffle_mode"/>
+            app:title="@string/artist_shuffle_mode_title"
+            app:useSimpleSummaryProvider="true" />
 
     </PreferenceCategory>
 

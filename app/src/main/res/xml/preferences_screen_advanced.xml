@@ -1,74 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        app:title="@string/backup_restore_header"
-        app:layout="@layout/preference_category_title">
-
-        <Preference
-            app:title="@string/backup_data_title"
-            app:summary="@string/backup_app_data_summary"
-            app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="backup_data"/>
-
-        <Preference
-            app:title="@string/restore_backup_title"
-            app:summary="@string/restore_backup_summary"
-            app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="restore_data"/>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/general_header"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/advanced_title">
 
         <ListPreference
-            app:title="@string/rotation_lock_title"
+            app:defaultValue="sensor"
             app:entries="@array/pref_rotation_lock_entries"
             app:entryValues="@array/pref_rotation_lock_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="sensor"
+            app:key="rotation_lock"
             app:layout="@layout/list_item_view"
-            app:key="rotation_lock"/>
+            app:title="@string/rotation_lock_title"
+            app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
+            app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:title="@string/voice_search_title"
+            app:key="voice_search_default"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/voice_search_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="voice_search_default"/>
+            app:title="@string/voice_search_title" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:layout="@layout/preference_category_title"
+        app:title="@string/backup_restore_header">
+
+        <Preference
+            app:key="backup_data"
+            app:layout="@layout/list_item_view"
+            app:persistent="false"
+            app:summary="@string/backup_app_data_summary"
+            app:title="@string/backup_data_title" />
+
+        <Preference
+            app:key="restore_data"
+            app:layout="@layout/list_item_view"
+            app:persistent="false"
+            app:summary="@string/restore_backup_summary"
+            app:title="@string/restore_backup_title" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/ui_header"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/danger_zone_header">
 
         <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/use_google_font_title"
             app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="use_custom_font" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/danger_zone_header"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
-            app:title="@string/enable_experimental_title"
+            app:key="enable_experimental"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/enable_experimental_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="enable_experimental"/>
+            app:title="@string/enable_experimental_title" />
 
     </PreferenceCategory>
 

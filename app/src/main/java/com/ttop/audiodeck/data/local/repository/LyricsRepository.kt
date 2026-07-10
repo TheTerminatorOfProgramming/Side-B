@@ -97,11 +97,6 @@ class RealLyricsRepository(
     override suspend fun fileLyrics(song: Song): RawLyrics.File? {
         getCachedLyrics<RawLyrics.File>(LyricsSource.File, song.id)?.let { return it }
         try {
-            val preferredFormatValue =
-                preferences.requireString("preferred_lyrics_file_format", "ttml")
-            val preferredFormat =
-                LyricsFile.Format.entries.firstOrNull { it.value == preferredFormatValue }
-
             val rawLyricsList = mutableListOf<RawLyrics.File>()
             for (file in findLyricsFiles(song)) {
                 val actualFile = File(file.path)
@@ -114,7 +109,7 @@ class RealLyricsRepository(
 
                 if (lyrics.isNotEmpty()) {
                     val rawLyrics = RawLyrics.File(file, lyrics)
-                    if (file.format == preferredFormat) {
+                    if (file.format ==  LyricsFile.Format.LRC) {
                         return cacheLyrics(song.id, rawLyrics)
                     }
                     rawLyricsList.add(rawLyrics)

@@ -30,6 +30,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.action.isPresent
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
@@ -122,8 +123,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             recyclerView = recyclerView,
             margin = 200,
             sortMode = sortMode,
-            songClickBehavior = Preferences.songClickAction,
-            playOptionAlwaysVisible = Preferences.playOptionAlwaysVisible,
+            songClickBehavior = SongClickBehavior.PlayWholeList,
             callback = this
         )
     }
@@ -135,7 +135,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                     song = file,
                     files = fileSystem?.getSortedChildren(FileSortMode.AllFiles)
                 ).observe(viewLifecycleOwner) { (songs, position) ->
-                    playerViewModel.openSongs(position, songs, Preferences.songClickAction)
+                    playerViewModel.openSongs(position, songs, SongClickBehavior.PlayWholeList)
                     if (adapter?.songClickBehavior?.isAbleToPlay == false) {
                         showToast(R.string.added_title_to_playing_queue)
                     }
@@ -201,7 +201,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                             playerViewModel.openSongs(
                                 position = position,
                                 songs = songs,
-                                behavior = Preferences.playOptionClickBehavior
+                                behavior =   SongClickBehavior.PlayOnlyThisSong
                             )
                         }
                         true

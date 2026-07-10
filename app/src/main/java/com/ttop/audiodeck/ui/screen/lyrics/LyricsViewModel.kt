@@ -252,27 +252,24 @@ class LyricsViewModel(
 
 
     private fun createViewSettings(): LyricsViewSettings {
-        val lineSpacing = preferences.getInt(Key.LINE_SPACING, 40)
-        val syncedBoldFont = preferences.getBoolean(Key.SYNCED_BOLD_FONT, false)
-        val unsyncedBoldFont = preferences.getBoolean(Key.UNSYNCED_BOLD_FONT, false)
         val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
         val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
-            fontWeight = if (syncedBoldFont) FontWeight.Bold else FontWeight.Normal,
-            lineHeight = (1f + (lineSpacing / 100f)).em
+            fontWeight = FontWeight.Bold,
+            lineHeight = (1f + (50 / 100f)).em
         )
         val unsyncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = unsyncedFontSize.sp,
-            fontWeight = if (unsyncedBoldFont) FontWeight.Bold else FontWeight.Normal,
-            lineHeight = (1f + (lineSpacing / 100f)).em
+            fontWeight = FontWeight.Bold,
+            lineHeight = (1f + (50 / 100f)).em
         )
         return LyricsViewSettings(
             syncedStyle = syncedStyle,
             unsyncedStyle = unsyncedStyle,
-            lineSpacing = ((lineSpacing / 2) + 8).coerceIn(8, 48)
+            lineSpacing = ((50 / 2) + 8).coerceIn(8, 48)
         )
     }
 
@@ -282,11 +279,8 @@ class LyricsViewModel(
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            Key.LINE_SPACING,
             Key.SYNCED_FONT_SIZE,
-            Key.UNSYNCED_FONT_SIZE,
-            Key.SYNCED_BOLD_FONT,
-            Key.UNSYNCED_BOLD_FONT-> {
+            Key.UNSYNCED_FONT_SIZE -> {
                 _playerLyricsViewSettings.value = createViewSettings()
             }
             NetworkFeature.BETTERLYRICS_ENABLED_KEY,

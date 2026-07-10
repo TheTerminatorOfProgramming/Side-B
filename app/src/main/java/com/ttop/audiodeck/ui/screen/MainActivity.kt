@@ -167,7 +167,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_folders,
                 R.id.nav_playlists,
                 R.id.nav_genres,
-                R.id.nav_years -> {
+                R.id.nav_years,
+                R.id.nav_settings -> {
                     // Show Bottom Navigation Bar
                     setBottomNavVisibility(visible = true, animate = true)
                 }
@@ -180,10 +181,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_equalizer-> {
                     setBottomNavVisibility(visible = false)
                 }
-
-                R.id.nav_settings-> setBottomNavVisibility(
-                    visible = false
-                )
 
                 else -> setBottomNavVisibility(
                     visible = false,

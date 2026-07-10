@@ -1,27 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen
-	xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
-	<PreferenceCategory
-		app:title="@string/images_header"
-		app:layout="@layout/preference_category_title">
+    <PreferenceCategory
+        app:layout="@layout/preference_category_title"
+        app:title="@string/images_header">
 
         <SwitchPreferenceCompat
-            app:title="@string/ignore_media_store_album_covers_title"
+            app:defaultValue="false"
+            app:key="ignore_media_store"
+            app:layout="@layout/list_item_view_switch"
             app:summary="@string/ignore_media_store_album_covers_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="ignore_media_store"/>
+            app:title="@string/ignore_media_store_album_covers_title" />
 
         <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/use_folder_album_cover_title"
-            app:summary="@string/use_folder_album_cover_summary"
             app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="use_folder_art"
             app:layout="@layout/list_item_view_switch"
-            app:key="use_folder_art"/>
+            app:summary="@string/use_folder_album_cover_summary"
+            app:title="@string/use_folder_album_cover_title" />
 
-
-	</PreferenceCategory>
+    </PreferenceCategory>
 
 </PreferenceScreen>

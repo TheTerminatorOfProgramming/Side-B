@@ -181,24 +181,6 @@ object Preferences : KoinComponent {
             )
         }
 
-    var clearQueueAction: QueueClearingBehavior
-        get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, QueueClearingBehavior.RemoveAllSongs)
-        set(value) = preferences.edit { putInt(ON_CLEAR_QUEUE_ACTION, value.ordinal) }
-
-    var songClickAction: SongClickBehavior
-        get() = preferences.enumValueByOrdinal(ON_SONG_CLICK_ACTION, SongClickBehavior.PlayWholeList)
-        set(value) = preferences.edit { putInt(ON_SONG_CLICK_ACTION, value.ordinal) }
-
-    val playOptionAlwaysVisible: Boolean
-        get() = preferences.getBoolean(PLAY_OPTION_ALWAYS_VISIBLE, false)
-
-    val playOptionClickBehavior: SongClickBehavior
-        get() = if (preferences.getBoolean(PLAY_OPTION_PLAYS_WHOLE_LIST, false)) {
-            SongClickBehavior.PlayWholeList
-        } else {
-            SongClickBehavior.PlayOnlyThisSong
-        }
-
     val playAllSongsWhenSearching: Boolean
         get() = preferences.getBoolean(PLAY_ALL_SONGS_WHEN_SEARCHING, false)
 
@@ -234,26 +216,17 @@ object Preferences : KoinComponent {
         }
 
     fun getLastAddedCutoff(context: Context): Cutoff =
-        getCutoff(context, LAST_ADDED_CUTOFF, true)
+        getCutoff(context, true)
 
     fun getHistoryCutoff(context: Context): Cutoff =
-        getCutoff(context, HISTORY_CUTOFF)
+        getCutoff(context)
 
     private fun getCutoff(
         context: Context,
-        preferenceKey: String,
         asSeconds: Boolean = false
     ): Cutoff {
-        val cutoff = preferences.requireString(preferenceKey, "")
-        val description = when (cutoff) {
-            PlaylistCutoff.TODAY -> context.getString(R.string.today)
-            PlaylistCutoff.YESTERDAY -> context.getString(R.string.yesterday)
-            PlaylistCutoff.THIS_WEEK -> context.getString(R.string.this_week)
-            PlaylistCutoff.PAST_THREE_MONTHS -> context.getString(R.string.past_three_months)
-            PlaylistCutoff.THIS_YEAR -> context.getString(R.string.this_year)
-            PlaylistCutoff.THIS_MONTH -> context.getString(R.string.this_month)
-            else -> context.getString(R.string.this_month)
-        }
+        val cutoff = PlaylistCutoff.THIS_MONTH
+        val description = context.getString(R.string.this_month)
         val interval = calendarSingleton.getCutoffTimeMillis(cutoff).let { cutoffTimeMillis ->
             if (asSeconds) cutoffTimeMillis / 1000 else cutoffTimeMillis
         }
@@ -373,17 +346,12 @@ const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
-const val OPEN_ON_PLAY = "open_on_play"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
-const val ON_SONG_CLICK_ACTION = "on_song_click_action"
-const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
-const val PLAY_OPTION_ALWAYS_VISIBLE = "play_option_always_visible"
-const val PLAY_OPTION_PLAYS_WHOLE_LIST = "play_option_whole_list"
 const val PLAY_ALL_SONGS_WHEN_SEARCHING = "play_all_songs_when_searching"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
@@ -394,9 +362,6 @@ const val PREFERRED_IMAGE_SIZE = "preferred_image_size"
 const val ONLY_ALBUM_ARTISTS = "only_album_artists"
 const val TRASH_MUSIC_FILES = "trash_music_files"
 const val RECURSIVE_FOLDER_ACTIONS = "recursive_folder_actions"
-const val ENABLE_HISTORY = "enable_history_playlist"
-const val HISTORY_CUTOFF = "history_interval"
-const val LAST_ADDED_CUTOFF = "last_added_interval"
 const val IGNORE_SINGLES = "ignore_singles"
 const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
