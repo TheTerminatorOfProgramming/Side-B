@@ -615,6 +615,7 @@
     <string name="no_results">No results</string>
     <string name="no_songs_label">No tracks</string>
     <string name="not_recently_played">Not Recently Played</string>
+    <string name="official">Official</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle tracks</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle tracks</string>
     <string name="parallax">Parallax</string>
@@ -741,6 +742,7 @@
     <string name="undo_changes">Undo changes</string>
     <string name="unknown_artist">Unknown Artist</string>
     <string name="unknown_year">Unknown Year</string>
+    <string name="unofficial">Unofficial</string>
     <string name="unplayable_file">Couldn\'t play this track.</string>
     <string name="update_image">Update image</string>
     <string name="use_device_rotation">Use device rotation setting</string>

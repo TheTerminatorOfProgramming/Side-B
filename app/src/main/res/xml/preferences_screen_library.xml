@@ -28,8 +28,16 @@
             app:defaultValue="false"
             app:iconSpaceReserved="true"
             app:key="use_custom_font"
-            app:layout="@layout/list_item_view_switch"
+            app:layout="@layout/list_item_view_switch_no_summary"
             app:title="@string/use_google_font_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="ignore_articles_when_sorting"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/ignore_articles_when_sorting_summary"
+            app:title="@string/ignore_articles_when_sorting_title" />
 
         <SeekBarPreference
             android:max="500"
@@ -41,40 +49,6 @@
             app:showSeekBarValue="true"
             app:summary="@string/scrollbar_padding_summary"
             app:title="@string/scrollbar_padding_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="ignore_articles_when_sorting"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/ignore_articles_when_sorting_summary"
-            app:title="@string/ignore_articles_when_sorting_title" />
-
-        <Preference
-            app:key="scan_media"
-            app:layout="@layout/list_item_view"
-            app:persistent="false"
-            app:summary="@string/scan_media_summary"
-            app:title="@string/scan_media_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:key="trash_music_files"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/trash_music_summary"
-            app:title="@string/trash_music_title" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/library_title">
-
-        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
-            app:key="library_categories"
-            app:layout="@layout/list_item_view"
-            app:persistent="false"
-            app:summary="@string/library_categories_summary"
-            app:title="@string/library_categories_title" />
 
         <Preference
             app:key="scan_media"

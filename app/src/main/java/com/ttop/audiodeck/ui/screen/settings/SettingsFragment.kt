@@ -18,21 +18,92 @@
 package com.ttop.audiodeck.ui.screen.settings
 
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
+import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.commit
+import androidx.lifecycle.lifecycleScope
+import androidx.preference.ListPreference
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreferenceCompat
+import coil3.SingletonImageLoader
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.CoverProvider
+import com.ttop.audiodeck.data.local.room.InclExclDao
+import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
+import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.getOnBackPressedDispatcher
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.extensions.navigation.findActivityNavController
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
+import com.ttop.audiodeck.ui.component.preferences.ThemePreference
+import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
+import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
+import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
+import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
+import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
+import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
+import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
+import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
+import com.ttop.audiodeck.util.BACKUP_DATA
+import com.ttop.audiodeck.util.BLACKLIST_ENABLED
+import com.ttop.audiodeck.util.BackupContent
+import com.ttop.audiodeck.util.BackupHelper
+import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
+import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
+import com.ttop.audiodeck.util.EXTRA_INFO
+import com.ttop.audiodeck.util.GENERAL_THEME
+import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
+import com.ttop.audiodeck.util.LASTFM_LOGIN
+import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
+import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.RECURSIVE_FOLDER_ACTIONS
+import com.ttop.audiodeck.util.RESTORE_DATA
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.SCAN_MEDIA
+import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
+import com.ttop.audiodeck.util.USE_CUSTOM_FONT
+import com.ttop.audiodeck.util.USE_FOLDER_ART
+import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
+import com.ttop.audiodeck.util.WHITELIST_ENABLED
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.getValue
 
 /**
  * @author Christians M. A. (mardous)
@@ -41,44 +112,24 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
     SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentSettingsBinding? = null
-    private val binding get() = _binding!!
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         preferences.registerOnSharedPreferenceChangeListener(this)
-        _binding = FragmentSettingsBinding.bind(view)
-        with(binding.appBarLayout.toolbar) {
-            setNavigationIcon(R.drawable.ic_back_24dp)
-            setNavigationOnClickListener {
-                getOnBackPressedDispatcher().onBackPressed()
-            }
-        }
-
-        binding.appBarLayout.title = getString(R.string.settings_title)
 
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()
 
-
-        if (savedInstanceState == null) {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.contentFrame, PreferenceScreenFragment())
-                .commit()
-        } else {
-            val frag = parentFragmentManager.findFragmentById(R.id.contentFrame) as PreferenceScreenFragment?
-            frag?.preparePreferences()
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
+            v.updatePadding(top = insets.top)
+            windowInsets
         }
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean = false
-
-    override fun onResume() {
-        super.onResume()
-        val frag = parentFragmentManager.findFragmentById(R.id.contentFrame) as PreferenceScreenFragment?
-        frag?.preparePreferences()
-    }
 
     override fun onDestroy() {
         _binding = null
@@ -98,5 +149,418 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
                 reloadFragment()
             }
         }
+    }
+}
+
+open class PreferenceScreenFragment: PreferenceFragmentCompat(),
+    SharedPreferences.OnSharedPreferenceChangeListener {
+
+    private val libraryViewModel: LibraryViewModel by activityViewModel()
+    private val lyricsViewModel: LyricsViewModel by activityViewModel()
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private val createBackupLauncher: ActivityResultLauncher<String> =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/*")) { uri ->
+            if (uri != null) {
+                GlobalScope.launch {
+                    BackupHelper.createBackup(requireContext(), uri)
+                }
+            }
+        }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private val selectBackupLauncher: ActivityResultLauncher<Array<String>> =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { selection ->
+            if (selection != null) {
+                val items = BackupContent.entries.map {
+                    getString(it.titleRes)
+                }
+                val multiCheckDialog = MultiCheckDialog.Builder(requireContext())
+                    .title(R.string.select_content_to_restore)
+                    .items(items)
+                    .createDialog { _, whichPos, _ ->
+                        val content = BackupContent.entries.filterIndexed { i, _ ->
+                            whichPos.contains(i)
+                        }
+                        GlobalScope.launch {
+                            BackupHelper.restoreBackup(requireContext(), selection, content)
+                        }
+                        true
+                    }
+                multiCheckDialog.show(childFragmentManager, "RESTORE_DIALOG")
+            }
+        }
+
+    private val preferences: SharedPreferences by inject()
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        addPreferencesFromResource(R.xml.preferences_screen_library)
+        addPreferencesFromResource(R.xml.preferences_screen_now_playing)
+        addPreferencesFromResource(R.xml.preferences_screen_playback)
+        addPreferencesFromResource(R.xml.preferences_screen_lyrics)
+        addPreferencesFromResource(R.xml.preferences_screen_metadata)
+        addPreferencesFromResource(R.xml.preferences_screen_network)
+        addPreferencesFromResource(R.xml.preferences_screen_advanced)
+        addPreferencesFromResource(R.xml.preferences_screen_experimental)
+        addPreferencesFromResource(R.xml.preferences_screen_about)
+
+        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        preferences.registerOnSharedPreferenceChangeListener(this)
+        setDivider(Color.TRANSPARENT.toDrawable())
+        materialSharedAxis(view)
+        preparePreferences()
+
+        onUpdateNowPlayingScreen()
+
+        if (listView != null) {
+            listView.isVerticalScrollBarEnabled = false
+        }
+    }
+
+    fun preparePreferences() {
+        //LIBRARY
+        findPreference<ThemePreference>(GENERAL_THEME)?.apply {
+            customCallback = object : ThemePreference.Callback {
+                override fun onThemeSelected(themeName: String) {
+                    Preferences.generalTheme = themeName
+                    view?.performHapticFeedback()
+                    setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+                    restartActivity()
+                }
+            }
+        }
+
+        findPreference<Preference>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            requireActivity().recreate()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("ignore_articles_when_sorting")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(SCAN_MEDIA)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            libraryViewModel.scanAllPaths(requireContext()).observe(requireActivity()) {
+                showToast(R.string.scan_finished)
+            }
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(TRASH_MUSIC_FILES)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(RECURSIVE_FOLDER_ACTIONS)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchWithButtonPreference>(WHITELIST_ENABLED)?.apply {
+            setButtonPressedListener(object : SwitchWithButtonPreference.OnButtonPressedListener {
+                override fun onButtonPressed() {
+                    view?.performHapticFeedback()
+                    showLibraryFolderSelector(InclExclDao.WHITELIST)
+                }
+            })
+        }
+
+        findPreference<SwitchWithButtonPreference>(BLACKLIST_ENABLED)?.apply {
+            setButtonPressedListener(object : SwitchWithButtonPreference.OnButtonPressedListener {
+                override fun onButtonPressed() {
+                    view?.performHapticFeedback()
+                    showLibraryFolderSelector(InclExclDao.BLACKLIST)
+                }
+            })
+        }
+
+        findPreference<SwitchPreferenceCompat>(WHITELIST_ENABLED)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(BLACKLIST_ENABLED)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        //NOW PLAYING
+        findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(EXTRA_INFO)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            true
+        }
+
+        //PLAYBACK
+        findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_COMPLETION)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(ALBUM_SHUFFLE_MODE)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(ARTIST_SHUFFLE_MODE)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            true
+        }
+
+        //LYRICS
+        findPreference<SwitchPreferenceCompat>("mark_instrumental_tracks_by_title")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("ignore_blank_lines_in_lyrics")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lrclib_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("betterlyrics_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lyrically_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>("clear_lyrics")?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            lyricsViewModel.deleteLyrics()
+            showToast(R.string.lyrics_cleared)
+            true
+        }
+
+        //METADATA
+        findPreference<SwitchPreferenceCompat>(IGNORE_MEDIA_STORE)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            clearImageLoaderCache()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(USE_FOLDER_ART)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            clearImageLoaderCache()
+            true
+        }
+
+        //NETWORK
+        findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("allow_online_album_covers")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+       }
+
+        findPreference<ListPreference>(PREFERRED_IMAGE_SIZE)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            clearImageLoaderCache()
+            true
+        }
+
+        findPreference<Preference>("lastfm_login")?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lastfm_scrobbling_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lastfm_now_playing_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("lastfm_info_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>("listenbrainz_login")?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            true
+        }
+
+
+        findPreference<Preference>("listenbrainz_scrobbling_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>("listenbrainz_now_playing_enabled")?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        //ADVANCED
+        findPreference<Preference>(ROTATION_LOCK)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(BACKUP_DATA)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            createBackupLauncher.launch(
+                getFormattedFileName(
+                    "Backup",
+                    BackupHelper.BACKUP_EXTENSION
+                )
+            )
+            true
+        }
+
+        findPreference<Preference>(RESTORE_DATA)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            selectBackupLauncher.launch(arrayOf("application/*"))
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ENABLE_EXPERIMENTAL)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        //EXPERIMENTAL
+
+        //ABOUT
+        findPreference<Preference>("about")?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+            true
+        }
+
+        findPreference<Preference>("about")?.summary =
+            getString(R.string.about_summary, BuildConfig.VERSION_NAME)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onDisplayPreferenceDialog(preference: Preference) {
+        if (preference is ListPreference) {
+            val dialogFragment = SingleSelectionDialog.newInstance(preference.key)
+            dialogFragment.setTargetFragment(this, 0)
+            dialogFragment.show(parentFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+        } else {
+            val dialogFragment: DialogFragment? = when (preference.key) {
+                LIBRARY_CATEGORIES -> CategoriesPreferenceDialog()
+                NOW_PLAYING_SCREEN -> NowPlayingScreenPreferenceDialog()
+                EXTRA_INFO -> NowPlayingExtraInfoPreferenceDialog()
+                LASTFM_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.Lastfm)
+                LISTENBRAINZ_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.ListenBrainz)
+                else -> null
+            }
+            if (dialogFragment != null) {
+                dialogFragment.show(childFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+            } else {
+                super.onDisplayPreferenceDialog(preference)
+            }
+        }
+    }
+
+    private fun onUpdateNowPlayingScreen() {
+        findPreference<Preference>(NOW_PLAYING_SCREEN)?.summary =
+            getString(Preferences.nowPlayingScreen.titleRes)
+    }
+
+    private fun showLibraryFolderSelector(type: Int) {
+        BlacklistWhitelistDialog.newInstance(type)
+            .show(childFragmentManager, "LIBRARY_PATHS_PREFERENCE")
+    }
+
+    private fun clearImageLoaderCache() = lifecycleScope.launch(Dispatchers.IO) {
+        try {
+            CoverProvider.clearCache(requireContext())
+
+            val imageLoader = SingletonImageLoader.get(requireContext())
+            imageLoader.memoryCache?.clear()
+            imageLoader.diskCache?.clear()
+        } catch (e: Exception) {
+            Log.e("LibraryPreferencesFragment", "Failed to clear image loader cache", e)
+        }
+    }
+
+    private fun restartActivity() {
+        activity?.recreate()
+    }
+
+    fun autoRotate() {
+        activity?.requestedOrientation = when(Preferences.rotationLock) {
+            "disabled" -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            else -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+        }
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        when (key) {
+            NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
+            ROTATION_LOCK -> autoRotate()
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        preferences.unregisterOnSharedPreferenceChangeListener(this)
     }
 }
