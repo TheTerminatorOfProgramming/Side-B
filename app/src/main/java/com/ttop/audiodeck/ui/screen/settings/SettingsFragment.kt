@@ -137,17 +137,9 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         preferences.unregisterOnSharedPreferenceChangeListener(this)
     }
 
-    fun reloadFragment() {
-        parentFragmentManager.beginTransaction()
-            .replace(R.id.contentFrame, PreferenceScreenFragment())
-            .commit()
-    }
-
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            ENABLE_EXPERIMENTAL -> {
-                reloadFragment()
-            }
+            ENABLE_EXPERIMENTAL -> requireActivity().recreate()
         }
     }
 }
