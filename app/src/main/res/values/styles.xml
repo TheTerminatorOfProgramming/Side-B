@@ -51,6 +51,10 @@
         <item name="rippleColor">?colorControlHighlight</item>
     </style>
 
+    <style name="PlayerIconButton.VerySmall">
+        <item name="iconSize">15dp</item>
+    </style>
+
     <style name="PlayerIconButton.Small">
         <item name="iconSize">18dp</item>
     </style>
