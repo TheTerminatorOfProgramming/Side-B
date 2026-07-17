@@ -41,9 +41,9 @@
 
 ## Screenshots
 
-|<img src="images\3.converted\phone\Portrait\classic.webp" width="200"/>|<img src="images\3.converted\phone\Portrait\full.webp" width="200"/>|<img src="images\3.converted\phone\Portrait\peek.webp" width="200"/>|<img src="images\3.converted\phone\Portrait\simple.webp" width="200"/>|
+|<img src="images\3.converted\phone\classic.webp" width="200"/>|<img src="images\3.converted\phone\compact.webp" width="200"/>|<img src="images\3.converted\phone\full.webp" width="200"/>|<img src="images\3.converted\phone\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
-| Classic 	| Full 	| Peek 	| Simple 	|
+| Classic 	| Compact 	| Full 	| Simple 	|
 
 ## Tech Stack
 
