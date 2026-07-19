@@ -161,7 +161,7 @@ fun SoundSettingsSheet(
                                 )
                             }
                         },
-                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                        color = Color(playerViewModel.colorScheme.primaryColor),
                         textColor = playerViewModel.colorScheme.surface,
                         fontSize = TextUnit.Unspecified,
                         textAlign = null,
@@ -388,7 +388,7 @@ fun SoundSettingsSheet(
                                     )
                                 }
                             },
-                            containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                            color = Color(playerViewModel.colorScheme.primaryColor),
                             textColor = playerViewModel.colorScheme.surface,
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
@@ -660,7 +660,7 @@ fun SoundSettingsSheet(
                 item {
                     TitledCard(
                         title = stringResource(R.string.advanced_settings),
-                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                        color = Color(playerViewModel.colorScheme.primaryColor),
                         textColor = playerViewModel.colorScheme.surface,
                         fontSize = TextUnit.Unspecified,
                         textAlign = null,

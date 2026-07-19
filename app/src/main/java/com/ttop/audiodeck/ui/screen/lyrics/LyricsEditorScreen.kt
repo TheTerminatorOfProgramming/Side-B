@@ -424,7 +424,6 @@ fun LyricsEditorScreen(
                     if (isLandscape) {
                         TopAppBarMenu(
                             showItemIcons = true,
-                            playerViewModel = playerViewModel,
                             items = listOf(
                                 MenuItem.Button.Action(
                                     text = stringResource(R.string.action_save),
@@ -893,7 +892,6 @@ private fun LyricsEditorBottomBar(
             )
         }
         OverflowMenu(
-            playerViewModel = playerViewModel,
             enabled = enabled,
             items = listOf(
                 MenuItem.Button.DropDown(

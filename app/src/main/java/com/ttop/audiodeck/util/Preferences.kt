@@ -26,13 +26,10 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
-import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
-import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
-import com.ttop.audiodeck.extensions.intRes
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition

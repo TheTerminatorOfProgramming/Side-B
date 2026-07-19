@@ -62,6 +62,7 @@ import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.screen.player.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.util.PANEL_STATE
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -106,6 +107,7 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
     private val position: QueuePosition
         get() = playerViewModel.position
 
+    @OptIn(FlowPreview::class)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentClassicPlayerBinding.bind(view)

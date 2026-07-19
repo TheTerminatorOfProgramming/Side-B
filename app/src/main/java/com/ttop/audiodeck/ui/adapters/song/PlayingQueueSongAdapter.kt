@@ -183,7 +183,7 @@ class PlayingQueueSongAdapter(
 
                 R.id.action_stop_after_track -> {
                     val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                    playerViewModel.stopAt(bindingAdapterPosition).observe(activity) { (title, canceled) ->
+                    playerViewModel.stopAtAlt(bindingAdapterPosition).observe(activity) { (title, canceled) ->
                         if (title != null) {
                             if (canceled) {
                                 activity.showToast(

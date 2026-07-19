@@ -14,7 +14,7 @@
     <dimen name="bottom_nav_height">80dp</dimen>
     <dimen name="bottom_nav_mini_player_height">135dp</dimen>
     <dimen name="about_height">300dp</dimen>
-    <dimen name="queue_height">400dp</dimen>
+    <dimen name="queue_height">600dp</dimen>
     <dimen name="sheet_height">750dp</dimen>
     <dimen name="dialog_height">650dp</dimen>
     <dimen name="icon_notification_size">32dp</dimen>

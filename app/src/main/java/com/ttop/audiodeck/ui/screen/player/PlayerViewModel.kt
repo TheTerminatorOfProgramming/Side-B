@@ -19,7 +19,6 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
-import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
@@ -38,6 +37,7 @@ import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.getQueueItems
 import com.ttop.audiodeck.playback.ProgressObserver
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.playback.toMediaItems
 import com.ttop.audiodeck.util.EXTRA_INFO
@@ -47,11 +47,13 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 const val QUEUE_DEBOUNCE = 100L
 
@@ -94,7 +96,7 @@ class PlayerViewModel(
     val shuffleModeFlow = _shuffleModeFlow.asStateFlow()
     val shuffleModeEnabled get() = shuffleModeFlow.value
 
-    private val _queueFlow = MutableStateFlow(emptyList<Song>())
+    private val _queueFlow = MutableStateFlow(emptyList<QueueSong>())
     val queueFlow = _queueFlow.asStateFlow()
     val queue get() = queueFlow.value
 
@@ -120,12 +122,14 @@ class PlayerViewModel(
     private val _extraInfoFlow = MutableStateFlow<String?>(null)
     val extraInfoFlow = _extraInfoFlow.asStateFlow()
 
+    private val _stopAfterPosition = Channel<Pair<String?, Boolean>>(Channel.BUFFERED)
+    val stopAfterPosition = _stopAfterPosition.receiveAsFlow()
+
     private val internalJobs = mutableListOf<Job>()
 
     override fun onCleared() {
         progressObserver.stop()
         cancelInternalJobs()
-        super.onCleared()
     }
 
     fun setMediaController(mediaController: MediaController?) {
@@ -148,13 +152,13 @@ class PlayerViewModel(
 
             internalJobs += mediaEvent
                 .filter { it == MediaEvent.MediaContentChanged }
-                .debounce(500)
-                .onEach { event -> onGenerateQueue(mediaController) }
+                .debounce(500.milliseconds)
+                .onEach { _ -> onGenerateQueue(mediaController, mediaContentChanged = true) }
                 .launchIn(viewModelScope)
 
             internalJobs += combine(queueFlow, positionFlow)
             { queue, position -> Pair(queue, position) }
-                .debounce(QUEUE_DEBOUNCE)
+                .debounce(QUEUE_DEBOUNCE.milliseconds)
                 .onEach { (queue, position) ->
                     _currentSongFlow.value = queue.getOrElse(position.current) { Song.emptySong }
                     _nextSongFlow.value = queue.getOrElse(position.next) { Song.emptySong }
@@ -162,7 +166,7 @@ class PlayerViewModel(
                 .launchIn(viewModelScope)
 
             internalJobs += currentSongFlow
-                .debounce(500)
+                .debounce(500.milliseconds)
                 .distinctUntilChangedBy { it.id }
                 .onEach { song -> onGenerateExtraInfo(song) }
                 .launchIn(viewModelScope)
@@ -197,7 +201,8 @@ class PlayerViewModel(
 
     private fun onGenerateQueue(
         player: Player,
-        timeline: Timeline = player.currentTimeline
+        timeline: Timeline = player.currentTimeline,
+        mediaContentChanged: Boolean = false
     ) = viewModelScope.launch {
         queueMutex.withLock {
             // If the timeline is empty, reset the queue and exit early.
@@ -211,43 +216,70 @@ class PlayerViewModel(
             val playerIndex = player.currentMediaItemIndex
 
             val queueItems = player.getQueueItems(shuffle)
-            val indicesInTimeline = queueItems.map { it.indexInTimeline }.toIntArray()
+
+            val (mediaItems, indicesInTimeline, queuePositionIndex) = withContext(Dispatchers.Default) {
+                val mediaItems = ArrayList<MediaItem>(queueItems.size)
+                val indices = IntArray(queueItems.size)
+                var currentPos = -1
+
+                for (i in queueItems.indices) {
+                    val (item, timelineIndex) = queueItems[i]
+                    mediaItems.add(item)
+                    indices[i] = timelineIndex
+                    if (timelineIndex == playerIndex) {
+                        currentPos = i
+                    }
+                }
+                Triple(mediaItems, indices, currentPos)
+            }
+
             val queuePosition = QueuePosition(
-                current = indicesInTimeline.indexOf(playerIndex),
+                current = queuePositionIndex,
                 indicesInTimeline = indicesInTimeline
             )
 
             // Retrieve existing songs for the given MediaItems and detect missing ones.
             val (songs, missingMediaItems) = withContext(IO) {
-                repository.songsByMediaItems(queueItems.map { it.mediaItem })
+                val result = repository.songsByMediaItems(mediaItems)
+                val occurrences = mutableMapOf<Long, Int>()
+
+                val queueSongs = result.first.map { song ->
+                    val count = occurrences.getOrDefault(song.id, 0)
+                    occurrences[song.id] = count + 1
+                    QueueSong(key = song.id to count, song)
+                }
+                queueSongs to result.second
             }
 
-            // Build a set of IDs representing missing (deleted) MediaItems.
-            val missingIds = missingMediaItems.mapTo(HashSet()) { it.mediaId }
+            if (mediaContentChanged && missingMediaItems.isNotEmpty()) {
+                withContext(Dispatchers.Default) {
+                    // Build a set of IDs representing missing (deleted) MediaItems.
+                    val missingIds = missingMediaItems.mapTo(HashSet()) { it.mediaId }
 
-            if (missingIds.isNotEmpty()) {
-                // Identify contiguous ranges of missing items to remove them in grouped batches.
-                val ranges = mutableListOf<IntRange>()
-                var start = -1
+                    // Identify contiguous ranges of missing items to remove them in grouped batches.
+                    val ranges = mutableListOf<IntRange>()
+                    var start = -1
 
-                for (i in queueItems.indices) {
-                    val missing = queueItems[i].mediaItem.mediaId in missingIds
-                    if (missing && start == -1) {
-                        // Beginning of a new missing range.
-                        start = i
-                    } else if (!missing && start != -1) {
-                        // End of the current missing range.
-                        ranges += (start until i)
-                        start = -1
+                    for (i in queueItems.indices) {
+                        val isMissing = queueItems[i].first.mediaId in missingIds
+                        if (isMissing && start == -1) {
+                            // Beginning of a new missing range.
+                            start = i
+                        } else if (!isMissing && start != -1) {
+                            // End of the current missing range.
+                            ranges += (start until i)
+                            start = -1
+                        }
                     }
-                }
+                    // If the last range extends to the end of the list, close it.
+                    if (start != -1) ranges += (start until queueItems.size)
 
-                // If the last range extends to the end of the list, close it.
-                if (start != -1) ranges += (start until queueItems.size)
-
-                // Remove ranges in reverse order to avoid index shifting issues.
-                for (range in ranges.asReversed()) {
-                    player.removeMediaItems(range.first, range.last + 1)
+                    withContext(Main) {
+                        // Remove ranges in reverse order to avoid index shifting issues.
+                        for (range in ranges.asReversed()) {
+                            player.removeMediaItems(range.first, range.last + 1)
+                        }
+                    }
                 }
             }
 
@@ -573,7 +605,34 @@ class PlayerViewModel(
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
-    fun stopAt(stopPosition: Int) = liveData {
+    fun stopAt(stopPosition: Int) = viewModelScope.launch {
+        mediaController?.let { controller ->
+            if (stopPosition >= 0 && stopPosition < controller.mediaItemCount) {
+                val stopIndex = position.getIndexForPosition(stopPosition)
+                val mediaItem = controller.getMediaItemAt(stopIndex)
+                val resultFuture = controller.sendCustomCommand(
+                    SessionCommand(
+                        Playback.SET_STOP_POSITION,
+                        Bundle().apply {
+                            putInt("index", stopIndex)
+                        }
+                    ),
+                    Bundle.EMPTY
+                )
+                val result = runCatching { resultFuture.await() }
+                    .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
+                if (result.resultCode == SessionResult.RESULT_SUCCESS) {
+                    val canceled = result.extras.getBoolean("canceled", false)
+                    _stopAfterPosition.send(mediaItem.mediaMetadata.title?.toString() to canceled)
+                } else {
+                    _stopAfterPosition.send(null to false)
+                }
+            }
+        }
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun stopAtAlt(stopPosition: Int) = liveData {
         mediaController?.let { controller ->
             if (stopPosition >= 0 && stopPosition < controller.mediaItemCount) {
                 val stopIndex = position.getIndexForPosition(stopPosition)
@@ -598,6 +657,7 @@ class PlayerViewModel(
             }
         }
     }
+
 
     fun moveSong(fromPosition: Int, toPosition: Int) {
         mediaController?.moveMediaItem(

@@ -19,7 +19,6 @@ import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
-import com.ttop.audiodeck.util.Preferences.requireString
 import org.mozilla.universalchardet.UniversalDetector
 import java.io.BufferedInputStream
 import java.io.File

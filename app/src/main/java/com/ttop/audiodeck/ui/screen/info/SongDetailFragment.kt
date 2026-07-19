@@ -21,8 +21,11 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,10 +35,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,11 +47,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
@@ -56,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -66,7 +75,9 @@ import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.ErrorView
+import com.ttop.audiodeck.ui.component.compose.ShapedText
 import com.ttop.audiodeck.ui.component.compose.SmallHeader
+import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
@@ -170,15 +181,26 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                         SmallHeader(
                             title = uiState.info.title.orEmpty(),
                             subtitle = uiState.info.artist,
-                            additionalInfo = uiState.info.audioHeaderInfo?.let {
-                                if (it.lossless) {
-                                    "${it.format} • ${stringResource(R.string.label_loss_less)}"
-                                } else {
-                                    it.format.orEmpty()
+                            trailingContent = {
+                                AnimatedVisibility(
+                                    visible = uiState.isLoading,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                ) {
+                                    CircularWavyProgressIndicator(
+                                        stroke = Stroke(
+                                            width = with(LocalDensity.current) { 3.dp.toPx() },
+                                            cap = StrokeCap.Round
+                                        ),
+                                        trackStroke = Stroke(
+                                            width = with(LocalDensity.current) { 3.dp.toPx() },
+                                            cap = StrokeCap.Round
+                                        ),
+                                        wavelength = 10.dp,
+                                        modifier = Modifier.size(32.dp)
+                                    )
                                 }
                             },
                             imageModel = song,
-                            showIndeterminateIndicator = uiState.isLoading,
                             playerViewModel = playerViewModel,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -260,9 +282,10 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     @Composable
     private fun MetadataInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
         InfoSection(
+            icon = painterResource(R.drawable.ic_info_24dp),
             title = stringResource(R.string.metadata_label),
             playerViewModel = playerViewModel,
-            modifier = modifier.fillMaxWidth()
+            modifier = modifier
         ) {
             InfoView(
                 title = stringResource(R.string.album),
@@ -335,9 +358,10 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     @Composable
     fun PlayInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
         InfoSection(
+            icon = painterResource(R.drawable.ic_play_circle_24dp),
             title = stringResource(R.string.play_info),
             playerViewModel = playerViewModel,
-            modifier = modifier.fillMaxWidth()
+            modifier = modifier
         ) {
             InfoView(
                 title = stringResource(R.string.played),
@@ -362,10 +386,61 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     @Composable
     private fun FileInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
         InfoSection(
+            icon = painterResource(R.drawable.ic_audio_file_24dp),
             title = stringResource(R.string.file_label),
             playerViewModel = playerViewModel,
-            modifier = modifier.fillMaxWidth()
+            modifier = modifier
         ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
+                songInfo.audioHeaderInfo?.let {
+                    if (!it.format.isNullOrBlank()) {
+                        ShapedText(
+                            text = it.format,
+                            style = MaterialTheme.typography.bodySmall,
+                            containerColor = playerViewModel.colorScheme.surface,
+                            color = Color(playerViewModel.colorScheme.primaryColor),
+                            shape = CircleShape
+                        )
+                    }
+                    if (it.lossless) {
+                        ShapedText(
+                            text = stringResource(R.string.label_loss_less),
+                            containerColor = playerViewModel.colorScheme.surface,
+                            color = Color(playerViewModel.colorScheme.primaryColor),
+                            style = MaterialTheme.typography.bodySmall,
+                            shape = CircleShape
+                        )
+                    }
+                    if (!it.bitrate.isNullOrBlank()) {
+                        ShapedText(
+                            text = if (it.variableBitrate) {
+                                "${it.bitrate} • ${stringResource(R.string.label_variable_bitrate)}"
+                            } else {
+                                it.bitrate
+                            },
+                            containerColor = playerViewModel.colorScheme.surface,
+                            color = Color(playerViewModel.colorScheme.primaryColor),
+                            style = MaterialTheme.typography.bodySmall,
+                            shape = CircleShape
+                        )
+                    }
+                    if (!it.sampleRate.isNullOrBlank()) {
+                        ShapedText(
+                            text = it.sampleRate,
+                            containerColor = playerViewModel.colorScheme.surface,
+                            color = Color (playerViewModel.colorScheme.primaryColor),
+                            style = MaterialTheme.typography.bodySmall,
+                            shape = CircleShape
+                        )
+                    }
+                }
+            }
+
             InfoView(
                 title = stringResource(R.string.length),
                 playerViewModel = playerViewModel,
@@ -379,22 +454,6 @@ class SongDetailFragment : BottomSheetDialogFragment() {
             )
 
             songInfo.audioHeaderInfo?.let { headerInfo ->
-                InfoView(
-                    title = stringResource(R.string.label_bit_rate),
-                    playerViewModel = playerViewModel,
-                    content = if (headerInfo.variableBitrate) {
-                        "${headerInfo.bitrate} • ${stringResource(R.string.label_variable_bitrate)}"
-                    } else {
-                        headerInfo.bitrate
-                    }
-                )
-
-                InfoView(
-                    title = stringResource(R.string.label_sampling_rate),
-                    playerViewModel = playerViewModel,
-                    content = headerInfo.sampleRate
-                )
-
                 InfoView(
                     title = stringResource(R.string.label_channels),
                     playerViewModel = playerViewModel,
@@ -464,35 +523,24 @@ class SongDetailFragment : BottomSheetDialogFragment() {
 
     @Composable
     private fun InfoSection(
+        icon: Painter,
         title: String,
         modifier: Modifier = Modifier,
         playerViewModel: PlayerViewModel,
-        content: @Composable () -> Unit
+        content: @Composable ColumnScope.() -> Unit
     ) {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = Color(playerViewModel.colorScheme.primaryColor)
-            ),
+        TitledCard(
+            title = title,
+            icon = icon,
+            fontSize = TextUnit.Unspecified,
+            textAlign = null,
+            textColor = playerViewModel.colorScheme.surface,
             modifier = modifier
-        ) {
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.bodyLarge,
-                color = playerViewModel.colorScheme.surface,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp)
-            )
+        ) { contentPadding ->
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp)
-                    .padding(top = 8.dp)
+                modifier = Modifier.padding(contentPadding)
             ) {
                 content()
             }

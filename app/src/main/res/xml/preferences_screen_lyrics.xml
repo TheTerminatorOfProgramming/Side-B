@@ -4,7 +4,7 @@
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
-        app:title="@string/lyrics">
+        app:title="@string/lyrics_preferences_title">
 
         <SeekBarPreference
             android:max="@integer/lyrics_font_size_max"
@@ -49,14 +49,6 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/instrumental_tracks_mark_by_title_summary"
             app:title="@string/instrumental_tracks_mark_by_title_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="ignore_blank_lines_in_lyrics"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/ignore_blank_lines_summary"
-            app:title="@string/ignore_blank_lines_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="true"

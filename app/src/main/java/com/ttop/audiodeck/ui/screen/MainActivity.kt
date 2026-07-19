@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutManager
 import android.os.Bundle
+import android.view.View
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
 import androidx.media3.common.util.UnstableApi
@@ -12,6 +13,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupWithNavController
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -26,6 +28,7 @@ import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.util.Preferences
@@ -144,8 +147,14 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         navController.graph = navGraph
         navigationView.setupWithNavController(navController)
-        // Scroll Fragment to top
+
+        navigationView.setOnItemSelectedListener { item ->
+            navigationView.performHapticFeedback()
+            NavigationUI.onNavDestinationSelected(item, navController)
+        }
+
         navigationView.setOnItemReselectedListener {
+            navigationView.performHapticFeedback()
             currentFragment(R.id.fragment_container).apply {
                 if (this is IScrollHelper) {
                     scrollToTop()
@@ -171,6 +180,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_settings -> {
                     // Show Bottom Navigation Bar
                     setBottomNavVisibility(visible = true, animate = true)
+                    binding.sheetView.visibility = View.VISIBLE
                 }
 
                 R.id.nav_queue,
@@ -180,6 +190,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_licenses,
                 R.id.nav_equalizer-> {
                     setBottomNavVisibility(visible = false)
+                    binding.sheetView.visibility = View.GONE
                 }
 
                 else -> setBottomNavVisibility(

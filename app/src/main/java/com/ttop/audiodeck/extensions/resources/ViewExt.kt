@@ -527,6 +527,14 @@ fun View.performHapticFeedback() {
     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 }
 
+fun View.performHapticFeedbackForSwitch(enabled: Boolean) {
+    if (enabled) {
+        performHapticFeedback(HapticFeedbackConstants.TOGGLE_ON)
+    }else {
+        performHapticFeedback(HapticFeedbackConstants.TOGGLE_OFF)
+    }
+}
+
 fun View.performHapticFeedback(feedbackConstant: HapticFeedbackConstants) {
     performHapticFeedback(feedbackConstant)
 }

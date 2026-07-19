@@ -1,9 +1,7 @@
 package com.ttop.audiodeck.ui.component.compose
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +23,7 @@ fun SmallHeader(
     playerViewModel: PlayerViewModel,
     title: String,
     subtitle: String? = null,
-    additionalInfo: String? = null,
+    trailingContent: @Composable (() -> Unit)? = null,
     imageModel: Any? = null,
     imagePlaceholderIconRes: Int = R.drawable.ic_music_note_24dp,
     showIndeterminateIndicator: Boolean = false,
@@ -42,7 +40,7 @@ fun SmallHeader(
                 placeholderIcon = imagePlaceholderIconRes,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .size(96.dp)
+                    .size(72.dp)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -52,37 +50,19 @@ fun SmallHeader(
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color =  Color(playerViewModel.colorScheme.primaryColor),
+                color = Color(playerViewModel.colorScheme.primaryColor),
             )
             if (!subtitle.isNullOrEmpty()) {
-            Text(
-                text = subtitle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge,
-                color =  Color(playerViewModel.colorScheme.primaryColor).copy(alpha = 0.8f),
-            )
-            }
-            if (!additionalInfo.isNullOrEmpty()) {
-                Spacer(Modifier.heightIn(2.dp))
-                ShapedText(
-                    text = additionalInfo,
-                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
-                    color = playerViewModel.colorScheme.surface,
-                    style = MaterialTheme.typography.bodySmall,
-                    shape = RoundedCornerShape(4.dp)
+                Text(
+                    text = subtitle,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color(playerViewModel.colorScheme.primaryColor).copy(alpha = 0.8f),
                 )
             }
         }
 
-        AnimatedVisibility(
-            visible = showIndeterminateIndicator,
-            modifier = Modifier.padding(start = 8.dp)
-        ) {
-            CircularWavyProgressIndicator(
-                wavelength = 10.dp,
-                modifier = Modifier.size(32.dp)
-            )
-        }
+        trailingContent?.invoke()
     }
 }

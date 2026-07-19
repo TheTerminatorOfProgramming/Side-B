@@ -50,6 +50,7 @@ import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.resources.focusAndShowKeyboard
 import com.ttop.audiodeck.extensions.resources.onVerticalScroll
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.reactionToKey
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
 import com.ttop.audiodeck.ui.ISearchCallback
@@ -141,6 +142,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
         binding.keyboardPopup.setOnClickListener {
             if (!searchAdapter.isInQuickSelectMode) {
+                view.performHapticFeedback()
                 binding.searchView.focusAndShowKeyboard()
             }
         }

@@ -1,15 +1,14 @@
 package com.ttop.audiodeck.ui.component.compose
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,7 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -39,16 +38,16 @@ fun SwitchCard(
     onCheckedChange: (Boolean) -> Unit,
     checked: Boolean,
     title: String,
-    style: TextStyle = MaterialTheme.typography.titleMedium,
+    modifier: Modifier = Modifier,
+    icon: Painter? = null,
+    style: TextStyle? = null,
+    color: Color? = null,
     fontSize: TextUnit,
     textAlign: TextAlign?,
-    @DrawableRes iconRes: Int = 0,
-    containerColor: Color,
     textColor: Color,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier,
     switchColors: SwitchColors,
-    content: @Composable ((PaddingValues) -> Unit)
+    enabled: Boolean = true,
+    content: @Composable (PaddingValues) -> Unit
 ) {
     TitledCard(
         onTitleClick = { onCheckedChange(!checked) },
@@ -58,7 +57,6 @@ fun SwitchCard(
         style = style,
         fontSize = fontSize,
         textAlign = textAlign,
-        containerColor = containerColor,
         textColor = textColor,
         titleEndContent = {
             Switch(
@@ -67,7 +65,8 @@ fun SwitchCard(
                 colors = switchColors
             )
         },
-        iconRes = iconRes,
+        icon = icon,
+        color = color,
         modifier = modifier,
         content = content
     )
@@ -77,16 +76,16 @@ fun SwitchCard(
 @Composable
 fun TitledCard(
     title: String,
-    style: TextStyle = MaterialTheme.typography.titleMedium,
+    modifier: Modifier = Modifier,
+    icon: Painter? = null,
+    style: TextStyle? = null,
+    color: Color? = null,
+    collapsible: Boolean = false,
     fontSize: TextUnit,
     textAlign: TextAlign?,
-    @DrawableRes iconRes: Int = 0,
-    modifier: Modifier = Modifier,
-    collapsible: Boolean = false,
-    containerColor: Color,
     textColor: Color,
-    titleEndContent: @Composable (RowScope.() -> Unit) = {},
-    content: @Composable ((PaddingValues) -> Unit)
+    titleEndContent: @Composable RowScope.() -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit
 ) {
     var expanded by remember { mutableStateOf(true) }
 
@@ -97,10 +96,10 @@ fun TitledCard(
         title = title,
         titleEndContent = titleEndContent,
         style = style,
+        icon = icon,
+        color = color,
         fontSize = fontSize,
         textAlign = textAlign,
-        iconRes = iconRes,
-        containerColor = containerColor,
         textColor = textColor,
         modifier = modifier,
         content = content
@@ -114,48 +113,52 @@ private fun TitledCard(
     expanded: Boolean,
     collapsible: Boolean,
     title: String,
-    style: TextStyle = MaterialTheme.typography.titleMedium,
+    modifier: Modifier = Modifier,
+    icon: Painter? = null,
+    style: TextStyle? = null,
+    color: Color? = null,
     fontSize: TextUnit = TextUnit.Unspecified,
     textAlign: TextAlign ? = null,
-    @DrawableRes iconRes: Int? = null,
-    modifier: Modifier = Modifier,
-    containerColor: Color,
     textColor: Color,
     titleEndContent: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = color ?: MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
         modifier = modifier
     ) {
         Row(
-            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.CenterHorizontally)
                 .clickable(enabled = collapsible, onClick = onTitleClick)
                 .padding(16.dp)
         ) {
-
-            if (iconRes != null && iconRes != 0) {
+            if (icon != null) {
                 Icon(
-                    painter = painterResource(iconRes),
+                    painter = icon,
                     contentDescription = null,
-                    tint = textColor
+                    tint = textColor,
+                    modifier = Modifier.size(20.dp)
                 )
-            }
 
-            Spacer(modifier = Modifier.width(8.dp))
+                Spacer(Modifier.width(8.dp))
+            }
 
             Text(
                 text = title,
-                style = style,
+                style = style ?: MaterialTheme.typography.titleMedium,
                 fontSize = fontSize,
-                textAlign =textAlign,
+                textAlign = textAlign,
                 modifier = Modifier.weight(1f),
                 color = textColor
             )
+
+            Spacer(Modifier.width(16.dp))
+
             titleEndContent()
         }
 
