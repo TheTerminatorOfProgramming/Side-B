@@ -23,6 +23,8 @@ import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isGone
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_YEAR_IMAGE
 import com.ttop.audiodeck.data.model.ReleaseYear
@@ -73,6 +75,15 @@ open class YearAdapter(
         holder.text2?.visibility = View.GONE
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
+
+        val image = holder.image as ShapeableImageView
+
+        if (isChecked) {
+            val radius = image.width / 2f
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+        }else {
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
+        }
 
         holder.loadPaletteImage(year, DEFAULT_YEAR_IMAGE, activity)
     }

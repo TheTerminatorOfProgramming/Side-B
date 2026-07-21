@@ -30,6 +30,8 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import coil3.load
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.coil.placeholderDrawableRes
@@ -91,7 +93,16 @@ open class FileAdapter(
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
         if (getItemViewType(position) == VIEW_TYPE_SONG) {
-            holder.image?.load(file) {
+            val image = holder.image as ShapeableImageView
+
+            if (isChecked) {
+                val radius = image.width / 2f
+                image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+            }else {
+                image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
+            }
+
+            holder.image.load(file) {
                 placeholderDrawableRes(holder.itemView.context, DEFAULT_SONG_IMAGE)
             }
         } else {

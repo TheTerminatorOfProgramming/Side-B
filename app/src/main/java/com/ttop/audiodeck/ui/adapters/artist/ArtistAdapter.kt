@@ -25,6 +25,8 @@ import android.view.ViewGroup
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.core.sort.ArtistSortMode
@@ -89,6 +91,16 @@ open class ArtistAdapter(
         } else {
             holder.image?.transitionName = transitionName
         }
+
+        val image = holder.image as ShapeableImageView
+
+        if (isChecked) {
+            val radius = image.width / 2f
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+        }else {
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
+        }
+
         holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE, activity)
     }
 

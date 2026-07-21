@@ -26,6 +26,8 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
@@ -98,6 +100,16 @@ open class SongAdapter(
         } else {
             holder.image?.transitionName = song.id.toString()
         }
+
+        val image = holder.image as ShapeableImageView
+
+        if (isChecked) {
+            val radius = image.width / 2f
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+        }else {
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
+        }
+
         holder.loadPaletteImage(song, DEFAULT_SONG_IMAGE, activity)
     }
 

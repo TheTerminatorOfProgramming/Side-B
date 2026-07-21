@@ -26,6 +26,8 @@ import androidx.annotation.LayoutRes
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
@@ -93,6 +95,16 @@ open class AlbumAdapter(
         } else {
             holder.image?.transitionName = album.id.toString()
         }
+
+        val image = holder.image as ShapeableImageView
+
+        if (isChecked) {
+            val radius = image.width / 2f
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+        }else {
+            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
+        }
+
         holder.loadPaletteImage(album, DEFAULT_ALBUM_IMAGE, activity)
     }
 
