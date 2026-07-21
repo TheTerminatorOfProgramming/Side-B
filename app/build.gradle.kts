@@ -55,13 +55,26 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             signingConfig = releaseSigning
         }
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = " DEBUG"
             signingConfig = releaseSigning
+        }
+        create("prerelease") {
+            applicationIdSuffix = ".prerelease"
+            versionNameSuffix = "PRERELEASE"
+            signingConfig = releaseSigning
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     buildFeatures {
