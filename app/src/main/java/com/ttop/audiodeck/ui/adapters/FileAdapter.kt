@@ -54,6 +54,7 @@ import com.ttop.audiodeck.ui.IFileCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
+import com.ttop.audiodeck.util.Preferences
 
 open class FileAdapter(
     protected val activity: FragmentActivity,
@@ -77,7 +78,7 @@ open class FileAdapter(
         val itemView = if (viewType == VIEW_TYPE_FOLDER || viewType == VIEW_TYPE_SONG) {
             LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
         } else {
-            LayoutInflater.from(parent.context).inflate(R.layout.item_list, parent, false)
+            LayoutInflater.from(parent.context).inflate(if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, parent, false)
         }
         return ViewHolder(itemView, viewType)
     }

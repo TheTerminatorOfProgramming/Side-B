@@ -51,6 +51,7 @@ import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -100,7 +101,7 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     }
 
     private fun setupRecyclerView() {
-        songAdapter = SongAdapter(requireActivity(), ArrayList(), recyclerView = binding.recyclerView, 0, R.layout.item_list, callback = this)
+        songAdapter = SongAdapter(requireActivity(), ArrayList(), recyclerView = binding.recyclerView, 0, if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, callback = this)
         binding.recyclerView.apply {
             itemAnimator = DefaultItemAnimator()
             layoutManager = LinearLayoutManager(requireContext())

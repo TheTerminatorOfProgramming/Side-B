@@ -345,6 +345,8 @@
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
     <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_title">Rotation lock</string>
+    <string name="round_artwork_summary">Use round artwork instead of square.</string>
+    <string name="round_artwork_title">Round artwork</string>
     <string name="use_google_font_summary">Use the google flex font for the app font.</string>
     <string name="use_google_font_title">Use google flex font</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>

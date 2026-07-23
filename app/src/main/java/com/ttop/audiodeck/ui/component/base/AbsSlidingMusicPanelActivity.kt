@@ -93,6 +93,7 @@ import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.ROUND_ARTWORK
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -534,6 +535,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     }
                 }
             }
+
+            ROUND_ARTWORK -> recreate()
         }
     }
 

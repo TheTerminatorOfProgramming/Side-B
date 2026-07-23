@@ -50,6 +50,7 @@ import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 @SuppressLint("NotifyDataSetChanged")
@@ -59,7 +60,7 @@ open class SongAdapter(
     dataSet: List<Song>,
     recyclerView: RecyclerView?,
     margin: Int,
-    @LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
+    @LayoutRes protected val itemLayoutRes: Int = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list,
     protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection, recyclerView, margin),
@@ -99,15 +100,6 @@ open class SongAdapter(
             holder.imageContainer.transitionName = song.id.toString()
         } else {
             holder.image?.transitionName = song.id.toString()
-        }
-
-        val image = holder.image as ShapeableImageView
-
-        if (isChecked) {
-            val radius = image.width / 2f
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
-        }else {
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
         }
 
         holder.loadPaletteImage(song, DEFAULT_SONG_IMAGE, activity)

@@ -261,7 +261,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     }
 
     private fun songAdapter(songs: List<Song> = listOf()): SongAdapter =
-        SongAdapter(requireActivity(), songs, recyclerView = null, R.layout.item_list, callback = this)
+        SongAdapter(requireActivity(), songs, recyclerView = null, if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, callback = this)
 
     private fun artistAdapter(artists: List<Artist> = listOf()): ArtistAdapter =
         ArtistAdapter(

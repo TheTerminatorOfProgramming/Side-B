@@ -92,15 +92,6 @@ open class ArtistAdapter(
             holder.image?.transitionName = transitionName
         }
 
-        val image = holder.image as ShapeableImageView
-
-        if (isChecked) {
-            val radius = image.width / 2f
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
-        }else {
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
-        }
-
         holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE, activity)
     }
 

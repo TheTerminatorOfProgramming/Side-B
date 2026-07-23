@@ -96,15 +96,6 @@ open class AlbumAdapter(
             holder.image?.transitionName = album.id.toString()
         }
 
-        val image = holder.image as ShapeableImageView
-
-        if (isChecked) {
-            val radius = image.width / 2f
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
-        }else {
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
-        }
-
         holder.loadPaletteImage(album, DEFAULT_ALBUM_IMAGE, activity)
     }
 

@@ -34,6 +34,14 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
+            app:key="round_artwork"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/round_artwork_summary"
+            app:title="@string/round_artwork_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
             app:key="ignore_articles_when_sorting"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/ignore_articles_when_sorting_summary"

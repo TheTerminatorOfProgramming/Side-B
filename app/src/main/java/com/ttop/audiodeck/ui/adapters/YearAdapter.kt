@@ -76,15 +76,6 @@ open class YearAdapter(
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
 
-        val image = holder.image as ShapeableImageView
-
-        if (isChecked) {
-            val radius = image.width / 2f
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
-        }else {
-            image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
-        }
-
         holder.loadPaletteImage(year, DEFAULT_YEAR_IMAGE, activity)
     }
 

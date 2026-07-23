@@ -41,6 +41,7 @@ import com.ttop.audiodeck.ui.component.menu.onPlaylistsMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -59,7 +60,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
 
     override val itemLayoutRes: Int
         get() = if (isGridMode) R.layout.item_playlist
-        else R.layout.item_list
+        else if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

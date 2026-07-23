@@ -68,7 +68,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         get() = gridSize
 
     override val itemLayoutRes: Int
-        get() = R.layout.item_list
+        get() = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list
 
     private val sortMode: FileSortMode
         get() = if (isFlatView) FileSortMode.AllFolders else FileSortMode.AllFiles

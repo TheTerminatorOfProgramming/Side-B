@@ -28,6 +28,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.ui.screen.library.genres.GenresListFragment
+import com.ttop.audiodeck.util.Preferences
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {
@@ -77,9 +78,14 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         get() = if (isGridMode) {
             viewType.layoutRes
         } else {
-            val fragment = parentFragmentManager.findFragmentById(R.id.fragment_container)
-            if (fragment is GenresListFragment) {
-                R.layout.item_list_alt
+//            val fragment = parentFragmentManager.findFragmentById(R.id.fragment_container)
+//            if (fragment is GenresListFragment) {
+//                R.layout.item_list_alt
+//            }else {
+//                R.layout.item_list
+//            }
+            if (Preferences.roundArtwork) {
+                R.layout.item_list_round
             }else {
                 R.layout.item_list
             }

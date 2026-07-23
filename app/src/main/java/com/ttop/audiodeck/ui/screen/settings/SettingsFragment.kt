@@ -91,6 +91,7 @@ import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.RECURSIVE_FOLDER_ACTIONS
 import com.ttop.audiodeck.util.RESTORE_DATA
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.ROUND_ARTWORK
 import com.ttop.audiodeck.util.SCAN_MEDIA
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
@@ -229,6 +230,12 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             requireActivity().recreate()
+            true
+        }
+
+        findPreference<Preference>(ROUND_ARTWORK)?.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue as Boolean
+            view?.performHapticFeedbackForSwitch(value)
             true
         }
 
