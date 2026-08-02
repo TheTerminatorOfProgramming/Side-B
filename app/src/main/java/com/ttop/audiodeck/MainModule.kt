@@ -32,6 +32,7 @@ import com.ttop.audiodeck.data.remote.jsonHttpClient
 import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.listenbrainz.ListenBrainzService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
+import com.ttop.audiodeck.data.remote.musicbrainz.MusicBrainzService
 import com.ttop.audiodeck.data.remote.provideOkHttp
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
@@ -73,6 +74,9 @@ val networkModule = module {
     }
     single {
         ListenBrainzService(client = get())
+    }
+    single {
+        MusicBrainzService(client = get())
     }
     single {
         LyricsDownloadService(client = get())
@@ -234,7 +238,8 @@ private val dataModule = module {
             preferences = get(),
             lastFmService = get(),
             listenBrainzService = get(),
-            deezerService = get()
+            deezerService = get(),
+            musicBrainzService = get()
         )
     } bind NetworkRepository::class
 }

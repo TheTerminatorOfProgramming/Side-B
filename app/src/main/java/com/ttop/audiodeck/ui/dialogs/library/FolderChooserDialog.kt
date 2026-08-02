@@ -30,6 +30,7 @@ import androidx.core.app.ActivityCompat.checkSelfPermission
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.sort.sortedByName
 import com.ttop.audiodeck.databinding.DialogRecyclerViewBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.resources.useLinearLayout
@@ -151,7 +152,7 @@ class FolderChooserDialog : DialogFragment(), SimpleItemAdapter.Callback<String>
         val results = mutableListOf<File>()
         parentFolder?.listFiles()?.let { files ->
             files.forEach { file -> if (file.isDirectory) results.add(file) }
-            return results.sortedBy { it.name }.toTypedArray()
+            return results.sortedByName { it.name }.toTypedArray()
         }
         return null
     }

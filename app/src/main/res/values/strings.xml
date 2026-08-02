@@ -379,6 +379,7 @@
     <string name="action_add_to_favorites">Add to Favorites</string>
     <string name="action_add_to_playing_queue">Add to queue</string>
     <string name="action_add_to_playlist">Add to playlist</string>
+    <string name="action_auto_fill_from_musicbrainz">Auto-fill from MusicBrainz</string>
     <string name="action_clear_history">Clear history</string>
     <string name="action_cycle_repeat">Cycle repeat mode</string>
     <string name="action_delete">Delete playlist</string>
@@ -558,6 +559,10 @@
     <string name="lyrics">Lyrics</string>
     <string name="menu_label">Menu</string>
     <string name="metadata_label">Metadata</string>
+    <string name="musicbrainz_no_results">No results found on MusicBrainz.</string>
+    <string name="musicbrainz_search_title">MusicBrainz search</string>
+    <string name="musicbrainz_search_message">Search for song metadata on MusicBrainz using the title and artist.</string>
+    <string name="musicbrainz_select_recording">Select a recording</string>
     <string name="new_playlist_action">New</string>
     <string name="new_playlist_title">New playlist</string>
     <string name="next_song_x">Next • %1$s</string>
@@ -646,6 +651,7 @@
     <string name="search_list_x_label">Search list: %s</string>
     <string name="search_playlists">Search playlists</string>
     <string name="search_year_x_label">Search year: %s</string>
+    <string name="searching">Searching…</string>
     <string name="select_all_title">Select all</string>
     <string name="select_content_to_restore">Select content to restore:</string>
     <string name="select_playlists_title">Select playlists</string>
@@ -670,9 +676,9 @@
     <string name="songs_label">Tracks</string>
     <string name="sort_order_album">Album</string>
     <string name="sort_order_artist">Artist</string>
-    <string name="sort_order_az">A-Z</string>
     <string name="sort_order_descending">Descending</string>
     <string name="sort_order_file_name">File name</string>
+    <string name="sort_order_name">Name</string>
     <string name="sort_order_number_of_albums">Number of albums</string>
     <string name="sort_order_number_of_songs">Number of tracks</string>
     <string name="sort_order_track_list">Track list</string>

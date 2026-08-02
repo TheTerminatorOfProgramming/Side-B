@@ -83,12 +83,14 @@ fun CoverLyricsScreen(
                 uiState = uiState,
                 playerViewModel = playerViewModel,
                 settings = lyricsViewSettings,
-                contentPadding = PaddingValues(vertical = 72.dp, horizontal = 12.dp),
+                contentPadding = PaddingValues(vertical = 96.dp, horizontal = 16.dp),
                 contentColor = Color(playerColorScheme.toolbarColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
                 isPlaying = isPlaying,
-                onSeekToLine = { playerViewModel.seekTo(it.start) },
+                onSeekTo = { position ->
+                    playerViewModel.seekTo(position)
+                },
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -157,7 +159,7 @@ private fun LyricsSurface(
     fadingEdges: FadingEdges,
     textAlign: TextAlign?,
     isPlaying: Boolean,
-    onSeekToLine: (SyncedLyrics.Line) -> Unit,
+    onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val contentColor = contentColor
@@ -233,7 +235,7 @@ private fun LyricsSurface(
                     contentPadding = contentPadding,
                     fadingEdges = fadingEdges,
                     contentColor = contentColor,
-                    onLineClick = { onSeekToLine(it) }
+                    onSeekTo = onSeekTo
                 )
             }
         }
