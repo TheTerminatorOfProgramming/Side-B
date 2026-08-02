@@ -90,6 +90,8 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         }
 
+        checkForMargins(binding.recyclerView)
+
         popup = PopupMenu(view.context, binding.menuFab)
         onCreateMenu(popup.menu, popup.menuInflater)
 
@@ -139,6 +141,11 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             v.updatePadding(top = insets.top)
             windowInsets
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        checkForMargins(binding.recyclerView)
     }
 
     open fun onShuffleClicked() {}

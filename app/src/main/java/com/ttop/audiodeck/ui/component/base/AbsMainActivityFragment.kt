@@ -20,17 +20,23 @@ package com.ttop.audiodeck.ui.component.base
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.annotation.LayoutRes
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.isGone
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.applyWindowInsets
+import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -79,5 +85,35 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         view.applyWindowInsets(
             left = isLandscape() && mainActivity.navigationView.isGone, right = true, bottom = true
         )
+    }
+
+    protected fun checkForMargins(view: View) {
+        if (mainActivity.isBottomNavVisible) {
+            launchAndRepeatWithViewLifecycle {
+                playerViewModel.queueFlow.collect {
+                    if (resources.isTablet) {
+                        if (playerViewModel.queue.isNotEmpty()) {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = dip(R.dimen.mini_player_height)
+                            }
+                        } else {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = 0
+                            }
+                        }
+                    }else {
+                        if (playerViewModel.queue.isNotEmpty()) {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
+                            }
+                        } else {
+                            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                                bottomMargin = dip(R.dimen.bottom_nav_height)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
