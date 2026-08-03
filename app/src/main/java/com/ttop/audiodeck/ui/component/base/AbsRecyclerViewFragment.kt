@@ -24,12 +24,14 @@ import android.os.Bundle
 import android.view.*
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
@@ -102,6 +104,20 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         binding.menuFab.setOnClickListener {
             view.performHapticFeedback()
             popup.show()
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect { queue ->
+                if (queue.isEmpty()) {
+                    binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                        bottomMargin = dip(R.dimen.menu_fab_queue_empty)
+                    }
+                }else {
+                    binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                        bottomMargin = dip(R.dimen.menu_fab_queue_not_empty)
+                    }
+                }
+            }
         }
 
         binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor().withAlpha(0.7f))

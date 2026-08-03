@@ -269,7 +269,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private fun setupBottomSheet() {
         bottomSheetBehavior = from(binding.sheetView)
         bottomSheetBehavior.addBottomSheetCallback(bottomSheetCallback)
-        bottomSheetBehavior.isHideable = true //Preferences.swipeDownToDismiss
         bottomSheetBehavior.significantVelocityThreshold = 300
         setMiniPlayerAlphaProgress(0F)
     }
@@ -287,9 +286,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 when (panelState) {
                     STATE_EXPANDED -> onPanelExpanded()
                     STATE_COLLAPSED -> onPanelCollapsed()
-                    else -> {
-                        // playerFragment!!.onHide()
-                    }
                 }
             }
         })
