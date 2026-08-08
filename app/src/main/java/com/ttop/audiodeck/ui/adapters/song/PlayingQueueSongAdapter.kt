@@ -46,7 +46,7 @@ class PlayingQueueSongAdapter(
     current: Int,
     callback: ISongCallback? = null,
     val playerViewModel: PlayerViewModel
-) : SongAdapter(activity, playlist, null, 0,R.layout.item_queue, callback = callback),
+) : SongAdapter(activity, playlist, null, 0,if (Preferences.roundArtwork) R.layout.item_queue_round else R.layout.item_queue, callback = callback),
     DraggableItemAdapter<PlayingQueueSongAdapter.ViewHolder> {
 
     private var needsUpdate = false

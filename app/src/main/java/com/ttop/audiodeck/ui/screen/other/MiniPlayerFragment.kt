@@ -48,7 +48,9 @@ import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
+import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences

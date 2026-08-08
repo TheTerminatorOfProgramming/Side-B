@@ -64,7 +64,7 @@
     </item>
     <item
         android:id="@+id/action_shuffle_menu"
-        android:title="@string/shuffle_action"
+        android:title="@string/shuffle_menu_action"
         app:showAsAction="never">
         <menu>
             <group android:checkableBehavior="none">

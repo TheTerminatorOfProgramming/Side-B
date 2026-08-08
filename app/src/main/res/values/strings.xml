@@ -49,6 +49,7 @@
     <string name="recent_albums">Recent albums</string>
     <string name="recent_artists">Recent artists</string>
     <string name="shuffle_action">Shuffle</string>
+    <string name="shuffle_menu_action">Shuffle mode</string>
     <string name="top_albums">Top albums</string>
     <string name="top_artists">Top artists</string>
 
@@ -353,7 +354,8 @@
     <string name="voice_search_title">Voice search as default</string>
 
     <!-- Experimental preferences -->
-
+    <string name="always_show_mini_player_summary">Always show the mini player, even if the queue is empty.</string>
+    <string name="always_show_mini_player_title">Always show mini player</string>
 
     <!-- Scrobbling Service -->
     <string name="connected_account_label">Connected Account:</string>
@@ -621,6 +623,8 @@
     <string name="playlists_label">Playlists</string>
     <string name="publisher">Publisher</string>
     <string name="put_after_current_track">Put after current track</string>
+    <string name="queue_locked">Queue locked</string>
+    <string name="queue_unlocked">Queue unlocked</string>
     <string name="release_years_label">Years</string>
     <string name="remove_action">Remove</string>
     <string name="remove_cover">Remove cover</string>

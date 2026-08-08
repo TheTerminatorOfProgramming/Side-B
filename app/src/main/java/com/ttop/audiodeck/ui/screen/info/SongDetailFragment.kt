@@ -433,7 +433,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                         ShapedText(
                             text = it.sampleRate,
                             containerColor = playerViewModel.colorScheme.surface,
-                            color = Color (playerViewModel.colorScheme.primaryColor),
+                            color = Color(playerViewModel.colorScheme.primaryColor),
                             style = MaterialTheme.typography.bodySmall,
                             shape = CircleShape
                         )
@@ -535,6 +535,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
             fontSize = TextUnit.Unspecified,
             textAlign = null,
             textColor = playerViewModel.colorScheme.surface,
+            color = playerViewModel.colorScheme.primary,
             modifier = modifier
         ) { contentPadding ->
 

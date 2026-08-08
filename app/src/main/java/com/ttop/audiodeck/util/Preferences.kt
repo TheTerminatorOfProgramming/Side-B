@@ -295,6 +295,9 @@ object Preferences : KoinComponent {
     val ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
 
+    val alwaysShowMiniPlayer: Boolean
+        get() = preferences.getBoolean(ALWAYS_SHOW_MINI_PLAYER, false)
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -393,5 +396,5 @@ const val COMPACT_SCROLLBAR_TOP_PADDING = "compact_scrollbar_top_padding"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val ROUND_ARTWORK = "round_artwork"
-
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
+const val ALWAYS_SHOW_MINI_PLAYER = "always_show_mini_player"

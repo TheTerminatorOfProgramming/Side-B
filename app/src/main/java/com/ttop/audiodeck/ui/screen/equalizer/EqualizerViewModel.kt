@@ -25,7 +25,7 @@ import com.ttop.audiodeck.data.local.MediaStoreWriter
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.MIME_TYPE_PLAIN_TEXT
-import com.ttop.audiodeck.extensions.files.getContentUri
+import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.extensions.resolveActivity
 import com.ttop.audiodeck.extensions.showToast
@@ -486,15 +486,15 @@ class EqualizerViewModel(
         profiles: List<EqProfile>
     ) = viewModelScope.launch(Dispatchers.IO) {
         val result = if (profiles.isNotEmpty()) {
-            val cacheDir = context.externalCacheDir
-            if (cacheDir == null || (!cacheDir.exists() && !cacheDir.mkdirs())) {
+            val exportsDir = context.externalCacheDir?.resolve("exports")
+            if (exportsDir == null || (!exportsDir.exists() && !exportsDir.mkdirs())) {
                 ProfileExportResult(false, R.string.an_unexpected_error_occurred)
             } else {
                 val name = equalizerManager.getNewExportName()
                 val result = runCatching {
-                    File(cacheDir, name)
+                    File(exportsDir, name)
                         .also { it.writeText(Json.encodeToString(profiles)) }
-                        .getContentUri(context)
+                        .getFileProviderUri(context)
                 }
                 if (result.isSuccess) {
                     ProfileExportResult(

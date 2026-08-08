@@ -12,6 +12,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.userAgent
 
@@ -20,7 +21,7 @@ class ListenBrainzService(private val client: HttpClient) {
     suspend fun validateToken(token: String): ListenBrainzTokenValidationResponse {
         return client.get("${BASE_URL}validate-token") {
             userAgent(USER_AGENT)
-            parameter("token", token)
+            header(HttpHeaders.Authorization, "Token $token")
         }.body()
     }
 

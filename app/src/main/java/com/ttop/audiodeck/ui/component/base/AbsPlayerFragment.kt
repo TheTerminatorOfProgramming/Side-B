@@ -437,6 +437,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             }
 
             NowPlayingAction.OpenPlayQueue -> {
+                requireView().performHapticFeedback()
                 findNavController().navigate(R.id.nav_queue)
                 true
             }
