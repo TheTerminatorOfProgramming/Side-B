@@ -25,7 +25,9 @@ import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.files.belongsTo
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.utilities.sanitize
 import com.ttop.audiodeck.util.FileUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -97,8 +99,10 @@ object M3UWriter : KoinComponent {
 
     @Throws(IOException::class)
     fun writeToDirectory(dir: File, playlist: PlaylistWithSongs): File {
-        val exportFile = File(dir, String.format("%s.%s", playlist.playlistEntity.playlistName, M3UConstants.EXTENSION))
-        if (exportFile.createNewFile()) {
+        val fileName = playlist.playlistEntity.playlistName.sanitize()
+            .ifBlank { "playlist-${System.currentTimeMillis()}" }
+        val exportFile = File(dir, "$fileName.${M3UConstants.EXTENSION}")
+        if (exportFile.belongsTo(dir) && exportFile.createNewFile()) {
             exportFile.bufferedWriter().use {
                 if (!writeImpl(it, playlist.songs)) {
                     exportFile.delete()

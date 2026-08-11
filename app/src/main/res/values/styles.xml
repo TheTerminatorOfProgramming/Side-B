@@ -195,4 +195,12 @@
         <item name="android:fontFamily">@font/googlesansflex</item>
     </style>
 
+    <style name="Theme.AudioDeck.AudioPreview" parent="Theme.AudioDeck.FollowSystem">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
 </resources>

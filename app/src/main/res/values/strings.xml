@@ -354,8 +354,6 @@
     <string name="voice_search_title">Voice search as default</string>
 
     <!-- Experimental preferences -->
-    <string name="always_show_mini_player_summary">Always show the mini player, even if the queue is empty.</string>
-    <string name="always_show_mini_player_title">Always show mini player</string>
 
     <!-- Scrobbling Service -->
     <string name="connected_account_label">Connected Account:</string>

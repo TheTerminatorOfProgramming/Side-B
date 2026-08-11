@@ -39,7 +39,6 @@ import com.ttop.audiodeck.playback.ProgressObserver
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
-import com.ttop.audiodeck.playback.toMediaItems
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.Preferences.getExtraInfoContent
@@ -58,6 +57,8 @@ import kotlin.time.Duration.Companion.milliseconds
 const val QUEUE_DEBOUNCE = 100L
 
 @OptIn(FlowPreview::class)
+private fun List<Song>.toMediaItems() = map { it.toMediaItem() }
+
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerViewModel(
     private val preferences: SharedPreferences,
@@ -132,6 +133,7 @@ class PlayerViewModel(
         cancelInternalJobs()
     }
 
+    @OptIn(FlowPreview::class)
     fun setMediaController(mediaController: MediaController?) {
         if (this.mediaController == mediaController) return
 
@@ -240,7 +242,7 @@ class PlayerViewModel(
 
             // Retrieve existing songs for the given MediaItems and detect missing ones.
             val (songs, missingMediaItems) = withContext(IO) {
-                val result = repository.songsByMediaItems(mediaItems)
+                val result = repository.songsByMediaItems(mediaItems, ignoreBlacklist = true)
                 val occurrences = mutableMapOf<Long, Int>()
 
                 val queueSongs = result.first.map { song ->

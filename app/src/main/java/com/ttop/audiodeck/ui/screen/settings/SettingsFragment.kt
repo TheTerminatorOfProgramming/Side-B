@@ -68,7 +68,6 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
-import com.ttop.audiodeck.util.ALWAYS_SHOW_MINI_PLAYER
 import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
 import com.ttop.audiodeck.util.BACKUP_DATA
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
@@ -497,11 +496,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //EXPERIMENTAL
-        findPreference<SwitchPreferenceCompat>(ALWAYS_SHOW_MINI_PLAYER)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
-            true
-        }
 
         //ABOUT
         findPreference<Preference>("about")?.setOnPreferenceClickListener {

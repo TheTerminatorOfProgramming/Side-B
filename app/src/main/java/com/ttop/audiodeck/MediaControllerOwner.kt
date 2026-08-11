@@ -23,7 +23,8 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 @OptIn(ExperimentalAtomicApi::class)
 class MediaControllerOwner(
     private val context: Context,
-    private var listener: MediaController.Listener?
+    private var listener: MediaController.Listener?,
+    var isTransient: Boolean = false
 ) : MediaController.Listener, DefaultLifecycleObserver {
 
     private val currentState = AtomicReference(State.Idle)
@@ -96,9 +97,11 @@ class MediaControllerOwner(
     override fun onStop(owner: LifecycleOwner) {
         val oldState = currentState.exchange(State.Disconnected)
         if (oldState < State.Disconnected) {
-            controller?.release()
-            controller = null
-            controllerFuture?.cancel(true)
+            if (isTransient) {
+                controller?.stop()
+                controller?.clearMediaItems()
+            }
+            controllerFuture?.let { MediaController.releaseFuture(it) }
             controllerFuture = null
         }
     }

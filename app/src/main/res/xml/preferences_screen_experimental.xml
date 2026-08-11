@@ -6,13 +6,5 @@
         app:layout="@layout/preference_category_title"
         app:title="@string/experimental_title">
 
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="always_show_mini_player"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/always_show_mini_player_summary"
-            app:title="@string/always_show_mini_player_title" />
-
     </PreferenceCategory>
 </PreferenceScreen>
