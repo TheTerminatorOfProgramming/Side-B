@@ -58,9 +58,10 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             adapter?.dataSet = artists
         }
 
-        recyclerView.updateLayoutParams<MarginLayoutParams> {
+        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = 0
-        }
+        }*/
+        checkForMargins(recyclerView)
     }
 
     override fun onShuffleClicked() {
@@ -82,9 +83,10 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Artists)
 
-        recyclerView.updateLayoutParams<MarginLayoutParams> {
+        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = 0
-        }
+        }*/
+        checkForMargins(recyclerView)
     }
 
     override fun createLayoutManager(): GridLayoutManager {

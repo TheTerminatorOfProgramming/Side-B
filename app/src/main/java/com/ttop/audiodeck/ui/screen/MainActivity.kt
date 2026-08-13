@@ -180,7 +180,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_settings -> {
                     // Show Bottom Navigation Bar
                     setBottomNavVisibility(visible = true, animate = true)
-                    binding.sheetView.visibility = View.VISIBLE
+                    //binding.sheetView.visibility = View.VISIBLE
                 }
 
                 R.id.nav_queue,
@@ -189,8 +189,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_about,
                 R.id.nav_licenses,
                 R.id.nav_equalizer-> {
-                    setBottomNavVisibility(visible = false)
-                    binding.sheetView.visibility = View.GONE
+                    setBottomNavVisibility(visible = false, hideBottomSheet = true)
+                    //binding.sheetView.visibility = View.GONE
                 }
 
                 else -> setBottomNavVisibility(
