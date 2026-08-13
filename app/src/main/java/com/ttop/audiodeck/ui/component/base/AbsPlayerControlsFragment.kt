@@ -31,6 +31,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.button.MaterialButton
@@ -53,9 +54,12 @@ import com.ttop.audiodeck.extensions.getShapeAppearanceModel
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import java.lang.ref.WeakReference
 
@@ -359,7 +363,14 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
                 setMarquee(songTitleView, songArtistView, songInfoView, marquee = marquee)
             }
             DISPLAY_EXTRA_INFO,
-            EXTRA_INFO -> playerViewModel.generateExtraInfo()
+            EXTRA_INFO -> {
+                lifecycleScope.launch {
+                    val extraInfo = withContext(Dispatchers.IO) {
+                        playerViewModel.getExtraInfo(playerViewModel.currentSong)
+                    }
+                    onExtraInfoChanged(extraInfo)
+                }
+            }
         }
     }
 

@@ -1,35 +1,29 @@
 package com.ttop.audiodeck.playback
 
-import android.app.AlarmManager
-import android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.CountDownTimer
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
 import com.ttop.audiodeck.extensions.media.asReadableDuration
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
-class SleepTimer(private val context: Context) : AlarmManager.OnAlarmListener {
+class SleepTimer {
 
     private val lock = Any()
-    private val uiHandler = Handler(Looper.getMainLooper())
-    private val am: AlarmManager by lazy {
-        context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var timerJob: Job? = null
 
-    private var countDownTimer: TimerUpdater? = null
     private var nextElapsedTimeRealTime: Long = -1
     private var shouldConsumePendingQuit: Boolean = false
 
     private var sleepParams = SleepParams()
-
     private val listeners = LinkedHashSet<(SleepParams) -> Unit>()
 
     private val _waitingFor = MutableStateFlow<SleepTimerWaitingFor?>(null)
@@ -38,11 +32,14 @@ class SleepTimer(private val context: Context) : AlarmManager.OnAlarmListener {
     private val _isRunning = MutableStateFlow(false)
     val isRunning get() = _isRunning.asStateFlow()
 
-    override fun onAlarm() {
+    private fun onAlarm() {
+        val params: SleepParams
+        val currentListeners: List<(SleepParams) -> Unit>
         synchronized(lock) {
-            listeners.forEach { it(sleepParams) }
+            params = sleepParams
+            currentListeners = listeners.toList()
             nextElapsedTimeRealTime = -1
-            shouldConsumePendingQuit = sleepParams.pendingQuit
+            shouldConsumePendingQuit = params.pendingQuit
             setRunning(shouldConsumePendingQuit)
             if (shouldConsumePendingQuit) {
                 setWaitingFor(SleepTimerWaitingFor.PendingQuit)
@@ -50,21 +47,31 @@ class SleepTimer(private val context: Context) : AlarmManager.OnAlarmListener {
                 setWaitingFor(null)
             }
         }
+        currentListeners.forEach { it(params) }
     }
 
     fun set(millisInFuture: Long, allowPendingQuit: Boolean, fadeOut: Boolean, fadeDuration: Long) {
         synchronized(lock) {
-            if (nextElapsedTimeRealTime > -1) {
-                am.cancel(this)
-            }
+            timerJob?.cancel()
+
             this.sleepParams = SleepParams(
                 pendingQuit = allowPendingQuit,
                 fadeOut = fadeOut,
                 fadeDuration = fadeDuration
             )
             this.nextElapsedTimeRealTime = SystemClock.elapsedRealtime() + millisInFuture
-            am.setExact(ELAPSED_REALTIME_WAKEUP, nextElapsedTimeRealTime, TAG, this, null)
             setRunning(true)
+
+            timerJob = scope.launch {
+                while (SystemClock.elapsedRealtime() < nextElapsedTimeRealTime) {
+                    val remaining = nextElapsedTimeRealTime - SystemClock.elapsedRealtime()
+                    setWaitingFor(
+                        SleepTimerWaitingFor.Countdown(remaining.coerceAtLeast(0).asReadableDuration())
+                    )
+                    delay(1000.milliseconds)
+                }
+                onAlarm()
+            }
         }
     }
 
@@ -84,7 +91,8 @@ class SleepTimer(private val context: Context) : AlarmManager.OnAlarmListener {
         if (active) {
             nextElapsedTimeRealTime = -1
             sleepParams = sleepParams.copy(pendingQuit = false)
-            am.cancel(this)
+            timerJob?.cancel()
+            timerJob = null
             setWaitingFor(null)
             setRunning(false)
         }
@@ -96,21 +104,7 @@ class SleepTimer(private val context: Context) : AlarmManager.OnAlarmListener {
         synchronized(lock) {
             setRunning(false)
             listeners.clear()
-        }
-    }
-
-    fun createTimerUpdater() = synchronized(lock) {
-        uiHandler.post {
-            if (countDownTimer == null && nextElapsedTimeRealTime > -1) {
-                countDownTimer = TimerUpdater().apply { start() }
-            }
-        }
-    }
-
-    fun cancelTimerUpdater() = synchronized(lock) {
-        uiHandler.post {
-            countDownTimer?.cancel()
-            countDownTimer = null
+            scope.cancel()
         }
     }
 
@@ -120,25 +114,8 @@ class SleepTimer(private val context: Context) : AlarmManager.OnAlarmListener {
         }
     }
 
-    fun canScheduleExactAlarm(): Boolean = am.canScheduleExactAlarms()
-
-    fun launchExactAlarmPermissionRequest() {
-        try {
-            context.startActivity(
-                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                    .setData(Uri.fromParts("package", context.packageName, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        } catch (_: ActivityNotFoundException) {}
-    }
-
     private fun setRunning(isRunning: Boolean) {
         _isRunning.value = isRunning
-        if (isRunning) {
-            createTimerUpdater()
-        } else {
-            cancelTimerUpdater()
-        }
     }
 
     private fun setWaitingFor(waitingFor: SleepTimerWaitingFor?) {
@@ -150,20 +127,4 @@ class SleepTimer(private val context: Context) : AlarmManager.OnAlarmListener {
         val fadeOut: Boolean = false,
         val fadeDuration: Long = 5000
     )
-
-    private inner class TimerUpdater :
-        CountDownTimer(nextElapsedTimeRealTime - SystemClock.elapsedRealtime(), 1000) {
-
-        override fun onTick(millisUntilFinished: Long) {
-            setWaitingFor(
-                SleepTimerWaitingFor.Countdown(millisUntilFinished.asReadableDuration())
-            )
-        }
-
-        override fun onFinish() {}
-    }
-
-    companion object {
-        private const val TAG = "SleepTimer"
-    }
 }

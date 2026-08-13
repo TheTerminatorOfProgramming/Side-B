@@ -1,12 +1,10 @@
 package com.ttop.audiodeck.ui.screen.permissions
 
 import android.Manifest.permission.READ_MEDIA_IMAGES
-import android.app.AlarmManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.os.Bundle
-import android.provider.Settings
 import android.text.SpannableStringBuilder
 import android.text.SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.SpannableStringBuilder.SPAN_INCLUSIVE_INCLUSIVE
@@ -14,7 +12,6 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
-import androidx.core.content.getSystemService
 import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.ActivityPermissionBinding
@@ -48,13 +45,6 @@ class PermissionsActivity : AbsBaseActivity() {
                 if (!binding.readImages.isGranted()) {
                     ActivityCompat.requestPermissions(this,
                         arrayOf(READ_MEDIA_IMAGES), PERMISSION_REQUEST)
-                }
-            }
-        }
-        if (binding.scheduleExactAlarms.isVisible) {
-            binding.scheduleExactAlarms.setButtonOnClickListener {
-                if (!binding.scheduleExactAlarms.isGranted()) {
-                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                 }
             }
         }
@@ -96,7 +86,6 @@ class PermissionsActivity : AbsBaseActivity() {
 
     private fun setupPermissionsVisibility() {
         binding.readImages.isVisible = true
-        binding.scheduleExactAlarms.isVisible = true
     }
 
     private fun setupPermissionsOrder() {
@@ -111,14 +100,10 @@ class PermissionsActivity : AbsBaseActivity() {
 
     private fun checkPermissions() {
         binding.storageAccess.setGranted(hasPermissions())
-        binding.scheduleExactAlarms.setGranted(canScheduleExactAlarms())
         binding.readImages.setGranted(hasReadImagesPermission())
-        binding.finish.isEnabled = binding.storageAccess.isGranted() && binding.scheduleExactAlarms.isGranted()
+        binding.finish.isEnabled = binding.storageAccess.isGranted()
     }
 
     private fun hasReadImagesPermission(): Boolean =
         checkSelfPermission(READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
-
-    private fun canScheduleExactAlarms(): Boolean =
-        getSystemService<AlarmManager>()?.canScheduleExactAlarms() == true
 }

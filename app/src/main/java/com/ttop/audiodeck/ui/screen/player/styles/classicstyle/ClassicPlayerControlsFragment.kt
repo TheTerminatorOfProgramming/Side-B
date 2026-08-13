@@ -88,14 +88,12 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         binding.nextButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_NEXT))
         binding.previousButton.setOnTouchListener(getSkipButtonTouchHandler(DIRECTION_PREVIOUS))
 
-        if (binding.queueInfo != null) {
-            setViewAction(binding.queueInfo!!, NowPlayingAction.OpenPlayQueue)
-        }
+        setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
 
         binding.title.isSelected = true
         binding.text.isSelected = true
         binding.songInfo.isSelected = true
-        binding.queueInfo?.isSelected = true
+        binding.queueInfo.isSelected = true
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
@@ -105,8 +103,8 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
                 binding.previousButton.rippleColor = scheme.surfaceColor.toColorStateList()
                 binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
 
-                binding.queueInfoContainer?.backgroundTintList = scheme.primaryColor.toColorStateList()
-                binding.queueInfo?.setTextColor(scheme.surfaceColor)
+                binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
+                binding.queueInfo.setTextColor(scheme.surfaceColor)
 
                 when (scheme.mode) {
                     Mode.VibrantColor -> {

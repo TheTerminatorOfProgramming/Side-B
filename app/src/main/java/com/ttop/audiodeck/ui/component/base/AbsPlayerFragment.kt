@@ -462,7 +462,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             NowPlayingAction.AddToPlaylist -> {
                 view?.performHapticFeedback()
-                AddToPlaylistDialog.create(currentSong, true)
+                AddToPlaylistDialog.create(currentSong)
                     .show(childFragmentManager, "ADD_TO_PLAYLIST")
                 true
             }

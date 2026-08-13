@@ -93,9 +93,7 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         setViewAction(binding.favorite, NowPlayingAction.ToggleFavoriteState)
         setViewAction(binding.soundSettings, NowPlayingAction.SoundSettings)
         setViewAction(binding.sleepTimer, NowPlayingAction.SleepTimer)
-        if (binding.queueInfo != null) {
-            setViewAction(binding.queueInfo!!, NowPlayingAction.OpenPlayQueue)
-        }
+        setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
         setViewAction(binding.styleSettings, NowPlayingAction.StyleSettings)
         popupMenu = playerFragment?.inflateMenuInView(binding.menu)
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
@@ -107,7 +105,7 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         binding.title.isSelected = true
         binding.text.isSelected = true
         binding.songInfo.isSelected = true
-        binding.queueInfo?.isSelected = true
+        binding.queueInfo.isSelected = true
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
@@ -123,7 +121,7 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
                 binding.sleepTimer.rippleColor = scheme.surfaceColor.toColorStateList()
 
                 binding.queueInfoContainer?.backgroundTintList = scheme.primaryColor.toColorStateList()
-                binding.queueInfo?.setTextColor(scheme.surfaceColor)
+                binding.queueInfo.setTextColor(scheme.surfaceColor)
 
                 val foregroundDrawable = binding.queueInfoContainer?.foreground
 
@@ -225,7 +223,7 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         _binding?.let { nonNullBinding ->
             nonNullBinding.title.text = currentSong.title
             nonNullBinding.text.text = getSongArtist(currentSong)
-            nonNullBinding.queueInfo?.text = getNextSongInfoSimple(nextSong)
+            nonNullBinding.queueInfo.text = getNextSongInfoSimple(nextSong)
         }
     }
 

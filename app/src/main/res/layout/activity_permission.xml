@@ -57,15 +57,6 @@
                 app:permissionTitle="@string/permission_external_storage_title" />
 
             <com.ttop.audiodeck.ui.component.views.PermissionView
-                android:id="@+id/schedule_exact_alarms"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:buttonIcon="@drawable/ic_timer_24dp"
-                app:buttonText="@string/grant_access_action"
-                app:permissionDescription="@string/permission_exact_alarms_description"
-                app:permissionTitle="@string/permission_exact_alarms_title" />
-
-            <com.ttop.audiodeck.ui.component.views.PermissionView
                 android:id="@+id/read_images"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

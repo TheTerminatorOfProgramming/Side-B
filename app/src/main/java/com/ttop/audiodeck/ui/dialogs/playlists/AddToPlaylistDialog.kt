@@ -121,14 +121,12 @@ sealed class AddToPlaylistUiState(open val isLoading: Boolean) {
     data class Completed(val isSuccess: Boolean) : AddToPlaylistUiState(false)
 }
 
-class AddToPlaylistDialog(isPlayer: Boolean) : BottomSheetDialogFragment() {
+class AddToPlaylistDialog : BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val songs by extraNotNull<List<Song>>(EXTRA_SONGS)
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
-
-    val isPlayerView: Boolean = isPlayer
 
     override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
 
@@ -166,7 +164,7 @@ class AddToPlaylistDialog(isPlayer: Boolean) : BottomSheetDialogFragment() {
                             dialog.show(childFragmentManager, "CREATE_PLAYLIST")
                         },
                         playerViewModel = playerViewModel,
-                        isPlayer = isPlayerView,
+                        isPlayer = false,
                         onDismiss = { dismiss() }
                     )
                 }
@@ -709,10 +707,10 @@ class AddToPlaylistDialog(isPlayer: Boolean) : BottomSheetDialogFragment() {
     }
 
     companion object {
-        fun create(song: Song, isPlayer: Boolean) = create(listOf(song), isPlayer)
+        fun create(song: Song) = create(listOf(song))
 
-        fun create(songs: List<Song>, isPlayer: Boolean): AddToPlaylistDialog {
-            return AddToPlaylistDialog(isPlayer).withArgs {
+        fun create(songs: List<Song>): AddToPlaylistDialog {
+            return AddToPlaylistDialog().withArgs {
                 putParcelableArrayList(EXTRA_SONGS, ArrayList(songs))
             }
         }
