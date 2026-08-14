@@ -203,4 +203,19 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <style name="Widget.Audiodeck.AppWidget.Preview.Control" parent="">
+        <item name="android:scaleType">center</item>
+        <item name="android:background">@drawable/widget_shape_button</item>
+        <item name="android:backgroundTint">?attr/colorTertiary</item>
+        <item name="android:tint">?attr/colorOnTertiary</item>
+    </style>
+
+    <style name="Widget.Audiodeck.AppWidget.Preview.Accent" parent="Widget.Audiodeck.AppWidget.Preview.Control">
+        <item name="android:backgroundTint">?attr/colorPrimary</item>
+        <item name="android:tint">?attr/colorOnPrimary</item>
+    </style>
+
+    <style name="Theme.AppWidget" parent="Theme.Material3Expressive.DynamicColors.DayNight">
+        <item name="colorSurface">@android:color/white</item>
+    </style>
 </resources>

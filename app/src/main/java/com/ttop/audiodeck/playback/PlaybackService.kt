@@ -6,8 +6,14 @@ import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.*
-import android.os.*
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.Process
 import android.service.media.MediaBrowserService
 import android.util.Log
 import android.view.KeyEvent
@@ -17,7 +23,14 @@ import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.core.os.postDelayed
 import androidx.media.utils.MediaConstants
-import androidx.media3.common.*
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -26,42 +39,68 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.UnshuffledShuffleOrder
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
-import androidx.media3.session.*
+import androidx.media3.session.CacheBitmapLoader
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.ConnectionResult.AcceptedResultBuilder
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.CoilBitmapLoader
+import com.ttop.audiodeck.core.appwidgets.WidgetData
+import com.ttop.audiodeck.core.appwidgets.WidgetDataSource
+import com.ttop.audiodeck.core.appwidgets.WidgetPresenter
+import com.ttop.audiodeck.core.appwidgets.config.SongSource
+import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
+import com.ttop.audiodeck.core.audio.AudioOutputObserver
+import com.ttop.audiodeck.core.model.queue.QueuePosition
 import com.ttop.audiodeck.data.local.MediaStoreObserver
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.network.NetworkFeature
+import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.utilities.toEnum
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
-import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.util.*
-import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.audio.AudioOutputObserver
-import com.ttop.audiodeck.core.model.queue.QueuePosition
-import com.ttop.audiodeck.data.model.QueueSong
-import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
-import kotlinx.coroutines.*
+import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
+import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
+import com.ttop.audiodeck.util.PackageValidator
+import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
+import com.ttop.audiodeck.util.SongPlayCountHelper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.coroutines.resume
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -73,10 +112,6 @@ class PlaybackService :
     Player.Listener,
     SharedPreferences.OnSharedPreferenceChangeListener {
 
-    private val queueStateHolder: QueueStateHolder by inject()
-    private val isInTimelineUpdate = AtomicBoolean(false)
-    private var generateQueueJob: Job? = null
-
     private val serviceScope = CoroutineScope(Job() + Main)
     private val uiHandler = Handler(Looper.getMainLooper())
 
@@ -86,9 +121,14 @@ class PlaybackService :
     private val audioOutputObserver: AudioOutputObserver by inject()
     private val repository: Repository by inject()
 
+    private val queueStateHolder: QueueStateHolder by inject()
+    private val isInTimelineUpdate = AtomicBoolean(false)
+    private var generateQueueJob: Job? = null
+
     private val libraryProvider = LibraryProvider(repository)
     private val songPlayCountHelper = SongPlayCountHelper()
     private val mediaStoreObserver = MediaStoreObserver(uiHandler) {
+        WidgetDataSource.invalidate()
         dispatchPlayQueue(player)
         mediaSession?.broadcastCustomCommand(
             SessionCommand(Playback.EVENT_MEDIA_CONTENT_CHANGED, Bundle.EMPTY),
@@ -96,9 +136,18 @@ class PlaybackService :
         )
     }
 
-    private val pendingStartCommands = mutableListOf<Intent>()
-    private val playerThread = HandlerThread("AudioDeck-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
+    /** Ignore the transient unset duration a resumed player reports. */
+    private val currentDurationMs get() = player.duration.let { if (it == C.TIME_UNSET) 0L else it }
+    private val currentPositionMs get() = player.currentPosition.coerceAtLeast(0L)
 
+    private val widgets = WidgetPresenter(this, serviceScope, object : WidgetPresenter.Playback {
+        override val isPlaying get() = player.isPlaying
+        override val positionMs get() = currentPositionMs
+        override val durationMs get() = currentDurationMs
+        override suspend fun snapshot(needs: Set<WidgetData>) = buildPlaybackState(needs)
+    })
+
+    private val playerThread = HandlerThread("Booming-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
     private val balanceProcessor: BalanceAudioProcessor by inject()
     private val replayGainProcessor: ReplayGainAudioProcessor by inject()
 
@@ -111,7 +160,6 @@ class PlaybackService :
 
     private var eqStateHandler: Handler = Handler(Looper.getMainLooper())
 
-
     private var errorRecoveryRetryCount = 0
     private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
@@ -123,19 +171,27 @@ class PlaybackService :
         val count = headsetClickCount
         headsetClickCount = 0
         when (count) {
-            1 -> if (player.isPlaying) player.pause() else player.play()
+            1 -> if (player.isPlaying) player.pause() else resumePlayback()
             2 -> player.seekToNext()
             3 -> player.seekToPrevious()
         }
     }
 
+    private fun resumePlayback() {
+        when (player.playbackState) {
+            Player.STATE_IDLE -> player.prepare()
+            Player.STATE_ENDED -> player.seekTo(player.currentMediaItemIndex, C.TIME_UNSET)
+        }
+        player.play()
+    }
+
     private var fadeOutAnimator: ValueAnimator? = null
+
+    val isInTransientFocusLoss: Boolean
+        get() = player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
 
     val isPlaying: Boolean
         get() = player.isPlaying
-
-    var currentSong = Song.emptySong
-        private set
 
     private val shuffleCommand: CommandButton
         get() = if (player.shuffleModeEnabled) {
@@ -151,12 +207,11 @@ class PlaybackService :
             else -> customCommands[2]
         }
 
+
     private val sequentialTimeline: Boolean
         get() = preferences.getString(QUEUE_NEXT_MODE, "1") == "1"
-    private val maxSeekToPreviousMs: Long
-        get() = REWIND_INSTEAD_PREVIOUS_MILLIS
-    private val seekInterval: Long
-        get() = 10000L
+    private val maxSeekToPreviousMs: Long = REWIND_INSTEAD_PREVIOUS_MILLIS
+    private val seekInterval = 10 * 1000L
 
     override fun onCreate() {
         super.onCreate()
@@ -168,23 +223,23 @@ class PlaybackService :
         customCommands = listOf(
             CommandButton.Builder(CommandButton.ICON_SHUFFLE_OFF)
                 .setDisplayName(getString(R.string.shuffle_mode))
-                .setSessionCommand(SessionCommand(Playback.SHUFFLE_ON, Bundle.EMPTY))
+                .setPlayerCommand(Player.COMMAND_SET_SHUFFLE_MODE, true)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_SHUFFLE_ON)
                 .setDisplayName(getString(R.string.shuffle_mode))
-                .setSessionCommand(SessionCommand(Playback.SHUFFLE_OFF, Bundle.EMPTY))
+                .setPlayerCommand(Player.COMMAND_SET_SHUFFLE_MODE, false)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_REPEAT_OFF)
                 .setDisplayName(getString(R.string.repeat_mode))
-                .setSessionCommand(SessionCommand(Playback.REPEAT_ALL, Bundle.EMPTY))
+                .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, Player.REPEAT_MODE_ALL)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_REPEAT_ALL)
                 .setDisplayName(getString(R.string.repeat_mode))
-                .setSessionCommand(SessionCommand(Playback.REPEAT_ONE, Bundle.EMPTY))
+                .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, Player.REPEAT_MODE_ONE)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_REPEAT_ONE)
                 .setDisplayName(getString(R.string.repeat_mode))
-                .setSessionCommand(SessionCommand(Playback.REPEAT_OFF, Bundle.EMPTY))
+                .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, Player.REPEAT_MODE_OFF)
                 .build()
         )
 
@@ -227,12 +282,6 @@ class PlaybackService :
 
         player.exoPlayer.shuffleOrder = ImprovedShuffleOrder(0, 0, Random.nextLong())
         player.setSequentialTimelineEnabled(sequentialTimeline)
-        player.addListener(object : Player.Listener {
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                // See: https://github.com/androidx/media/issues/244
-                this@PlaybackService.onAudioSessionIdChanged(audioSessionId)
-            }
-        })
         player.addListener(this)
 
         mediaSession = MediaLibrarySession.Builder(this, player, this)
@@ -242,7 +291,6 @@ class PlaybackService :
             .build()
 
         setForegroundServiceTimeoutMs(FOREGROUND_SERVICE_TIMEOUT)
-
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider(
                 this,
@@ -263,8 +311,6 @@ class PlaybackService :
             if (player.shuffleModeEnabled && shuffleOrder != null) {
                 player.exoPlayer.shuffleOrder = shuffleOrder
             }
-            pendingStartCommands.forEach { command -> processCommand(command) }
-            pendingStartCommands.clear()
         }
 
         sleepTimer.addFinishListener { sleepParams ->
@@ -282,14 +328,16 @@ class PlaybackService :
         }
 
         preferences.registerOnSharedPreferenceChangeListener(this)
-
         audioOutputObserver.startObserver()
 
         prepareEqualizerAndSoundSettings()
+        widgets.start()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        widgets.stop()
+
         eqStateHandler.removeCallbacksAndMessages(null)
         uiHandler.removeCallbacks(headsetClickRunnable)
         serviceScope.cancel()
@@ -304,18 +352,16 @@ class PlaybackService :
         sleepTimer.release()
     }
 
+    // Stays on the service: only a foreground start begins playback from cold, which a broadcast cannot.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_NEXT,
-            ACTION_PREVIOUS,
-            ACTION_TOGGLE_PAUSE -> {
-                if (persistentStorage.restorationState.isRestored) {
-                    processCommand(intent)
-                } else {
-                    pendingStartCommands.add(intent)
-                }
-                return START_STICKY
+        if (intent?.action == ACTION_PLAY_SONG) {
+            val songId = intent.getLongExtra(EXTRA_SONG_ID, -1L)
+            if (songId != -1L) {
+                val source = intent.getStringExtra(EXTRA_SONG_SOURCE)?.toEnum<SongSource>()
+                    ?: SongSource.Recent
+                playSong(songId, source)
             }
+            return START_NOT_STICKY
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -343,10 +389,7 @@ class PlaybackService :
         session: MediaSession,
         controller: MediaSession.ControllerInfo
     ): ListenableFuture<MediaSession.ConnectionResult> {
-        val connectionResult = MediaSession.ConnectionResult.AcceptedResultBuilder(
-            session,
-            controller
-        ).build()
+        val connectionResult = AcceptedResultBuilder(session, controller).build()
         val availableSessionCommands = connectionResult.availableSessionCommands.buildUpon()
         if (controller.uid == Process.myUid()) {
             availableSessionCommands.add(SessionCommand(Playback.CYCLE_REPEAT, Bundle.EMPTY))
@@ -444,6 +487,9 @@ class PlaybackService :
         pageSize: Int,
         params: LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        // getChildren resolves any id it is handed, so FAVORITES and HISTORY are reachable without ever
+        // appearing in a root listing.
+        session.denyUntrusted<ImmutableList<MediaItem>>(browser)?.let { return it }
         return serviceScope.future(IO) {
             val result = runCatching {
                 libraryProvider.getChildren(this@PlaybackService, parentId)
@@ -461,6 +507,7 @@ class PlaybackService :
         browser: MediaSession.ControllerInfo,
         mediaId: String
     ): ListenableFuture<LibraryResult<MediaItem>> {
+        session.denyUntrusted<MediaItem>(browser)?.let { return it }
         return serviceScope.future(IO) {
             val mediaItem = runCatching { libraryProvider.getItem(mediaId) }
                 .getOrDefault(MediaItem.EMPTY)
@@ -478,8 +525,9 @@ class PlaybackService :
         query: String,
         params: LibraryParams?
     ): ListenableFuture<LibraryResult<Void>> {
+        session.denyUntrusted<Void>(browser)?.let { return it }
         return serviceScope.future(IO) {
-            runCatching { libraryProvider.search(query) }
+            runCatching { libraryProvider.search(browser.uid, query) }
                 .onSuccess { session.notifySearchResultChanged(browser, query, it.size, params) }
 
             LibraryResult.ofVoid()
@@ -494,8 +542,9 @@ class PlaybackService :
         pageSize: Int,
         params: LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        session.denyUntrusted<ImmutableList<MediaItem>>(browser)?.let { return it }
         return Futures.immediateFuture(
-            LibraryResult.ofItemList(libraryProvider.searchResult, params)
+            LibraryResult.ofItemList(libraryProvider.searchResult(browser.uid), params)
         )
     }
 
@@ -505,7 +554,7 @@ class PlaybackService :
         mediaItems: List<MediaItem>
     ): ListenableFuture<List<MediaItem>> {
         return serviceScope.future(IO) {
-            runCatching { libraryProvider.getMediaItemsForPlayback(mediaItems) }
+            runCatching { libraryProvider.getMediaItemsForPlayback(controller.uid, mediaItems) }
                 .getOrDefault(emptyList())
         }
     }
@@ -531,28 +580,29 @@ class PlaybackService :
 
             hasSetUnshuffledOrder = false
         }
-       return serviceScope.future(IO) {
-           if (mediaSession.isAutomotiveController(controller) ||
-               mediaSession.isAutoCompanionController(controller)) {
-               runCatching { libraryProvider.getMediaItemsForAAOSPlayback(mediaItems) }
-                   .getOrNull()
-                   .let {
-                       MediaItemsWithStartPosition(
-                           it?.first ?: emptyList(),
-                           it?.second ?: C.INDEX_UNSET,
-                           startPositionMs
-                       )
-                   }
-           } else {
-               runCatching {
-                   libraryProvider.getMediaItemsForPlayback(
-                       mediaItems = mediaItems,
-                       tryToResolveComplexPaths = true
-                   )
-               }.getOrDefault(emptyList()).let {
-                   MediaItemsWithStartPosition(it, startIndex, startPositionMs)
-               }
-           }
+        return serviceScope.future(IO) {
+            if (mediaSession.isAutomotiveController(controller) ||
+                mediaSession.isAutoCompanionController(controller)) {
+                runCatching { libraryProvider.getMediaItemsForAAOSPlayback(controller.uid, mediaItems) }
+                    .getOrNull()
+                    .let {
+                        MediaItemsWithStartPosition(
+                            it?.first ?: emptyList(),
+                            it?.second ?: C.INDEX_UNSET,
+                            startPositionMs
+                        )
+                    }
+            } else {
+                runCatching {
+                    libraryProvider.getMediaItemsForPlayback(
+                        controller.uid,
+                        mediaItems = mediaItems,
+                        tryToResolveComplexPaths = true
+                    )
+                }.getOrDefault(emptyList()).let {
+                    MediaItemsWithStartPosition(it, startIndex, startPositionMs)
+                }
+            }
         }.also { future ->
             future.addListener({
                 val result = runCatching { future.get() }.getOrNull()
@@ -563,8 +613,14 @@ class PlaybackService :
                     )
                 }
             }, ContextCompat.getMainExecutor(this))
-       }
+        }
     }
+
+    private fun <T : Any> MediaSession.denyUntrusted(
+        controller: MediaSession.ControllerInfo
+    ): ListenableFuture<LibraryResult<T>>? =
+        if (isTrustedController(controller)) null
+        else Futures.immediateFuture(LibraryResult.ofError<T>(SessionError.ERROR_PERMISSION_DENIED))
 
     override fun onCustomCommand(
         session: MediaSession,
@@ -573,49 +629,24 @@ class PlaybackService :
         args: Bundle
     ): ListenableFuture<SessionResult> {
         return when (customCommand.customAction) {
-            Playback.TOGGLE_SHUFFLE -> {
-                player.shuffleModeEnabled = !player.shuffleModeEnabled
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            Playback.TOGGLE_SHUFFLE -> serviceScope.future(Main) {
+                awaitRestoration()
+                toggleShuffle()
+                awaitSavedState()
+                SessionResult(SessionResult.RESULT_SUCCESS, modesBundle())
             }
 
-            Playback.SHUFFLE_OFF -> {
-                player.shuffleModeEnabled = false
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            Playback.CYCLE_REPEAT -> serviceScope.future(Main) {
+                awaitRestoration()
+                cycleRepeat()
+                awaitSavedState()
+                SessionResult(SessionResult.RESULT_SUCCESS, modesBundle())
             }
 
-            Playback.SHUFFLE_ON -> {
-                player.shuffleModeEnabled = true
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-            }
-
-            Playback.CYCLE_REPEAT -> {
-                val currentRepeatMode = player.repeatMode
-                player.repeatMode = when (currentRepeatMode) {
-                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                    else -> Player.REPEAT_MODE_OFF
-                }
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-            }
-
-            Playback.REPEAT_OFF -> {
-                player.repeatMode = Player.REPEAT_MODE_OFF
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-            }
-
-            Playback.REPEAT_ALL -> {
-                player.repeatMode = Player.REPEAT_MODE_ALL
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-            }
-
-            Playback.REPEAT_ONE -> {
-                player.repeatMode = Player.REPEAT_MODE_ONE
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-            }
-
-            Playback.TOGGLE_FAVORITE -> {
+            Playback.TOGGLE_FAVORITE -> serviceScope.future(Main) {
+                awaitRestoration()
                 toggleFavorite()
-                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
             Playback.RESTORE_PLAYBACK -> {
@@ -723,6 +754,16 @@ class PlaybackService :
         }
     }
 
+    override fun onPositionDiscontinuity(
+        oldPosition: Player.PositionInfo,
+        newPosition: Player.PositionInfo,
+        reason: Int
+    ) {
+        if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+            widgets.refreshPosition()
+        }
+    }
+
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (!isPlaying) {
             val currentDurationMs = player.mediaMetadata.durationMs ?: 0
@@ -731,19 +772,19 @@ class PlaybackService :
                     persistentStorage.saveState()
                 }
             }
-            Log.d(TAG, "Playback stopped, state=${player.playbackState}, playWhenReady=${player.playWhenReady}")
-        } else {
-            Log.d(TAG, "Playback started")
         }
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
+        widgets.refresh()
     }
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+        widgets.refreshModes(shuffleModeEnabled, player.repeatMode)
         refreshMediaButtonCustomLayout()
         persistentStorage.saveState()
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
+        widgets.refreshModes(player.shuffleModeEnabled, repeatMode)
         refreshMediaButtonCustomLayout()
         persistentStorage.saveState()
     }
@@ -795,6 +836,7 @@ class PlaybackService :
         }
 
         persistentStorage.saveState()
+        widgets.refresh()
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -844,25 +886,27 @@ class PlaybackService :
             }
         }
     }
+
     /*
-       override fun onTracksChanged(tracks: Tracks) {
-           var sampleRate = -1
-           var channelCount = -1
-           for (group in tracks.groups) {
-               if (group.type == C.TRACK_TYPE_AUDIO) {
-                   for (i in 0 until group.length) {
-                       if (group.isTrackSelected(i)) {
-                           val format = group.getTrackFormat(i)
-                           sampleRate = format.sampleRate
-                           channelCount = format.channelCount
-                           break
-                       }
-                   }
-               }
-           }
-           audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount)
-       }
-       */
+    override fun onTracksChanged(tracks: Tracks) {
+        var sampleRate = -1
+        var channelCount = -1
+        for (group in tracks.groups) {
+            if (group.type == C.TRACK_TYPE_AUDIO) {
+                for (i in 0 until group.length) {
+                    if (group.isTrackSelected(i)) {
+                        val format = group.getTrackFormat(i)
+                        sampleRate = format.sampleRate
+                        channelCount = format.channelCount
+                        break
+                    }
+                }
+            }
+        }
+        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount)
+    }
+     */
+
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             QUEUE_NEXT_MODE -> {
@@ -871,29 +915,58 @@ class PlaybackService :
         }
     }
 
-    private fun processCommand(command: Intent) {
-        when (command.action) {
-            ACTION_TOGGLE_PAUSE -> if (isPlaying) {
-                player.pause()
-            } else {
-                player.play()
-            }
-            ACTION_PREVIOUS -> player.seekToPrevious()
-            ACTION_NEXT -> player.seekToNext()
-        }
+    private fun toggleShuffle() {
+        player.shuffleModeEnabled = !player.shuffleModeEnabled
     }
 
-    private fun toggleFavorite() = serviceScope.launch {
+    private fun cycleRepeat() {
+        player.repeatMode = nextRepeatMode(player.repeatMode)
+    }
+
+    /** A command issued before the saved state lands has nothing to act on */
+    private suspend fun awaitRestoration() = suspendCancellableCoroutine { continuation ->
+        persistentStorage.waitForRestoration { continuation.resume(Unit) }
+    }
+
+    /** The write is debounced */
+    private suspend fun awaitSavedState() {
+        persistentStorage.saveState()
+        persistentStorage.awaitPendingSave()
+    }
+
+    private fun modesBundle() = Bundle().apply {
+        putBoolean(Playback.EXTRA_SHUFFLE_MODE, player.shuffleModeEnabled)
+        putInt(Playback.EXTRA_REPEAT_MODE, player.repeatMode)
+    }
+
+    private suspend fun toggleFavorite() {
         withContext(IO) {
             val song = queueStateHolder.currentSong.first()
             if (song != Song.emptySong) repository.toggleFavorite(song)
         }
 
+        widgets.refresh()
         refreshMediaButtonCustomLayout()
         mediaSession?.broadcastCustomCommand(
             SessionCommand(Playback.EVENT_FAVORITE_CONTENT_CHANGED, Bundle.EMPTY),
             Bundle.EMPTY
         )
+    }
+
+    /** Only the fields that genuinely come from the player; the rest is [WidgetDataSource]'s. */
+    private suspend fun buildPlaybackState(needs: Set<WidgetData>): PlaybackState {
+        val id = player.currentMediaItem?.mediaId?.toLongOrNull()
+            ?: return PlaybackState()
+
+        val base = PlaybackState(
+            isPlaying = player.isPlaying,
+            songId = id,
+            positionMs = currentPositionMs,
+            durationMs = currentDurationMs,
+            isShuffleMode = player.shuffleModeEnabled,
+            repeatMode = player.repeatMode
+        )
+        return withContext(IO) { WidgetDataSource.enrich(this@PlaybackService, base, needs) }
     }
 
     private fun dispatchPlayQueue(player: Player) {
@@ -958,6 +1031,31 @@ class PlaybackService :
         }
     }
 
+    private fun playSong(songId: Long, source: SongSource) = serviceScope.launch {
+        // arrives as a foreground start, anything short of playing needs stopSelf() before timeout
+        val resolved = runCatching {
+            withContext(IO) {
+                val songs = libraryProvider.getPlayableSongs(source.mediaId)
+                val position = songs.indexOfFirst { it.id == songId }
+                if (position != -1) songs to position
+                else listOfNotNull(repository.songById(songId).takeIf { it != Song.emptySong }) to 0
+            }
+        }.onFailure {
+            Log.e(TAG, "Couldn't resolve song $songId from ${source.mediaId}", it)
+        }.getOrNull()
+
+        val (queue, index) = resolved ?: run { stopSelf(); return@launch }
+        if (queue.isEmpty()) {
+            stopSelf()
+            return@launch
+        }
+        // On a cold start the restore is still in flight and ends in its own setMediaItems
+        awaitRestoration()
+        player.setMediaItems(queue.map { song -> buildPlayableMediaItem(song) }, index, C.TIME_UNSET)
+        player.playWhenReady = true
+        player.prepare()
+    }
+
     private fun createSessionActivityIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -973,6 +1071,9 @@ class PlaybackService :
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = getString(R.string.playing_notification_description)
+                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1) {
+                    setShowBadge(false)
+                }
             }
             nm.createNotificationChannel(notificationChannel)
         }
@@ -1067,11 +1168,9 @@ class PlaybackService :
                 if (persistentStorage.restorationState.isRestored) {
                     // don't handle volume changes until our player is fully restored
                     if (isPlaying && systemVolume.currentVolume <= 0f) {
-                        Log.d(TAG, "Pausing playback due to zero volume")
                         player.pause()
                         pausedByZeroVolume = true
                     } else if (pausedByZeroVolume && systemVolume.currentVolume >= 0.1f) {
-                        Log.d(TAG, "Resuming playback, volume restored")
                         player.play()
                         pausedByZeroVolume = false
                     }
@@ -1092,16 +1191,20 @@ class PlaybackService :
         }
     }
 
-
     companion object {
-        private const val TAG = "PlaybackService"
         private const val PACKAGE_NAME = "com.ttop.audiodeck"
-        const val ACTION_TOGGLE_PAUSE = "$PACKAGE_NAME.action.toggle_pause"
-        const val ACTION_PREVIOUS = "$PACKAGE_NAME.action.previous"
-        const val ACTION_NEXT = "$PACKAGE_NAME.action.next"
+
+        const val ACTION_PLAY_SONG = "$PACKAGE_NAME.action.ACTION_PLAY_SONG"
+        const val EXTRA_SONG_ID = "$PACKAGE_NAME.extra.SONG_ID"
+        const val EXTRA_SONG_SOURCE = "$PACKAGE_NAME.extra.SONG_SOURCE"
+
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "playing_notification"
+
+        private const val TAG = "PlaybackService"
+
         private const val MAX_RETRY_COUNT_AFTER_ERROR = 3
+
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
 
         private const val FOREGROUND_SERVICE_TIMEOUT = (60 * 1000) * 2L

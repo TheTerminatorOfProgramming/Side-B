@@ -22,6 +22,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.toString
 
 typealias RestorationListener = (MediaItemsWithStartPosition, ShuffleOrder?) -> Unit
 
@@ -57,6 +58,20 @@ class PersistentStorage(
         Awaiting(false),   // Not started yet
         Restoring(false),  // Currently restoring
         Restored(true)     // Completed (either failed or successful)
+    }
+
+    /**
+     * Adds a listener that will run once restoration is completed.
+     * If restoration is already done, the listener runs immediately.
+     */
+    fun waitForRestoration(listener: Runnable) {
+        if (restorationState.isRestored) {
+            listener.run()
+        } else {
+            synchronized(lock) {
+                simpleListeners.add(listener)
+            }
+        }
     }
 
     /**
@@ -198,8 +213,10 @@ class PersistentStorage(
                 shuffleOrder = null
             )
         } finally {
-            // Always mark as restored to unblock future listeners
+            // Always mark as restored to unblock future listeners, and release anyone already
+            // waiting
             state.store(RestorationState.Restored)
+            withContext(NonCancellable + Dispatchers.Main) { runSimpleListeners() }
         }
     }
 
@@ -265,12 +282,23 @@ class PersistentStorage(
         }
     }
 
+    /** Suspends until nothing is queued for writing */
+    suspend fun awaitPendingSave() {
+        repeat(MAX_SAVE_WAITS) {
+            val job = saveJob ?: return
+            job.join()
+            if (job === saveJob) return
+        }
+    }
+
     private suspend fun dispatchItems(
         callback: RestorationListener,
         items: MediaItemsWithStartPosition,
         shuffleOrder: ShuffleOrder?
     ) {
         withContext(Dispatchers.Main) {
+            // Before the listeners run, otherwise would be dropped by [saveState]
+            state.store(RestorationState.Restored)
             synchronized(lock) {
                 if (!mediaItemsListeners.contains(callback)) {
                     callback(items, shuffleOrder)
@@ -278,16 +306,25 @@ class PersistentStorage(
 
                 mediaItemsListeners.forEach { it(items, null) }
                 mediaItemsListeners.clear()
-
-                simpleListeners.forEach { it.run() }
-                simpleListeners.clear()
             }
+            runSimpleListeners()
         }
+    }
+
+    /** Runs after the queue is back in the player, so a waiter sees the restored state. */
+    private fun runSimpleListeners() {
+        val pending = synchronized(lock) {
+            simpleListeners.toList().also { simpleListeners.clear() }
+        }
+        pending.forEach { it.run() }
     }
 
     companion object {
         private const val TAG = "PersistentStorage"
         private const val PREFERENCE_NAME = "playback_state"
+
+        /** Guards [awaitPendingSave] against a player that keeps queueing new writes. */
+        private const val MAX_SAVE_WAITS = 5
 
         const val REPEAT_MODE = "repeat_mode"
         const val SHUFFLE_MODE = "shuffle_mode"

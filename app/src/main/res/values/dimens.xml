@@ -45,4 +45,9 @@
     <dimen name="afs_md2_popup_padding_end">29dp</dimen>
     <dimen name="afs_md2_popup_elevation">3dp</dimen>
     <dimen name="afs_md2_popup_text_size">34dp</dimen>
+
+    <!-- Glance App Widget -->
+    <dimen name="glance_widget_background_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="widget_shape_button_radius">24dp</dimen>
+    <dimen name="widget_shape_stadium_radius">1000dp</dimen>
 </resources>
