@@ -375,6 +375,8 @@
     <string name="sign_in_to_x_title">Sign in to %s</string>
 
     <!--App Widgets-->
+    <string name="app_widget_card">Card</string>
+    <string name="app_widget_card_desc">Minimalist and simplified style</string>
     <string name="app_widget_circle">Circle</string>
     <string name="app_widget_circle_desc">A round player with the controls orbiting it</string>
     <string name="app_widget_cookie">Cookie</string>
@@ -385,32 +387,28 @@
     <string name="app_widget_library_desc">A grid of covers from a list you choose</string>
     <string name="app_widget_nothing_playing">Nothing playing</string>
     <string name="app_widget_tap_to_play">Tap to open Booming</string>
-
-    <string name="app_widget_card">Card</string>
-    <string name="app_widget_card_desc">Minimalist and simplified style</string>
-
-    <string name="widget_dynamic_colors_title">Dynamic colors</string>
-    <string name="widget_dynamic_colors_summary">Adapt widget colors to the current track artwork.</string>
-    <string name="widget_settings_title">Widget settings</string>
-
-    <string name="widget_show_progress_title">Show timeline</string>
-    <string name="widget_show_progress_summary">Display the progress of the current track.</string>
-    <string name="widget_show_controls_title">Show controls</string>
-    <string name="widget_show_controls_summary">Display the playback buttons.</string>
-    <string name="widget_show_artist_title">Show artist</string>
-    <string name="widget_show_artist_summary">Display the artist below the track title.</string>
-    <string name="widget_show_navigation_title">Show navigation</string>
-    <string name="widget_show_navigation_summary">Display a bar to move through the list.</string>
-    <string name="widget_leading_action_title">Left button</string>
-    <string name="widget_trailing_action_title">Right button</string>
-    <string name="widget_side_buttons_title">Side buttons</string>
-    <string name="widget_side_buttons_skip">Previous and next</string>
     <string name="widget_action_favourite">Favorite</string>
     <string name="widget_action_repeat">Repeat</string>
-    <string name="widget_source_title">Show</string>
-    <string name="widget_source_recent">Recent</string>
-    <string name="widget_page_previous">Previous songs</string>
+    <string name="widget_dynamic_colors_summary">Adapt widget colors to the current track artwork.</string>
+    <string name="widget_dynamic_colors_title">Dynamic colors</string>
+    <string name="widget_leading_action_title">Left button</string>
     <string name="widget_page_next">Next songs</string>
+    <string name="widget_page_previous">Previous songs</string>
+    <string name="widget_settings_title">Widget settings</string>
+    <string name="widget_show_artist_summary">Display the artist below the track title.</string>
+    <string name="widget_show_artist_title">Show artist</string>
+    <string name="widget_show_controls_summary">Display the playback buttons.</string>
+    <string name="widget_show_controls_title">Show controls</string>
+    <string name="widget_show_navigation_summary">Display a bar to move through the list.</string>
+    <string name="widget_show_navigation_title">Show navigation</string>
+    <string name="widget_show_progress_summary">Display the progress of the current track.</string>
+    <string name="widget_show_progress_title">Show timeline</string>
+    <string name="widget_side_buttons_skip">Previous and next</string>
+    <string name="widget_side_buttons_title">Side buttons</string>
+    <string name="widget_source_recent">Recent</string>
+    <string name="widget_source_title">Show</string>
+    <string name="widget_trailing_action_title">Right button</string>
+
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
     <string name="action_add_to_favorites">Add to Favorites</string>

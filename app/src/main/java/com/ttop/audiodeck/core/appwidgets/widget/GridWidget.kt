@@ -23,7 +23,7 @@ import com.ttop.audiodeck.core.appwidgets.config.WidgetConfig
 import com.ttop.audiodeck.core.appwidgets.config.WidgetSetting
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.appwidgets.WidgetColors
-import com.ttop.audiodeck.core.appwidgets.BoomingWidget
+import com.ttop.audiodeck.core.appwidgets.AudioDeckWidget
 import com.ttop.audiodeck.core.appwidgets.openApp
 
 /** launcher cell size after host padding */
@@ -33,7 +33,7 @@ private val MIN_CELL = 72.dp
 internal fun cellsAcross(edge: Dp, gap: Dp, max: Int, min: Dp = MIN_CELL): Int =
     ((edge + gap) / (min + gap)).toInt().coerceIn(1, max)
 
-class GridWidget : BoomingWidget() {
+class GridWidget : AudioDeckWidget() {
 
     /** No hide-controls here, but the actions can still be changed. */
     override val settings = listOf(

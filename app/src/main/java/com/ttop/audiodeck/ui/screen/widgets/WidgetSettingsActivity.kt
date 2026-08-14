@@ -33,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
-import com.ttop.audiodeck.core.appwidgets.BoomingWidget
+import com.ttop.audiodeck.core.appwidgets.AudioDeckWidget
 import com.ttop.audiodeck.core.appwidgets.WidgetUpdater
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfig
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfigStore
@@ -92,7 +92,7 @@ class WidgetSettingsActivity : AbsThemeActivity() {
         }
     }
 
-    private fun apply(widget: BoomingWidget, appWidgetId: Int, config: WidgetConfig) {
+    private fun apply(widget: AudioDeckWidget, appWidgetId: Int, config: WidgetConfig) {
         WidgetConfigStore.write(this, appWidgetId, widget.settings, config)
         lifecycleScope.launch {
             // What a widget collects depends on these settings, so the state is rebuilt first

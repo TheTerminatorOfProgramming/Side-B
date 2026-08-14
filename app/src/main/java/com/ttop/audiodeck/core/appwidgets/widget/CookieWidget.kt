@@ -12,10 +12,10 @@ import com.ttop.audiodeck.core.appwidgets.config.WidgetConfig
 import com.ttop.audiodeck.core.appwidgets.config.WidgetSetting
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.appwidgets.WidgetColors
-import com.ttop.audiodeck.core.appwidgets.BoomingWidget
+import com.ttop.audiodeck.core.appwidgets.AudioDeckWidget
 import com.ttop.audiodeck.core.appwidgets.openApp
 
-class CookieWidget : BoomingWidget() {
+class CookieWidget : AudioDeckWidget() {
 
     override val settings = listOf(
         WidgetSetting.DynamicColors,

@@ -42,7 +42,7 @@ class GridWidgetReceiver : BoomingWidgetReceiver()
 
 class LibraryWidgetReceiver : BoomingWidgetReceiver()
 
-internal val widgetsByReceiver: Map<String, BoomingWidget> = mapOf(
+internal val widgetsByReceiver: Map<String, AudioDeckWidget> = mapOf(
     CardWidgetReceiver::class.java.name to CardWidget(),
     CircleWidgetReceiver::class.java.name to CircleWidget(),
     CookieWidgetReceiver::class.java.name to CookieWidget(),
