@@ -26,6 +26,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -33,6 +34,7 @@ import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
@@ -48,8 +50,10 @@ import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
+import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
@@ -122,10 +126,65 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()
 
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect {
+                if (resources.isTablet) {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.mini_player_height)
+                        }
+                    } else {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = 0
+                        }
+                    }
+                }else {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
+                        }
+                    } else {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.bottom_nav_height)
+                        }
+                    }
+                }
+            }
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
             v.updatePadding(top = insets.top)
             windowInsets
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect {
+                if (resources.isTablet) {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.mini_player_height)
+                        }
+                    } else {
+                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = 0
+                        }
+                    }
+                }else {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
+                        }
+                    } else {
+                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.bottom_nav_height)
+                        }
+                    }
+                }
+            }
         }
     }
 

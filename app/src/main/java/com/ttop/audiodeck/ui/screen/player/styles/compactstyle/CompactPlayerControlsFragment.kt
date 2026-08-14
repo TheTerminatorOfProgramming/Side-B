@@ -120,10 +120,10 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
                 binding.styleSettings.rippleColor = scheme.surfaceColor.toColorStateList()
                 binding.sleepTimer.rippleColor = scheme.surfaceColor.toColorStateList()
 
-                binding.queueInfoContainer?.backgroundTintList = scheme.primaryColor.toColorStateList()
+                binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
                 binding.queueInfo.setTextColor(scheme.surfaceColor)
 
-                val foregroundDrawable = binding.queueInfoContainer?.foreground
+                val foregroundDrawable = binding.queueInfoContainer.foreground
 
                 if (foregroundDrawable is RippleDrawable) {
                     // Set your ripple color using ColorStateList for dynamic tints

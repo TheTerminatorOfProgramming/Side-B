@@ -50,7 +50,7 @@ fun GlanceModifier.fillBackground(color: ColorProvider, shape: WidgetShape): Gla
 @Composable
 fun Satellite(alignment: Alignment, content: @Composable () -> Unit) {
     Box(
-        modifier = GlanceModifier.fillMaxSize().padding(_root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SATELLITE_INSET),
+        modifier = GlanceModifier.fillMaxSize().padding(SATELLITE_INSET),
         contentAlignment = alignment
     ) { content() }
 }
@@ -91,12 +91,12 @@ fun SatelliteControls(
     available: Dp
 ) {
     val shape = WidgetShape.Stadium
-    val button = GlanceModifier.size(_root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SATELLITE_SKIP)
+    val button = GlanceModifier.size(SATELLITE_SKIP)
     if (action == WidgetAction.Skip) {
-        if (available >= _root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SATELLITE_SKIP * 2 + _root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SATELLITE_GAP + _root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SATELLITE_INSET * 2) {
-            Row(modifier = GlanceModifier.height(_root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SATELLITE_SKIP)) {
+        if (available >= SATELLITE_SKIP * 2 + SATELLITE_GAP + SATELLITE_INSET * 2) {
+            Row(modifier = GlanceModifier.height(SATELLITE_SKIP)) {
                 PreviousButton(button, colors, shape)
-                Spacer(GlanceModifier.width(_root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SATELLITE_GAP))
+                Spacer(GlanceModifier.width(SATELLITE_GAP))
                 NextButton(button, colors, shape)
             }
         } else {

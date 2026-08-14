@@ -125,7 +125,7 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         _binding?.let { nonNullBinding ->
             nonNullBinding.title.text = currentSong.title
             nonNullBinding.text.text = getSongArtist(currentSong)
-            nonNullBinding.queueInfo?.text = getNextSongInfoSimple(nextSong)
+            nonNullBinding.queueInfo.text = getNextSongInfoSimple(nextSong)
         }
     }
 

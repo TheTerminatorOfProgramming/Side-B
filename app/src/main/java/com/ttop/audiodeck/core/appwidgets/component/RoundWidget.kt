@@ -39,18 +39,18 @@ fun RoundWidget(
             surface(diameter)
 
             if (showControls) {
-                _root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.Satellite(
+                Satellite(
                     controlsAt
                 ) {
-                    _root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.SatelliteControls(
+                    SatelliteControls(
                         action = satellite,
                         playbackState = playbackState,
                         colors = colors,
                         available = diameter
                     )
                 }
-                _root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.Satellite(playAt) {
-                    _root_ide_package_.com.ttop.audiodeck.core.appwidgets.component.PlayPauseButton(
+                Satellite(alignment = playAt) {
+                    PlayPauseButton(
                         modifier = GlanceModifier.size(SATELLITE_PLAY),
                         playbackState = playbackState,
                         colors = colors,
