@@ -2,25 +2,21 @@ package com.ttop.audiodeck.playback
 
 object Playback {
     // Custom commands
-    const val TOGGLE_SHUFFLE = "com.ttop.audiodeck.command.shuffle.toggle"
-    const val SHUFFLE_OFF = "com.ttop.audiodeck.command.shuffle.off"
-    const val SHUFFLE_ON = "com.ttop.audiodeck.command.shuffle.on"
+    const val TOGGLE_SHUFFLE = "com.mardous.booming.command.shuffle.toggle"
+    const val CYCLE_REPEAT = "com.mardous.booming.command.repeat.cycle"
+    const val TOGGLE_FAVORITE = "com.mardous.booming.command.toggle_favorite"
+    const val RESTORE_PLAYBACK = "com.mardous.booming.command.restore_playback"
 
-    const val CYCLE_REPEAT = "com.ttop.audiodeck.command.repeat.cycle"
-    const val REPEAT_OFF = "com.ttop.audiodeck.command.repeat.off"
-    const val REPEAT_ALL = "com.ttop.audiodeck.command.repeat.all"
-    const val REPEAT_ONE = "com.ttop.audiodeck.command.repeat.one"
+    const val SET_UNSHUFFLED_ORDER = "com.mardous.booming.command.set.unshuffled_order"
+    const val SET_STOP_POSITION = "com.mardous.booming.command.set.stop_position"
 
-    const val TOGGLE_FAVORITE = "com.ttop.audiodeck.command.toggle_favorite"
-
-    const val RESTORE_PLAYBACK = "com.ttop.audiodeck.command.restore_playback"
-
-    const val SET_UNSHUFFLED_ORDER = "com.ttop.audiodeck.command.set.unshuffled_order"
-    const val SET_STOP_POSITION = "com.ttop.audiodeck.command.set.stop_position"
+    // Result extras reported back by TOGGLE_SHUFFLE and CYCLE_REPEAT
+    const val EXTRA_SHUFFLE_MODE = "com.mardous.booming.extra.shuffle_mode"
+    const val EXTRA_REPEAT_MODE = "com.mardous.booming.extra.repeat_mode"
 
     // Custom events
-    const val EVENT_MEDIA_CONTENT_CHANGED = "com.ttop.audiodeck.event.media_content_changed"
-    const val EVENT_FAVORITE_CONTENT_CHANGED = "com.ttop.audiodeck.event.favorite_content_changed"
-    const val EVENT_PLAYBACK_RESTORED = "com.ttop.audiodeck.event.playback_restored"
-    const val EVENT_PLAYBACK_STARTED = "com.ttop.audiodeck.event.playback_started"
+    const val EVENT_MEDIA_CONTENT_CHANGED = "com.mardous.booming.event.media_content_changed"
+    const val EVENT_FAVORITE_CONTENT_CHANGED = "com.mardous.booming.event.favorite_content_changed"
+    const val EVENT_PLAYBACK_RESTORED = "com.mardous.booming.event.playback_restored"
+    const val EVENT_PLAYBACK_STARTED = "com.mardous.booming.event.playback_started"
 }

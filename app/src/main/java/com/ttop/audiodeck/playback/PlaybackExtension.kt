@@ -18,6 +18,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.media.songInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.toString
 
 /**
  * Extra parameter indicating when a MediaItem was generated from a Song
@@ -30,6 +31,19 @@ internal fun MediaSession.isRemoteController(controller: MediaSession.Controller
     return isMediaNotificationController(controller) ||
             isAutoCompanionController(controller) ||
             isAutomotiveController(controller)
+}
+
+/** Whether a controller may browse the library and issue commands that change stored data */
+@OptIn(UnstableApi::class)
+internal fun MediaSession.isTrustedController(controller: MediaSession.ControllerInfo): Boolean {
+    return controller.isTrusted || isRemoteController(controller)
+}
+
+/** The order the repeat button cycles through */
+internal fun nextRepeatMode(current: Int): Int = when (current) {
+    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+    else -> Player.REPEAT_MODE_OFF
 }
 
 val Player.mediaItems: List<MediaItem>
@@ -53,7 +67,6 @@ suspend fun Player.captureQueueSnapshot(
         var windowIndex = timeline.getFirstWindowIndex(shuffleMode)
         val window = Timeline.Window()
 
-
         while (windowIndex != C.INDEX_UNSET && pos < windowCount) {
             if (currentMediaItemIndex == windowIndex) queuePosition = pos
 
@@ -61,8 +74,7 @@ suspend fun Player.captureQueueSnapshot(
             indicesInTimeline[pos] = windowIndex
 
             pos++
-            windowIndex =
-                timeline.getNextWindowIndex(windowIndex, Player.REPEAT_MODE_OFF, shuffleMode)
+            windowIndex = timeline.getNextWindowIndex(windowIndex, Player.REPEAT_MODE_OFF, shuffleMode)
         }
 
         QueueSnapshot(mediaItems, indicesInTimeline, queuePosition)
@@ -99,8 +111,7 @@ fun buildBrowsableMediaItem(
 ): MediaItem {
     val gridExtras = if (showAsGrid) {
         Bundle().apply {
-            putInt(
-                MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE,
+            putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE,
                 MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM)
             putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE,
                 MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM)
