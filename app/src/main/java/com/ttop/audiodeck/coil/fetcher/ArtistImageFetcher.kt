@@ -12,7 +12,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.coil.model.ArtistImage
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.util.ImageSize

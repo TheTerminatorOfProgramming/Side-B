@@ -10,8 +10,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.common.Player.REPEAT_MODE_OFF
-import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -28,14 +26,13 @@ import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.ProgressObserver
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
-import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.playback.QueueStateHolder
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.util.EXTRA_INFO
@@ -48,8 +45,6 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.guava.await
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds

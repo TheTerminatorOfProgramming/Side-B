@@ -19,7 +19,7 @@ package com.ttop.audiodeck.util.cursor
 
 import android.database.Cursor
 import android.provider.MediaStore.Audio.AudioColumns
-import com.ttop.audiodeck.data.local.repository.RealSongRepository
+import com.ttop.audiodeck.data.repository.RealSongRepository
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 

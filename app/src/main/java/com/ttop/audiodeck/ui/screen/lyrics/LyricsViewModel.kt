@@ -14,7 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key
 import com.ttop.audiodeck.data.local.lyrics.InstrumentalDetector
-import com.ttop.audiodeck.data.local.repository.LyricsRepository
+import com.ttop.audiodeck.data.repository.LyricsRepository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics

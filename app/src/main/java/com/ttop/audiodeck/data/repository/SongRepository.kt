@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.data.local.repository
+package com.ttop.audiodeck.data.repository
 
 import android.annotation.SuppressLint
 import android.content.ClipDescription

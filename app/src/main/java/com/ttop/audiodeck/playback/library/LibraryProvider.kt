@@ -13,7 +13,7 @@ import com.ttop.audiodeck.coil.CoverProvider.Companion.GENRE_COVER_PATH
 import com.ttop.audiodeck.coil.CoverProvider.Companion.PLAYLIST_COVER_PATH
 import com.ttop.audiodeck.coil.CoverProvider.Companion.getImageUri
 import com.ttop.audiodeck.core.model.CategoryInfo
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.media.albumInfo
@@ -23,7 +23,6 @@ import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.playback.buildBrowsableMediaItem
 import com.ttop.audiodeck.playback.buildPlayableMediaItem
 import com.ttop.audiodeck.util.Preferences
-import kotlin.compareTo
 
 class LibraryProvider(private val repository: Repository) {
     @Volatile

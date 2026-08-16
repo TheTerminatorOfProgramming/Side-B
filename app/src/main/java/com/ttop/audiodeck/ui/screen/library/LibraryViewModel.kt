@@ -34,7 +34,7 @@ import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.local.room.*
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongsEntity
@@ -54,9 +54,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
-import kotlin.collections.copy
 import kotlin.coroutines.resume
-import kotlin.toString
 
 class LibraryViewModel(
     private val repository: Repository,

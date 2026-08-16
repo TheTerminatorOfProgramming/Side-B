@@ -2,7 +2,7 @@ package com.ttop.audiodeck.ui.screen.library.playlists
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
-import com.ttop.audiodeck.data.local.repository.PlaylistRepository
+import com.ttop.audiodeck.data.repository.PlaylistRepository
 import com.ttop.audiodeck.data.local.room.SongEntity
 
 class PlaylistDetailViewModel(

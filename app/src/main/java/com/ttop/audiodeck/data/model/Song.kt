@@ -21,13 +21,9 @@ import android.content.ContentUris
 import android.net.Uri
 import android.os.Parcelable
 import android.provider.MediaStore
-import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import com.ttop.audiodeck.coil.CoverProvider
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
-import com.ttop.audiodeck.data.local.repository.RealSongRepository.Companion.getAudioContentUri
-import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.data.repository.RealSongRepository.Companion.getAudioContentUri
 import com.ttop.audiodeck.playback.buildPlayableMediaItem
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize

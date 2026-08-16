@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.data.local.repository
+package com.ttop.audiodeck.data.repository
 
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.AudioColumns

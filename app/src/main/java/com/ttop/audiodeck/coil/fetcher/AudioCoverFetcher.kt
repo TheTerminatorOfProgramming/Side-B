@@ -12,7 +12,7 @@ import coil3.request.Options
 import com.kyant.taglib.TagLib
 import com.ttop.audiodeck.coil.model.AudioCover
 import com.ttop.audiodeck.coil.util.AudioCoverUtils
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown

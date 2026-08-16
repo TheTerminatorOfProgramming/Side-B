@@ -3,7 +3,7 @@ package com.ttop.audiodeck.ui.screen.library.artists
 import android.app.Application
 import androidx.lifecycle.*
 import com.ttop.audiodeck.core.sort.sortedByMediaName
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
