@@ -672,6 +672,7 @@
     <string name="replay_gain">ReplayGain</string>
     <string name="reset_action">Reset</string>
     <string name="reset_artist_image">Reset Artist image</string>
+    <string name="restart_app_message">The app will restart to complete the process.</string>
     <string name="restore_default">Restore default</string>
     <string name="saved_playlist_x">Saved playlist %s.</string>
     <string name="saved_x_playlists">Saved %1$d playlists.</string>

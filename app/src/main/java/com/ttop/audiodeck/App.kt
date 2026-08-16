@@ -17,7 +17,10 @@
 
 package com.ttop.audiodeck
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
+import android.os.Process
 import android.os.StrictMode
 import android.os.StrictMode.ThreadPolicy
 import android.os.StrictMode.VmPolicy
@@ -41,6 +44,7 @@ import com.ttop.audiodeck.ui.screen.error.ErrorActivity
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
+import kotlin.system.exitProcess
 
 class App : Application(), SingletonImageLoader.Factory {
 
@@ -157,5 +161,17 @@ class App : Application(), SingletonImageLoader.Factory {
                 .penaltyFlashScreen()
                 .build()
         )
+    }
+
+    companion object {
+        fun restart(activity: Activity) {
+            val intent = Intent(activity, MainActivity::class.java)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            activity.finish()
+            activity.startActivity(intent)
+
+            Process.killProcess(Process.myPid())
+            exitProcess(0)
+        }
     }
 }
