@@ -40,7 +40,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
+import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
@@ -104,8 +104,8 @@ fun AboutScreen(
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },
-                onIntroClick = {
-                    context.startActivity(Intent(context, PermissionsActivity::class.java))
+                onOnboardClick = {
+                    context.startActivity(Intent(context, OnboardActivity::class.java))
                 },
                 onLicensesClick = {
                     onNavigateToId(R.id.nav_licenses)
@@ -122,7 +122,7 @@ fun AboutHeader(
     official: Boolean = false,
     installDate: String,
     onGitHubClick: () -> Unit = {},
-    onIntroClick: () -> Unit = {},
+    onOnboardClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -193,9 +193,9 @@ fun AboutHeader(
 
             ActionButton(
                 icon = R.drawable.ic_info_24dp,
-                label = stringResource(R.string.intro),
+                label = stringResource(R.string.onboard),
                 modifier = Modifier.weight(1f),
-                onClick = onIntroClick,
+                onClick = onOnboardClick,
                 context = context,
                 enabled = true
             )

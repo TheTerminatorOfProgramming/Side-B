@@ -30,17 +30,13 @@ import androidx.core.app.ActivityCompat.requestPermissions
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.getNecessaryPermissions
 import com.ttop.audiodeck.extensions.rootView
 
 abstract class AbsBaseActivity : AbsThemeActivity() {
 
     private lateinit var permissions: Array<String>
     private var hadPermissions = false
-    private var permissionDeniedMessage: String? = null
-
-    private fun getPermissionDeniedMessage(): String {
-        return permissionDeniedMessage ?: getString(R.string.permissions_denied)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,31 +49,25 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
         super.onResume()
         val hasPermissions = hasPermissions()
         if (hasPermissions != hadPermissions) {
-            hadPermissions = hasPermissions()
-            onHasPermissionsChanged(hasPermissions())
+            hadPermissions = hasPermissions
+            onHasPermissionsChanged(hasPermissions)
         }
+    }
+
+    private fun requestPermissions() {
+        requestPermissions(this, permissions, PERMISSION_REQUEST)
     }
 
     protected open fun onHasPermissionsChanged(hasPermissions: Boolean) {}
 
-    protected fun requestPermissions() {
-        requestPermissions(this, permissions, PERMISSION_REQUEST)
-    }
-
     protected open fun getPermissionsToRequest(): Array<String> {
-        return mutableSetOf<String>().apply {
-            add(READ_MEDIA_AUDIO)
-            add(POST_NOTIFICATIONS)
-        }.toTypedArray()
+        return getNecessaryPermissions().toTypedArray()
     }
 
     protected fun hasPermissions(): Boolean {
-        for (permission in permissions) {
-            if (ActivityCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
-                return false
-            }
+        return permissions.all {
+            ActivityCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
         }
-        return true
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -85,17 +75,15 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
         if (requestCode == PERMISSION_REQUEST) {
             for (grantResult in grantResults) {
                 if (grantResult != PackageManager.PERMISSION_GRANTED) {
-                    if (shouldShowRequestPermissionRationale(this, READ_MEDIA_AUDIO) ||
-                        shouldShowRequestPermissionRationale(this, READ_MEDIA_IMAGES) ||
-                        shouldShowRequestPermissionRationale(this, READ_EXTERNAL_STORAGE) ||
-                        shouldShowRequestPermissionRationale(this, WRITE_EXTERNAL_STORAGE)) {
-                        // LastFmUser has deny from permission dialog
-                        Snackbar.make(snackBarContainer, getPermissionDeniedMessage(), Snackbar.LENGTH_SHORT)
+                    val shouldShowRationale = this.permissions.any {
+                        shouldShowRequestPermissionRationale(this, it)
+                    }
+                    if (shouldShowRationale) {
+                        Snackbar.make(snackBarContainer, getString(R.string.permissions_denied), Snackbar.LENGTH_SHORT)
                             .setAction(R.string.action_grant) { requestPermissions() }
                             .show()
                     } else {
-                        // LastFmUser has deny permission and checked never show permission dialog so you can redirect to Application settings page
-                        Snackbar.make(snackBarContainer, getPermissionDeniedMessage(), Snackbar.LENGTH_INDEFINITE)
+                        Snackbar.make(snackBarContainer, getString(R.string.permissions_denied), Snackbar.LENGTH_INDEFINITE)
                             .setAction(R.string.settings_title) {
                                 startActivity(
                                     Intent()

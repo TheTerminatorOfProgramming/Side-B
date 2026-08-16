@@ -204,8 +204,8 @@
     <string name="app_shortcut_top_tracks_short">Top Tracks</string>
 
     <!-- About page -->
-    <string name="intro">Open intro</string>
     <string name="licenses">Licenses</string>
+    <string name="onboard">Open onboard</string>
     <string name="view_profile_on_github">View profile</string>
 
     <!-- SAF -->
@@ -249,7 +249,7 @@
     <string name="blacklist_summary">The content of blacklisted folders is hidden from your library.</string>
     <string name="blacklist_title">Blacklist</string>
     <string name="compact_scrollbar_summary">Have the scrollbar only use half the screen size for the height for easy access.</string>
-    <string name="compact_scrollbar_title">Use compact scrollbar</string>
+    <string name="compact_scrollbar_title">Compact scrollbar</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder.</string>
     <string name="recursive_folder_actions_title">Actions affecting subfolders</string>
     <string name="trash_music_summary">Send deleted files to trash.</string>
@@ -468,6 +468,7 @@
     <string name="album_or_artist_shuffle_all">Shuffle all</string>
     <string name="albums_label">Albums</string>
     <string name="albums_shuffle">Albums shuffle</string>
+    <string name="appearance">Appearance</string>
     <string name="arranger">Arranger</string>
     <string name="artist">Artist</string>
     <string name="artists_label">Artists</string>
@@ -575,6 +576,9 @@
     <string name="image_size_small">Small (faster, low quality)</string>
     <string name="import_action">Import</string>
     <string name="imported_playlist_x">Imported playlist \"%1$s\".</string>
+    <string name="initial_configuration_note">You can always change these settings later.</string>
+    <string name="initial_configuration_subtitle">Customize AudioDeck to your liking before you start.</string>
+    <string name="initial_configuration_title">Initial Configuration</string>
     <string name="keyboard">Keyboard</string>
     <string name="label_bit_rate">Bitrate</string>
     <string name="label_channels">Channels</string>
@@ -630,6 +634,8 @@
     <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it.</string>
     <string name="permission_read_images_title">Read images (optional)</string>
     <string name="permissions_denied">Permissions denied</string>
+    <string name="permissions_subtitle">Grant access to your music files and nearby devices to get the best playback experience.</string>
+    <string name="permissions_title">Permissions needed</string>
     <string name="pick_from_local_storage">Pick from local storage</string>
     <string name="play_info">Play info</string>
     <string name="playback_error_code">Playback error (%s).</string>
@@ -674,6 +680,7 @@
     <string name="reset_artist_image">Reset Artist image</string>
     <string name="restart_app_message">The app will restart to complete the process.</string>
     <string name="restore_default">Restore default</string>
+    <string name="restore_from_backup">Restore from backup</string>
     <string name="saved_playlist_x">Saved playlist %s.</string>
     <string name="saved_x_playlists">Saved %1$d playlists.</string>
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d.</string>
@@ -753,7 +760,7 @@
     <string name="view_type_colored_card">Colored card</string>
     <string name="view_type_normal">Normal</string>
     <string name="web_search">Web Search</string>
-    <string name="welcome_to_x">Welcome to %s</string>
+    <string name="welcome_to">Welcome to</string>
     <string name="x_selected">%d selected</string>
     <string name="year">Year</string>
     <string name="yes">Yes</string>

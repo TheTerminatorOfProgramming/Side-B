@@ -88,17 +88,6 @@ fun File.getFileProviderUri(context: Context): Uri =
 
 fun File.toAudioFile(): AudioFile? = runCatching { AudioFileIO.read(this) }.getOrNull()
 
-val AudioHeader.formatFixed: String
-    get() = this.format.let {
-        when (it) {
-            "Opus Vorbis 1.0" -> "Opus"
-            "Apple Lossless" -> "ALAC"
-            "FLAC 24 bits" -> "FLAC"
-            "MPEG-1 Layer 3" -> "MP3"
-            else -> it
-        }
-    }
-
 /**
  * Reads this stream completely as a String.
  *

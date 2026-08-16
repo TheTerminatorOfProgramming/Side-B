@@ -63,6 +63,10 @@ object Preferences : KoinComponent {
         preferences.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
+    var onboardShown: Boolean
+        get() = preferences.getBoolean("onboard_shown", false)
+        set(value) = preferences.edit { putBoolean("onboard_shown", value) }
+
     var generalTheme: String
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.AUTO)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }

@@ -24,7 +24,6 @@ import com.ttop.audiodeck.core.model.player.MetadataField.Content.Format
 import com.ttop.audiodeck.core.model.player.MetadataField.Content.SampleRate
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.files.formatFixed
 import com.ttop.audiodeck.extensions.files.toAudioFile
 import com.ttop.audiodeck.extensions.utilities.DEFAULT_INFO_DELIMITER
 import kotlinx.parcelize.Parcelize
@@ -71,7 +70,7 @@ class MetadataField(
                                 SampleRate -> metadataReader.sampleRate()
                                 Format -> File(song.data).toAudioFile()
                                     ?.audioHeader
-                                    ?.formatFixed
+                                    ?.format
 
                                 else -> null
                             }

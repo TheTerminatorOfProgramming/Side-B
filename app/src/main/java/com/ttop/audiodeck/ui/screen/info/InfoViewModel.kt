@@ -173,7 +173,6 @@ class InfoViewModel(private val repository: Repository) : ViewModel() {
 
     private fun getAudioHeader(header: AudioHeader?, metadataReader: MetadataReader): AudioHeaderInfo {
         return AudioHeaderInfo(
-//            format = header?.formatFixed,
             format = header?.format,
             bitrate = metadataReader.bitrate(),
             sampleRate = metadataReader.sampleRate(),

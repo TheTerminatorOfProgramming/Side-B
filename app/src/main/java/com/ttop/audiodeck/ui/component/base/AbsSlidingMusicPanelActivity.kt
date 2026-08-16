@@ -63,6 +63,7 @@ import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
+import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.dip
@@ -83,8 +84,8 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
-import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
@@ -168,7 +169,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!hasPermissions()) {
-            startActivity(Intent(this, PermissionsActivity::class.java))
+            startActivity(
+                Intent(this, OnboardActivity::class.java)
+                    .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+            )
             finish()
         }
 
