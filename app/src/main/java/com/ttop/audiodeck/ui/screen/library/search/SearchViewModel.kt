@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.data.SearchFilter
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.extensions.media.indexOfSong

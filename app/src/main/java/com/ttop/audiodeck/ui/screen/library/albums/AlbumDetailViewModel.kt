@@ -2,7 +2,7 @@ package com.ttop.audiodeck.ui.screen.library.albums
 
 import android.app.Application
 import androidx.lifecycle.*
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import kotlinx.coroutines.Dispatchers

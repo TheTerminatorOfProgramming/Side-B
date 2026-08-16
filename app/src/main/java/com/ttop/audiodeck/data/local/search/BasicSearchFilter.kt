@@ -19,8 +19,8 @@ package com.ttop.audiodeck.data.local.search
 
 import android.os.Parcelable
 import com.ttop.audiodeck.data.SearchFilter
-import com.ttop.audiodeck.data.local.repository.RealAlbumRepository
-import com.ttop.audiodeck.data.local.repository.SearchRepository
+import com.ttop.audiodeck.data.repository.RealAlbumRepository
+import com.ttop.audiodeck.data.repository.SearchRepository
 import com.ttop.audiodeck.data.model.search.SearchQuery.FilterMode
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize

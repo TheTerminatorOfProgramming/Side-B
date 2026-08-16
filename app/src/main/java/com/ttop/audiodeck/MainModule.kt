@@ -25,7 +25,7 @@ import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MediaStoreWriter
-import com.ttop.audiodeck.data.local.repository.*
+import com.ttop.audiodeck.data.repository.*
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.data.remote.jsonHttpClient

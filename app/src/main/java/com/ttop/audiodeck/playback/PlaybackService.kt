@@ -66,7 +66,7 @@ import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.model.queue.QueuePosition
 import com.ttop.audiodeck.data.local.MediaStoreObserver
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.network.NetworkFeature

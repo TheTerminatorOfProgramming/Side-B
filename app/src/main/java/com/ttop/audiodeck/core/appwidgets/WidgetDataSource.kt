@@ -10,7 +10,7 @@ import com.ttop.audiodeck.core.appwidgets.config.SongSource
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.appwidgets.widget.LibraryWidget
 import com.ttop.audiodeck.core.palette.PaletteProcessor
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import org.koin.core.component.KoinComponent

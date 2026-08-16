@@ -1,4 +1,4 @@
-package com.ttop.audiodeck.data.local.repository
+package com.ttop.audiodeck.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences

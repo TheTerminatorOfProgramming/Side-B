@@ -10,7 +10,7 @@ import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.MetadataWriter
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.remote.musicbrainz.artworkUrl
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording

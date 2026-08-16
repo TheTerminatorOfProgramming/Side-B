@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.data.local.repository
+package com.ttop.audiodeck.data.repository
 
 import android.content.Context
 import android.database.Cursor
@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.toString
 
 interface SmartRepository {
     suspend fun topAlbums(): List<Album>
