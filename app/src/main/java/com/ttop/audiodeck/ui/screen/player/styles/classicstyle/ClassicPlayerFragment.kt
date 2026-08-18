@@ -18,12 +18,10 @@
 package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 
 import android.animation.AnimatorSet
-import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
-import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageView
 import androidx.appcompat.widget.Toolbar
@@ -31,13 +29,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.updatePadding
-import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-import com.h6ah4i.android.widget.advrecyclerview.animator.RefactoredDefaultItemAnimator
-import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
-import com.h6ah4i.android.widget.advrecyclerview.utils.WrapperAdapterUtils
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
@@ -51,20 +42,11 @@ import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerBinding
-import com.ttop.audiodeck.extensions.isLandscapeTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.iconTint
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.ISongCallback
-import com.ttop.audiodeck.ui.adapters.song.PlayingQueueSongAdapter
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.util.PANEL_STATE
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * @author Christians M. A. (mardous)

@@ -553,7 +553,6 @@
     <string name="get_started">Get Started</string>
     <string name="go_to_current_track">Go to current track</string>
     <string name="go_to_label">Go to</string>
-    <string name="go_to_position">Re-sync position</string>
     <string name="grant_access_action">Grant access</string>
     <string name="granted">Granted</string>
     <string name="grid_size_1" translatable="false">1</string>
@@ -662,8 +661,6 @@
     <string name="playlists_label">Playlists</string>
     <string name="publisher">Publisher</string>
     <string name="put_after_current_track">Put after current track</string>
-    <string name="queue_locked">Queue locked</string>
-    <string name="queue_unlocked">Queue unlocked</string>
     <string name="release_years_label">Years</string>
     <string name="remove_action">Remove</string>
     <string name="remove_cover">Remove cover</string>

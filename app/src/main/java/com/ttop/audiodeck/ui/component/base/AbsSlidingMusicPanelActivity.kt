@@ -79,10 +79,8 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
-import com.ttop.audiodeck.ui.screen.info.PlayInfoFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
-import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment

@@ -4,13 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
 import androidx.core.app.ShareCompat
-import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.databinding.ActivityErrorBinding
 import com.ttop.audiodeck.extensions.applyWindowInsets
-import com.ttop.audiodeck.extensions.fileProviderAuthority
 import com.ttop.audiodeck.extensions.files.asFormattedFileTime
 import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.openUrl

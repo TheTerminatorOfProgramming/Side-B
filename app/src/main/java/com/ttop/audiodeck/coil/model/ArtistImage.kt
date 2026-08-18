@@ -3,15 +3,21 @@ package com.ttop.audiodeck.coil.model
 import android.net.Uri
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 
-class ArtistImage(val id: Long, val coverUri: Uri, val name: String) {
+class ArtistImage(
+    val id: Long,
+    val name: String,
+    val coverUri: Uri,
+    val isAlbumArtist: Boolean
+) {
     val isNameUnknown = name.isArtistNameUnknown()
 
     override fun toString(): String {
         return buildString {
             append("ArtistImage{")
             append("id=$id,")
+            append("name='$name',")
             append("coverUri=$coverUri,")
-            append("name='$name'")
+            append("isAlbumArtist=$isAlbumArtist")
             append("}")
         }
     }

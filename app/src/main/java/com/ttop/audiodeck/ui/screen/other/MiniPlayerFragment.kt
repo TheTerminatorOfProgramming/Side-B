@@ -28,7 +28,6 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import coil3.request.Disposable
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
-import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
@@ -53,6 +52,7 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -148,7 +148,14 @@ open class MiniPlayerFragment: Fragment(if (Preferences.roundArtwork) R.layout.f
         setUpProgressStyle()
 
         binding.queue.setOnClickListener {
-            findNavController().navigate(R.id.nav_queue)
+            goToDestination(
+                activity = requireActivity(),
+                destinationId = R.id.nav_queue,
+                args = QueueFragmentArgs.Builder()
+                    .setFromPlayer(false)
+                    .build()
+                    .toBundle()
+            )
             view.performHapticFeedback()
         }
 

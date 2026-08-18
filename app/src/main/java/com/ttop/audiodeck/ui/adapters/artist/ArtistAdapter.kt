@@ -25,8 +25,6 @@ import android.view.ViewGroup
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.imageview.ShapeableImageView
-import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.core.sort.ArtistSortMode

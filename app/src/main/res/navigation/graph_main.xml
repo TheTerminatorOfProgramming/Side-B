@@ -56,7 +56,12 @@
     <dialog
         android:id="@+id/nav_queue"
         android:name="com.ttop.audiodeck.ui.screen.queue.QueueFragment"
-        android:label="QueueFragment"/>
+        android:label="QueueFragment">
+        <argument
+            android:name="from_player"
+            app:argType="boolean"
+            android:defaultValue="false" />
+    </dialog>
 
     <fragment
         android:id="@+id/nav_album_detail"

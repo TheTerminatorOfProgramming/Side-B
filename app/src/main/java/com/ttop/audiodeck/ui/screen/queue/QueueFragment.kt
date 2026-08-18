@@ -24,6 +24,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -35,9 +36,11 @@ import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.getValue
 
 /**
  * @author Christians M. A. (mardous)
@@ -45,6 +48,8 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 class QueueFragment : BottomSheetDialogFragment() {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
+
+    private val arguments: QueueFragmentArgs by navArgs()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
@@ -78,6 +83,7 @@ class QueueFragment : BottomSheetDialogFragment() {
                                         .toChooser(getString(R.string.action_share))
                                 )
                             },
+                            isFromPlayer = arguments.fromPlayer,
                             onDetailsClick = { song ->
                                 findNavController()
                                     .navigate(R.id.nav_song_details, songDetailArgs(song))

@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.ui.component.base
 
-import android.Manifest.permission.*
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager

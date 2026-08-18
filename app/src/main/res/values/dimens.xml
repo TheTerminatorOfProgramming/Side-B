@@ -5,7 +5,6 @@
 
     <dimen name="fab_margin_top_left_right">16dp</dimen>
     <dimen name="fab_size_padding">96dp</dimen>
-    <dimen name="permission_margin">24dp</dimen>
     <dimen name="info_view_margin_horizontal">24dp</dimen>
     <dimen name="header_margin_horizontal">20dp</dimen>
 
@@ -16,7 +15,6 @@
     <dimen name="bottom_nav_mini_player_height">135dp</dimen>
     <dimen name="menu_fab_queue_not_empty">140dp</dimen>
     <dimen name="about_height">300dp</dimen>
-    <dimen name="queue_height">600dp</dimen>
     <dimen name="sheet_height">750dp</dimen>
     <dimen name="dialog_height">650dp</dimen>
     <dimen name="icon_notification_size">32dp</dimen>

@@ -67,10 +67,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -386,6 +388,7 @@ private fun ConfigurationStepContent(
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    val hapticFeedback = LocalHapticFeedback.current
 
     val coroutineScope = rememberCoroutineScope()
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
@@ -458,7 +461,8 @@ private fun ConfigurationStepContent(
                 title = stringResource(R.string.general_theme_title),
                 supportingContent = {
                     ButtonGroup(
-                        onSelected = { preferences.edit { putString(GENERAL_THEME, it) } },
+                        onSelected = {
+                            preferences.edit { putString(GENERAL_THEME, it) } },
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
@@ -508,7 +512,12 @@ private fun ConfigurationStepContent(
 
         item {
             OnboardPreference(
-                onClick = { preferences.edit { putBoolean(ROUND_ARTWORK, !roundArtwork) } },
+                onClick = {
+                    preferences.edit { putBoolean(ROUND_ARTWORK, !roundArtwork) }
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.Confirm
+                    )
+                          },
                 title = stringResource(R.string.round_artwork_title),
                 trailingContent = {
                     Switch(
@@ -522,7 +531,12 @@ private fun ConfigurationStepContent(
 
         item {
             OnboardPreference(
-                onClick = { preferences.edit { putBoolean(COMPACT_SCROLLBAR, !compactScrollbar) } },
+                onClick = {
+                    preferences.edit { putBoolean(COMPACT_SCROLLBAR, !compactScrollbar) }
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.Confirm
+                    )
+                          },
                 title = stringResource(R.string.compact_scrollbar_title),
                 trailingContent = {
                     Switch(

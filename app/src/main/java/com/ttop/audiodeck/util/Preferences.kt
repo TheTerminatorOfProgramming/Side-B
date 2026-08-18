@@ -261,10 +261,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INITIALIZED_BLACKLIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_BLACKLIST, value) }
 
-    var initializedWhitelist: Boolean
-        get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
-        set(value) = preferences.edit { putBoolean(INITIALIZED_WHITELIST, value) }
-
     var voiceSearchAsDefault: Boolean
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
@@ -306,9 +302,6 @@ object Preferences : KoinComponent {
 
     inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
-
-    inline fun <reified T : Enum<T>> SharedPreferences.enumValueByOrdinal(key: String, defaultValue: T): T =
-        getInt(key, defaultValue.ordinal).toEnum<T>() ?: defaultValue
 }
 
 interface GeneralTheme {
@@ -380,7 +373,6 @@ const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
 const val START_DIRECTORY = "start_directory"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
-const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"

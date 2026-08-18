@@ -85,6 +85,7 @@ import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPrefer
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
+import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.combine
@@ -273,13 +274,15 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 view?.performHapticFeedback()
                 onQuickActionEvent(NowPlayingAction.TogglePlayState)
             }
+
             is GestureType.LongPress -> {
                 view?.performHapticFeedback()
                 onQuickActionEvent(NowPlayingAction.Lyrics)
             }
+
             is GestureType.DoubleTap -> {
                 when (gestureType.type) {
-                    GestureType.DoubleTap.TYPE_LEFT_EDGE ->onQuickActionEvent(NowPlayingAction.SeekBackward)
+                    GestureType.DoubleTap.TYPE_LEFT_EDGE -> onQuickActionEvent(NowPlayingAction.SeekBackward)
 
                     GestureType.DoubleTap.TYPE_RIGHT_EDGE -> onQuickActionEvent(NowPlayingAction.SeekForward)
 
@@ -288,6 +291,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                     else -> false
                 }
             }
+
             is GestureType.Fling -> {
                 when (gestureType.direction) {
                     GestureType.Fling.DIRECTION_LEFT -> {
@@ -301,31 +305,65 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                     }
 
                     GestureType.Fling.DIRECTION_UP -> {
-
                         when (Preferences.nowPlayingScreen) {
                             NowPlayingScreen.Default -> {
                                 if (requireContext().resources.isTablet) {
-                                    if (!requireContext().resources.isLandscape){
-                                        findNavController().navigate(R.id.nav_queue)
+                                    if (!requireContext().resources.isLandscape) {
+                                        goToDestination(
+                                            activity = requireActivity(),
+                                            destinationId = R.id.nav_queue,
+                                            args = QueueFragmentArgs.Builder()
+                                                .setFromPlayer(true)
+                                                .build()
+                                                .toBundle()
+                                        )
                                     }
-                                }else {
-                                    findNavController().navigate(R.id.nav_queue)
+                                } else {
+                                    goToDestination(
+                                        activity = requireActivity(),
+                                        destinationId = R.id.nav_queue,
+                                        args = QueueFragmentArgs.Builder()
+                                            .setFromPlayer(true)
+                                            .build()
+                                            .toBundle()
+                                    )
                                 }
                             }
 
                             NowPlayingScreen.Compact -> {
-                                if (!requireContext().resources.isTablet){
-                                    findNavController().navigate(R.id.nav_queue)
+                                if (!requireContext().resources.isTablet) {
+                                    goToDestination(
+                                        activity = requireActivity(),
+                                        destinationId = R.id.nav_queue,
+                                        args = QueueFragmentArgs.Builder()
+                                            .setFromPlayer(true)
+                                            .build()
+                                            .toBundle()
+                                    )
                                 }
                             }
 
                             NowPlayingScreen.Full -> {
-                                findNavController().navigate(R.id.nav_queue)
+                                goToDestination(
+                                    activity = requireActivity(),
+                                    destinationId = R.id.nav_queue,
+                                    args = QueueFragmentArgs.Builder()
+                                        .setFromPlayer(true)
+                                        .build()
+                                        .toBundle()
+                                )
                             }
 
                             NowPlayingScreen.Simple -> {
-                                if (!requireContext().resources.isTablet){
-                                    findNavController().navigate(R.id.nav_queue)
+                                if (!requireContext().resources.isTablet) {
+                                    goToDestination(
+                                        activity = requireActivity(),
+                                        destinationId = R.id.nav_queue,
+                                        args = QueueFragmentArgs.Builder()
+                                            .setFromPlayer(true)
+                                            .build()
+                                            .toBundle()
+                                    )
                                 }
                             }
                         }
@@ -438,7 +476,14 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             NowPlayingAction.OpenPlayQueue -> {
                 requireView().performHapticFeedback()
-                findNavController().navigate(R.id.nav_queue)
+                            goToDestination(
+                activity = requireActivity(),
+                destinationId = R.id.nav_queue,
+                args = QueueFragmentArgs.Builder()
+                    .setFromPlayer(true)
+                    .build()
+                    .toBundle()
+            )
                 true
             }
 

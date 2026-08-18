@@ -4,7 +4,6 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutManager
 import android.os.Bundle
-import android.view.View
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
 import androidx.media3.common.util.UnstableApi

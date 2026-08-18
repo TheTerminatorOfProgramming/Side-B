@@ -24,7 +24,6 @@ import com.ttop.audiodeck.extensions.fileProviderAuthority
 import com.ttop.audiodeck.util.StorageUtil
 import org.jaudiotagger.audio.AudioFile
 import org.jaudiotagger.audio.AudioFileIO
-import org.jaudiotagger.audio.AudioHeader
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream

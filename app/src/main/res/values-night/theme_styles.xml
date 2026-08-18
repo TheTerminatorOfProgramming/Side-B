@@ -33,6 +33,8 @@
         <item name="colorControlHighlight">@color/grey</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
         <item name="android:textColorSecondary">?colorPrimary</item>
+        <item name="actionModeStyle">@style/ActionModeStyleBlack</item>
+        <item name="actionBarTheme">@style/MyActionBarThemeBlack</item>
         <item name="colorAccent">?colorPrimary</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
