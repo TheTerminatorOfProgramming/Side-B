@@ -107,13 +107,25 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.queueFlow.collect { queue ->
-                if (queue.isEmpty()) {
-                    binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        bottomMargin = dip(R.dimen.menu_fab_queue_empty)
+                if (resources.isTablet) {
+                    if (queue.isEmpty()) {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_empty_tab)
+                        }
+                    }else {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_not_empty_tab)
+                        }
                     }
                 }else {
-                    binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        bottomMargin = dip(R.dimen.menu_fab_queue_not_empty)
+                    if (queue.isEmpty()) {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_empty)
+                        }
+                    }else {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_not_empty)
+                        }
                     }
                 }
             }
