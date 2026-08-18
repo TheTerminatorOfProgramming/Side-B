@@ -7,7 +7,7 @@
 ### Modern design. Pure sound. Fully yours.
 
 [![Platform](https://img.shields.io/badge/Platform-Android-green.svg?style=for-the-badge&logo=android)](https://android.com/)
-[![API](https://img.shields.io/badge/API-34%2B-green.svg?&style=for-the-badge&logo=android)](https://android-arsenal.com/api?level=34)
+[![API](https://img.shields.io/badge/API-37%2B-green.svg?&style=for-the-badge&logo=android)](https://android-arsenal.com/api?level=37)
 
 <a href="https://github.com/TheTerminatorOfProgramming/releases"><img src="assets/badge-github.png" height="60" alt="GitHub Release"></a>
 
