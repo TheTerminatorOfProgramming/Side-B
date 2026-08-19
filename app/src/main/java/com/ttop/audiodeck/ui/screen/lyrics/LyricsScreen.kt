@@ -36,6 +36,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme.Mode
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
@@ -84,7 +85,7 @@ fun CoverLyricsScreen(
                 playerViewModel = playerViewModel,
                 settings = lyricsViewSettings,
                 contentPadding = PaddingValues(vertical = 96.dp, horizontal = 16.dp),
-                contentColor = Color(playerColorScheme.toolbarColor),
+                contentColor = Color(playerColorScheme.primaryColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
                 isPlaying = isPlaying,
@@ -100,7 +101,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp, 0.dp, 112.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.toolbarColor),
+                    containerColor = Color(playerColorScheme.primaryColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onEditorClick
@@ -117,7 +118,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(112.dp, 0.dp, 0.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.toolbarColor),
+                    containerColor = Color(playerColorScheme.primaryColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onTagClick
@@ -134,7 +135,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.toolbarColor),
+                    containerColor = Color(playerColorScheme.primaryColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onCloseClick

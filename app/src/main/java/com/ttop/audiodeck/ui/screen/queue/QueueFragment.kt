@@ -36,6 +36,7 @@ import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
+import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -102,6 +103,13 @@ class QueueFragment : BottomSheetDialogFragment() {
                     findNavController().navigateUp()
                 }
             }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        if (arguments.fromPlayer && playerViewModel.queue.isNotEmpty()) {
+            (activity as? MainActivity)?.expandPanel()
         }
     }
 }

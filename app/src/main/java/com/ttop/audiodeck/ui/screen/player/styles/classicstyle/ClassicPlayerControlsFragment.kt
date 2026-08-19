@@ -40,6 +40,7 @@ import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
@@ -224,6 +225,12 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             }
         }
 
+        val headings = if (scheme.mode == Mode.VibrantGradient) {
+            if (resources.isTablet) scheme.surfaceColor else scheme.primaryColor
+        }else {
+            scheme.primaryColor
+        }
+
         val oldPlayPauseColor = binding.playPauseButton.backgroundTintList?.defaultColor
             ?: Color.TRANSPARENT
 
@@ -247,16 +254,16 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
         return listOfNotNull(
             binding.playPauseButton.iconButtonTintTarget(oldPlayPauseColor, buttonForeground),
-            binding.progressSlider.tintTarget(oldSliderColor, scheme.primaryColor),
+            binding.progressSlider.tintTarget(oldSliderColor, headings),
             binding.nextButton.iconButtonTintTarget(oldControlColor, buttonForeground),
             binding.previousButton.iconButtonTintTarget(oldControlColor, buttonForeground),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
-            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryColor),
-            binding.text.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
-            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
-            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
-            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
+            binding.title.tintTarget(oldPrimaryTextColor, headings),
+            binding.text.tintTarget(oldSecondaryTextColor, headings),
+            binding.songInfo.tintTarget(oldSecondaryTextColor, headings),
+            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, headings),
+            binding.songTotalTime.tintTarget(oldSecondaryTextColor, headings),
             binding.shuffleButton.surfaceTintTarget(buttonBackground),
             binding.playPauseButton.surfaceTintTarget(buttonBackground),
             binding.nextButton.surfaceTintTarget(buttonBackground),
