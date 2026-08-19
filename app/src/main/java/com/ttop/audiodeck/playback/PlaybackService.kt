@@ -8,14 +8,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.SharedPreferences
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.Process
 import android.service.media.MediaBrowserService
-import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
@@ -48,6 +46,7 @@ import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ConnectionResult.AcceptedResultBuilder
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
@@ -60,7 +59,6 @@ import com.ttop.audiodeck.coil.CoilBitmapLoader
 import com.ttop.audiodeck.core.appwidgets.WidgetData
 import com.ttop.audiodeck.core.appwidgets.WidgetDataSource
 import com.ttop.audiodeck.core.appwidgets.WidgetPresenter
-import com.ttop.audiodeck.core.appwidgets.config.SongSource
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.model.queue.QueuePosition
@@ -72,7 +70,6 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.extensions.utilities.toEnum
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
@@ -92,7 +89,9 @@ import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -164,6 +163,7 @@ class PlaybackService :
     private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
+    private var prefetchGainJob: Job? = null
 
     private var headsetClickCount = 0
     private val headsetClickRunnable = Runnable {
@@ -186,9 +186,6 @@ class PlaybackService :
     }
 
     private var fadeOutAnimator: ValueAnimator? = null
-
-    val isInTransientFocusLoss: Boolean
-        get() = player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
 
     val isPlaying: Boolean
         get() = player.isPlaying
@@ -352,34 +349,22 @@ class PlaybackService :
         sleepTimer.release()
     }
 
-    // Stays on the service: only a foreground start begins playback from cold, which a broadcast cannot.
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_PLAY_SONG) {
-            val songId = intent.getLongExtra(EXTRA_SONG_ID, -1L)
-            if (songId != -1L) {
-                val source = intent.getStringExtra(EXTRA_SONG_SOURCE)?.toEnum<SongSource>()
-                    ?: SongSource.Recent
-                playSong(songId, source)
-            }
-            return START_NOT_STICKY
-        }
-        return super.onStartCommand(intent, flags, startId)
-    }
-
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
         val myPackageName = this.packageName
-        if (myPackageName == controllerInfo.packageName ||
-            controllerInfo.packageName == MediaBrowserService.SERVICE_INTERFACE ||
-            controllerInfo.packageName == MediaSession.ControllerInfo.LEGACY_CONTROLLER_PACKAGE_NAME) {
+        val controllerPackageName = controllerInfo.packageName
+        if (controllerPackageName == myPackageName ||
+            controllerPackageName == MediaBrowserService.SERVICE_INTERFACE ||
+            controllerPackageName == MediaSession.ControllerInfo.LEGACY_CONTROLLER_PACKAGE_NAME) {
             return mediaSession
         }
         val controllerType = controllerInfo.connectionHints.getString(CONNECTION_HINT_KEY_CONTROLLER_INFO_TYPE)
-        if (controllerType == Intent.ACTION_MEDIA_BUTTON) {
+        if (controllerType == Intent.ACTION_MEDIA_BUTTON &&
+            controllerPackageName == MediaSessionService.SERVICE_INTERFACE) {
             val sessionId = controllerInfo.connectionHints.getString(CONNECTION_HINT_KEY_SESSION_ID)
-            if (sessionId == this.packageName) {
+            if (sessionId == myPackageName) {
                 return mediaSession
             }
-        } else if (packageValidator.isKnownCaller(controllerInfo.packageName, controllerInfo.uid)) {
+        } else if (packageValidator.isKnownCaller(controllerPackageName, controllerInfo.uid)) {
             return mediaSession
         }
         return null
@@ -554,8 +539,7 @@ class PlaybackService :
         mediaItems: List<MediaItem>
     ): ListenableFuture<List<MediaItem>> {
         return serviceScope.future(IO) {
-            runCatching { libraryProvider.getMediaItemsForPlayback(controller.uid, mediaItems) }
-                .getOrDefault(emptyList())
+            libraryProvider.resolveMediaItems(mediaItems)
         }
     }
 
@@ -577,28 +561,18 @@ class PlaybackService :
             hasSetUnshuffledOrder = false
         }
         return serviceScope.future(IO) {
-            if (mediaSession.isAutomotiveController(controller) ||
-                mediaSession.isAutoCompanionController(controller)) {
-                runCatching { libraryProvider.getMediaItemsForAAOSPlayback(controller.uid, mediaItems) }
-                    .getOrNull()
-                    .let {
-                        MediaItemsWithStartPosition(
-                            it?.first ?: emptyList(),
-                            it?.second ?: C.INDEX_UNSET,
-                            startPositionMs
-                        )
-                    }
-            } else {
-                runCatching {
-                    libraryProvider.getMediaItemsForPlayback(
-                        controller.uid,
-                        mediaItems = mediaItems,
-                        tryToResolveComplexPaths = true
-                    )
-                }.getOrDefault(emptyList()).let {
-                    MediaItemsWithStartPosition(it, startIndex, startPositionMs)
-                }
+            var resolvedMediaItems: MediaItemsWithStartPosition? = null
+            if (mediaItems.size == 1) {
+                resolvedMediaItems = libraryProvider.tryToResolveComplexMediaItems(
+                    callerUid = controller.uid,
+                    mediaItems = mediaItems
+                )
             }
+            resolvedMediaItems ?: MediaItemsWithStartPosition(
+                libraryProvider.resolveMediaItems(mediaItems),
+                startIndex,
+                startPositionMs
+            )
         }.also { future ->
             future.addListener({
                 val result = runCatching { future.get() }.getOrNull()
@@ -787,12 +761,10 @@ class PlaybackService :
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val isPlaying = player.isPlaying
+        if (replayGainProcessor.mode.isOn) submitReplayGain()
 
         serviceScope.launch(IO) {
             val newSong = queueStateHolder.currentSong.first()
-            if (newSong != Song.emptySong) {
-                replayGainProcessor.currentGain = ReplayGainTagExtractor.getReplayGain(newSong)
-            }
 
             val previousSong = songPlayCountHelper.song
             val shouldBumpPlayCount = songPlayCountHelper.shouldBumpPlayCount()
@@ -833,6 +805,25 @@ class PlaybackService :
 
         persistentStorage.saveState()
         widgets.refresh()
+    }
+
+    private fun submitReplayGain() {
+        val uri = player.currentMediaItem?.contentUri ?: return
+        serviceScope.launch(IO) {
+            replayGainProcessor.submitGain(uri, ReplayGainTagExtractor.getReplayGain(uri))
+        }
+    }
+
+    /** Warms the next item's tags so the audio processor can peek instead of reading files. */
+    private fun prefetchNextReplayGain() {
+        if (!replayGainProcessor.mode.isOn) return
+        val nextIndex = player.nextMediaItemIndex
+        if (nextIndex == C.INDEX_UNSET) return
+        val uri = player.getMediaItemAt(nextIndex).contentUri ?: return
+        if (ReplayGainTagExtractor.peek(uri) != null) return
+
+        prefetchGainJob?.cancel()
+        prefetchGainJob = serviceScope.launch(IO) { ReplayGainTagExtractor.getReplayGain(uri) }
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -880,6 +871,14 @@ class PlaybackService :
             if (!isStructuralChange) {
                 queueStateHolder.setPlayerIndex(player.currentMediaItemIndex)
             }
+        }
+        if (events.containsAny(
+                Player.EVENT_MEDIA_ITEM_TRANSITION,
+                Player.EVENT_TIMELINE_CHANGED,
+                Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                Player.EVENT_REPEAT_MODE_CHANGED
+            )) {
+            prefetchNextReplayGain()
         }
     }
 
@@ -1027,31 +1026,6 @@ class PlaybackService :
         }
     }
 
-    private fun playSong(songId: Long, source: SongSource) = serviceScope.launch {
-        // arrives as a foreground start, anything short of playing needs stopSelf() before timeout
-        val resolved = runCatching {
-            withContext(IO) {
-                val songs = libraryProvider.getPlayableSongs(source.mediaId)
-                val position = songs.indexOfFirst { it.id == songId }
-                if (position != -1) songs to position
-                else listOfNotNull(repository.songById(songId).takeIf { it != Song.emptySong }) to 0
-            }
-        }.onFailure {
-            Log.e(TAG, "Couldn't resolve song $songId from ${source.mediaId}", it)
-        }.getOrNull()
-
-        val (queue, index) = resolved ?: run { stopSelf(); return@launch }
-        if (queue.isEmpty()) {
-            stopSelf()
-            return@launch
-        }
-        // On a cold start the restore is still in flight and ends in its own setMediaItems
-        awaitRestoration()
-        player.setMediaItems(queue.map { song -> buildPlayableMediaItem(song) }, index, C.TIME_UNSET)
-        player.playWhenReady = true
-        player.prepare()
-    }
-
     private fun createSessionActivityIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -1067,9 +1041,6 @@ class PlaybackService :
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = getString(R.string.playing_notification_description)
-                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1) {
-                    setShowBadge(false)
-                }
             }
             nm.createNotificationChannel(notificationChannel)
         }
@@ -1131,6 +1102,11 @@ class PlaybackService :
                 cancelSleepTimerFadeOut()
                 player.volume = volume.currentVolume
             }
+        }
+        serviceScope.launch {
+            // Turning ReplayGain on must also affect the track already playing.
+            equalizerManager.replayGainState.map { it.mode }.distinctUntilChanged()
+                .collect { mode -> if (mode.isOn) submitReplayGain() }
         }
         serviceScope.launch {
             equalizerManager.audioOffload.collect { audioOffloadingEnabled ->

@@ -39,11 +39,14 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
+import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -97,24 +100,41 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
-                binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
-                binding.playPauseButton.rippleColor = scheme.surfaceColor.toColorStateList()
-                binding.nextButton.rippleColor = scheme.surfaceColor.toColorStateList()
-                binding.previousButton.rippleColor = scheme.surfaceColor.toColorStateList()
-                binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
-
-                binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
-                binding.queueInfo.setTextColor(scheme.surfaceColor)
+                if (scheme.mode == Mode.VibrantGradient) {
+                    binding.queueInfoContainer.backgroundTintList = scheme.surfaceColor.toColorStateList()
+                    binding.queueInfo.setTextColor(scheme.primaryColor)
+                }else {
+                    binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
+                    binding.queueInfo.setTextColor(scheme.surfaceColor)
+                }
 
                 when (scheme.mode) {
                     Mode.VibrantColor -> {
                         setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
+
+                        binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.playPauseButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.nextButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.previousButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
                     }
                     Mode.AppTheme -> {
                         setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
+
+                        binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.playPauseButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.nextButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.previousButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
                     }
                     Mode.VibrantGradient -> {
-                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
+                        setPlaybackControlsColors(scheme.primaryColor, scheme.primaryColor.withAlpha(0.5f))
+
+                        binding.shuffleButton.rippleColor = scheme.primaryColor.toColorStateList()
+                        binding.playPauseButton.rippleColor = scheme.primaryColor.toColorStateList()
+                        binding.nextButton.rippleColor = scheme.primaryColor.toColorStateList()
+                        binding.previousButton.rippleColor = scheme.primaryColor.toColorStateList()
+                        binding.repeatButton.rippleColor = scheme.primaryColor.toColorStateList()
                     }
                 }
             }
@@ -171,6 +191,42 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        val buttonBackground = if (scheme.mode == Mode.VibrantGradient) {
+            scheme.surfaceColor
+        }else {
+            scheme.primaryColor
+        }
+
+        val buttonForeground = if (scheme.mode == Mode.VibrantGradient) {
+            scheme.primaryColor
+        }else {
+            scheme.surfaceColor
+        }
+
+        val playbackColor = when (scheme.mode) {
+            Mode.VibrantColor -> {
+                scheme.surfaceColor
+            }
+            Mode.AppTheme -> {
+                scheme.surfaceColor
+            }
+            Mode.VibrantGradient -> {
+                scheme.primaryColor
+            }
+        }
+
+        val playbackDisabledColor = when (scheme.mode) {
+            Mode.VibrantColor -> {
+                scheme.surfaceColor.withAlpha(0.5f)
+            }
+            Mode.AppTheme -> {
+                scheme.surfaceColor.withAlpha(0.5f)
+            }
+            Mode.VibrantGradient -> {
+                scheme.primaryColor.withAlpha(0.5f)
+            }
+        }
+
         val oldPlayPauseColor = binding.playPauseButton.backgroundTintList?.defaultColor
             ?: Color.TRANSPARENT
 
@@ -182,33 +238,33 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.surfaceColor,
-            scheme.surfaceColor.withAlpha(0.5f)
+            playbackColor,
+            playbackDisabledColor
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.surfaceColor,
-            scheme.surfaceColor.withAlpha(0.5f)
+            playbackColor,
+            playbackDisabledColor
         )
 
         return listOfNotNull(
-            binding.playPauseButton.iconButtonTintTarget(oldPlayPauseColor, scheme.surfaceColor),
-            binding.progressSlider.tintTarget(oldSliderColor, scheme.toolbarColor),
-            binding.nextButton.iconButtonTintTarget(oldControlColor, scheme.surfaceColor),
-            binding.previousButton.iconButtonTintTarget(oldControlColor, scheme.surfaceColor),
+            binding.playPauseButton.iconButtonTintTarget(oldPlayPauseColor, buttonForeground),
+            binding.progressSlider.tintTarget(oldSliderColor, scheme.primaryColor),
+            binding.nextButton.iconButtonTintTarget(oldControlColor, buttonForeground),
+            binding.previousButton.iconButtonTintTarget(oldControlColor, buttonForeground),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),
             binding.repeatButton.iconButtonTintTarget(oldRepeatColor, newRepeatColor),
-            binding.title.tintTarget(oldPrimaryTextColor, scheme.toolbarColor),
-            binding.text.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
-            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
-            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
-            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
-            binding.shuffleButton.surfaceTintTarget(scheme.primaryColor),
-            binding.playPauseButton.surfaceTintTarget(scheme.primaryColor),
-            binding.nextButton.surfaceTintTarget(scheme.primaryColor),
-            binding.previousButton.surfaceTintTarget(scheme.primaryColor),
-            binding.repeatButton.surfaceTintTarget(scheme.primaryColor)
+            binding.title.tintTarget(oldPrimaryTextColor, scheme.primaryColor),
+            binding.text.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
+            binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
+            binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
+            binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.primaryColor),
+            binding.shuffleButton.surfaceTintTarget(buttonBackground),
+            binding.playPauseButton.surfaceTintTarget(buttonBackground),
+            binding.nextButton.surfaceTintTarget(buttonBackground),
+            binding.previousButton.surfaceTintTarget(buttonBackground),
+            binding.repeatButton.surfaceTintTarget(buttonBackground)
         )
     }
 }

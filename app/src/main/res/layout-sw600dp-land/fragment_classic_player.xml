@@ -23,7 +23,6 @@
         android:id="@+id/shadow"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:foreground="@drawable/shadow_up_strong_player"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         android:visibility="gone"
