@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.screen.player.styles.compactstyle
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.SeekBar
