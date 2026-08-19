@@ -43,17 +43,6 @@
             android:orientation="horizontal"
             app:layout_constraintGuide_percent="0.05" />
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/playerToolbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:navigationIcon="@drawable/ic_volume_up_24dp"
-            tools:menu="@menu/menu_now_playing" />
-
         <ImageView
             android:id="@+id/blur"
             android:layout_width="match_parent"
@@ -63,6 +52,16 @@
             android:scaleType="centerCrop"
             android:visibility="gone"
             tools:src="@tools:sample/backgrounds/scenic" />
+
+        <ImageView
+            android:id="@+id/shadow"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <FrameLayout
             android:id="@+id/queueInfoContainer"
@@ -88,6 +87,17 @@
                 android:singleLine="true"
                 tools:text="Next: Something" />
         </FrameLayout>
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/playerToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:navigationIcon="@drawable/ic_volume_up_24dp"
+            tools:menu="@menu/menu_now_playing" />
 
         <FrameLayout
             android:id="@+id/playbackControlsContainer"
