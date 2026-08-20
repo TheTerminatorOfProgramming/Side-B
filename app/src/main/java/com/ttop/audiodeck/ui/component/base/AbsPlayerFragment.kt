@@ -448,13 +448,24 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     }
 
     private fun applyShadow(scheme: PlayerColorScheme) {
-        val drawable = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(
-                scheme.surface.toArgb(),
-                scheme.primary.toArgb()
+        val drawable =  if (Preferences.nowPlayingScreen == NowPlayingScreen.Simple) {
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    scheme.primary.toArgb(),
+                    scheme.surface.toArgb()
+                )
             )
-        )
+        }else {
+          GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    scheme.surface.toArgb(),
+                    scheme.primary.toArgb()
+                )
+            )
+        }
+
         shadowView?.foreground = drawable
 
         shadowView?.let {

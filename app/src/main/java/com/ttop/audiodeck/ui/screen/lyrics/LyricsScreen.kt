@@ -37,6 +37,7 @@ import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme.Mode
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
@@ -44,6 +45,7 @@ import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.PlayerTheme
+import com.ttop.audiodeck.util.Preferences
 
 sealed class LyricsUiState(open val id: Long) {
     data class Loading(override val id: Long) : LyricsUiState(id)
@@ -85,7 +87,7 @@ fun CoverLyricsScreen(
                 playerViewModel = playerViewModel,
                 settings = lyricsViewSettings,
                 contentPadding = PaddingValues(vertical = 96.dp, horizontal = 16.dp),
-                contentColor = Color(playerColorScheme.primaryColor),
+                contentColor = if (Preferences.nowPlayingScreen == NowPlayingScreen.Simple && playerColorScheme.mode == Mode.VibrantGradient) Color(playerColorScheme.surfaceColor) else Color(playerColorScheme.primaryColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
                 isPlaying = isPlaying,

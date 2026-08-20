@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.screen.player.styles.simplestyle
 
 import android.animation.AnimatorSet
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -34,6 +35,7 @@ import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme.Mode
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
@@ -71,6 +73,9 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
     override val blurView: ImageView
         get() = binding.blur
 
+    override val shadowView: ImageView
+        get() = binding.shadow
+
     private var primaryControlColor: Int = 0
 
     @OptIn(FlowPreview::class)
@@ -91,6 +96,14 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
+                val toolbar = if (scheme.mode == Mode.VibrantGradient) {
+                    scheme.primaryColor
+                }else {
+                    scheme.toolbarColor
+                }
+
+                playerToolbar.menu.findItem(R.id.action_favorite).iconTintList = ColorStateList.valueOf(toolbar)
+
                 binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
                 binding.queueInfo.setTextColor(scheme.surfaceColor)
             }
@@ -125,11 +138,17 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        val toolbar = if (scheme.mode == Mode.VibrantGradient) {
+            scheme.primaryColor
+        }else {
+            scheme.toolbarColor
+        }
+
         val oldPrimaryControlColor = this.primaryControlColor
         primaryControlColor = scheme.primaryColor
         return mutableListOf(
             binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.playerToolbar.tintTarget(oldPrimaryControlColor, scheme.toolbarColor)
+            binding.playerToolbar.tintTarget(oldPrimaryControlColor,toolbar)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }
