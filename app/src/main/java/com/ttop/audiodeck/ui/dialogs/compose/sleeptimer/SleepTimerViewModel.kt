@@ -37,7 +37,7 @@ class SleepTimerViewModel(
             isFinishMusic = prefs[Keys.IS_FINISH_MUSIC] ?: false,
             isFadeOut = prefs[Keys.IS_FADE_OUT] ?: false,
             fadeOutDuration = prefs[Keys.FADE_OUT_DURATION] ?: 5f,
-            timerValue = prefs[Keys.TIMER_VALUE] ?: 0f
+            timerValue = prefs[Keys.TIMER_VALUE] ?: 5f
         )
     }
 
@@ -50,21 +50,12 @@ class SleepTimerViewModel(
             isFinishMusic = false,
             isFadeOut = false,
             fadeOutDuration = 5f,
-            timerValue = 0f
+            timerValue = 5f
         )
     )
 
     private val _sleepTimerEvent = Channel<SleepTimerEvent>(Channel.BUFFERED)
     val sleepTimerEvent = _sleepTimerEvent.receiveAsFlow()
-
-    init {
-        sleepTimer.createTimerUpdater()
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        sleepTimer.cancelTimerUpdater()
-    }
 
     fun setTimerState(
         value: Float = uiState.value.timerValue,
@@ -81,19 +72,15 @@ class SleepTimerViewModel(
     }
 
     fun startTimer() = viewModelScope.launch(Dispatchers.IO) {
-        if (sleepTimer.canScheduleExactAlarm()) {
-            sleepTimer.set(
-                millisInFuture = uiState.value.timerValue.toLong() * 60 * 1000,
-                allowPendingQuit = uiState.value.isFinishMusic,
-                fadeOut = uiState.value.isFadeOut,
-                fadeDuration = uiState.value.fadeOutDuration.toLong() * 1000
-            )
-            _sleepTimerEvent.send(
-                SleepTimerEvent.Set(uiState.value.timerValue.toLong())
-            )
-        } else {
-            sleepTimer.launchExactAlarmPermissionRequest()
-        }
+        sleepTimer.set(
+            millisInFuture = uiState.value.timerValue.toLong() * 60 * 1000,
+            allowPendingQuit = uiState.value.isFinishMusic,
+            fadeOut = uiState.value.isFadeOut,
+            fadeDuration = uiState.value.fadeOutDuration.toLong() * 1000
+        )
+        _sleepTimerEvent.send(
+            SleepTimerEvent.Set(uiState.value.timerValue.toLong())
+        )
     }
 
     fun cancelTimer() = viewModelScope.launch(Dispatchers.IO) {

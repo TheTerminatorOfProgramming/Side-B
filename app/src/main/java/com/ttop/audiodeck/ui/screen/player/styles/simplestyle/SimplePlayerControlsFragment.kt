@@ -111,9 +111,64 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
                 }
             }
         }
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                when (scheme.mode) {
+                    Mode.VibrantColor -> {
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
+
+                        binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                    }
+                    Mode.AppTheme -> {
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.toolbarColor.withAlpha(0.5f))
+
+                        binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                        binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
+                    }
+                    Mode.VibrantGradient -> {
+                        setPlaybackControlsColors(scheme.primaryColor, scheme.primaryColor.withAlpha(0.5f))
+
+                        binding.shuffleButton.rippleColor = scheme.primaryColor.toColorStateList()
+                        binding.repeatButton.rippleColor = scheme.primaryColor.toColorStateList()
+                    }
+                }
+            }
+        }
     }
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
+        val buttonBackground = if (scheme.mode == Mode.VibrantGradient) {
+            scheme.surfaceColor
+        }else {
+            scheme.primaryColor
+        }
+
+        val playbackColor = when (scheme.mode) {
+            Mode.VibrantColor -> {
+                scheme.surfaceColor
+            }
+            Mode.AppTheme -> {
+                scheme.surfaceColor
+            }
+            Mode.VibrantGradient -> {
+                scheme.primaryColor
+            }
+        }
+
+        val playbackDisabledColor = when (scheme.mode) {
+            Mode.VibrantColor -> {
+                scheme.surfaceColor.withAlpha(0.5f)
+            }
+            Mode.AppTheme -> {
+                scheme.surfaceColor.withAlpha(0.5f)
+            }
+            Mode.VibrantGradient -> {
+                scheme.primaryColor.withAlpha(0.5f)
+            }
+        }
+
         val oldSliderColor = binding.progressSlider.backgroundColor
         val oldPrimaryTextColor = binding.title.currentTextColor
         val oldSecondaryTextColor = binding.text.currentTextColor
@@ -121,14 +176,14 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
         val oldShuffleColor = getPlaybackControlsColor(isShuffleModeOn)
         val newShuffleColor = getPlaybackControlsColor(
             isShuffleModeOn,
-            scheme.surfaceColor,
-            scheme.surfaceColor.withAlpha(0.5f)
+            playbackColor,
+            playbackDisabledColor
         )
         val oldRepeatColor = getPlaybackControlsColor(isRepeatModeOn)
         val newRepeatColor = getPlaybackControlsColor(
             isRepeatModeOn,
-            scheme.surfaceColor,
-            scheme.surfaceColor.withAlpha(0.5f)
+            playbackColor,
+            playbackDisabledColor
         )
 
         return listOfNotNull(
@@ -140,8 +195,8 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
             binding.title.tintTarget(oldPrimaryTextColor, scheme.toolbarColor),
             binding.text.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.songInfo.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
-            binding.shuffleButton.surfaceTintTarget(scheme.primaryColor),
-            binding.repeatButton.surfaceTintTarget(scheme.primaryColor)
+            binding.shuffleButton.surfaceTintTarget(buttonBackground),
+            binding.repeatButton.surfaceTintTarget(buttonBackground)
         )
     }
 

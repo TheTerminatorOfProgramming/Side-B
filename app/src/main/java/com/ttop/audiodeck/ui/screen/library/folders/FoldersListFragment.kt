@@ -23,13 +23,12 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup.MarginLayoutParams
 import androidx.core.content.edit
-import androidx.core.view.updateLayoutParams
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.action.isPresent
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
@@ -67,7 +66,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         get() = gridSize
 
     override val itemLayoutRes: Int
-        get() = R.layout.item_list
+        get() = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list
 
     private val sortMode: FileSortMode
         get() = if (isFlatView) FileSortMode.AllFolders else FileSortMode.AllFiles
@@ -84,9 +83,10 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             showFolders(fileSystem)
         }
 
-        recyclerView.updateLayoutParams<MarginLayoutParams> {
+        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = 0
-        }
+        }*/
+        checkForMargins(recyclerView)
     }
 
     override fun handleBackPress(): Boolean {
@@ -103,9 +103,10 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Folders)
 
-        recyclerView.updateLayoutParams<MarginLayoutParams> {
+        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = 0
-        }
+        }*/
+        checkForMargins(recyclerView)
     }
 
     override fun createLayoutManager(): GridLayoutManager {
@@ -122,8 +123,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             recyclerView = recyclerView,
             margin = 200,
             sortMode = sortMode,
-            songClickBehavior = Preferences.songClickAction,
-            playOptionAlwaysVisible = Preferences.playOptionAlwaysVisible,
+            songClickBehavior = SongClickBehavior.PlayWholeList,
             callback = this
         )
     }
@@ -135,7 +135,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                     song = file,
                     files = fileSystem?.getSortedChildren(FileSortMode.AllFiles)
                 ).observe(viewLifecycleOwner) { (songs, position) ->
-                    playerViewModel.openSongs(position, songs, Preferences.songClickAction)
+                    playerViewModel.openSongs(position, songs, SongClickBehavior.PlayWholeList)
                     if (adapter?.songClickBehavior?.isAbleToPlay == false) {
                         showToast(R.string.added_title_to_playing_queue)
                     }
@@ -201,7 +201,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                             playerViewModel.openSongs(
                                 position = position,
                                 songs = songs,
-                                behavior = Preferences.playOptionClickBehavior
+                                behavior =   SongClickBehavior.PlayOnlyThisSong
                             )
                         }
                         true

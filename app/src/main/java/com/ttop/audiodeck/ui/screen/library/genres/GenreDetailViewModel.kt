@@ -4,7 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
 import kotlinx.coroutines.Dispatchers

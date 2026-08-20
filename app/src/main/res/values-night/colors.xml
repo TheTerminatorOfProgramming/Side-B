@@ -22,7 +22,5 @@
     <color name="m3_accent_color_light">@android:color/system_accent1_50</color>
     <color name="m3_widget_background">@android:color/system_accent2_800</color>
 
-    <color name="reverse_colors">@android:color/white</color>
-
     <color name="elevationOverlay">@color/elevationOverlayLight</color>
 </resources>

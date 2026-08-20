@@ -162,7 +162,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
             dataSet = emptyList(),
             recyclerView = binding.recyclerView,
             margin = 0,
-            itemLayoutRes = R.layout.item_list,
+            itemLayoutRes = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list,
             isLockDrag = Preferences.lockedPlaylists,
             callback = this
         )

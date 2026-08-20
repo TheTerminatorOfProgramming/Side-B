@@ -26,13 +26,10 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
-import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
-import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
-import com.ttop.audiodeck.extensions.intRes
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
@@ -48,14 +45,13 @@ object Preferences : KoinComponent {
     private val preferences: SharedPreferences by inject()
     private val context: Context by inject()
     val defaultCategories = listOf(
-        CategoryInfo(CategoryInfo.Category.Home, false),
         CategoryInfo(CategoryInfo.Category.Songs, true),
         CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Artists, true),
         CategoryInfo(CategoryInfo.Category.Playlists, true),
         CategoryInfo(CategoryInfo.Category.Genres, false),
         CategoryInfo(CategoryInfo.Category.Years, false),
-        CategoryInfo(CategoryInfo.Category.Folders, false),
+        CategoryInfo(CategoryInfo.Category.Folders, true),
         CategoryInfo(CategoryInfo.Category.Settings, true)
     )
 
@@ -66,6 +62,10 @@ object Preferences : KoinComponent {
     fun unregisterOnSharedPreferenceChangeListener(listener: OnSharedPreferenceChangeListener) {
         preferences.unregisterOnSharedPreferenceChangeListener(listener)
     }
+
+    var onboardShown: Boolean
+        get() = preferences.getBoolean("onboard_shown", false)
+        set(value) = preferences.edit { putBoolean("onboard_shown", value) }
 
     var generalTheme: String
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.AUTO)
@@ -135,9 +135,6 @@ object Preferences : KoinComponent {
         }
     }
 
-    fun getNowPlayingImageCornerRadius(context: Context): Int =
-        preferences.getInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, context.intRes(R.integer.now_playing_corner_radius))
-
     fun getNowPlayingTransitionKey(nps: NowPlayingScreen) =
         "player_${nps.name.lowercase()}_transition"
 
@@ -182,24 +179,6 @@ object Preferences : KoinComponent {
             )
         }
 
-    var clearQueueAction: QueueClearingBehavior
-        get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, QueueClearingBehavior.RemoveAllSongs)
-        set(value) = preferences.edit { putInt(ON_CLEAR_QUEUE_ACTION, value.ordinal) }
-
-    var songClickAction: SongClickBehavior
-        get() = preferences.enumValueByOrdinal(ON_SONG_CLICK_ACTION, SongClickBehavior.PlayWholeList)
-        set(value) = preferences.edit { putInt(ON_SONG_CLICK_ACTION, value.ordinal) }
-
-    val playOptionAlwaysVisible: Boolean
-        get() = preferences.getBoolean(PLAY_OPTION_ALWAYS_VISIBLE, false)
-
-    val playOptionClickBehavior: SongClickBehavior
-        get() = if (preferences.getBoolean(PLAY_OPTION_PLAYS_WHOLE_LIST, false)) {
-            SongClickBehavior.PlayWholeList
-        } else {
-            SongClickBehavior.PlayOnlyThisSong
-        }
-
     val playAllSongsWhenSearching: Boolean
         get() = preferences.getBoolean(PLAY_ALL_SONGS_WHEN_SEARCHING, false)
 
@@ -235,26 +214,17 @@ object Preferences : KoinComponent {
         }
 
     fun getLastAddedCutoff(context: Context): Cutoff =
-        getCutoff(context, LAST_ADDED_CUTOFF, true)
+        getCutoff(context, true)
 
     fun getHistoryCutoff(context: Context): Cutoff =
-        getCutoff(context, HISTORY_CUTOFF)
+        getCutoff(context)
 
     private fun getCutoff(
         context: Context,
-        preferenceKey: String,
         asSeconds: Boolean = false
     ): Cutoff {
-        val cutoff = preferences.requireString(preferenceKey, "")
-        val description = when (cutoff) {
-            PlaylistCutoff.TODAY -> context.getString(R.string.today)
-            PlaylistCutoff.YESTERDAY -> context.getString(R.string.yesterday)
-            PlaylistCutoff.THIS_WEEK -> context.getString(R.string.this_week)
-            PlaylistCutoff.PAST_THREE_MONTHS -> context.getString(R.string.past_three_months)
-            PlaylistCutoff.THIS_YEAR -> context.getString(R.string.this_year)
-            PlaylistCutoff.THIS_MONTH -> context.getString(R.string.this_month)
-            else -> context.getString(R.string.this_month)
-        }
+        val cutoff = PlaylistCutoff.THIS_MONTH
+        val description = context.getString(R.string.this_month)
         val interval = calendarSingleton.getCutoffTimeMillis(cutoff).let { cutoffTimeMillis ->
             if (asSeconds) cutoffTimeMillis / 1000 else cutoffTimeMillis
         }
@@ -276,14 +246,8 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(BLACKLIST_ENABLED, true)
         set(value) = preferences.edit { putBoolean(BLACKLIST_ENABLED, value) }
 
-    val minimumSongCountForArtist: Int
-        get() = preferences.getInt(ARTIST_MINIMUM_SONGS, 1)
-
     val minimumSongCountForAlbum: Int
         get() = preferences.getInt(ALBUM_MINIMUM_SONGS, 1)
-
-    val minimumSongDuration: Int
-        get() = preferences.getInt(MINIMUM_SONG_DURATION, 15)
 
     var hierarchyFolderView: Boolean
         get() = preferences.getBoolean(HIERARCHY_FOLDER_VIEW, false)
@@ -297,10 +261,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INITIALIZED_BLACKLIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_BLACKLIST, value) }
 
-    var initializedWhitelist: Boolean
-        get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
-        set(value) = preferences.edit { putBoolean(INITIALIZED_WHITELIST, value) }
-
     var voiceSearchAsDefault: Boolean
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
@@ -313,8 +273,13 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(CAROUSEL_EFFECT, false)
         set(value) = preferences.edit { putBoolean(CAROUSEL_EFFECT, value) }
 
-    val scrollbarPadding: Int
-        get() = preferences.getInt(SCROLLBAR_PADDING, 0)
+    var isScrollbarCompact: Boolean
+        get() = preferences.getBoolean(COMPACT_SCROLLBAR, false)
+        set(value) = preferences.edit { putBoolean(COMPACT_SCROLLBAR, value) }
+
+    var compactScrollbarTopPadding: Int
+        get() = preferences.getInt(COMPACT_SCROLLBAR_TOP_PADDING, 0)
+        set(value) = preferences.edit { putInt(COMPACT_SCROLLBAR_TOP_PADDING, value) }
 
     var panelState: Int
         get() = preferences.getInt(PANEL_STATE, STATE_COLLAPSED)
@@ -323,6 +288,13 @@ object Preferences : KoinComponent {
     val isCustomFont: Boolean
         get() = preferences.getBoolean(USE_CUSTOM_FONT, false)
 
+    var roundArtwork: Boolean
+        get() = preferences.getBoolean(ROUND_ARTWORK, false)
+        set(value) = preferences.edit { putBoolean(ROUND_ARTWORK, value) }
+
+    val ignoreArticlesWhenSorting: Boolean
+        get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -330,9 +302,6 @@ object Preferences : KoinComponent {
 
     inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
-
-    inline fun <reified T : Enum<T>> SharedPreferences.enumValueByOrdinal(key: String, defaultValue: T): T =
-        getInt(key, defaultValue.ordinal).toEnum<T>() ?: defaultValue
 }
 
 interface GeneralTheme {
@@ -380,17 +349,11 @@ const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
-const val OPEN_ON_PLAY = "open_on_play"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
-const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
 const val QUEUE_NEXT_MODE = "queue_next_mode"
-const val ON_SONG_CLICK_ACTION = "on_song_click_action"
-const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
-const val PLAY_OPTION_ALWAYS_VISIBLE = "play_option_always_visible"
-const val PLAY_OPTION_PLAYS_WHOLE_LIST = "play_option_whole_list"
 const val PLAY_ALL_SONGS_WHEN_SEARCHING = "play_all_songs_when_searching"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
@@ -401,21 +364,15 @@ const val PREFERRED_IMAGE_SIZE = "preferred_image_size"
 const val ONLY_ALBUM_ARTISTS = "only_album_artists"
 const val TRASH_MUSIC_FILES = "trash_music_files"
 const val RECURSIVE_FOLDER_ACTIONS = "recursive_folder_actions"
-const val ENABLE_HISTORY = "enable_history_playlist"
-const val HISTORY_CUTOFF = "history_interval"
-const val LAST_ADDED_CUTOFF = "last_added_interval"
 const val IGNORE_SINGLES = "ignore_singles"
 const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
-const val ARTIST_MINIMUM_SONGS = "artist_minimum_songs"
 const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
-const val MINIMUM_SONG_DURATION = "minimum_song_duration"
 const val BACKUP_DATA = "backup_data"
 const val RESTORE_DATA = "restore_data"
 const val START_DIRECTORY = "start_directory"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
-const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"
@@ -427,6 +384,9 @@ const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val CAROUSEL_EFFECT = "carousel_effect"
 const val SCAN_MEDIA = "scan_media"
-const val SCROLLBAR_PADDING = "scrollbar_padding"
+const val COMPACT_SCROLLBAR = "compact_scrollbar"
+const val COMPACT_SCROLLBAR_TOP_PADDING = "compact_scrollbar_top_padding"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
+const val ROUND_ARTWORK = "round_artwork"
+const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"

@@ -27,6 +27,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.util.Preferences
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {
@@ -75,7 +76,19 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
     protected open val itemLayoutRes: Int
         get() = if (isGridMode) {
             viewType.layoutRes
-        } else R.layout.item_list
+        } else {
+//            val fragment = parentFragmentManager.findFragmentById(R.id.fragment_container)
+//            if (fragment is GenresListFragment) {
+//                R.layout.item_list_alt
+//            }else {
+//                R.layout.item_list
+//            }
+            if (Preferences.roundArtwork) {
+                R.layout.item_list_round
+            }else {
+                R.layout.item_list
+            }
+        }
 
     protected val isLandscape: Boolean
         get() = resources.isLandscape

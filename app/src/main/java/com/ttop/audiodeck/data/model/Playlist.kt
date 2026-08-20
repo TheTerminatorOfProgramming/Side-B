@@ -19,7 +19,7 @@ package com.ttop.audiodeck.data.model
 
 import android.content.Context
 import android.os.Parcelable
-import com.ttop.audiodeck.data.local.repository.PlaylistRepository
+import com.ttop.audiodeck.data.repository.PlaylistRepository
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import kotlinx.parcelize.Parcelize
 import org.koin.core.component.KoinComponent

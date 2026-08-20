@@ -12,6 +12,8 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,21 +30,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -111,9 +113,9 @@ import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.EqualizerWaveform
 import com.ttop.audiodeck.ui.component.compose.InputDialog
 import com.ttop.audiodeck.ui.component.compose.MaterialSwitch
+import com.ttop.audiodeck.ui.component.compose.ShapedText
 import com.ttop.audiodeck.ui.component.compose.SwitchCard
 import com.ttop.audiodeck.ui.component.compose.TipView
-import com.ttop.audiodeck.ui.component.compose.TitleShapedText
 import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
@@ -553,7 +555,6 @@ fun EqualizerScreen(
         title = stringResource(R.string.equalizer_label),
         actions = {
             TopAppBarMenu(
-                playerViewModel = playerViewModel,
                 items = listOf(
                     MenuItem.Button.Action(
                         text = stringResource(R.string.action_external_eq),
@@ -675,15 +676,14 @@ fun EqualizerScreen(
                     item {
                         TitledCard(
                             title = stringResource(R.string.eq_profile_title),
-                            iconRes = R.drawable.ic_equalizer_24dp,
+                            icon = painterResource(R.drawable.ic_equalizer_24dp),
+                            color = Color(playerViewModel.colorScheme.primaryColor),
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
-                            containerColor = Color(playerViewModel.colorScheme.primaryColor),
                             textColor = playerViewModel.colorScheme.surface,
                         ) { cardContentPadding ->
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.padding(cardContentPadding)
                             ) {
                                 val containerColor = if (eqState.isUsable) {
@@ -704,8 +704,7 @@ fun EqualizerScreen(
                                             enabled = eqState.isUsable,
                                             onClick = { showProfileSelectorDialog = true }
                                         )
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                                        .weight(1f)
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
                                 ) {
                                     Text(
                                         text = eqCurrentProfile.getName(context),
@@ -724,24 +723,52 @@ fun EqualizerScreen(
                                     )
                                 }
 
-                                FilledIconButton(
-                                    enabled = eqState.isUsable && eqCurrentProfile.isCustom,
-                                    colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = playerViewModel.colorScheme.surface,
-                                        contentColor = Color(playerViewModel.colorScheme.primaryColor),
-                                        disabledContainerColor =playerViewModel.colorScheme.surface.copy(0.7f),
-                                        disabledContentColor = Color(playerViewModel.colorScheme.primaryColor).copy(0.7f)
-                                    ),
-                                    onClick = {
-                                        hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.Confirm
-                                        )
-                                        showProfileSaverDialog = true }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_save_24dp),
-                                        contentDescription = stringResource(R.string.save_profile_label)
-                                    )
+                                    val deleteInteractionSource = remember { MutableInteractionSource() }
+                                    val deleteIsPressed by deleteInteractionSource.collectIsPressedAsState()
+                                    Button(
+                                        onClick = { deleteProfileState = Pair(eqCurrentProfile, true) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                        ),
+                                        shape = if (deleteIsPressed) {
+                                            ButtonGroupDefaults.connectedLeadingButtonPressShape
+                                        } else {
+                                            ButtonGroupDefaults.connectedLeadingButtonShape
+                                        },
+                                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                                        enabled = eqState.isUsable && !eqCurrentProfile.isCustom,
+                                        interactionSource = deleteInteractionSource,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_delete_24dp), null)
+                                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                        Text(stringResource(R.string.delete_action))
+                                    }
+
+                                    val saveInteractionSource = remember { MutableInteractionSource() }
+                                    val saveIsPressed by saveInteractionSource.collectIsPressedAsState()
+                                    Button(
+                                        onClick = { showProfileSaverDialog = true },
+                                        shape = if (saveIsPressed) {
+                                            ButtonGroupDefaults.connectedTrailingButtonPressShape
+                                        } else {
+                                            ButtonGroupDefaults.connectedTrailingButtonShape
+                                        },
+                                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                                        enabled = eqState.isUsable && eqCurrentProfile.isCustom,
+                                        interactionSource = saveInteractionSource,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_save_24dp), null)
+                                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                        Text(stringResource(R.string.action_save))
+                                    }
                                 }
                             }
                         }
@@ -762,18 +789,19 @@ fun EqualizerScreen(
 
                         TitledCard(
                             title = stringResource(R.string.graphic_eq_label),
-                            iconRes = R.drawable.ic_graphic_eq_24dp,
+                            icon = painterResource(R.drawable.ic_graphic_eq_24dp),
                             fontSize = TextUnit.Unspecified,
                             textAlign = null,
-                            containerColor = Color(playerViewModel.colorScheme.primaryColor),
                             textColor = playerViewModel.colorScheme.surface,
                             titleEndContent = {
                                 if (eqBandCapabilities.hasMultipleBandConfigurations) {
-                                    TitleShapedText(
+                                    ShapedText(
                                         text = stringResource(
                                             R.string.graphic_eq_band_count,
                                             eqState.preferredBandCount
                                         ),
+                                        style = MaterialTheme.typography.bodySmallEmphasized,
+                                        shape = CircleShape,
                                         enabled = eqState.isUsable,
                                         containerColor = containerColor,
                                         color = contentColor,
@@ -782,7 +810,8 @@ fun EqualizerScreen(
                                         }
                                     )
                                 }
-                            }
+                            },
+                            color = Color(playerViewModel.colorScheme.primaryColor)
                         ) { cardContentPadding ->
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -869,9 +898,9 @@ fun EqualizerScreen(
                                 },
                                 checked = virtualizer.enabled && eqState.enabled,
                                 title = stringResource(R.string.virtualizer_label),
-                                iconRes = R.drawable.ic_headphones_24dp,
+                                icon = painterResource(R.drawable.ic_headphones_24dp),
+                                color = Color(playerViewModel.colorScheme.primaryColor),
                                 enabled = eqState.isUsable,
-                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
@@ -945,9 +974,9 @@ fun EqualizerScreen(
                                 },
                                 checked = bassBoost.enabled && eqState.enabled,
                                 title = stringResource(R.string.bassboost_label),
-                                iconRes = R.drawable.ic_edit_audio_24dp,
+                                icon = painterResource(R.drawable.ic_headphones_24dp),
                                 enabled = eqState.isUsable,
-                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                                color = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
@@ -1021,9 +1050,9 @@ fun EqualizerScreen(
                                 },
                                 checked = loudnessGain.enabled && eqState.enabled,
                                 title = stringResource(R.string.loudness_enhancer),
-                                iconRes = R.drawable.ic_volume_up_24dp,
+                                icon = painterResource(R.drawable.ic_volume_up_24dp),
                                 enabled = eqState.isUsable,
-                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                                color = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
@@ -1090,9 +1119,9 @@ fun EqualizerScreen(
                                 onCheckedChange = { eqViewModel.setCompressor(enabled = it) },
                                 checked = compressor.enabled && eqState.enabled,
                                 title = stringResource(R.string.compressor_label),
-                                iconRes = R.drawable.ic_instant_mix_24dp,
+                                icon = painterResource(R.drawable.ic_instant_mix_24dp),
                                 enabled = eqState.isUsable,
-                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                                color = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
@@ -1208,9 +1237,9 @@ fun EqualizerScreen(
                                 onCheckedChange = { eqViewModel.setLimiter(enabled = it) },
                                 checked = limiter.enabled && eqState.enabled,
                                 title = stringResource(R.string.limiter_label),
-                                iconRes = R.drawable.ic_instant_mix_24dp,
+                                icon = painterResource(R.drawable.ic_instant_mix_24dp),
                                 enabled = eqState.isUsable,
-                                containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                                color = Color(playerViewModel.colorScheme.primaryColor),
                                 textColor = playerViewModel.colorScheme.surface,
                                 switchColors = SwitchDefaults.colors(
                                     checkedIconColor = playerViewModel.colorScheme.surface,
@@ -1297,8 +1326,8 @@ fun EqualizerScreen(
                 item {
                     TitledCard(
                         title = stringResource(R.string.replay_gain),
-                        iconRes = R.drawable.ic_sound_sampler_24dp,
-                        containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                        icon = painterResource(R.drawable.ic_sound_sampler_24dp),
+                        color = Color(playerViewModel.colorScheme.primaryColor),
                         textColor = playerViewModel.colorScheme.surface,
                         fontSize = TextUnit.Unspecified,
                         textAlign = null,

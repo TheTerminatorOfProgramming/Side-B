@@ -76,7 +76,7 @@ fun LyricsView(
     fadingEdges: FadingEdges,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    onLineClick: (SyncedLyrics.Line) -> Unit
+    onSeekTo: (Long) -> Unit
 ) {
     val density = LocalDensity.current
     val textStyle = settings.syncedStyle
@@ -85,7 +85,7 @@ fun LyricsView(
     val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
 
-    val lineSpacing = settings.lineSpacing.dp
+    val lineSpacing = 50.dp
 
     LaunchedEffect(state.currentLineIndex) {
         if (state.currentLineIndex >= 0) {
@@ -124,7 +124,7 @@ fun LyricsView(
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(settings.lineSpacing.dp),
+        verticalArrangement = Arrangement.spacedBy(50.dp),
         modifier = modifier
             .nestedScroll(rememberNestedScrollInteropConnection())
             .fadingEdges(edges = fadingEdges)
@@ -141,7 +141,7 @@ fun LyricsView(
                 lineSpacing = lineSpacing,
                 modifier = Modifier
                     .animateItem(placementSpec = tween(durationMillis = 500)),
-                onClick = { onLineClick(line) }
+                onClick = { onSeekTo(line.start - (state.lyrics?.offset ?: 0)) }
             )
         }
     }

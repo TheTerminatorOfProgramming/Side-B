@@ -5,16 +5,18 @@
 
     <dimen name="fab_margin_top_left_right">16dp</dimen>
     <dimen name="fab_size_padding">96dp</dimen>
-    <dimen name="permission_margin">24dp</dimen>
     <dimen name="info_view_margin_horizontal">24dp</dimen>
     <dimen name="header_margin_horizontal">20dp</dimen>
 
     <dimen name="mini_player_height">55dp</dimen>
 
     <dimen name="bottom_nav_height">80dp</dimen>
+    <dimen name="menu_fab_queue_empty">100dp</dimen>
+    <dimen name="menu_fab_queue_not_empty">155dp</dimen>
     <dimen name="bottom_nav_mini_player_height">135dp</dimen>
+    <dimen name="menu_fab_queue_empty_tab">20dp</dimen>
+    <dimen name="menu_fab_queue_not_empty_tab">90dp</dimen>
     <dimen name="about_height">300dp</dimen>
-    <dimen name="queue_height">400dp</dimen>
     <dimen name="sheet_height">750dp</dimen>
     <dimen name="dialog_height">650dp</dimen>
     <dimen name="icon_notification_size">32dp</dimen>
@@ -43,4 +45,9 @@
     <dimen name="afs_md2_popup_padding_end">29dp</dimen>
     <dimen name="afs_md2_popup_elevation">3dp</dimen>
     <dimen name="afs_md2_popup_text_size">34dp</dimen>
+
+    <!-- Glance App Widget -->
+    <dimen name="glance_widget_background_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="widget_shape_button_radius">24dp</dimen>
+    <dimen name="widget_shape_stadium_radius">1000dp</dimen>
 </resources>

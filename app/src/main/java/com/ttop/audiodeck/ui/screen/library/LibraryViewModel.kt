@@ -34,7 +34,7 @@ import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.local.room.*
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongsEntity
@@ -65,7 +65,6 @@ class LibraryViewModel(
     init {
         viewModelScope.launch(IO) {
             initializeBlacklist()
-            initializeWhitelist()
             deleteMissingContent()
         }
     }
@@ -242,10 +241,10 @@ class LibraryViewModel(
         // If that fails for some reason, we fall back to Environment.getExternalStorageDirectory()
         // to scan at least the device's primary storage root.
         val storageRoots = StorageUtil.refreshStorageVolumes()
-                .map { it.filePath }
-                .plus(Environment.getExternalStorageDirectory().path)
-                .distinct()
-                .toTypedArray()
+            .map { it.filePath }
+            .plus(Environment.getExternalStorageDirectory().path)
+            .distinct()
+            .toTypedArray()
 
         return scanPaths(context, storageRoots)
     }
@@ -512,13 +511,6 @@ class LibraryViewModel(
         }
     }
 
-    private suspend fun initializeWhitelist() {
-        if (!Preferences.initializedWhitelist) {
-            repository.initializeWhitelist()
-            Preferences.initializedWhitelist = true
-        }
-    }
-
     fun getLoginState(service: ScrobblingService) = repository.getLoginState(service)
 
     fun logInToService(service: ScrobblingService, params: LoginParams) = viewModelScope.launch(IO) {
@@ -533,7 +525,7 @@ class LibraryViewModel(
     fun handleIntent(intent: Intent): LiveData<HandleIntentResult> = liveData(IO) {
         val result = HandleIntentResult(handled = true)
         val uri = intent.data
-        if (uri == null) {
+        if (uri == null || uri.scheme == "glance-action") {
             emit(result.copy(handled = false))
         } else try {
             if (uri.toString().isNotEmpty()) {

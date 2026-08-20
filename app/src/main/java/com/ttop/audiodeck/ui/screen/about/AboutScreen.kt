@@ -34,12 +34,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.screen.permissions.PermissionsActivity
+import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
@@ -97,13 +98,14 @@ fun AboutScreen(
         ) {
             AboutHeader(
                 version = viewModel.appVersion,
-                formalVersion = "v2.3.0",
+                formalVersion = "v2.4.0",
+                official = false,
                 installDate = viewModel.getInstallDate(context),
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },
-                onIntroClick = {
-                    context.startActivity(Intent(context, PermissionsActivity::class.java))
+                onOnboardClick = {
+                    context.startActivity(Intent(context, OnboardActivity::class.java))
                 },
                 onLicensesClick = {
                     onNavigateToId(R.id.nav_licenses)
@@ -117,9 +119,10 @@ fun AboutScreen(
 fun AboutHeader(
     version: String,
     formalVersion: String,
+    official: Boolean = false,
     installDate: String,
     onGitHubClick: () -> Unit = {},
-    onIntroClick: () -> Unit = {},
+    onOnboardClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -155,6 +158,15 @@ fun AboutHeader(
                 color = composeColor1,
                 maxLines = 1
             )
+            if (!BuildConfig.DEBUG) {
+                Text(
+                    text = if (official) stringResource(R.string.official) else stringResource(R.string.unofficial),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = composeColor1,
+
+                    maxLines = 1
+                )
+            }
             Text(
                 text = version,
                 style = MaterialTheme.typography.bodySmall,
@@ -181,9 +193,9 @@ fun AboutHeader(
 
             ActionButton(
                 icon = R.drawable.ic_info_24dp,
-                label = stringResource(R.string.intro),
+                label = stringResource(R.string.onboard),
                 modifier = Modifier.weight(1f),
-                onClick = onIntroClick,
+                onClick = onOnboardClick,
                 context = context,
                 enabled = true
             )

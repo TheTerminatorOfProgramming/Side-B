@@ -25,14 +25,16 @@ import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MediaStoreWriter
-import com.ttop.audiodeck.data.local.repository.*
+import com.ttop.audiodeck.data.repository.*
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.data.remote.jsonHttpClient
 import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.listenbrainz.ListenBrainzService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
+import com.ttop.audiodeck.data.remote.musicbrainz.MusicBrainzService
 import com.ttop.audiodeck.data.remote.provideOkHttp
+import com.ttop.audiodeck.playback.QueueStateHolder
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
@@ -59,24 +61,14 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val networkModule = module {
-    factory {
-        jsonHttpClient(okHttpClient = get())
-    }
-    factory {
-        provideOkHttp(context = get())
-    }
-    single {
-        DeezerService(client = get())
-    }
-    single {
-        LastFmService(client = get())
-    }
-    single {
-        ListenBrainzService(client = get())
-    }
-    single {
-        LyricsDownloadService(client = get())
-    }
+    factory { jsonHttpClient(okHttpClient = get()) }
+    factory { provideOkHttp(context = get()) }
+    single { DeezerService(client = get()) }
+    single { LastFmService(client = get()) }
+    single { ListenBrainzService(client = get()) }
+    single { MusicBrainzService(client = get()) }
+    single { LyricsDownloadService(client = get()) }
+    single { QueueStateHolder() }
 }
 
 private val mainModule = module {
@@ -87,7 +79,7 @@ private val mainModule = module {
         PreferenceManager.getDefaultSharedPreferences(androidContext())
     }
     single {
-        SleepTimer(context = androidContext())
+        SleepTimer()
     }
     single {
         BalanceAudioProcessor()
@@ -234,7 +226,8 @@ private val dataModule = module {
             preferences = get(),
             lastFmService = get(),
             listenBrainzService = get(),
-            deezerService = get()
+            deezerService = get(),
+            musicBrainzService = get()
         )
     } bind NetworkRepository::class
 }
@@ -245,7 +238,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        PlayerViewModel(preferences = get(), repository = get())
+        PlayerViewModel(preferences = get(), queueStateHolder = get(), repository = get())
     }
 
     viewModel {

@@ -126,8 +126,7 @@ fun String.normalizeForSorting(
     language: String = "en"
 ): String {
     return if (ignoreArticles) {
-        val articles = ARTICLES_BY_LANGUAGE[language] ?: return this
-        val regex = Regex("^(${articles.joinToString("|")})\\s+", RegexOption.IGNORE_CASE)
+        val regex = ARTICLES_REGEX_BY_LANGUAGE[language] ?: return this
         return trim().replace(regex, "")
     } else {
         this
@@ -137,3 +136,7 @@ fun String.normalizeForSorting(
 private val ARTICLES_BY_LANGUAGE = mapOf(
     "en" to listOf("the", "a", "an"),
 )
+
+private val ARTICLES_REGEX_BY_LANGUAGE = ARTICLES_BY_LANGUAGE.mapValues { (_, articles) ->
+    Regex("^(${articles.joinToString("|")})\\s+", RegexOption.IGNORE_CASE)
+}

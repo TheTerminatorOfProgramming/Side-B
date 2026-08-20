@@ -21,8 +21,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.imageview.ShapeableImageView
 import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.extensions.loadPaletteImage
@@ -68,6 +70,9 @@ open class GenreAdapter(
         holder.text2?.visibility = View.GONE
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
+
+        val image = holder.image as ShapeableImageView
+        image.background = ContextCompat.getDrawable(activity, com.ttop.audiodeck.R.drawable.rect_selector_strong)
 
         holder.loadPaletteImage(genre, DEFAULT_GENRE_IMAGE, activity)
     }

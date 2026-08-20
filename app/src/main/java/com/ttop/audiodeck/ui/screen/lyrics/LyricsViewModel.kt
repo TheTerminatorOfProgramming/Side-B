@@ -14,7 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key
 import com.ttop.audiodeck.data.local.lyrics.InstrumentalDetector
-import com.ttop.audiodeck.data.local.repository.LyricsRepository
+import com.ttop.audiodeck.data.repository.LyricsRepository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * @author Christians M. A. (mardous)
@@ -78,10 +79,9 @@ class LyricsViewModel(
     }
 
     fun getSearchUrl(song: Song): String {
-        val url = "https://lrclib.net/search/"
         val query = if (song.isArtistNameUnknown()) song.title
         else "${song.artistName} ${song.title}"
-        return url + Uri.encode(query)
+        return "https://lrclib.net/search/${Uri.encode(query)}"
     }
 
     fun loadEditorContent(song: Song) = viewModelScope.launch(IO) {
@@ -192,10 +192,10 @@ class LyricsViewModel(
     private suspend fun getBestLyricsFromSources(
         song: Song,
         sources: List<LyricsSource>
-    ): LyricsUiState {
+    ): LyricsUiState = withContext(IO) {
         var plainLyrics: String? = null
         if (instrumentalDetector.byTitle(song.title)) {
-            return LyricsUiState.Instrumental(song.id)
+            return@withContext LyricsUiState.Instrumental(song.id)
         }
         for (source in sources) {
             when (source) {
@@ -204,7 +204,7 @@ class LyricsViewModel(
                     if (fileLyrics != null) {
                         val lyrics = repository.parseRawLyrics(song, fileLyrics)
                         if (lyrics?.hasContent == true) {
-                            return LyricsUiState.Synced(song.id, lyrics)
+                            return@withContext LyricsUiState.Synced(song.id, lyrics)
                         }
                     }
                 }
@@ -213,11 +213,11 @@ class LyricsViewModel(
                     val embeddedLyrics = repository.embeddedLyrics(song)
                     if (embeddedLyrics != null) {
                         if (instrumentalDetector.byLyrics(embeddedLyrics.lyrics)) {
-                            return LyricsUiState.Instrumental(song.id)
+                            return@withContext LyricsUiState.Instrumental(song.id)
                         }
                         val lyrics = repository.parseRawLyrics(song, embeddedLyrics)
                         if (lyrics?.hasContent == true) {
-                            return LyricsUiState.Synced(song.id, lyrics)
+                            return@withContext LyricsUiState.Synced(song.id, lyrics)
                         } else {
                             if (plainLyrics.isNullOrEmpty()) {
                                 plainLyrics = embeddedLyrics.lyrics
@@ -230,11 +230,11 @@ class LyricsViewModel(
                     val downloadedLyrics = repository.storedLyrics(song, true)
                     if (downloadedLyrics != null) {
                         if (downloadedLyrics.instrumental) {
-                            return LyricsUiState.Instrumental(song.id)
+                            return@withContext LyricsUiState.Instrumental(song.id)
                         }
                         val lyrics = repository.parseRawLyrics(song, downloadedLyrics)
                         if (lyrics?.hasContent == true) {
-                            return LyricsUiState.Synced(song.id, lyrics)
+                            return@withContext LyricsUiState.Synced(song.id, lyrics)
                         } else {
                             if (plainLyrics.isNullOrEmpty()) {
                                 plainLyrics = downloadedLyrics.lyrics
@@ -245,34 +245,31 @@ class LyricsViewModel(
             }
         }
         if (!plainLyrics.isNullOrEmpty()) {
-            return LyricsUiState.Plain(song.id, plainLyrics)
+            return@withContext LyricsUiState.Plain(song.id, plainLyrics)
         }
-        return LyricsUiState.Empty(song.id)
+        return@withContext LyricsUiState.Empty(song.id)
     }
 
 
     private fun createViewSettings(): LyricsViewSettings {
-        val lineSpacing = preferences.getInt(Key.LINE_SPACING, 40)
-        val syncedBoldFont = preferences.getBoolean(Key.SYNCED_BOLD_FONT, false)
-        val unsyncedBoldFont = preferences.getBoolean(Key.UNSYNCED_BOLD_FONT, false)
         val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
         val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
-            fontWeight = if (syncedBoldFont) FontWeight.Bold else FontWeight.Normal,
-            lineHeight = (1f + (lineSpacing / 100f)).em
+            fontWeight = FontWeight.Bold,
+            lineHeight = (1f + (50 / 100f)).em
         )
         val unsyncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = unsyncedFontSize.sp,
-            fontWeight = if (unsyncedBoldFont) FontWeight.Bold else FontWeight.Normal,
-            lineHeight = (1f + (lineSpacing / 100f)).em
+            fontWeight = FontWeight.Bold,
+            lineHeight = (1f + (50 / 100f)).em
         )
         return LyricsViewSettings(
             syncedStyle = syncedStyle,
             unsyncedStyle = unsyncedStyle,
-            lineSpacing = ((lineSpacing / 2) + 8).coerceIn(8, 48)
+            lineSpacing = ((50 / 2) + 8).coerceIn(8, 48)
         )
     }
 
@@ -282,14 +279,10 @@ class LyricsViewModel(
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            Key.LINE_SPACING,
             Key.SYNCED_FONT_SIZE,
-            Key.UNSYNCED_FONT_SIZE,
-            Key.SYNCED_BOLD_FONT,
-            Key.UNSYNCED_BOLD_FONT-> {
+            Key.UNSYNCED_FONT_SIZE -> {
                 _playerLyricsViewSettings.value = createViewSettings()
             }
-            NetworkFeature.NETWORK_FEATURES_KEY,
             NetworkFeature.BETTERLYRICS_ENABLED_KEY,
             NetworkFeature.LYRICALLY_ENABLED_KEY,
             NetworkFeature.LRCLIB_ENABLED_KEY -> {

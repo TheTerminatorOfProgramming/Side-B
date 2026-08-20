@@ -12,6 +12,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupWithNavController
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -26,6 +27,10 @@ import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.data.model.ContentType
+import com.ttop.audiodeck.extensions.navigation.detailArgs
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.utilities.toEnum
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.util.Preferences
@@ -144,8 +149,14 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         navController.graph = navGraph
         navigationView.setupWithNavController(navController)
-        // Scroll Fragment to top
+
+        navigationView.setOnItemSelectedListener { item ->
+            navigationView.performHapticFeedback()
+            NavigationUI.onNavDestinationSelected(item, navController)
+        }
+
         navigationView.setOnItemReselectedListener {
+            navigationView.performHapticFeedback()
             currentFragment(R.id.fragment_container).apply {
                 if (this is IScrollHelper) {
                     scrollToTop()
@@ -161,16 +172,17 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 return@addOnDestinationChangedListener
             }
             when (destination.id) {
-                R.id.nav_home,
                 R.id.nav_songs,
                 R.id.nav_albums,
                 R.id.nav_artists,
                 R.id.nav_folders,
                 R.id.nav_playlists,
                 R.id.nav_genres,
-                R.id.nav_years -> {
+                R.id.nav_years,
+                R.id.nav_settings -> {
                     // Show Bottom Navigation Bar
                     setBottomNavVisibility(visible = true, animate = true)
+                    //binding.sheetView.visibility = View.VISIBLE
                 }
 
                 R.id.nav_queue,
@@ -179,12 +191,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_about,
                 R.id.nav_licenses,
                 R.id.nav_equalizer-> {
-                    setBottomNavVisibility(visible = false)
+                    setBottomNavVisibility(visible = false, hideBottomSheet = true)
+                    //binding.sheetView.visibility = View.GONE
                 }
-
-                R.id.nav_settings-> setBottomNavVisibility(
-                    visible = false
-                )
 
                 else -> setBottomNavVisibility(
                     visible = false,
@@ -201,6 +210,14 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
         when (intent.action) {
+            ACTION_SHOW_CONTENT -> {
+                intent.getStringExtra(EXTRA_CONTENT_TYPE)?.toEnum<ContentType>()?.let { type ->
+                    whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                        .navigate(R.id.nav_detail_list, detailArgs(type))
+                }
+                setIntent(Intent())
+            }
+
             APP_SHORTCUT_LAST_ADDED -> {
                 playerViewModel.playMediaId(MediaIDs.LAST_ADDED)
                 setIntent(Intent())
@@ -240,6 +257,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     }
 
     companion object {
+
+        const val ACTION_SHOW_CONTENT = "com.ttop.audiodeck.action.SHOW_CONTENT"
+        const val EXTRA_CONTENT_TYPE = "com.ttop.audiodeck.extra.CONTENT_TYPE"
         private const val APP_SHORTCUT_LAST_ADDED = "com.ttop.audiodeck.shortcut.LAST_ADDED"
         private const val APP_SHORTCUT_TOP_TRACKS = "com.ttop.audiodeck.shortcut.TOP_TRACKS"
         private const val APP_SHORTCUT_SHUFFLE = "com.ttop.audiodeck.shortcut.SHUFFLE"

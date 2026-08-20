@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import coil3.toBitmap
 import com.ttop.audiodeck.coil.model.ArtistImage
 import com.ttop.audiodeck.data.model.Artist
@@ -18,12 +19,9 @@ import kotlinx.coroutines.*
 import java.io.File
 import java.io.IOException
 import java.util.Locale
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 class CustomArtistImageManager(private val context: Context) {
 
-    private val coroutineScope = MainScope()
     private val contentResolver get() = context.contentResolver
     private val imagesPreferences by lazy {
         context.getSharedPreferences("custom_artist_images", Context.MODE_PRIVATE)
@@ -33,70 +31,64 @@ class CustomArtistImageManager(private val context: Context) {
     }
 
     // shared prefs saves us many IO operations
-    fun hasCustomImage(image: ArtistImage) =
-        imagesPreferences.getBoolean(image.getFileName(), false)
+    fun hasCustomImage(image: ArtistImage): Boolean {
+        if (imagesPreferences.getBoolean(image.getFileName(), false)) return true
+        return imagesPreferences.getBoolean(image.getLegacyFileName(), false)
+    }
 
     fun getSignature(image: ArtistImage) =
         signaturesPreferences.getLong(image.name, 0).toString()
 
     fun getCustomImageFile(image: ArtistImage) =
         FileUtil.customArtistImagesDirectory()?.let { dir ->
-            File(dir, image.getFileName())
+            val file = File(dir, image.getFileName())
+            if (file.exists()) file else File(dir, image.getLegacyFileName())
         }
 
-    fun getCustomImageFile(artist: Artist) =
+    private fun getCustomImageFile(artist: Artist) =
         FileUtil.customArtistImagesDirectory()?.let { dir ->
-            File(dir, artist.getFileName())
+            val file = File(dir, artist.getFileName())
+            if (file.exists()) file else File(dir, artist.getLegacyFileName())
         }
 
     suspend fun setCustomImage(artist: Artist, uri: Uri): Boolean {
         return try {
-            suspendCancellableCoroutine { continuation ->
-                SingletonImageLoader.get(context).enqueue(
-                    ImageRequest.Builder(context)
-                        .data(uri)
-                        .memoryCachePolicy(CachePolicy.DISABLED)
-                        .size(2048)
-                        .target(
-                            onSuccess = { drawable ->
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    val imageFile = getCustomImageFile(artist)
-                                    if (imageFile == null) {
-                                        continuation.resume(false)
-                                    } else {
-                                        try {
-                                            val imageCreated = imageFile.outputStream()
-                                                .buffered()
-                                                .use { stream ->
-                                                    drawable.toBitmap().toJPG(100, stream)
-                                                }
-
-                                            artist.updateHasImage(imageCreated)
-                                            contentResolver.notifyChange(
-                                                Artists.EXTERNAL_CONTENT_URI,
-                                                null
-                                            )
-
-                                            if (!imageCreated) {
-                                                imageFile.deleteQuietly()
-                                            }
-
-                                            continuation.resume(imageCreated)
-                                        } catch (t: Throwable) {
-                                            imageFile.deleteQuietly()
-                                            continuation.resumeWithException(t)
-                                        }
-                                    }
-                                    continuation.invokeOnCancellation {
-                                        imageFile?.deleteQuietly()
-                                    }
-                                }
-                            }
-                        )
-                        .build()
-                )
-            }
+            val result = SingletonImageLoader.get(context).execute(
+                ImageRequest.Builder(context)
+                    .data(uri)
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .size(MAX_BITMAP_SIZE)
+                    .build()
+            )
+            if (result is SuccessResult) {
+                setCustomImage(artist, result.image.toBitmap(MAX_BITMAP_SIZE, MAX_BITMAP_SIZE))
+            } else false
         } catch (t: Throwable) {
+            Log.e("CustomArtistImageManager", "Cannot set artist image", t)
+            false
+        }
+    }
+
+    private suspend fun setCustomImage(
+        artist: Artist,
+        bitmap: android.graphics.Bitmap
+    ) = withContext(Dispatchers.IO) {
+        val imageFile = getCustomImageFile(artist)
+        if (imageFile == null) {
+            false
+        } else try {
+            imageFile.outputStream()
+                .buffered()
+                .use { stream -> bitmap.toJPG(100, stream) }
+                .also { imageCreated ->
+                    artist.updateHasImage(imageCreated)
+                    contentResolver.notifyChange(Artists.EXTERNAL_CONTENT_URI, null)
+                    if (!imageCreated) {
+                        imageFile.deleteQuietly()
+                    }
+                }
+        } catch (t: Throwable) {
+            imageFile.deleteQuietly()
             Log.e("CustomArtistImageManager", "Cannot set artist image", t)
             false
         }
@@ -123,10 +115,18 @@ class CustomArtistImageManager(private val context: Context) {
     }
 
     private fun Artist.getFileName(): String {
+        return "${name}.jpeg".sanitize()
+    }
+
+    private fun Artist.getLegacyFileName(): String {
         return String.format(Locale.US, "#%d#%s.jpeg", id, name).sanitize()
     }
 
     private fun ArtistImage.getFileName(): String {
+        return "${name}.jpeg".sanitize()
+    }
+
+    private fun ArtistImage.getLegacyFileName(): String {
         return String.format(Locale.US, "#%d#%s.jpeg", id, name).sanitize()
     }
 
@@ -135,5 +135,9 @@ class CustomArtistImageManager(private val context: Context) {
     } catch (e: IOException) {
         Log.e("CustomArtistImageManager", "Unable to delete file $this", e)
         false
+    }
+
+    companion object {
+        private const val MAX_BITMAP_SIZE = 2048
     }
 }

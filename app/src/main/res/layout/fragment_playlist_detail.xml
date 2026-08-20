@@ -56,6 +56,7 @@
             android:clipToPadding="false"
             android:overScrollMode="@integer/overScrollMode"
             android:scrollbars="none"
+            android:layout_marginBottom="@dimen/mini_player_height"
             tools:listitem="@layout/item_list" />
 
         <com.google.android.material.textview.MaterialTextView

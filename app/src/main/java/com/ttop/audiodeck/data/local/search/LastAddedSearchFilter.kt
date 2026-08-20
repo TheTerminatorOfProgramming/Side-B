@@ -18,9 +18,9 @@
 package com.ttop.audiodeck.data.local.search
 
 import com.ttop.audiodeck.data.SearchFilter
-import com.ttop.audiodeck.data.local.repository.RealAlbumRepository
-import com.ttop.audiodeck.data.local.repository.RealArtistRepository
-import com.ttop.audiodeck.data.local.repository.SmartRepository
+import com.ttop.audiodeck.data.repository.RealAlbumRepository
+import com.ttop.audiodeck.data.repository.RealArtistRepository
+import com.ttop.audiodeck.data.repository.SmartRepository
 import com.ttop.audiodeck.data.model.ContentType
 import com.ttop.audiodeck.data.model.search.SearchQuery.FilterMode
 import kotlinx.parcelize.IgnoredOnParcel

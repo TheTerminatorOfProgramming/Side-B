@@ -51,6 +51,7 @@ import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -103,7 +104,7 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
             dataSet = ArrayList(),
             recyclerView = binding.recyclerView,
             margin = 0,
-            itemLayoutRes = R.layout.item_list,
+            itemLayoutRes = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list,
             sortMode = SongSortMode.GenreSongs,
             callback = this
         )

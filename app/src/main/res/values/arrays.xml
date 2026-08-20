@@ -65,34 +65,6 @@
         <item>delete</item>
     </string-array>
 
-    <string-array name="pref_lyrics_file_format_entries">
-        <item>@string/ttml_file_lyrics</item>
-        <item>@string/lrc_file_lyrics</item>
-    </string-array>
-
-    <string-array name="pref_lyrics_file_format_values">
-        <item>ttml</item>
-        <item>lrc</item>
-    </string-array>
-
-    <string-array name="pref_playlists_cutoff_entries">
-        <item>@string/today</item>
-        <item>@string/yesterday</item>
-        <item>@string/this_week</item>
-        <item>@string/this_month</item>
-        <item>@string/past_three_months</item>
-        <item>@string/this_year</item>
-    </string-array>
-
-    <string-array name="pref_playlists_cutoff_values">
-        <item>today</item>
-        <item>yesterday</item>
-        <item>this_week</item>
-        <item>this_month</item>
-        <item>past_three_months</item>
-        <item>this_year</item>
-    </string-array>
-
     <string-array name="pref_rotation_lock_entries">
         <item>@string/disabled</item>
         <item>@string/ignore_device_rotation</item>

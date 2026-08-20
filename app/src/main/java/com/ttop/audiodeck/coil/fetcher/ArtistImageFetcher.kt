@@ -12,7 +12,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.coil.model.ArtistImage
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.util.ImageSize
@@ -53,7 +53,7 @@ class ArtistImageFetcher(
             }
         }
 
-        if (!image.isNameUnknown && NetworkFeature.Images.Artists.isAvailable) {
+        if (!image.isNameUnknown && NetworkFeature.Images.Artists.isEnabled) {
             var pageIndex = 0
             var revisedResults = 0
             var deezerArtist = repository.deezerArtist(image.name, MAX_RESULT_PER_PAGE, pageIndex)
@@ -71,7 +71,11 @@ class ArtistImageFetcher(
                 }
                 revisedResults += deezerArtist.result.size
                 if (revisedResults < total) {
-                    deezerArtist = repository.deezerArtist(image.name, min((total - revisedResults), MAX_RESULT_PER_PAGE), pageIndex++)
+                    deezerArtist = repository.deezerArtist(
+                        name = image.name,
+                        limit = min((total - revisedResults), MAX_RESULT_PER_PAGE),
+                        index = pageIndex++
+                    )
                 }
             }
         }

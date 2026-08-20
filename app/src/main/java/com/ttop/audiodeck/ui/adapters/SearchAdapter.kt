@@ -43,6 +43,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.ISearchCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
+import com.ttop.audiodeck.util.Preferences
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -85,7 +86,7 @@ open class SearchAdapter(
                 LayoutInflater.from(parent.context).inflate(R.layout.sub_header, parent, false), viewType
             )
         }
-        return ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_list, parent, false), viewType)
+        return ViewHolder(LayoutInflater.from(parent.context).inflate(if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, parent, false), viewType)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

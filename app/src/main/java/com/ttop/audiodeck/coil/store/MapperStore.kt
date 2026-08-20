@@ -58,8 +58,9 @@ class ArtistMapper : Mapper<Artist, ArtistImage> {
     override fun map(data: Artist, options: Options): ArtistImage? {
         return ArtistImage(
             id = data.id,
+            name = data.name,
             coverUri = data.safeGetFirstAlbum().albumCover,
-            name = data.name
+            isAlbumArtist = data.isAlbumArtist
         )
     }
 }

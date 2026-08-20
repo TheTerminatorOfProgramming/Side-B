@@ -47,8 +47,8 @@ import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 @SuppressLint("NotifyDataSetChanged")
@@ -58,7 +58,7 @@ open class SongAdapter(
     dataSet: List<Song>,
     recyclerView: RecyclerView?,
     margin: Int,
-    @LayoutRes protected val itemLayoutRes: Int = R.layout.item_list,
+    @LayoutRes protected val itemLayoutRes: Int = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list,
     protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection, recyclerView, margin),
@@ -99,6 +99,7 @@ open class SongAdapter(
         } else {
             holder.image?.transitionName = song.id.toString()
         }
+
         holder.loadPaletteImage(song, DEFAULT_SONG_IMAGE, activity)
     }
 
@@ -148,7 +149,7 @@ open class SongAdapter(
         return when (sortMode?.selectedKey) {
             SortKey.Album -> song.albumName.asSectionName(sortMode)
             SortKey.Artist -> song.displayArtistName().asSectionName(sortMode)
-            SortKey.AZ -> song.title.asSectionName(sortMode)
+            SortKey.Name -> song.title.asSectionName(sortMode)
             SortKey.Year -> ""
             SortKey.FileName -> song.fileName.asSectionName(sortMode)
             else -> song.title.asSectionName(sortMode)
@@ -166,20 +167,16 @@ open class SongAdapter(
         protected val sharedElements: Array<Pair<View, String>>?
             get() = if (image != null && image.isVisible) arrayOf(image to image.transitionName) else null
 
-        protected val songClickBehavior: SongClickBehavior
-            get() = Preferences.songClickAction
-
         @CallSuper
         protected open fun onPrepareSongMenu(menu: Menu) {
             menu.findItem(R.id.action_play)
-                ?.isVisible = !songClickBehavior.isAbleToPlay || Preferences.playOptionAlwaysVisible
+                ?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
         }
 
         protected open fun onSongMenuItemClick(item: MenuItem): Boolean {
             if (item.itemId == R.id.action_play) {
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                val playOptionBehavior = Preferences.playOptionClickBehavior
-                playerViewModel.openSongs(bindingAdapterPosition, dataSet, playOptionBehavior)
+                playerViewModel.openSongs(bindingAdapterPosition, dataSet,   SongClickBehavior.PlayOnlyThisSong)
                 return true
             }
             return callback?.songMenuItemClick(song, item, sharedElements) ?: false
@@ -189,10 +186,9 @@ open class SongAdapter(
             if (isInQuickSelectMode) {
                 toggleChecked(bindingAdapterPosition)
             } else {
-                val songClickBehavior = Preferences.songClickAction
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                playerViewModel.openSongs(bindingAdapterPosition, dataSet, songClickBehavior)
-                if (!songClickBehavior.isAbleToPlay) {
+                playerViewModel.openSongs(bindingAdapterPosition, dataSet, SongClickBehavior.PlayWholeList)
+                if (!SongClickBehavior.PlayWholeList.isAbleToPlay) {
                     activity.showToast(R.string.added_title_to_playing_queue)
                 }
             }

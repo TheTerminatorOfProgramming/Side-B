@@ -30,6 +30,8 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import coil3.load
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.coil.placeholderDrawableRes
@@ -52,6 +54,7 @@ import com.ttop.audiodeck.ui.IFileCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
+import com.ttop.audiodeck.util.Preferences
 
 open class FileAdapter(
     protected val activity: FragmentActivity,
@@ -61,7 +64,6 @@ open class FileAdapter(
     margin: Int,
     private var sortMode: FileSortMode,
     var songClickBehavior: SongClickBehavior,
-    var playOptionAlwaysVisible: Boolean,
     private val callback: IFileCallback?,
 ) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_media_selection, recyclerView, margin) {
 
@@ -76,7 +78,7 @@ open class FileAdapter(
         val itemView = if (viewType == VIEW_TYPE_FOLDER || viewType == VIEW_TYPE_SONG) {
             LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
         } else {
-            LayoutInflater.from(parent.context).inflate(R.layout.item_list, parent, false)
+            LayoutInflater.from(parent.context).inflate(if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, parent, false)
         }
         return ViewHolder(itemView, viewType)
     }
@@ -92,7 +94,16 @@ open class FileAdapter(
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
         if (getItemViewType(position) == VIEW_TYPE_SONG) {
-            holder.image?.load(file) {
+            val image = holder.image as ShapeableImageView
+
+            if (isChecked) {
+                val radius = image.width / 2f
+                image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+            }else {
+                image.shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(0f)
+            }
+
+            holder.image.load(file) {
                 placeholderDrawableRes(holder.itemView.context, DEFAULT_SONG_IMAGE)
             }
         } else {
@@ -210,7 +221,7 @@ open class FileAdapter(
 
                     override fun onPreparePopup(menu: Menu) {
                         menu.findItem(R.id.action_play)
-                            ?.isVisible = !songClickBehavior.isAbleToPlay || playOptionAlwaysVisible
+                            ?.isVisible = !songClickBehavior.isAbleToPlay
 
                         itemView.performHapticFeedback()
                     }

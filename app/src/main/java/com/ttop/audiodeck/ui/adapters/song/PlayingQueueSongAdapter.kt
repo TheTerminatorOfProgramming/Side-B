@@ -46,7 +46,7 @@ class PlayingQueueSongAdapter(
     current: Int,
     callback: ISongCallback? = null,
     val playerViewModel: PlayerViewModel
-) : SongAdapter(activity, playlist, null, 0,R.layout.item_queue, callback = callback),
+) : SongAdapter(activity, playlist, null, 0,if (Preferences.roundArtwork) R.layout.item_queue_round else R.layout.item_queue, callback = callback),
     DraggableItemAdapter<PlayingQueueSongAdapter.ViewHolder> {
 
     private var needsUpdate = false
@@ -183,7 +183,7 @@ class PlayingQueueSongAdapter(
 
                 R.id.action_stop_after_track -> {
                     val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                    playerViewModel.stopAt(bindingAdapterPosition).observe(activity) { (title, canceled) ->
+                    playerViewModel.stopAtAlt(bindingAdapterPosition).observe(activity) { (title, canceled) ->
                         if (title != null) {
                             if (canceled) {
                                 activity.showToast(

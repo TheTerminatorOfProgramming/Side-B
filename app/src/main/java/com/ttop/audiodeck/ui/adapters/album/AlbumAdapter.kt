@@ -93,6 +93,7 @@ open class AlbumAdapter(
         } else {
             holder.image?.transitionName = album.id.toString()
         }
+
         holder.loadPaletteImage(album, DEFAULT_ALBUM_IMAGE, activity)
     }
 
@@ -131,7 +132,7 @@ open class AlbumAdapter(
         val album = dataSet.getOrNull(position) ?: return ""
         return when (sortMode?.selectedKey) {
             SortKey.Artist -> album.displayArtistName().asSectionName(sortMode)
-            SortKey.AZ -> album.name.asSectionName(sortMode)
+            SortKey.Name -> album.name.asSectionName(sortMode)
             else -> album.name.asSectionName(sortMode)
         }
     }

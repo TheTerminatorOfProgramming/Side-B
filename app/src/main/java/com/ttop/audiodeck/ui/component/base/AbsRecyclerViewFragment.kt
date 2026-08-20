@@ -28,7 +28,9 @@ import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
@@ -47,6 +49,7 @@ import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
+import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
@@ -88,6 +91,8 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         }
 
+        checkForMargins(binding.recyclerView)
+
         popup = PopupMenu(view.context, binding.menuFab)
         onCreateMenu(popup.menu, popup.menuInflater)
 
@@ -98,6 +103,32 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         binding.menuFab.setOnClickListener {
             view.performHapticFeedback()
             popup.show()
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect { queue ->
+                if (resources.isTablet) {
+                    if (queue.isEmpty()) {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_empty_tab)
+                        }
+                    }else {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_not_empty_tab)
+                        }
+                    }
+                }else {
+                    if (queue.isEmpty()) {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_empty)
+                        }
+                    }else {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.menu_fab_queue_not_empty)
+                        }
+                    }
+                }
+            }
         }
 
         binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor().withAlpha(0.7f))
@@ -125,11 +156,23 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         })
 
+        recyclerView.doOnLayout { view ->
+            val targetHeight = (view.height * 0.5).toInt()
+            if (Preferences.compactScrollbarTopPadding != targetHeight) {
+                Preferences.compactScrollbarTopPadding = targetHeight
+            }
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
             v.updatePadding(top = insets.top)
             windowInsets
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        checkForMargins(binding.recyclerView)
     }
 
     open fun onShuffleClicked() {}

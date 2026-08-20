@@ -22,9 +22,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup.MarginLayoutParams
 import androidx.core.content.edit
-import androidx.core.view.updateLayoutParams
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
@@ -58,9 +56,10 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             adapter?.dataSet = artists
         }
 
-        recyclerView.updateLayoutParams<MarginLayoutParams> {
+        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = 0
-        }
+        }*/
+        checkForMargins(recyclerView)
     }
 
     override fun onShuffleClicked() {
@@ -69,7 +68,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             playerViewModel.openShuffle(
                 providers = it,
                 mode = Preferences.artistShuffleMode,
-                sortMode = SongSortMode.Dynamic(SortKey.AZ)
+                sortMode = SongSortMode.Dynamic(SortKey.Name)
             ).observe(viewLifecycleOwner) { success ->
                 if (success) {
                     showToast(R.string.artists_shuffle)
@@ -82,9 +81,10 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Artists)
 
-        recyclerView.updateLayoutParams<MarginLayoutParams> {
+        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = 0
-        }
+        }*/
+        checkForMargins(recyclerView)
     }
 
     override fun createLayoutManager(): GridLayoutManager {

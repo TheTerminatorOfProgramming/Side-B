@@ -12,7 +12,7 @@ import coil3.request.Options
 import com.kyant.taglib.TagLib
 import com.ttop.audiodeck.coil.model.AudioCover
 import com.ttop.audiodeck.coil.util.AudioCoverUtils
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
@@ -50,7 +50,7 @@ class AudioCoverFetcher(
 
         if (stream == null &&
             !cover.artistName.isArtistNameUnknown() &&
-            NetworkFeature.Images.Albums.isAvailable) {
+            NetworkFeature.Images.Albums.isEnabled) {
             val imageUrl = if (cover.isAlbum) {
                 repository.deezerAlbum(cover.artistName, cover.albumName)?.getBestImage(cover.albumName, imageSize)
                     ?: repository.deezerTrack(cover.artistName, cover.title)?.getBestImage(imageSize)

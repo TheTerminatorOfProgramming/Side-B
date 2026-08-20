@@ -167,12 +167,12 @@ data class PlayerColorScheme(
                 shadowToken = ShadowToken(true),
                 surfaceColor = color.backgroundColor,
                 primaryColor = color.primaryTextColor,
-                toolbarColor = Color.WHITE,
+                toolbarColor = color.backgroundColor,
                 playButtonColor = ContextCompat.getColor(context, R.color.vibrant_shadow_black)
             )
         }
 
-        suspend fun autoColorScheme(
+        fun autoColorScheme(
             context: Context,
             color: PaletteColor,
             mode: PlayerColorSchemeMode

@@ -89,6 +89,7 @@ open class ArtistAdapter(
         } else {
             holder.image?.transitionName = transitionName
         }
+
         holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE, activity)
     }
 

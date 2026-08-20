@@ -22,7 +22,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.WorkerThread
-import com.ttop.audiodeck.data.local.repository.RealSongRepository.Companion.getAudioContentUri
+import com.ttop.audiodeck.data.repository.RealSongRepository.Companion.getAudioContentUri
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 

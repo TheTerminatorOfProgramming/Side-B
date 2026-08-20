@@ -353,7 +353,7 @@ fun ViewGroup.createFastScroller(disablePopup: Boolean = false): FastScroller {
     if (disablePopup) {
         fastScrollerBuilder.setPopupTextProvider { _, _ -> "" }
     }
-    fastScrollerBuilder.setPadding(0, Preferences.scrollbarPadding,0,Preferences.scrollbarPadding)
+    fastScrollerBuilder.setPadding(0, if (Preferences.isScrollbarCompact) Preferences.compactScrollbarTopPadding else 10,0,10)
     fastScrollerBuilder.disableScrollbarAutoHide()
     return fastScrollerBuilder.build()
 }
@@ -525,6 +525,14 @@ fun BottomSheetBehavior<*>.peekHeightAnimate(value: Int): Animator {
 
 fun View.performHapticFeedback() {
     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+}
+
+fun View.performHapticFeedbackForSwitch(enabled: Boolean) {
+    if (enabled) {
+        performHapticFeedback(HapticFeedbackConstants.TOGGLE_ON)
+    }else {
+        performHapticFeedback(HapticFeedbackConstants.TOGGLE_OFF)
+    }
 }
 
 fun View.performHapticFeedback(feedbackConstant: HapticFeedbackConstants) {

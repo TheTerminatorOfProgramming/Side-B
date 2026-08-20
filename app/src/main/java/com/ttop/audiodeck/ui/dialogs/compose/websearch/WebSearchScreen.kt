@@ -60,7 +60,7 @@ fun WebSearchBottomSheet(
 
                 TitledCard(
                     title = song!!.title,
-                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
+                    color = Color(playerViewModel.colorScheme.primaryColor),
                     textColor = playerViewModel.colorScheme.surface,
                     fontSize = 20.sp,
                     textAlign = TextAlign.Center,

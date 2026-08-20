@@ -41,7 +41,14 @@ android {
     }
 
     val signingProperties = getProperties("keystore.properties")
-    val releaseSigning = if (signingProperties != null) {
+    val releaseSigning = if (System.getenv("KEYSTORE_FILE") != null) {
+        signingConfigs.create("release") {
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+            storePassword = System.getenv("STORE_PASSWORD")
+            storeFile = file(System.getenv("KEYSTORE_FILE"))
+        }
+    } else if (signingProperties != null) {
         signingConfigs.create("release") {
             keyAlias = signingProperties.property("keyAlias")
             keyPassword = signingProperties.property("keyPassword")
@@ -55,13 +62,26 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             signingConfig = releaseSigning
         }
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = " DEBUG"
             signingConfig = releaseSigning
+        }
+        create("prerelease") {
+            applicationIdSuffix = ".prerelease"
+            versionNameSuffix = "PRERELEASE"
+            signingConfig = releaseSigning
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     buildFeatures {
@@ -162,6 +182,7 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.cardview)
     implementation(libs.androidx.viewpager)
+    implementation(libs.accompanist.permissions)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.runtime.livedata)
@@ -174,6 +195,7 @@ dependencies {
     implementation(libs.bundles.lifecycle)
     implementation(libs.bundles.media3)
     implementation(libs.bundles.navigation)
+    implementation(libs.bundles.glance)
     implementation(libs.bundles.koin)
     implementation(libs.bundles.coil)
     implementation(libs.bundles.ktor)
@@ -187,6 +209,8 @@ dependencies {
     implementation(libs.coil.transformations)
 
     implementation(libs.balloon)
+    implementation(libs.scrollbar)
+    implementation(libs.reorderable)
     implementation(libs.compose.markdown)
     implementation(libs.aboutlibraries)
 
@@ -205,4 +229,6 @@ dependencies {
     implementation(libs.versioncompare)
     implementation(libs.commons.text)
     implementation(libs.juniversalchardet)
+
+    implementation(libs.window)
 }

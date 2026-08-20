@@ -1,171 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        app:title="@string/general_theme_title"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/general_theme_title">
 
         <com.ttop.audiodeck.ui.component.preferences.ThemePreference
-            app:persistent="false"
+            app:key="general_theme"
             app:layout="@layout/list_item_view_custom_widget_no_title"
-            app:widgetLayout="@layout/preference_widget_general_theme"
-            app:key="general_theme"/>
+            app:persistent="false"
+            app:widgetLayout="@layout/preference_widget_general_theme" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/ui_header"
-        app:layout="@layout/preference_category_title">
-
-        <SeekBarPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/scrollbar_padding_title"
-            app:summary="@string/scrollbar_padding_summary"
-            android:max="500"
-            app:min="0"
-            app:defaultValue="0"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="scrollbar_padding"/>
-
-        <SwitchPreferenceCompat
-            app:iconSpaceReserved="true"
-            app:title="@string/ignore_articles_when_sorting_title"
-            app:summary="@string/ignore_articles_when_sorting_summary"
-            app:defaultValue="false"
-            app:layout="@layout/list_item_view_switch"
-            app:key="ignore_articles_when_sorting" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/general_header"
-        app:layout="@layout/preference_category_title">
-
+        app:layout="@layout/preference_category_title"
+        app:title="@string/library_title">
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
-            app:title="@string/library_categories_title"
-            app:summary="@string/library_categories_summary"
+            app:key="library_categories"
             app:layout="@layout/list_item_view"
             app:persistent="false"
-            app:key="library_categories"/>
+            app:summary="@string/library_categories_summary"
+            app:title="@string/library_categories_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="use_custom_font"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/use_google_font_summary"
+            app:title="@string/use_google_font_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="round_artwork"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/round_artwork_summary"
+            app:title="@string/round_artwork_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="ignore_articles_when_sorting"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/ignore_articles_when_sorting_summary"
+            app:title="@string/ignore_articles_when_sorting_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="compact_scrollbar"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/compact_scrollbar_summary"
+            app:title="@string/compact_scrollbar_title" />
 
         <Preference
-            app:title="@string/scan_media_title"
-            app:summary="@string/scan_media_summary"
+            app:key="scan_media"
+            app:layout="@layout/list_item_view"
             app:persistent="false"
-            app:layout="@layout/list_item_view"
-            app:key="scan_media"/>
+            app:summary="@string/scan_media_summary"
+            app:title="@string/scan_media_title" />
 
         <SwitchPreferenceCompat
-            app:title="@string/trash_music_title"
-            app:summary="@string/trash_music_summary"
             app:defaultValue="false"
+            app:key="trash_music_files"
             app:layout="@layout/list_item_view_switch"
-            app:key="trash_music_files"/>
+            app:summary="@string/trash_music_summary"
+            app:title="@string/trash_music_title" />
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/playlists_label"
-        app:layout="@layout/preference_category_title">
-
-        <SwitchPreferenceCompat
-            app:title="@string/enable_history_title"
-            app:summary="@string/enable_history_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="enable_history_playlist"/>
-
-        <ListPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/history_interval_title"
-            app:entries="@array/pref_playlists_cutoff_entries"
-            app:entryValues="@array/pref_playlists_cutoff_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="this_month"
-            app:dependency="enable_history_playlist"
-            app:layout="@layout/list_item_view"
-            app:key="history_interval"/>
-
-        <ListPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/last_added_interval_title"
-            app:entries="@array/pref_playlists_cutoff_entries"
-            app:entryValues="@array/pref_playlists_cutoff_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="this_month"
-            app:layout="@layout/list_item_view"
-            app:key="last_added_interval"/>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/folders_label"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/folders_label">
 
         <MultiSelectListPreference
-            app:title="@string/recursive_folder_actions_title"
-            app:summary="@string/recursive_folder_actions_summary"
             app:entries="@array/pref_recursive_folder_action_entries"
             app:entryValues="@array/pref_recursive_folder_action_values"
+            app:key="recursive_folder_actions"
             app:layout="@layout/list_item_view"
-            app:key="recursive_folder_actions"/>
+            app:summary="@string/recursive_folder_actions_summary"
+            app:title="@string/recursive_folder_actions_title" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/exclusion_header"
-        app:layout="@layout/preference_category_title">
+        app:layout="@layout/preference_category_title"
+        app:title="@string/exclusion_header">
 
         <com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
+            app:defaultValue="true"
             app:icon="@drawable/ic_whitelist_24dp"
-            app:title="@string/whitelist_title"
-            app:summary="@string/whitelist_summary"
-            app:defaultValue="true"
+            app:key="whitelist_enabled"
             app:layout="@layout/list_item_view_switch_alt"
-            app:key="whitelist_enabled"/>
+            app:summary="@string/whitelist_summary"
+            app:title="@string/whitelist_title" />
 
         <com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
-            app:icon="@drawable/ic_blacklist_24dp"
-            app:title="@string/blacklist_title"
-            app:summary="@string/blacklist_summary"
             app:defaultValue="true"
+            app:icon="@drawable/ic_blacklist_24dp"
+            app:key="blacklist_enabled"
             app:layout="@layout/list_item_view_switch_alt"
-            app:key="blacklist_enabled"/>
-
-        <SeekBarPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/min_song_duration_title"
-            app:summary="@string/min_song_duration_summary"
-            android:max="120"
-            app:min="0"
-            app:defaultValue="15"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="minimum_song_duration"/>
-
-        <SeekBarPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/artist_min_songs_title"
-            app:summary="@string/artist_min_songs_summary"
-            android:max="8"
-            app:min="1"
-            app:defaultValue="1"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="artist_minimum_songs"/>
-
-        <SeekBarPreference
-            app:iconSpaceReserved="true"
-            app:title="@string/album_min_songs_title"
-            app:summary="@string/album_min_songs_summary"
-            android:max="8"
-            app:min="1"
-            app:defaultValue="1"
-            app:showSeekBarValue="true"
-            app:layout="@layout/list_item_view_seekbar"
-            app:key="album_minimum_songs"/>
+            app:summary="@string/blacklist_summary"
+            app:title="@string/blacklist_title" />
 
     </PreferenceCategory>
 

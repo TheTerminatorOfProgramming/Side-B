@@ -36,6 +36,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme.Mode
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
@@ -43,6 +45,7 @@ import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.PlayerTheme
+import com.ttop.audiodeck.util.Preferences
 
 sealed class LyricsUiState(open val id: Long) {
     data class Loading(override val id: Long) : LyricsUiState(id)
@@ -83,12 +86,14 @@ fun CoverLyricsScreen(
                 uiState = uiState,
                 playerViewModel = playerViewModel,
                 settings = lyricsViewSettings,
-                contentPadding = PaddingValues(vertical = 72.dp, horizontal = 12.dp),
-                contentColor = Color(playerColorScheme.toolbarColor),
+                contentPadding = PaddingValues(vertical = 96.dp, horizontal = 16.dp),
+                contentColor = if (Preferences.nowPlayingScreen == NowPlayingScreen.Simple && playerColorScheme.mode == Mode.VibrantGradient) Color(playerColorScheme.surfaceColor) else Color(playerColorScheme.primaryColor),
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
                 isPlaying = isPlaying,
-                onSeekToLine = { playerViewModel.seekTo(it.start) },
+                onSeekTo = { position ->
+                    playerViewModel.seekTo(position)
+                },
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -98,7 +103,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp, 0.dp, 112.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.toolbarColor),
+                    containerColor = Color(playerColorScheme.primaryColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onEditorClick
@@ -115,7 +120,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(112.dp, 0.dp, 0.dp, 0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.toolbarColor),
+                    containerColor = Color(playerColorScheme.primaryColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onTagClick
@@ -132,7 +137,7 @@ fun CoverLyricsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(0.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(playerColorScheme.toolbarColor),
+                    containerColor = Color(playerColorScheme.primaryColor),
                     contentColor = Color(playerColorScheme.surfaceColor)
                 ),
                 onClick = onCloseClick
@@ -157,7 +162,7 @@ private fun LyricsSurface(
     fadingEdges: FadingEdges,
     textAlign: TextAlign?,
     isPlaying: Boolean,
-    onSeekToLine: (SyncedLyrics.Line) -> Unit,
+    onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val contentColor = contentColor
@@ -233,7 +238,7 @@ private fun LyricsSurface(
                     contentPadding = contentPadding,
                     fadingEdges = fadingEdges,
                     contentColor = contentColor,
-                    onLineClick = { onSeekToLine(it) }
+                    onSeekTo = onSeekTo
                 )
             }
         }

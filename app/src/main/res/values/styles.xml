@@ -51,6 +51,10 @@
         <item name="rippleColor">?colorControlHighlight</item>
     </style>
 
+    <style name="PlayerIconButton.VerySmall">
+        <item name="iconSize">15dp</item>
+    </style>
+
     <style name="PlayerIconButton.Small">
         <item name="iconSize">18dp</item>
     </style>
@@ -124,7 +128,7 @@
         <item name="android:gravity">center_horizontal</item>
     </style>
 
-    <style name="ShapeAppearance.MaterialCardView.RoundedTop" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+    <style  name="ShapeAppearance.MaterialCardView.RoundedTop" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamilyTopLeft">rounded</item>
         <item name="cornerFamilyTopRight">rounded</item>
         <item name="cornerSizeTopLeft">16dp</item>
@@ -191,4 +195,27 @@
         <item name="android:fontFamily">@font/googlesansflex</item>
     </style>
 
+    <style name="Theme.AudioDeck.AudioPreview" parent="Theme.AudioDeck.FollowSystem">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.Audiodeck.AppWidget.Preview.Control" parent="">
+        <item name="android:scaleType">center</item>
+        <item name="android:background">@drawable/widget_shape_button</item>
+        <item name="android:backgroundTint">?attr/colorTertiary</item>
+        <item name="android:tint">?attr/colorOnTertiary</item>
+    </style>
+
+    <style name="Widget.Audiodeck.AppWidget.Preview.Accent" parent="Widget.Audiodeck.AppWidget.Preview.Control">
+        <item name="android:backgroundTint">?attr/colorPrimary</item>
+        <item name="android:tint">?attr/colorOnPrimary</item>
+    </style>
+
+    <style name="Theme.AppWidget" parent="Theme.Material3Expressive.DynamicColors.DayNight">
+        <item name="colorSurface">@android:color/white</item>
+    </style>
 </resources>

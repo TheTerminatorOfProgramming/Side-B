@@ -22,33 +22,12 @@
     android:focusable="true"
     android:orientation="vertical">
 
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guideline"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.5" />
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/playerContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         app:layout_constraintTop_toTopOf="parent">
-
-        <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guideline1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            app:layout_constraintGuide_percent="0.05" />
-
-        <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guideline2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            app:layout_constraintGuide_percent="0.95" />
 
         <ImageView
             android:id="@+id/blur"
@@ -64,45 +43,11 @@
             android:id="@+id/shadow"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:foreground="@drawable/shadow_up_strong_player"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="@id/playerAlbumCoverFragment" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/queueContainer"
-            android:layout_width="0dp"
-            android:layout_height="300dp"
-            app:layout_constraintBottom_toTopOf="@+id/playbackControlsContainer"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/playerAlbumCoverFragment"
-            app:layout_constraintTop_toBottomOf="@id/guideline1"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.Squared"
-            app:strokeWidth="2dp">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:nestedScrollingEnabled="false"
-                tools:listitem="@layout/item_queue" />
-
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/go_to_top"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end|bottom"
-                android:layout_marginEnd="100dp"
-                android:layout_marginBottom="10dp"
-                android:alpha="0.5"
-                android:contentDescription="@string/go_to_position"
-                android:src="@drawable/media3_icon_sync"
-                app:fabCustomSize="45dp"
-                app:shapeAppearance="@drawable/fab_round" />
-        </com.google.android.material.card.MaterialCardView>
 
         <FrameLayout
             android:id="@+id/playbackControlsContainer"
@@ -126,9 +71,9 @@
             android:name="com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment"
             android:layout_width="400dp"
             android:layout_height="0dp"
-            app:layout_constraintBottom_toTopOf="@id/guideline2"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintDimensionRatio="1:1"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/guideline1" />
+            app:layout_constraintStart_toStartOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

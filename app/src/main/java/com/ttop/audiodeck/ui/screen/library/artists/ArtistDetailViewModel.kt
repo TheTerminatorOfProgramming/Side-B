@@ -2,7 +2,8 @@ package com.ttop.audiodeck.ui.screen.library.artists
 
 import android.app.Application
 import androidx.lifecycle.*
-import com.ttop.audiodeck.data.local.repository.Repository
+import com.ttop.audiodeck.core.sort.sortedByMediaName
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
@@ -40,7 +41,7 @@ class ArtistDetailViewModel(
     }
 
     fun getSimilarArtists(artist: Artist): LiveData<List<Artist>> = liveData(Dispatchers.IO) {
-        emit(repository.similarAlbumArtists(artist).sortedBy { it.name })
+        emit(repository.similarAlbumArtists(artist).sortedByMediaName { it.name })
     }
 
     fun getArtistBio(

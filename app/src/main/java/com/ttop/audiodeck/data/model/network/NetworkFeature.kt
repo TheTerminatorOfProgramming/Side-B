@@ -19,8 +19,7 @@ sealed class NetworkFeature(
 
     open val isEnabled: Boolean
         get() {
-            return preferences.getBoolean(NETWORK_FEATURES_KEY, true) &&
-                    preferences.getBoolean(preferenceKey, isOnByDefault)
+            return preferences.getBoolean(preferenceKey, isOnByDefault)
         }
 
         open val isAvailable: Boolean
@@ -63,8 +62,6 @@ sealed class NetworkFeature(
     }
 
     companion object : KoinComponent {
-        const val NETWORK_FEATURES_KEY = "network_features"
-        const val ONLY_WIFI_NETWORK_KEY = "wifi_only_network"
         const val ALLOW_ONLINE_ARTIST_IMAGES_KEY = "allow_online_artist_images"
         const val ALLOW_ONLINE_ALBUM_COVERS_KEY = "allow_online_album_covers"
         const val BETTERLYRICS_ENABLED_KEY = "betterlyrics_enabled"
@@ -76,15 +73,13 @@ sealed class NetworkFeature(
         const val LISTENBRAINZ_SCROBBLING_ENABLED_KEY = "listenbrainz_scrobbling_enabled"
         const val LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY = "listenbrainz_now_playing_enabled"
 
-        fun isOnline(ignoreWifiSetting: Boolean = false): Boolean {
+        fun isOnline(): Boolean {
             val context = get<Context>()
             val cm = context.getSystemService<ConnectivityManager>() ?: return false
-            val requireWifi = !ignoreWifiSetting && get<SharedPreferences>()
-                .getBoolean(ONLY_WIFI_NETWORK_KEY, true)
             val nc = cm.getNetworkCapabilities(cm.activeNetwork)
             if (nc != null) {
                 return nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                        (nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && !requireWifi)
+                        nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
             }
             return false
         }

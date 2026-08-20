@@ -27,6 +27,7 @@ import coil3.request.crossfade
 import coil3.target.Target
 import coil3.toBitmap
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.ttop.audiodeck.core.sort.sortedByName
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.databinding.ActivityTagEditorBinding
 import com.ttop.audiodeck.extensions.*
@@ -219,7 +220,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
 
     private val defaultGenreSelector: Dialog by lazy {
         val titles = GenreTypes.getInstanceOf()
-            .idToValueMap.values.sorted().toTypedArray()
+            .idToValueMap.values.sortedByName { it }.toTypedArray()
 
         MaterialAlertDialogBuilder(this)
             .setItems(titles) { _: DialogInterface, i: Int -> onDefaultGenreSelection(titles[i]) }
