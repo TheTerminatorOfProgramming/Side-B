@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -91,6 +92,7 @@ import androidx.fragment.app.DialogFragment
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONGS
@@ -108,7 +110,9 @@ import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import org.koin.compose.viewmodel.koinActivityViewModel
 
 sealed class AddToPlaylistUiState(open val isLoading: Boolean) {
     data object Loading : AddToPlaylistUiState(true)
@@ -121,7 +125,7 @@ sealed class AddToPlaylistUiState(open val isLoading: Boolean) {
     data class Completed(val isSuccess: Boolean) : AddToPlaylistUiState(false)
 }
 
-class AddToPlaylistDialog : BottomSheetDialogFragment() {
+class AddToPlaylistDialog: BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val songs by extraNotNull<List<Song>>(EXTRA_SONGS)
@@ -163,8 +167,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                             })
                             dialog.show(childFragmentManager, "CREATE_PLAYLIST")
                         },
-                        playerViewModel = playerViewModel,
-                        isPlayer = false,
+                        isPlayer = Preferences.isFromPlayer,
                         onDismiss = { dismiss() }
                     )
                 }
@@ -177,12 +180,16 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
     private fun AddToPlaylistScreen(
         songs: List<Song>,
         onCreatePlaylistClick: () -> Unit,
-        playerViewModel: PlayerViewModel,
+        playerViewModel: PlayerViewModel = koinActivityViewModel(),
         isPlayer: Boolean,
         onDismiss: () -> Unit
     ) {
         val context = LocalContext.current
         val uiState by libraryViewModel.addToPlaylistUiState.collectAsState()
+
+        val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+        )
 
         val checkedPlaylists = rememberSaveable { mutableStateListOf<Long>() }
         var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -204,14 +211,17 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
             }
         }
 
-        BottomSheetDialogSurface(playerViewModel = playerViewModel) {
+        BottomSheetDialogSurface(playerColorScheme = playerColorScheme, isPlayer) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .padding(top = 16.dp)
                     .nestedScroll(rememberNestedScrollInteropConnection())
             ) {
+                BottomSheetDefaults.DragHandle(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = if (isPlayer) playerColorScheme.primary else Color(context.primaryColor())
+                )
                 Box {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -234,7 +244,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                         text = stringResource(R.string.select_playlists_title),
                                         style = MaterialTheme.typography.headlineSmallEmphasized,
                                         color = if (isPlayer) {
-                                            Color(playerViewModel.colorScheme.primaryColor)
+                                            playerColorScheme.primary
                                         } else {
                                             Color(context.primaryColor())
                                         },
@@ -245,7 +255,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                         text = songs.songCountStr(context),
                                         style = MaterialTheme.typography.titleSmall,
                                         color = if (isPlayer) {
-                                            Color(playerViewModel.colorScheme.primaryColor)
+                                            playerColorScheme.primary
                                         } else {
                                             Color(context.primaryColor())
                                         },
@@ -259,8 +269,8 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                     enabled = uiState?.isLoading?.not() ?: false,
                                     colors = if (isPlayer) {
                                         ButtonDefaults.buttonColors(
-                                            containerColor = Color(playerViewModel.colorScheme.primaryColor),
-                                            contentColor = playerViewModel.colorScheme.surface
+                                            containerColor = playerColorScheme.primary,
+                                            contentColor = playerColorScheme.surface
                                         )
                                     } else {
                                         ButtonDefaults.buttonColors(
@@ -277,7 +287,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                     Text(
                                         stringResource(R.string.new_playlist_action),
                                         color = if (isPlayer) {
-                                            playerViewModel.colorScheme.surface
+                                            playerColorScheme.surface
                                         } else {
                                             Color(context.surfaceColor())
                                         }
@@ -298,7 +308,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_search_24dp),
                                         tint = if (isPlayer) {
-                                            playerViewModel.colorScheme.surface
+                                            playerColorScheme.surface
                                         }else {
                                             Color(context.surfaceColor())
                                         },
@@ -318,12 +328,12 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                 shape = CircleShape,
                                 colors = TextFieldDefaults.colors(
                                     unfocusedContainerColor = if (isPlayer) {
-                                        Color(playerViewModel.colorScheme.primaryColor)
+                                        playerColorScheme.primary
                                     }else {
                                         Color(context.primaryColor())
                                     },
                                     focusedContainerColor = if (isPlayer) {
-                                        Color(playerViewModel.colorScheme.primaryColor)
+                                        playerColorScheme.primary
                                     }else {
                                         Color(context.primaryColor())
                                     },
@@ -332,17 +342,17 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                     errorIndicatorColor = Color.Transparent,
                                     disabledIndicatorColor = Color.Transparent,
                                     focusedLabelColor = if (isPlayer) {
-                                        playerViewModel.colorScheme.surface
+                                        playerColorScheme.surface
                                     }else {
                                         Color(context.surfaceColor())
                                     },
                                     unfocusedLabelColor = if (isPlayer) {
-                                        playerViewModel.colorScheme.surface
+                                        playerColorScheme.surface
                                     }else {
                                         Color(context.surfaceColor())
                                     },
                                     focusedTextColor = if (isPlayer) {
-                                       playerViewModel.colorScheme.surface
+                                       playerColorScheme.surface
                                     }else {
                                         Color(context.surfaceColor())
                                     },
@@ -382,22 +392,22 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                         },
                                         colors = EmptyViewColors(
                                             iconColor = if (isPlayer) {
-                                                playerViewModel.colorScheme.surface
+                                                playerColorScheme.surface
                                             } else {
                                                 Color(context.surfaceColor())
                                             },
                                             iconContainerColor = if (isPlayer) {
-                                                Color(playerViewModel.colorScheme.primaryColor)
+                                                playerColorScheme.primary
                                             } else {
                                                 Color(context.primaryColor())
                                             },
                                             titleColor = if (isPlayer) {
-                                                Color(playerViewModel.colorScheme.primaryColor)
+                                                playerColorScheme.primary
                                             } else {
                                                 Color(context.primaryColor())
                                             },
                                             textColor = if (isPlayer) {
-                                                Color(playerViewModel.colorScheme.primaryColor)
+                                                playerColorScheme.primary
                                             } else {
                                                 Color(context.primaryColor())
                                             }
@@ -436,6 +446,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                         count = state.playlists.size,
                                         selected = isSelected,
                                         enabled = !state.isLoading,
+                                        playerColorScheme = playerColorScheme,
                                         isPlayer = isPlayer,
                                         playlist = playlist
                                     )
@@ -465,22 +476,22 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                             shape = CircleShape,
                             colors = CardColors(
                                 containerColor = if (isPlayer) {
-                                    Color(playerViewModel.colorScheme.primaryColor)
+                                    playerColorScheme.primary
                                 } else {
                                     Color(context.primaryColor())
                                 },
                                 contentColor = if (isPlayer) {
-                                    playerViewModel.colorScheme.surface
+                                    playerColorScheme.surface
                                 } else {
                                     Color(context.surfaceColor())
                                 },
                                 disabledContainerColor = if (isPlayer) {
-                                    Color(playerViewModel.colorScheme.primaryColor).copy(alpha = 0.75f)
+                                    playerColorScheme.primary.copy(alpha = 0.75f)
                                 } else {
                                     Color(context.primaryColor()).copy(alpha = 0.75f)
                                 },
                                 disabledContentColor = if (isPlayer) {
-                                    playerViewModel.colorScheme.surface.copy(alpha = 0.75f)
+                                    playerColorScheme.surface.copy(alpha = 0.75f)
                                 } else {
                                     Color(context.surfaceColor()).copy(alpha = 0.75f)
                                 }
@@ -508,22 +519,22 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                     },
                                     colors = ButtonColors(
                                         containerColor = if (isPlayer) {
-                                            playerViewModel.colorScheme.surface
+                                            playerColorScheme.surface
                                         } else {
                                             Color(context.surfaceColor())
                                         },
                                         contentColor = if (isPlayer) {
-                                            Color(playerViewModel.colorScheme.primaryColor)
+                                            playerColorScheme.primary
                                         } else {
                                             Color(context.primaryColor())
                                         },
                                         disabledContainerColor = if (isPlayer) {
-                                            playerViewModel.colorScheme.surface.copy(alpha = 0.75f)
+                                            playerColorScheme.surface.copy(alpha = 0.75f)
                                         } else {
                                             Color(context.surfaceColor()).copy(alpha = 0.75f)
                                         },
                                         disabledContentColor = if (isPlayer) {
-                                            Color(playerViewModel.colorScheme.primaryColor).copy(alpha = 0.75f)
+                                            playerColorScheme.primary.copy(alpha = 0.75f)
                                         } else {
                                             Color(context.primaryColor()).copy(alpha = 0.75f)
                                         }
@@ -533,7 +544,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_check_24dp),
                                         tint = if (isPlayer) {
-                                            Color(playerViewModel.colorScheme.primaryColor)
+                                            playerColorScheme.primary
                                         } else {
                                             Color(context.primaryColor())
                                         },
@@ -543,7 +554,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                     Text(
                                         stringResource(R.string.add_action),
                                         color = if (isPlayer) {
-                                            Color(playerViewModel.colorScheme.primaryColor)
+                                            playerColorScheme.primary
                                         } else {
                                             Color(context.primaryColor())
                                         }
@@ -566,6 +577,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
         selected: Boolean,
         enabled: Boolean,
         playlist: PlaylistWithSongs,
+        playerColorScheme: PlayerColorScheme,
         isPlayer: Boolean,
         modifier: Modifier = Modifier
     ) {
@@ -594,55 +606,55 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                     enabled = enabled,
                     colors = CheckboxColors(
                         checkedCheckmarkColor = if (isPlayer) {
-                            Color(playerViewModel.colorScheme.primaryColor)
+                            playerColorScheme.primary
                         }else {
                             Color(requireContext().primaryColor())
                         },
                         uncheckedCheckmarkColor = Color.Transparent,
                         disabledCheckmarkColor = if (isPlayer) {
-                            Color(playerViewModel.colorScheme.primaryColor).copy(alpha = 0.75f)
+                            playerColorScheme.primary.copy(alpha = 0.75f)
                         }else {
                             Color(requireContext().primaryColor()).copy(alpha = 0.75f)
                         },
                         checkedBoxColor = if (isPlayer) {
-                            playerViewModel.colorScheme.surface
+                            playerColorScheme.surface
                         }else {
                             Color(requireContext().surfaceColor())
                         },
                         uncheckedBoxColor = Color.Transparent,
                         disabledCheckedBoxColor = if (isPlayer) {
-                            Color(playerViewModel.colorScheme.primaryColor).copy(alpha = 0.75f)
+                            playerColorScheme.primary.copy(alpha = 0.75f)
                         }else {
                             Color(requireContext().primaryColor()).copy(alpha = 0.75f)
                         },
                         disabledUncheckedBoxColor = Color.Transparent,
                         disabledIndeterminateBoxColor = if (isPlayer) {
-                            playerViewModel.colorScheme.surface
+                            playerColorScheme.surface
                         }else {
                             Color(requireContext().surfaceColor())
                         },
                         checkedBorderColor = if (isPlayer) {
-                            playerViewModel.colorScheme.surface
+                            playerColorScheme.surface
                         }else {
                             Color(requireContext().surfaceColor())
                         },
                         uncheckedBorderColor = if (isPlayer) {
-                            playerViewModel.colorScheme.surface
+                            playerColorScheme.surface
                         }else {
                             Color(requireContext().surfaceColor())
                         },
                         disabledBorderColor = if (isPlayer) {
-                            playerViewModel.colorScheme.surface
+                            playerColorScheme.surface
                         }else {
                             Color(requireContext().surfaceColor())
                         },
                         disabledUncheckedBorderColor = if (isPlayer) {
-                            playerViewModel.colorScheme.surface
+                            playerColorScheme.surface
                         }else {
                             Color(requireContext().surfaceColor())
                         },
                         disabledIndeterminateBorderColor = if (isPlayer) {
-                            playerViewModel.colorScheme.surface
+                            playerColorScheme.surface
                         }else {
                             Color(requireContext().surfaceColor())
                         },
@@ -652,32 +664,32 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
             },
             colors = ListItemDefaults.segmentedColors(
                 containerColor = if (isPlayer) {
-                    Color(playerViewModel.colorScheme.primaryColor)
+                    playerColorScheme.primary
                 }else {
                     Color(requireContext().primaryColor())
                 },
                 contentColor = if (isPlayer) {
-                    playerViewModel.colorScheme.surface
+                    playerColorScheme.surface
                 }else {
                     Color(requireContext().surfaceColor())
                 },
                 selectedContainerColor = if (isPlayer) {
-                    Color(playerViewModel.colorScheme.primaryColor)
+                    playerColorScheme.primary
                 }else {
                     Color(requireContext().primaryColor())
                 },
                 selectedContentColor = if (isPlayer) {
-                    Color(playerViewModel.colorScheme.primaryColor)
+                    playerColorScheme.primary
                 }else {
                     Color(requireContext().primaryColor())
                 },
                 draggedContainerColor = if (isPlayer) {
-                    Color(playerViewModel.colorScheme.primaryColor)
+                    playerColorScheme.primary
                 }else {
                     Color(requireContext().primaryColor())
                 },
                 draggedContentColor = if (isPlayer) {
-                    Color(playerViewModel.colorScheme.primaryColor)
+                    playerColorScheme.primary
                 }else {
                     Color(requireContext().primaryColor())
                 },
@@ -689,7 +701,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                 text = playlist.playlistEntity.playlistName,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (isPlayer) {
-                    playerViewModel.colorScheme.surface
+                    playerColorScheme.surface
                 } else {
                     Color(requireContext().surfaceColor())
                 },
@@ -707,11 +719,12 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
     }
 
     companion object {
-        fun create(song: Song) = create(listOf(song))
+        fun create(song: Song, isFromPlayer: Boolean) = create(listOf(song), isFromPlayer)
 
-        fun create(songs: List<Song>): AddToPlaylistDialog {
+        fun create(songs: List<Song>, isFromPlayer: Boolean): AddToPlaylistDialog {
             return AddToPlaylistDialog().withArgs {
                 putParcelableArrayList(EXTRA_SONGS, ArrayList(songs))
+                Preferences.isFromPlayer = isFromPlayer
             }
         }
     }

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -96,9 +97,14 @@ fun ShuffleModeBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
+                .padding(bottom = 16.dp)
                 .padding(horizontal = 16.dp)
                 .nestedScroll(rememberNestedScrollInteropConnection())
         ) {
+            BottomSheetDefaults.DragHandle(
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                color = Color(context.primaryColor())
+            )
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -322,6 +322,8 @@
     <string name="queue_next_mode_title">\"Queue next\" mode</string>
 
     <!-- Lyrics/Metadata preferences -->
+    <string name="dialog_bottom_radius_summary">Set the bottom corner radius for the bottom sheets.</string>
+    <string name="dialog_bottom_radius_title">Bottom sheet corner radius</string>
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory.</string>
     <string name="ignore_media_store_album_covers_title">Ignore Media Store covers</string>
     <string name="instrumental_tracks_identifiers_summary">If a track\'s lyrics consist of only one or more of these indicators, it will be marked as an instrumental track (separated by comma).</string>
@@ -348,7 +350,7 @@
     <string name="round_artwork_summary">Use round artwork instead of square.</string>
     <string name="round_artwork_title">Round artwork</string>
     <string name="use_google_font_summary">Use the google flex font for the app font.</string>
-    <string name="use_google_font_title">Use google flex font</string>
+    <string name="use_google_font_title">Google flex font</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
     <string name="voice_search_title">Voice search as default</string>
 

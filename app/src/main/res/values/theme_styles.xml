@@ -42,17 +42,17 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="popupMenuBackground">@drawable/popupmenu_background</item>
-        <item name="colorSurface">@color/m3_widget_background</item>
-        <item name="colorPrimary">@color/m3_accent_color</item>
+        <item name="colorSurface">@color/m3_background</item>
+        <item name="colorPrimary">@color/m3_primary</item>
         <item name="colorOnPrimary">?colorSurface</item>
-        <item name="colorControlHighlight">@color/m3_other</item>
+        <item name="colorControlHighlight">@color/m3_secondary</item>
         <item name="android:windowBackground">?colorSurface</item>
         <item name="windowActionModeOverlay">true</item>
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
         <item name="colorOnBackground">@android:color/black</item>
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.MD3</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
-        <item name="elevationOverlayColor">@color/elevationOverlayDark</item>
+        <item name="elevationOverlayColor">@color/elevationOverlay</item>
         <item name="actionModeStyle">@style/ActionModeStyleMD3</item>
         <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
@@ -77,10 +77,10 @@
     </style>
 
     <style name="ActionModeStyleMD3" parent="@style/Widget.AppCompat.ActionMode">
-        <item name="colorControlNormal">@color/m3_other</item>
-        <item name="background">@color/m3_widget_background</item>
+        <item name="colorControlNormal">@color/m3_secondary</item>
+        <item name="background">@color/m3_background</item>
         <item name="titleTextStyle">@style/ActionModeTitleTextStyleMD3</item>
-        <item name="navigationIconTint">@color/m3_accent_color</item>
+        <item name="navigationIconTint">@color/m3_primary</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
@@ -91,8 +91,8 @@
     </style>
 
     <style name="MyActionBarThemeMD3" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
-        <item name="colorControlNormal">@color/m3_accent_color</item>
-        <item name="colorSurface">@color/m3_widget_background</item>
+        <item name="colorControlNormal">@color/m3_primary</item>
+        <item name="colorSurface">@color/m3_background</item>
     </style>
 
     <!--ACTION-MODE-TITLE-TEXT-STYLE-->
@@ -101,7 +101,7 @@
     </style>
 
     <style name="ActionModeTitleTextStyleMD3" parent="@style/TextAppearance.AppCompat.Widget.ActionMode.Title">
-        <item name="android:textColor">@color/m3_accent_color</item>
+        <item name="android:textColor">@color/m3_primary</item>
     </style>
 
     <!--THEME-OVERLAY-->
@@ -110,8 +110,8 @@
     </style>
 
     <style name="ThemeOverlay.Material3.MD3" parent="@style/ThemeOverlay.Material3.Dark">
-        <item name="android:backgroundTint">@color/m3_widget_background</item>
-        <item name="android:textColor">@color/m3_accent_color</item>
+        <item name="android:backgroundTint">@color/m3_background</item>
+        <item name="android:textColor">@color/m3_primary</item>
     </style>
 
     <!--MATERIAL-ALERT-THEME-DIALOG-->
@@ -130,7 +130,7 @@
     <style name="MaterialAlertDialogCenterM3" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
         <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
-        <item name="colorSurface">@color/m3_widget_background</item>
+        <item name="colorSurface">@color/m3_background</item>
     </style>
 
 </resources>

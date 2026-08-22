@@ -52,7 +52,6 @@ class EqualizerFragment : Fragment() {
                     EqualizerScreen(
                         libraryViewModel = libraryViewModel,
                         eqViewModel = equalizerViewModel,
-                        playerViewModel = playerViewModel,
                         onBackClick = { findNavController().navigateUp() }
                     )
                 }

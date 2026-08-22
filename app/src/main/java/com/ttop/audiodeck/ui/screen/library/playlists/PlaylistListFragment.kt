@@ -30,6 +30,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
+import com.ttop.audiodeck.extensions.isDeviceFoldable
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.adapters.PlaylistAdapter
@@ -66,9 +68,6 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
             adapter?.dataSet = playlists
         }
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-            bottomMargin = 0
-        }*/
         checkForMargins(recyclerView)
     }
 
@@ -76,9 +75,6 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Playlists)
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-            bottomMargin = 0
-        }*/
         checkForMargins(recyclerView)
     }
 
@@ -151,11 +147,33 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
     override fun saveViewType(viewType: GridViewType) {}
 
     override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+        return if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.getInt(GRID_SIZE_FOLDABLE, defaultGridSize)
+            }else {
+                sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+            }
+        }else {
+            sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+        }
     }
 
     override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit { putInt(GRID_SIZE, newGridSize) }
+        if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.edit {
+                    putInt(GRID_SIZE_FOLDABLE, newGridSize)
+                }
+            }else {
+                sharedPreferences.edit {
+                    putInt(GRID_SIZE, newGridSize)
+                }
+            }
+        }else {
+            sharedPreferences.edit {
+                putInt(GRID_SIZE, newGridSize)
+            }
+        }
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -166,5 +184,6 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
 
     companion object {
         private const val GRID_SIZE = "playlists_grid_size"
+        private const val GRID_SIZE_FOLDABLE = "playlists_grid_size_foldable"
     }
 }

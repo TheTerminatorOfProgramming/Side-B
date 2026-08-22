@@ -26,14 +26,24 @@ import androidx.annotation.LayoutRes
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.util.Preferences
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {
 
     protected var gridSize: Int
-        get() = getSavedGridSize()
+        get() = if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                getSavedGridSize()
+            }else {
+                getSavedGridSize()
+            }
+        }else {
+            getSavedGridSize()
+        }
         set(newGridSize) {
             val oldLayoutRes = itemLayoutRes
             saveGridSize(newGridSize)
@@ -45,6 +55,8 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
                 onGridSizeChanged(isLandscape, newGridSize)
             }
         }
+
+
 
     protected var viewType: GridViewType
         get() = getSavedViewType()

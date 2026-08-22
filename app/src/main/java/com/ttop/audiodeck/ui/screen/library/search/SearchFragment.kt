@@ -250,7 +250,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun songMenuItemClick(song: Song, menuItem: MenuItem): Boolean {
-        return song.onSongMenu(this, menuItem)
+        return song.onSongMenu(this, menuItem, false)
     }
 
     override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>) {

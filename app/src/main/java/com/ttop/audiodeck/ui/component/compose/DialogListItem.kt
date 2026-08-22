@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @Composable
@@ -53,7 +54,7 @@ fun DialogListItemWithRadio(
 
 @Composable
 fun DialogListItemWithCheckBox(
-    playerViewModel: PlayerViewModel,
+    playerColorScheme: PlayerColorScheme,
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,7 +63,7 @@ fun DialogListItemWithCheckBox(
     contentPadding: PaddingValues? = null
 ) {
     DialogListItem(
-        Color(playerViewModel.colorScheme.primaryColor),
+        playerColorScheme.primary,
         title = title,
         leadingComposable = {
             Checkbox(

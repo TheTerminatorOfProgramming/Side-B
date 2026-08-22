@@ -44,7 +44,6 @@ class WebSearchFragment: BottomSheetDialogFragment() {
             setContent {
                 AudioDeckTheme {
                     WebSearchBottomSheet(
-                        playerViewModel = playerViewModel,
                         song = song,
                         context =  requireActivity()
                     )

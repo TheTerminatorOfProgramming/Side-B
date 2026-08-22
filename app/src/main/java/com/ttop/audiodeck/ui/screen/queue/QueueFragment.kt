@@ -66,30 +66,28 @@ class QueueFragment : BottomSheetDialogFragment() {
         return ComposeView(requireContext()).apply {
             setContent {
                 AudioDeckTheme {
-                    BottomSheetDialogSurface(playerViewModel = playerViewModel) {
-                        QueueScreen(
-                            onAddToPlaylistClick = { songs ->
-                                AddToPlaylistDialog.create(songs)
-                                    .show(childFragmentManager, "ADD_TO_PLAYLIST")
-                            },
-                            onDeleteSongClick = { song ->
-                                DeleteSongsDialog.create(song)
-                                    .show(childFragmentManager, "DELETE_SONGS")
-                            },
-                            onShareClick = { song ->
-                                startActivity(
-                                    requireContext()
-                                        .getShareSongIntent(song)
-                                        .toChooser(getString(R.string.action_share))
-                                )
-                            },
-                            isFromPlayer = arguments.fromPlayer,
-                            onDetailsClick = { song ->
-                                findNavController()
-                                    .navigate(R.id.nav_song_details, songDetailArgs(song))
-                            }
-                        )
-                    }
+                    QueueScreen(
+                        onAddToPlaylistClick = { songs ->
+                            AddToPlaylistDialog.create(songs, false)
+                                .show(childFragmentManager, "ADD_TO_PLAYLIST")
+                        },
+                        onDeleteSongClick = { song ->
+                            DeleteSongsDialog.create(song)
+                                .show(childFragmentManager, "DELETE_SONGS")
+                        },
+                        onShareClick = { song ->
+                            startActivity(
+                                requireContext()
+                                    .getShareSongIntent(song)
+                                    .toChooser(getString(R.string.action_share))
+                            )
+                        },
+                        isFromPlayer = arguments.fromPlayer,
+                        onDetailsClick = { song ->
+                            findNavController()
+                                .navigate(R.id.nav_song_details, songDetailArgs(song))
+                        }
+                    )
                 }
             }
         }

@@ -41,6 +41,7 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
@@ -57,32 +58,11 @@ fun AboutScreen(
     val composeColor = Color(context.surfaceColor())
     val composeColor1 = Color(context.primaryColor())
 
-    val view = LocalView.current
-    var isScreenRounded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(view) {
-        val insets = view.rootWindowInsets
-        if (insets != null) {
-            val bottomLeft = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)
-            val bottomRight = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)
-            // If radius > 0, screen is rounded
-            isScreenRounded = (bottomLeft?.radius ?: 0) > 0 || (bottomRight?.radius ?: 0) > 0
-        }
-    }
-
-    val bottomSheetShape = if (isScreenRounded && !context.isTablet()) {
-        // Match screen curve
-        RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-    } else {
-        // Square screen
-        RoundedCornerShape(0.dp)
-    }
-
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .clip(bottomSheetShape)
-            .border(4.dp, composeColor1, bottomSheetShape),
+            .clip( RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp))
+            .border(4.dp, composeColor1,  RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp)),
         contentWindowInsets = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         containerColor = composeColor,
@@ -98,7 +78,7 @@ fun AboutScreen(
         ) {
             AboutHeader(
                 version = viewModel.appVersion,
-                formalVersion = "v2.4.5",
+                formalVersion = "v2.5.0",
                 official = false,
                 installDate = viewModel.getInstallDate(context),
                 onGitHubClick = {

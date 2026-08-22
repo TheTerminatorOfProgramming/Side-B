@@ -44,7 +44,6 @@ import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
@@ -131,8 +130,8 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         }
 
-        binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor().withAlpha(0.7f))
-        binding.menuFab.iconTint(requireContext().surfaceColor().withAlpha(0.7f))
+        binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.menuFab.iconTint(requireContext().surfaceColor())
 
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {

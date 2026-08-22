@@ -52,7 +52,6 @@ class LyricsEditorFragment : Fragment() {
             setContent {
                 AudioDeckTheme {
                     LyricsEditorScreen(
-                        playerViewModel = playerViewModel,
                         song = song,
                         onBackClick = {
                             findNavController().navigateUp()

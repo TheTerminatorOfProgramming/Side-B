@@ -26,6 +26,7 @@ import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
@@ -69,6 +70,7 @@ val Resources.isLandscape: Boolean
 
 val Resources.isTablet: Boolean
     get() = configuration.smallestScreenWidthDp >= 600
+
 
 val Context.isNightMode: Boolean
     get() = resources.isNightMode

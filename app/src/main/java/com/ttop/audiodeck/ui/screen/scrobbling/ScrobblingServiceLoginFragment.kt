@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.network.LoginParams
 import com.ttop.audiodeck.data.model.network.LoginState
 import com.ttop.audiodeck.data.model.network.ScrobblingService
@@ -107,7 +108,9 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
             ScrobblingService.ListenBrainz -> stringResource(R.string.listenbrainz_title)
         }
 
-        val playerViewModel = requireActivity().getViewModel<PlayerViewModel>()
+        val playerColorScheme by requireActivity().getViewModel<PlayerViewModel>().colorSchemeFlow.collectAsState(
+            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+        )
 
         DisposableEffect(Unit) {
             onDispose {
@@ -117,7 +120,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
             }
         }
 
-        BottomSheetDialogSurface(playerViewModel = playerViewModel) {
+        BottomSheetDialogSurface(playerColorScheme = playerColorScheme, false) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

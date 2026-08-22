@@ -30,8 +30,7 @@ class SleepTimerFragment: BottomSheetDialogFragment() {
             setContent {
                 AudioDeckTheme {
                     SleepTimerBottomSheet(
-                        viewModel = viewModel,
-                        playerViewModel = playerViewModel
+                        viewModel = viewModel
                     )
                 }
             }

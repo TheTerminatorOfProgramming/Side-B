@@ -81,7 +81,7 @@ fun Int.lighten(factor: Float): Int {
 fun Fragment.accentColor() = requireContext().accentColor()
 
 @ColorInt
-fun Context.accentColor() = getColorCompat(R.color.m3_accent_color)
+fun Context.accentColor() = getColorCompat(R.color.m3_primary)
 
 @ColorInt
 fun Fragment.primaryColor() = requireContext().primaryColor()

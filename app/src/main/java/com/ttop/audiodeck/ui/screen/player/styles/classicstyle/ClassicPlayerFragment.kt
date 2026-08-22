@@ -142,7 +142,7 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
         menuItem: MenuItem,
         sharedElements: Array<Pair<View, String>>?
     ): Boolean {
-        return song.onSongMenu(this, menuItem)
+        return song.onSongMenu(this, menuItem, true)
     }
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {}

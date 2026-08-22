@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -69,8 +70,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
@@ -123,6 +126,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     SongInfoScreen(
                         viewModel = viewModel,
                         song = song,
+                        isFromPlayer = navArgs.fromPlayer,
                         onLyricsEditorClick = {
                             goToDestination(
                                 requireActivity(),
@@ -152,23 +156,35 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     private fun SongInfoScreen(
         viewModel: InfoViewModel,
         song: Song,
+        isFromPlayer: Boolean,
         onTagEditorClick: () -> Unit,
         onLyricsEditorClick: () -> Unit
     ) {
         val context = LocalContext.current
+
+        val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+        )
+
+        val handleColor = if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())
+
         val uiState by viewModel.songInfoUiState.collectAsState()
 
         LaunchedEffect(Unit) {
             viewModel.refreshSongInfo(context, song)
         }
 
-        BottomSheetDialogSurface(playerViewModel = playerViewModel) {
+        BottomSheetDialogSurface(playerColorScheme = playerColorScheme, isFromPlayer) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
                     .nestedScroll(rememberNestedScrollInteropConnection())
             ) {
+                BottomSheetDefaults.DragHandle(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = handleColor
+                )
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -201,7 +217,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                                 }
                             },
                             imageModel = song,
-                            playerViewModel = playerViewModel,
+                            playerColorScheme = playerColorScheme,
+                            isFromPlayer = isFromPlayer,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -216,8 +233,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                                 onClick = onLyricsEditorClick,
                                 enabled = uiState.isLoading.not(),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
-                                    contentColor = playerViewModel.colorScheme.surface
+                                    containerColor = playerColorScheme.primary,
+                                    contentColor = playerColorScheme.surface
                                 ),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -234,8 +251,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                                 onClick = onTagEditorClick,
                                 enabled = uiState.isLoading.not(),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(playerViewModel.colorScheme.primaryColor),
-                                    contentColor = playerViewModel.colorScheme.surface
+                                    containerColor = playerColorScheme.primary,
+                                    contentColor = playerColorScheme.surface
                                 ),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -255,14 +272,14 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                             // Content sections
                             if (!uiState.info.isMissingMetadata) {
                                 item {
-                                    MetadataInfoSection(uiState.info, Modifier.fillMaxWidth())
+                                    MetadataInfoSection(uiState.info, Modifier.fillMaxWidth(), playerColorScheme = playerColorScheme)
                                 }
                             }
                             item {
-                                PlayInfoSection(uiState.info, Modifier.fillMaxWidth())
+                                PlayInfoSection(uiState.info, Modifier.fillMaxWidth(), playerColorScheme = playerColorScheme)
                             }
                             item {
-                                FileInfoSection(uiState.info, Modifier.fillMaxWidth())
+                                FileInfoSection(uiState.info, Modifier.fillMaxWidth(), playerColorScheme = playerColorScheme)
                             }
                         } else {
                             item {
@@ -280,115 +297,115 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     }
 
     @Composable
-    private fun MetadataInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
+    private fun MetadataInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier, playerColorScheme: PlayerColorScheme) {
         InfoSection(
             icon = painterResource(R.drawable.ic_info_24dp),
             title = stringResource(R.string.metadata_label),
-            playerViewModel = playerViewModel,
+            playerColorScheme = playerColorScheme,
             modifier = modifier
         ) {
             InfoView(
                 title = stringResource(R.string.album),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.album
             )
 
             InfoView(
                 title = stringResource(R.string.artist),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.albumArtist
             )
 
             InfoView(
                 title = stringResource(R.string.genre),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.genre
             )
 
             InfoView(
                 title = stringResource(R.string.year),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.albumYear
             )
 
             InfoView(
                 title = stringResource(R.string.track),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.trackNumber
             )
 
             InfoView(
                 title = stringResource(R.string.disc),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.discNumber
             )
 
             InfoView(
                 title = stringResource(R.string.composer),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.composer
             )
 
             InfoView(
                 title = stringResource(R.string.conductor),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.conductor
             )
 
             InfoView(
                 title = stringResource(R.string.publisher),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.publisher
             )
 
             InfoView(
                 title = stringResource(R.string.lyricist),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.lyricist
             )
 
             InfoView(
                 title = stringResource(R.string.arranger),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.arranger
             )
         }
     }
 
     @Composable
-    fun PlayInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
+    fun PlayInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier, playerColorScheme: PlayerColorScheme) {
         InfoSection(
             icon = painterResource(R.drawable.ic_play_circle_24dp),
             title = stringResource(R.string.play_info),
-            playerViewModel = playerViewModel,
+            playerColorScheme = playerColorScheme,
             modifier = modifier
         ) {
             InfoView(
                 title = stringResource(R.string.played),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.playCount
             )
 
             InfoView(
                 title = stringResource(R.string.skipped),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.skipCount
             )
 
             InfoView(
                 title = stringResource(R.string.last_played),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.lastPlayedDate
             )
         }
     }
 
     @Composable
-    private fun FileInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier) {
+    private fun FileInfoSection(songInfo: SongInfo, modifier: Modifier = Modifier, playerColorScheme: PlayerColorScheme) {
         InfoSection(
             icon = painterResource(R.drawable.ic_audio_file_24dp),
             title = stringResource(R.string.file_label),
-            playerViewModel = playerViewModel,
+            playerColorScheme = playerColorScheme,
             modifier = modifier
         ) {
             FlowRow(
@@ -402,16 +419,16 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                         ShapedText(
                             text = it.format,
                             style = MaterialTheme.typography.bodySmall,
-                            containerColor = playerViewModel.colorScheme.surface,
-                            color = Color(playerViewModel.colorScheme.primaryColor),
+                            containerColor = playerColorScheme.surface,
+                            color = playerColorScheme.primary,
                             shape = CircleShape
                         )
                     }
                     if (it.lossless) {
                         ShapedText(
                             text = stringResource(R.string.label_loss_less),
-                            containerColor = playerViewModel.colorScheme.surface,
-                            color = Color(playerViewModel.colorScheme.primaryColor),
+                            containerColor = playerColorScheme.surface,
+                            color = playerColorScheme.primary,
                             style = MaterialTheme.typography.bodySmall,
                             shape = CircleShape
                         )
@@ -423,8 +440,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                             } else {
                                 it.bitrate
                             },
-                            containerColor = playerViewModel.colorScheme.surface,
-                            color = Color(playerViewModel.colorScheme.primaryColor),
+                            containerColor = playerColorScheme.surface,
+                            color = playerColorScheme.primary,
                             style = MaterialTheme.typography.bodySmall,
                             shape = CircleShape
                         )
@@ -432,8 +449,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     if (!it.sampleRate.isNullOrBlank()) {
                         ShapedText(
                             text = it.sampleRate,
-                            containerColor = playerViewModel.colorScheme.surface,
-                            color = Color(playerViewModel.colorScheme.primaryColor),
+                            containerColor = playerColorScheme.surface,
+                            color = playerColorScheme.primary,
                             style = MaterialTheme.typography.bodySmall,
                             shape = CircleShape
                         )
@@ -443,45 +460,45 @@ class SongDetailFragment : BottomSheetDialogFragment() {
 
             InfoView(
                 title = stringResource(R.string.length),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.trackLength
             )
 
             InfoView(
                 title = stringResource(R.string.size),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.fileSize
             )
 
             songInfo.audioHeaderInfo?.let { headerInfo ->
                 InfoView(
                     title = stringResource(R.string.label_channels),
-                    playerViewModel = playerViewModel,
+                    playerColorScheme = playerColorScheme,
                     content = headerInfo.channels
                 )
             }
 
             InfoView(
                 title = stringResource(R.string.label_file_path),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.filePath
             )
 
             InfoView(
                 title = stringResource(R.string.label_last_modified),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.dateModified
             )
 
             InfoView(
                 title = stringResource(R.string.comment),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.comment
             )
 
             InfoView(
                 title = stringResource(R.string.replay_gain),
-                playerViewModel = playerViewModel,
+                playerColorScheme = playerColorScheme,
                 content = songInfo.replayGain
             )
         }
@@ -491,7 +508,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     private fun InfoView(
         title: String,
         content: String?,
-        playerViewModel: PlayerViewModel,
+        playerColorScheme: PlayerColorScheme,
         modifier: Modifier = Modifier
     ) {
         if (!content.isNullOrEmpty()) {
@@ -505,7 +522,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = playerViewModel.colorScheme.surface,
+                    color = playerColorScheme.surface,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -514,7 +531,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.End,
-                    color = playerViewModel.colorScheme.surface,
+                    color = playerColorScheme.surface,
                     modifier = Modifier.weight(1.5f)
                 )
             }
@@ -526,7 +543,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
         icon: Painter,
         title: String,
         modifier: Modifier = Modifier,
-        playerViewModel: PlayerViewModel,
+        playerColorScheme: PlayerColorScheme,
         content: @Composable ColumnScope.() -> Unit
     ) {
         TitledCard(
@@ -534,8 +551,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
             icon = icon,
             fontSize = TextUnit.Unspecified,
             textAlign = null,
-            textColor = playerViewModel.colorScheme.surface,
-            color = playerViewModel.colorScheme.primary,
+            textColor = playerColorScheme.surface,
+            color = playerColorScheme.primary,
             modifier = modifier
         ) { contentPadding ->
 

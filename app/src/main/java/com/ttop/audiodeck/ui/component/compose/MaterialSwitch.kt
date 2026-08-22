@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -30,14 +31,14 @@ fun MaterialSwitch(
     subtitle: String? = null,
     enabled: Boolean = true,
     switchColors: SwitchColors,
-    playerViewModel: PlayerViewModel
+    playerColorScheme: PlayerColorScheme
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(playerViewModel.colorScheme.surface)
+            .background(playerColorScheme.surface)
             .toggleable(
                 value = isChecked,
                 enabled = enabled,
@@ -68,14 +69,14 @@ fun MaterialSwitch(
                 text = title,
                 maxLines = 2,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                color = Color(playerViewModel.colorScheme.primaryColor),
+                color = playerColorScheme.primary,
             )
             subtitle?.let {
                 Text(
                     text = it,
                     maxLines = 2,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(playerViewModel.colorScheme.primaryColor).copy(alpha = .6f)
+                    color = playerColorScheme.primary.copy(alpha = .6f)
                 )
             }
         }

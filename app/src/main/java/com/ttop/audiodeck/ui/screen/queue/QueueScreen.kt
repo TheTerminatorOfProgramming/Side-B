@@ -45,6 +45,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -57,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +84,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -95,6 +98,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.playback.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.component.compose.SmallHeader
@@ -125,6 +129,12 @@ fun QueueScreen(
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
+
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    )
+
+    val handleColor = if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())
 
     val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     val coroutineScope = rememberCoroutineScope()
@@ -164,7 +174,12 @@ fun QueueScreen(
     ObserveAsEvent(playerViewModel.stopAfterPosition) { (title, canceled) ->
         if (title != null) {
             if (canceled) {
-                context.showToast(context.getString(R.string.sleep_timer_stop_after_x_canceled, title))
+                context.showToast(
+                    context.getString(
+                        R.string.sleep_timer_stop_after_x_canceled,
+                        title
+                    )
+                )
             } else {
                 context.showToast(context.getString(R.string.sleep_timer_stop_after_x, title))
             }
@@ -187,7 +202,8 @@ fun QueueScreen(
     LaunchedEffect(position, playQueue) {
         delay(QUEUE_DEBOUNCE.milliseconds)
         if (shouldLocateCurrentTrackOnUpdate ||
-            listState.firstVisibleItemIndex == position.previous) {
+            listState.firstVisibleItemIndex == position.previous
+        ) {
             listState.animateScrollToItem(position.current)
             if (shouldLocateCurrentTrackOnUpdate) {
                 shouldLocateCurrentTrackOnUpdate = false
@@ -201,386 +217,477 @@ fun QueueScreen(
                 showLocateCurrentTrack = itemInfos.none { it.index == position.current }
             }
     }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .nestedScroll(rememberNestedScrollInteropConnection())
-    ) {
-        Spacer(Modifier.height(16.dp))
-        SmallHeader(
-            playerViewModel = playerViewModel,
-            title = currentSong.title,
-            subtitle = currentSong.displayArtistName(),
-            imageModel = currentSong,
+    BottomSheetDialogSurface(playerColorScheme = playerColorScheme, isFromPlayer) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
+                .wrapContentHeight()
 
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .nestedScroll(rememberNestedScrollInteropConnection())
         ) {
-            FilledTonalToggleButton(
-                checked = shuffleMode,
-                onCheckedChange = { checked ->
-                    toggleHapticFeedback(checked)
-                    shouldLocateCurrentTrackOnUpdate = true
-                    playerViewModel.toggleShuffleMode()
-                },
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    disabledContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    disabledContentColor =if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    checkedContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                    checkedContentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                ),
-                shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_shuffle_24dp),
-                    contentDescription = stringResource(R.string.action_toggle_shuffle)
-                )
-            }
-
-            FilledTonalToggleButton(
-                checked = repeatMode != Player.REPEAT_MODE_OFF,
-                onCheckedChange = { checked ->
-                    toggleHapticFeedback(checked)
-                    playerViewModel.cycleRepeatMode()
-                },
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    disabledContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    disabledContentColor =if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    checkedContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                    checkedContentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                ),
-                shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    painter = when(repeatMode) {
-                        Player.REPEAT_MODE_ALL -> painterResource(R.drawable.ic_repeat_24dp)
-                        Player.REPEAT_MODE_ONE -> painterResource(R.drawable.ic_repeat_one_24dp)
-                        else -> painterResource(R.drawable.ic_repeat_24dp)
-                    },
-                    contentDescription = stringResource(R.string.action_cycle_repeat)
-                )
-            }
-
-            FilledTonalToggleButton(
-                checked = queueLocked,
-                onCheckedChange = { checked ->
-                    toggleHapticFeedback(checked)
-                    // TODO migrate to DataStore Preferences
-                    sharedPreferences.edit {
-                        putBoolean(LOCKED_QUEUE, checked)
-                    }
-                },
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    disabledContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    disabledContentColor =if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    checkedContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                    checkedContentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                ),
-                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    painter = if (queueLocked) {
-                        painterResource(R.drawable.ic_lock_24dp)
-                    } else {
-                        painterResource(R.drawable.ic_lock_open_24dp)
-                    },
-                    contentDescription = stringResource(R.string.action_toggle_queue_lock))
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()))
-                .padding(vertical = 12.dp)
-                .padding(start = 16.dp, end = 8.dp)
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_queue_music_24dp),
-                tint = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                contentDescription = null
+            BottomSheetDefaults.DragHandle(
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                color = handleColor
             )
 
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.up_next),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-
-                Text(
-                    text = buildInfoString(
-                        playQueue.songCountStr(context),
-                        playQueue.songsDurationStr()
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
-                )
-            }
-
-            OverflowMenu(
-                items = listOf(
-                    MenuItem.Button.DropDown(
-                        icon = painterResource(R.drawable.ic_playlist_add_24dp),
-                        text = stringResource(R.string.action_add_to_playlist),
-                        onClick = { onAddToPlaylistClick(playQueue) }
-                    ),
-                    MenuItem.Button.DropDown(
-                        icon = painterResource(R.drawable.ic_clear_all_24dp),
-                        text = stringResource(R.string.clear_queue),
-                        dangerous = true,
-                        onClick = { playerViewModel.clearQueue() }
-                    ),
-                ),
-                colors = MenuDefaults.dropDownMenuColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    overflowIconColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()))
+            SmallHeader(
+                playerColorScheme = playerColorScheme,
+                isFromPlayer = isFromPlayer,
+                title = currentSong.title,
+                subtitle = currentSong.displayArtistName(),
+                imageModel = currentSong,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             )
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(16.dp))
 
-        Box {
-            LazyColumnScrollbar(
-                state = listState,
-                settings = ScrollbarSettings(
-                    hideDelayMillis = 3000,
-                    thumbMaxLength = 0.1f,
-                    thumbSelectedColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    thumbUnselectedColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
-                )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             ) {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(8.dp) + PaddingValues(bottom = listBottomPadding),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                FilledTonalToggleButton(
+                    checked = shuffleMode,
+                    onCheckedChange = { checked ->
+                        toggleHapticFeedback(checked)
+                        shouldLocateCurrentTrackOnUpdate = true
+                        playerViewModel.toggleShuffleMode()
+                    },
+                    colors = ToggleButtonDefaults.toggleButtonColors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        disabledContainerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        disabledContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        checkedContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        checkedContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                    ),
+                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    itemsIndexed(
-                        items = reorderingQueue ?: playQueue,
-                        key = { _, item -> item.key }
-                    ) { index, song ->
-                        ReorderableItem(reorderableListState, key = song.key) {
-                            val isCurrentSong = remember(position) { index == position.current }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_shuffle_24dp),
+                        contentDescription = stringResource(R.string.action_toggle_shuffle)
+                    )
+                }
 
-                            val alpha by animateFloatAsState(
-                                targetValue = if (isCurrentSong || index >= position.current) 1f else .5f
-                            )
-                            val color by animateColorAsState(
-                                targetValue = if (isCurrentSong) {
-                                    if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor())
-                                } else {
-                                    if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
-                                },
-                                animationSpec = tween(400)
-                            )
-                            val contentColor by animateColorAsState(
-                                targetValue = if (isCurrentSong) {
-                                    if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
-                                } else {
-                                    if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor())
-                                },
-                                animationSpec = tween(400)
-                            )
-                            val borderColor by animateColorAsState(
-                                targetValue = if (isCurrentSong) {
-                                    if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
-                                } else {
-                                    if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor())
-                                },
-                                animationSpec = tween(400)
-                            )
-                            val cornerRadius by animateDpAsState(
-                                targetValue = if (isPlaying && isCurrentSong) 50.dp else 12.dp,
-                                animationSpec = tween(400)
-                            )
-                            val imageCornerRadius by animateDpAsState(
-                                targetValue = if (isPlaying && isCurrentSong) 50.dp else 8.dp,
-                                animationSpec = tween(400)
-                            )
+                FilledTonalToggleButton(
+                    checked = repeatMode != Player.REPEAT_MODE_OFF,
+                    onCheckedChange = { checked ->
+                        toggleHapticFeedback(checked)
+                        playerViewModel.cycleRepeatMode()
+                    },
+                    colors = ToggleButtonDefaults.toggleButtonColors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        disabledContainerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        disabledContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        checkedContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        checkedContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                    ),
+                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = when (repeatMode) {
+                            Player.REPEAT_MODE_ALL -> painterResource(R.drawable.ic_repeat_24dp)
+                            Player.REPEAT_MODE_ONE -> painterResource(R.drawable.ic_repeat_one_24dp)
+                            else -> painterResource(R.drawable.ic_repeat_24dp)
+                        },
+                        contentDescription = stringResource(R.string.action_cycle_repeat)
+                    )
+                }
 
-                            Surface(
-                                onClick = {
-                                    if (isCurrentSong) {
-                                        playerViewModel.togglePlayPause()
+                FilledTonalToggleButton(
+                    checked = queueLocked,
+                    onCheckedChange = { checked ->
+                        toggleHapticFeedback(checked)
+                        // TODO migrate to DataStore Preferences
+                        sharedPreferences.edit {
+                            putBoolean(LOCKED_QUEUE, checked)
+                        }
+                    },
+                    colors = ToggleButtonDefaults.toggleButtonColors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        disabledContainerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        disabledContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        checkedContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        checkedContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                    ),
+                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = if (queueLocked) {
+                            painterResource(R.drawable.ic_lock_24dp)
+                        } else {
+                            painterResource(R.drawable.ic_lock_open_24dp)
+                        },
+                        contentDescription = stringResource(R.string.action_toggle_queue_lock)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        )
+                    )
+                    .padding(vertical = 12.dp)
+                    .padding(start = 16.dp, end = 8.dp)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_queue_music_24dp),
+                    tint = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
+                    contentDescription = null
+                )
+
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.up_next),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+
+                    Text(
+                        text = buildInfoString(
+                            playQueue.songCountStr(context),
+                            playQueue.songsDurationStr()
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        )
+                    )
+                }
+
+                OverflowMenu(
+                    items = listOf(
+                        MenuItem.Button.DropDown(
+                            icon = painterResource(R.drawable.ic_playlist_add_24dp),
+                            text = stringResource(R.string.action_add_to_playlist),
+                            onClick = { onAddToPlaylistClick(playQueue) }
+                        ),
+                        MenuItem.Button.DropDown(
+                            icon = painterResource(R.drawable.ic_clear_all_24dp),
+                            text = stringResource(R.string.clear_queue),
+                            dangerous = true,
+                            onClick = { playerViewModel.clearQueue() }
+                        ),
+                    ),
+                    colors = MenuDefaults.dropDownMenuColors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            LocalContext.current.primaryColor()
+                        ),
+                        overflowIconColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            LocalContext.current.surfaceColor()
+                        ),
+                        overflowContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            LocalContext.current.primaryColor()
+                        )
+                    ),
+                    isFromPlayer = isFromPlayer,
+                    playerColorScheme = playerColorScheme
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Box {
+                LazyColumnScrollbar(
+                    state = listState,
+                    settings = ScrollbarSettings(
+                        hideDelayMillis = 3000,
+                        thumbMaxLength = 0.1f,
+                        thumbSelectedColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        thumbUnselectedColor = if (isFromPlayer) playerColorScheme.primary.copy(0.8f) else Color(
+                            context.primaryColor()
+                        ).copy(0.8f)
+                    )
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(8.dp) + PaddingValues(bottom = listBottomPadding),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        itemsIndexed(
+                            items = reorderingQueue ?: playQueue,
+                            key = { _, item -> item.key }
+                        ) { index, song ->
+                            ReorderableItem(reorderableListState, key = song.key) {
+                                val isCurrentSong = remember(position) { index == position.current }
+
+                                val alpha by animateFloatAsState(
+                                    targetValue = if (isCurrentSong || index >= position.current) 1f else .5f
+                                )
+                                val color by animateColorAsState(
+                                    targetValue = if (isCurrentSong) {
+                                        if (isFromPlayer) playerColorScheme.primary else Color(
+                                            context.primaryColor()
+                                        )
                                     } else {
-                                        playerViewModel.playSongAt(index)
-                                    }
-                                },
-                                shape = RoundedCornerShape(cornerRadius),
-                                color = color.copy(alpha),
-                                border = BorderStroke(1.dp, borderColor),
-                                contentColor = contentColor.copy(alpha)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                                        if (isFromPlayer) playerColorScheme.surface else Color(
+                                            context.surfaceColor()
+                                        )
+                                    },
+                                    animationSpec = tween(400)
+                                )
+                                val contentColor by animateColorAsState(
+                                    targetValue = if (isCurrentSong) {
+                                        if (isFromPlayer) playerColorScheme.surface else Color(
+                                            context.surfaceColor()
+                                        )
+                                    } else {
+                                        if (isFromPlayer) playerColorScheme.primary else Color(
+                                            context.primaryColor()
+                                        )
+                                    },
+                                    animationSpec = tween(400)
+                                )
+                                val borderColor by animateColorAsState(
+                                    targetValue = if (isCurrentSong) {
+                                        if (isFromPlayer) playerColorScheme.surface else Color(
+                                            context.surfaceColor()
+                                        )
+                                    } else {
+                                        if (isFromPlayer) playerColorScheme.primary else Color(
+                                            context.primaryColor()
+                                        )
+                                    },
+                                    animationSpec = tween(400)
+                                )
+                                val cornerRadius by animateDpAsState(
+                                    targetValue = if (isPlaying && isCurrentSong) 50.dp else 12.dp,
+                                    animationSpec = tween(400)
+                                )
+                                val imageCornerRadius by animateDpAsState(
+                                    targetValue = if (isPlaying && isCurrentSong) 50.dp else 8.dp,
+                                    animationSpec = tween(400)
+                                )
+
+                                Surface(
+                                    onClick = {
+                                        if (isCurrentSong) {
+                                            playerViewModel.togglePlayPause()
+                                        } else {
+                                            playerViewModel.playSongAt(index)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(cornerRadius),
+                                    color = color.copy(alpha),
+                                    border = BorderStroke(1.dp, borderColor),
+                                    contentColor = contentColor.copy(alpha)
                                 ) {
-                                    Crossfade(
-                                        targetState = isPlaying && isCurrentSong,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(RoundedCornerShape(imageCornerRadius))
-                                    ) { isPlayingSong ->
-                                        if (isPlayingSong) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .background(if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()))
-                                            ) {
-                                                AnimatedEqBars(
-                                                    color = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                                                    isPlaying = isPlaying,
-                                                    modifier = Modifier.size(16.dp)
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                                    ) {
+                                        Crossfade(
+                                            targetState = isPlaying && isCurrentSong,
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .clip(RoundedCornerShape(imageCornerRadius))
+                                        ) { isPlayingSong ->
+                                            if (isPlayingSong) {
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .background(
+                                                            if (isFromPlayer) playerColorScheme.surface else Color(
+                                                                context.surfaceColor()
+                                                            )
+                                                        )
+                                                ) {
+                                                    AnimatedEqBars(
+                                                        color = if (isFromPlayer) playerColorScheme.primary else Color(
+                                                            context.primaryColor()
+                                                        ),
+                                                        isPlaying = isPlaying,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            } else {
+                                                MediaImage(
+                                                    model = song,
+                                                    modifier = Modifier.fillMaxSize()
                                                 )
                                             }
-                                        } else {
-                                            MediaImage(
-                                                model = song,
-                                                modifier = Modifier.fillMaxSize()
+                                        }
+
+                                        Spacer(Modifier.width(16.dp))
+
+                                        Column(
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(
+                                                text = song.title,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                overflow = TextOverflow.Ellipsis,
+                                                maxLines = 1
+                                            )
+
+                                            Text(
+                                                text = song.songInfo(),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = contentColor.copy(alpha = 0.8f),
+                                                overflow = TextOverflow.Ellipsis,
+                                                maxLines = 1
                                             )
                                         }
-                                    }
 
-                                    Spacer(Modifier.width(16.dp))
+                                        Spacer(Modifier.width(8.dp))
 
-                                    Column(
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = song.title,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            overflow = TextOverflow.Ellipsis,
-                                            maxLines = 1
-                                        )
-
-                                        Text(
-                                            text = song.songInfo(),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = contentColor.copy(alpha = 0.8f),
-                                            overflow = TextOverflow.Ellipsis,
-                                            maxLines = 1
-                                        )
-                                    }
-
-                                    Spacer(Modifier.width(8.dp))
-
-                                    if (!queueLocked) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_drag_handle_24dp),
-                                            contentDescription = stringResource(R.string.reorder_action),
-                                            modifier = Modifier.draggableHandle(
-                                                onDragStarted = {
-                                                    hapticFeedback.performHapticFeedback(
-                                                        HapticFeedbackType.GestureThresholdActivate
-                                                    )
-                                                    reorderInfo = null
-                                                    reorderingQueue = playQueue
-                                                },
-                                                onDragStopped = {
-                                                    hapticFeedback.performHapticFeedback(
-                                                        HapticFeedbackType.GestureEnd
-                                                    )
-                                                    reorderInfo?.let { (from, to) ->
-                                                        playerViewModel.moveSong(from, to)
+                                        if (!queueLocked) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_drag_handle_24dp),
+                                                contentDescription = stringResource(R.string.reorder_action),
+                                                modifier = Modifier.draggableHandle(
+                                                    onDragStarted = {
+                                                        hapticFeedback.performHapticFeedback(
+                                                            HapticFeedbackType.GestureThresholdActivate
+                                                        )
+                                                        reorderInfo = null
+                                                        reorderingQueue = playQueue
+                                                    },
+                                                    onDragStopped = {
+                                                        hapticFeedback.performHapticFeedback(
+                                                            HapticFeedbackType.GestureEnd
+                                                        )
+                                                        reorderInfo?.let { (from, to) ->
+                                                            playerViewModel.moveSong(from, to)
+                                                        }
                                                     }
-                                                }
+                                                )
                                             )
+                                        }
+
+                                        Spacer(Modifier.width(8.dp))
+
+                                        QueueItemMenu(
+                                            isFromPlayer = isFromPlayer,
+                                            playerColorScheme = playerColorScheme,
+                                            itemIndex = index,
+                                            queueIndex = position.current,
+                                            onStopAfterThisTrackClick = {
+                                                playerViewModel.stopAt(index)
+                                            },
+                                            onPutAfterCurrentTrackClick = {
+                                                playerViewModel.moveToNextPosition(index)
+                                            },
+                                            onRemoveFromQueueClick = {
+                                                playerViewModel.removePosition(index)
+                                            },
+                                            onAddToPlaylistClick = {
+                                                onAddToPlaylistClick(listOf(song))
+                                            },
+                                            onShareClick = {
+                                                onShareClick(song)
+                                            },
+                                            onDeleteFromDeviceClick = {
+                                                onDeleteSongClick(song)
+                                            },
+                                            onDetailsClick = {
+                                                onDetailsClick(song)
+                                            }
                                         )
                                     }
-
-                                    Spacer(Modifier.width(8.dp))
-
-                                    QueueItemMenu(
-                                        itemIndex = index,
-                                        queueIndex = position.current,
-                                        onStopAfterThisTrackClick = {
-                                            playerViewModel.stopAt(index)
-                                        },
-                                        onPutAfterCurrentTrackClick = {
-                                            playerViewModel.moveToNextPosition(index)
-                                        },
-                                        onRemoveFromQueueClick = {
-                                            playerViewModel.removePosition(index)
-                                        },
-                                        onAddToPlaylistClick = {
-                                            onAddToPlaylistClick(listOf(song))
-                                        },
-                                        onShareClick = {
-                                            onShareClick(song)
-                                        },
-                                        onDeleteFromDeviceClick = {
-                                            onDeleteSongClick(song)
-                                        },
-                                        onDetailsClick = {
-                                            onDetailsClick(song)
-                                        }
-                                    )
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showLocateCurrentTrack,
-                enter = slideInVertically { it },
-                exit = slideOutVertically { it },
-                modifier = Modifier
-                    .padding(bottom = 16.dp)
-                    .align(Alignment.BottomCenter)
-            ) {
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            listState.animateScrollToItem(position.current)
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                        contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
-                    ),
-                    contentPadding = ButtonDefaults.MediumContentPadding
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showLocateCurrentTrack,
+                    enter = slideInVertically { it },
+                    exit = slideOutVertically { it },
+                    modifier = Modifier
+                        .padding(bottom = 16.dp)
+                        .align(Alignment.BottomCenter)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_recenter_24dp),
-                        contentDescription = null
-                    )
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(
-                        stringResource(R.string.go_to_current_track))
+                    Button(
+                        onClick = {
+                            coroutineScope.launch {
+                                listState.animateScrollToItem(position.current)
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                                context.primaryColor()
+                            ),
+                            contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                                context.surfaceColor()
+                            )
+                        ),
+                        contentPadding = ButtonDefaults.MediumContentPadding
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_recenter_24dp),
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(
+                            stringResource(R.string.go_to_current_track)
+                        )
+                    }
                 }
             }
         }
@@ -589,6 +696,8 @@ fun QueueScreen(
 
 @Composable
 private fun QueueItemMenu(
+    isFromPlayer: Boolean,
+    playerColorScheme: PlayerColorScheme,
     itemIndex: Int,
     queueIndex: Int,
     onStopAfterThisTrackClick: () -> Unit,
@@ -640,7 +749,14 @@ private fun QueueItemMenu(
             )
         ),
         colors = MenuDefaults.dropDownMenuColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+            containerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                LocalContext.current.primaryColor()
+            ),
+            overflowIconColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                LocalContext.current.primaryColor()
+            )
+        ),
+        isFromPlayer = isFromPlayer,
+        playerColorScheme = playerColorScheme
     )
 }

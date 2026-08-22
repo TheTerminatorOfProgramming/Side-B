@@ -6,14 +6,11 @@
     <color name="primary_text_disabled_light">#39000000</color>
     <color name="md_theme_surface">@android:color/white</color>
 
-    <color name="m3_accent_color">@android:color/system_accent1_600</color>
-    <color name="m3_accent_color_light">@android:color/system_accent1_300</color>
-    <color name="m3_widget_background">@android:color/system_accent2_50</color>
-    <color name="m3_other">@android:color/system_accent3_400</color>
+    <color name="m3_primary">@android:color/system_accent1_600</color>
+    <color name="m3_secondary">@android:color/system_accent2_100</color>
+    <color name="m3_background">@android:color/system_accent2_50</color>
 
-    <color name="elevationOverlayLight">#9E9E9E</color>
-    <color name="elevationOverlayDark">#9E9E9E</color>
-    <color name="elevationOverlay">@color/elevationOverlayLight</color>
+    <color name="elevationOverlay">#9E9E9E</color>
 
     <color name="grey">#7f7f7f</color>
     <color name="greyer">#333333</color>

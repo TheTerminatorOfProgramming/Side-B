@@ -291,7 +291,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         menuItem: MenuItem,
         sharedElements: Array<Pair<View, String>>?
     ): Boolean {
-        return song.onSongMenu(this, menuItem)
+        return song.onSongMenu(this, menuItem, false)
     }
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {

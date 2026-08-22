@@ -53,6 +53,7 @@ import org.koin.androidx.viewmodel.ext.android.getActivityViewModel
 fun Song.onSongMenu(
     fragment: Fragment,
     menuItem: MenuItem,
+    isFromPlayer: Boolean,
     sharedElements: Array<Pair<View, String>>? = null
 ): Boolean {
     if (id == -1L) {
@@ -73,8 +74,9 @@ fun Song.onSongMenu(
             true
         }
 
+        //false
         R.id.action_add_to_playlist -> {
-            AddToPlaylistDialog.create(this)
+            AddToPlaylistDialog.create(this, isFromPlayer)
                 .show(fragment.childFragmentManager, "ADD_PLAYLIST")
             true
         }
@@ -173,7 +175,7 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
         }
 
         R.id.action_add_to_playlist -> {
-            AddToPlaylistDialog.create(this)
+            AddToPlaylistDialog.create(this, false)
                 .show(fragment.childFragmentManager, "ADD_PLAYLIST")
             true
         }

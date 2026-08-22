@@ -380,7 +380,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         menuItem: MenuItem,
         sharedElements: Array<Pair<View, String>>?
     ): Boolean {
-        return song.onSongMenu(this, menuItem)
+        return song.onSongMenu(this, menuItem, false)
     }
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {

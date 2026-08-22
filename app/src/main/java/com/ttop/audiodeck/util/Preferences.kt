@@ -33,17 +33,20 @@ import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.extensions.isDeviceFoldable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
+import kotlin.coroutines.coroutineContext
 
 /**
  * @author Christians M. A. (mardous)
  */
 object Preferences : KoinComponent {
-
     private val preferences: SharedPreferences by inject()
-    private val context: Context by inject()
+
     val defaultCategories = listOf(
         CategoryInfo(CategoryInfo.Category.Songs, true),
         CategoryInfo(CategoryInfo.Category.Albums, true),
@@ -295,6 +298,17 @@ object Preferences : KoinComponent {
     val ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
 
+    var isFromPlayer: Boolean
+        get() = preferences.getBoolean(IS_FROM_PLAYER, false)
+        set(value) = preferences.edit { putBoolean(IS_FROM_PLAYER, value) }
+
+    val bottomSheetCornerRadius: Int
+        get() = if (isDeviceFoldable()) {
+            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
+        }else {
+            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
+        }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -390,3 +404,6 @@ const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val ROUND_ARTWORK = "round_artwork"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
+const val IS_FROM_PLAYER = "is_from_player"
+const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
+const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"

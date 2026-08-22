@@ -69,6 +69,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -98,6 +99,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsMode
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
@@ -106,12 +108,15 @@ import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.openUrl
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
+import com.ttop.audiodeck.ui.component.compose.menu.MenuDefaults
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.OverflowMenu
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
@@ -163,12 +168,16 @@ sealed class LyricsEditorUiState(open val isLoading: Boolean) {
 fun LyricsEditorScreen(
     song: Song,
     viewModel: LyricsViewModel = koinActivityViewModel(),
-    playerViewModel: PlayerViewModel,
+    playerViewModel: PlayerViewModel = koinActivityViewModel(),
     onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    )
 
     val coroutineScope = rememberCoroutineScope()
     val textFieldState = rememberTextFieldState()
@@ -288,7 +297,7 @@ fun LyricsEditorScreen(
                 }
                 downloadedLyricsForSelector = null
             },
-            playerViewModel = playerViewModel
+            playerColorScheme = playerColorScheme
         )
     }
 
@@ -400,16 +409,16 @@ fun LyricsEditorScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
-        containerColor = Color(playerViewModel.colorScheme.surfaceColor),
+        containerColor = playerColorScheme.surface,
         topBar = {
             TopAppBar(
                 colors = TopAppBarColors(
-                    containerColor = Color(playerViewModel.colorScheme.surfaceColor),
-                    scrolledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
-                    navigationIconContentColor = Color(playerViewModel.colorScheme.primaryColor),
-                    titleContentColor = Color(playerViewModel.colorScheme.primaryColor),
-                    actionIconContentColor = Color(playerViewModel.colorScheme.primaryColor),
-                    subtitleContentColor = Color(playerViewModel.colorScheme.primaryColor)
+                    containerColor = playerColorScheme.surface,
+                    scrolledContainerColor = playerColorScheme.primary,
+                    navigationIconContentColor = playerColorScheme.primary,
+                    titleContentColor = playerColorScheme.primary,
+                    actionIconContentColor = playerColorScheme.primary,
+                    subtitleContentColor = playerColorScheme.primary
                 ),
                 title = {},
                 navigationIcon = {
@@ -459,7 +468,9 @@ fun LyricsEditorScreen(
                                     dangerous = true,
                                     onClick = { undoChanges() }
                                 )
-                            )
+                            ),
+                            isFromPlayer = true,
+                            playerColorScheme = playerColorScheme
                         )
                     }
                 }
@@ -468,7 +479,7 @@ fun LyricsEditorScreen(
         bottomBar = {
             if (!isLandscape) {
                 LyricsEditorBottomBar(
-                    playerViewModel = playerViewModel,
+                    playerColorScheme = playerColorScheme,
                     enabled = !uiState.isLoading && !isFileSource,
                     downloadEnabled = isLyricsDownloadEnabled,
                     onSearchClick = { showLyricsSearchDialog = true },
@@ -497,7 +508,7 @@ fun LyricsEditorScreen(
                 ) {
                     LyricsEditorHeader(
                         song = song,
-                        playerViewModel = playerViewModel,
+                        playerColorScheme = playerColorScheme,
                         isLoading = uiState.isLoading
                     )
 
@@ -505,12 +516,13 @@ fun LyricsEditorScreen(
                         enabled = !uiState.isLoading,
                         selectedSource = selectedSource,
                         onSourceSelected = { selectedSource = it },
-                        playerViewModel = playerViewModel,
+                        playerColorScheme = playerColorScheme,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     LyricsFileNotice(
                         isFileSource = isFileSource,
+                        playerColorScheme = playerColorScheme,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -519,8 +531,22 @@ fun LyricsEditorScreen(
                     state = textFieldState,
                     readOnly = isFileSource,
                     placeholder = {
-                        Text(stringResource(R.string.write_lyrics_here))
+                        Text(
+                            stringResource(R.string.write_lyrics_here),
+                            color = playerColorScheme.primary)
                     },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = playerColorScheme.primary,
+                        focusedTextColor = playerColorScheme.primary,
+                        focusedLabelColor = playerColorScheme.primary,
+                        focusedPrefixColor = playerColorScheme.primary,
+                        focusedSuffixColor = playerColorScheme.primary,
+                        unfocusedBorderColor = playerColorScheme.primary,
+                        unfocusedTextColor = playerColorScheme.primary,
+                        unfocusedLabelColor = playerColorScheme.primary,
+                        unfocusedPrefixColor = playerColorScheme.primary,
+                        unfocusedSuffixColor = playerColorScheme.primary,
+                    ),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -538,7 +564,7 @@ fun LyricsEditorScreen(
                 LyricsEditorHeader(
                     song = song,
                     isLoading = uiState.isLoading,
-                    playerViewModel = playerViewModel,
+                    playerColorScheme = playerColorScheme,
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                 )
@@ -547,7 +573,7 @@ fun LyricsEditorScreen(
                     enabled = !uiState.isLoading,
                     selectedSource = selectedSource,
                     onSourceSelected = { selectedSource = it },
-                    playerViewModel = playerViewModel,
+                    playerColorScheme = playerColorScheme,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
@@ -555,19 +581,20 @@ fun LyricsEditorScreen(
                     state = textFieldState,
                     readOnly = isFileSource,
                     placeholder = {
-                        Text(stringResource(R.string.write_lyrics_here))
+                        Text( stringResource(R.string.write_lyrics_here),
+                            color = playerColorScheme.primary)
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(playerViewModel.colorScheme.primaryColor),
-                        focusedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        focusedLabelColor = Color(playerViewModel.colorScheme.primaryColor),
-                        focusedPrefixColor = Color(playerViewModel.colorScheme.primaryColor),
-                        focusedSuffixColor = Color(playerViewModel.colorScheme.primaryColor),
-                        unfocusedBorderColor = Color(playerViewModel.colorScheme.primaryColor),
-                        unfocusedTextColor = Color(playerViewModel.colorScheme.primaryColor),
-                        unfocusedLabelColor = Color(playerViewModel.colorScheme.primaryColor),
-                        unfocusedPrefixColor = Color(playerViewModel.colorScheme.primaryColor),
-                        unfocusedSuffixColor = Color(playerViewModel.colorScheme.primaryColor),
+                        focusedBorderColor = playerColorScheme.primary,
+                        focusedTextColor = playerColorScheme.primary,
+                        focusedLabelColor = playerColorScheme.primary,
+                        focusedPrefixColor = playerColorScheme.primary,
+                        focusedSuffixColor = playerColorScheme.primary,
+                        unfocusedBorderColor = playerColorScheme.primary,
+                        unfocusedTextColor = playerColorScheme.primary,
+                        unfocusedLabelColor = playerColorScheme.primary,
+                        unfocusedPrefixColor = playerColorScheme.primary,
+                        unfocusedSuffixColor = playerColorScheme.primary,
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -578,6 +605,7 @@ fun LyricsEditorScreen(
 
                 LyricsFileNotice(
                     isFileSource = isFileSource,
+                    playerColorScheme = playerColorScheme,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -589,7 +617,7 @@ fun LyricsEditorScreen(
 
 @Composable
 fun LyricsSelectorDialog(
-    playerViewModel: PlayerViewModel,
+    playerColorScheme: PlayerColorScheme,
     onDismissRequest: () -> Unit,
     onModeSelected: (LyricsMode) -> Unit
 ) {
@@ -606,7 +634,7 @@ fun LyricsSelectorDialog(
                     onClick = {
                         selectedMode = LyricsMode.Plain
                     },
-                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    color = playerColorScheme.primary,
                     isSelected = selectedMode == LyricsMode.Plain,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -617,7 +645,7 @@ fun LyricsSelectorDialog(
                     onClick = {
                         selectedMode = LyricsMode.Synced
                     },
-                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    color = playerColorScheme.primary,
                     isSelected = selectedMode == LyricsMode.Synced,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -708,10 +736,9 @@ fun LyricsSourceSelector(
     selectedSource: LyricsSource,
     onSourceSelected: (LyricsSource) -> Unit,
     modifier: Modifier = Modifier,
-    playerViewModel: PlayerViewModel,
+    playerColorScheme: PlayerColorScheme,
     enabled: Boolean = true
 ) {
-    val context = LocalContext.current
     ButtonGroup(
         onSelected = onSourceSelected,
         buttonItems = LyricsSource.entries,
@@ -725,14 +752,14 @@ fun LyricsSourceSelector(
             } else null
         },
         enabled = enabled,
-        borderColor = Color(playerViewModel.colorScheme.surfaceColor),
+        borderColor = playerColorScheme.surface,
         buttonColors = ToggleButtonDefaults.toggleButtonColors(
-            containerColor = Color(playerViewModel.colorScheme.surfaceColor),
-            contentColor = Color(playerViewModel.colorScheme.primaryColor),
-            disabledContainerColor = Color(playerViewModel.colorScheme.primaryColor),
-            disabledContentColor = Color(playerViewModel.colorScheme.primaryColor),
-            checkedContainerColor = Color(playerViewModel.colorScheme.primaryColor),
-            checkedContentColor = Color(playerViewModel.colorScheme.surfaceColor),
+            containerColor = playerColorScheme.surface,
+            contentColor = playerColorScheme.primary,
+            disabledContainerColor = playerColorScheme.primary,
+            disabledContentColor = playerColorScheme.primary,
+            checkedContainerColor = playerColorScheme.primary,
+            checkedContentColor = playerColorScheme.surface,
         ),
         modifier = modifier
     )
@@ -743,7 +770,7 @@ fun LyricsSourceSelector(
 private fun LyricsEditorHeader(
     song: Song,
     isLoading: Boolean,
-    playerViewModel: PlayerViewModel,
+    playerColorScheme: PlayerColorScheme,
     modifier: Modifier = Modifier
 ) {
     val configuration = LocalConfiguration.current
@@ -770,14 +797,14 @@ private fun LyricsEditorHeader(
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    color = playerColorScheme.primary,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = song.displayArtistName(),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    color = playerColorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -804,7 +831,7 @@ private fun LyricsEditorHeader(
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.titleLarge,
-                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    color = playerColorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -812,7 +839,7 @@ private fun LyricsEditorHeader(
                 Text(
                     text = song.displayArtistName(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(playerViewModel.colorScheme.primaryColor),
+                    color = playerColorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -828,7 +855,7 @@ private fun LyricsEditorHeader(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LyricsEditorBottomBar(
-    playerViewModel: PlayerViewModel,
+    playerColorScheme: PlayerColorScheme,
     enabled: Boolean,
     downloadEnabled: Boolean,
     onSearchClick: () -> Unit,
@@ -838,10 +865,9 @@ private fun LyricsEditorBottomBar(
     onUndoChangesClick: () -> Unit,
     onSelectAllClick: () -> Unit
 ) {
-    val context = LocalContext.current
 
     FlexibleBottomAppBar(
-        containerColor = Color(playerViewModel.colorScheme.primaryColor)
+        containerColor = playerColorScheme.primary
     ) {
         IconButton(
             onClick = onSearchClick,
@@ -849,7 +875,7 @@ private fun LyricsEditorBottomBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_search_24dp),
-                tint = Color(playerViewModel.colorScheme.surfaceColor),
+                tint = playerColorScheme.surface,
                 contentDescription = stringResource(R.string.search_lyrics)
             )
         }
@@ -859,7 +885,7 @@ private fun LyricsEditorBottomBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_download_24dp),
-                tint = Color(playerViewModel.colorScheme.surfaceColor),
+                tint = playerColorScheme.surface,
                 contentDescription = stringResource(R.string.download_lyrics)
             )
         }
@@ -870,14 +896,14 @@ private fun LyricsEditorBottomBar(
                 pressedShape = IconButtonDefaults.smallPressedShape
             ),
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = Color(playerViewModel.colorScheme.surfaceColor),
-                disabledContainerColor = Color(playerViewModel.colorScheme.surfaceColor).copy(0.7f)
+                containerColor = playerColorScheme.surface,
+                disabledContainerColor = playerColorScheme.surface.copy(0.7f)
             ),
             enabled = enabled
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_save_24dp),
-                tint = Color(playerViewModel.colorScheme.primaryColor),
+                tint = playerColorScheme.primary,
                 contentDescription = stringResource(R.string.action_save)
             )
         }
@@ -887,7 +913,7 @@ private fun LyricsEditorBottomBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_content_paste_24dp),
-                tint = Color(playerViewModel.colorScheme.surfaceColor),
+                tint = playerColorScheme.surface,
                 contentDescription = stringResource(android.R.string.paste)
             )
         }
@@ -904,10 +930,15 @@ private fun LyricsEditorBottomBar(
                     icon = painterResource(R.drawable.ic_restart_alt_24dp),
                     dangerous = true,
                     onClick = { onUndoChangesClick() }
-
-
                 )
-            )
+            ),
+            colors = MenuDefaults.dropDownMenuColors(
+                containerColor = playerColorScheme.primary,
+                overflowIconColor = playerColorScheme.surface,
+                overflowContainerColor = playerColorScheme.primary
+            ),
+            isFromPlayer = true,
+            playerColorScheme = playerColorScheme
         )
     }
 }
@@ -915,6 +946,7 @@ private fun LyricsEditorBottomBar(
 @Composable
 fun ColumnScope.LyricsFileNotice(
     isFileSource: Boolean,
+    playerColorScheme: PlayerColorScheme,
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
@@ -923,6 +955,7 @@ fun ColumnScope.LyricsFileNotice(
     ) {
         Text(
             text = stringResource(R.string.cannot_edit_lyrics_file),
+            color = playerColorScheme.primary,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.align(Alignment.CenterHorizontally)

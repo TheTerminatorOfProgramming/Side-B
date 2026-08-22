@@ -146,6 +146,10 @@
         <argument
             android:name="extraSong"
             app:argType="com.ttop.audiodeck.data.model.Song" />
+        <argument
+            android:name="from_player"
+            app:argType="boolean"
+            android:defaultValue="false" />
     </dialog>
 
     <dialog

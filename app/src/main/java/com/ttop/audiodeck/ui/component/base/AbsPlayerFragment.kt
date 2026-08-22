@@ -266,7 +266,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
-            else -> currentSong.onSongMenu(this, menuItem)
+            else -> currentSong.onSongMenu(this, menuItem, true)
         }
     }
 
@@ -524,13 +524,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                     coverFragment?.toggleLyrics()
                 }
 
-                true
-            }
-
-            NowPlayingAction.AddToPlaylist -> {
-                view?.performHapticFeedback()
-                AddToPlaylistDialog.create(currentSong)
-                    .show(childFragmentManager, "ADD_TO_PLAYLIST")
                 true
             }
 
