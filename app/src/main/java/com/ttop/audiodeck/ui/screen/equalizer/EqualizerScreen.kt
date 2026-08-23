@@ -65,7 +65,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,7 +90,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ShareCompat
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.equalizer.EqBand
 import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
@@ -111,6 +109,7 @@ import com.ttop.audiodeck.ui.component.compose.DialogCheckBox
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithCheckBox
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.EmptyView
+import com.ttop.audiodeck.ui.component.compose.EmptyViewColors
 import com.ttop.audiodeck.ui.component.compose.EqualizerWaveform
 import com.ttop.audiodeck.ui.component.compose.InputDialog
 import com.ttop.audiodeck.ui.component.compose.MaterialSwitch
@@ -118,6 +117,7 @@ import com.ttop.audiodeck.ui.component.compose.ShapedText
 import com.ttop.audiodeck.ui.component.compose.SwitchCard
 import com.ttop.audiodeck.ui.component.compose.TipView
 import com.ttop.audiodeck.ui.component.compose.TitledCard
+import com.ttop.audiodeck.ui.component.compose.menu.MenuColors
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -187,8 +187,6 @@ fun EqualizerScreen(
         } catch (_: ActivityNotFoundException) {
         }
     }
-
-    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState(LibraryMargin(0))
 
     var expandedMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -617,10 +615,17 @@ fun EqualizerScreen(
                 ),
                 isFromPlayer = false,
                 playerColorScheme = playerColorScheme,
+                colors = MenuColors(
+                    containerColor = playerColorScheme.primary,
+                    actionContainerColor = playerColorScheme.surface,
+                    actionContentColor = playerColorScheme.primary,
+                    overflowContainerColor = playerColorScheme.surface,
+                    overflowIconColor = playerColorScheme.primary
+                )
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        miniPlayerMargin = miniPlayerMargin.totalMargin,
+        miniPlayerMargin = 0,
         playerColorScheme = playerColorScheme,
         onBackClick = onBackClick
     ) { contentPadding ->
@@ -673,7 +678,7 @@ fun EqualizerScreen(
                         playerColorScheme = playerColorScheme,
                         onClick = {
                             hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.Confirm
+                                HapticFeedbackType.ToggleOn
                             )
                             eqViewModel.setEqualizerState(isEnabled = eqState.enabled.not())
                         }
@@ -697,7 +702,7 @@ fun EqualizerScreen(
                                 val containerColor = if (eqState.isUsable) {
                                     playerColorScheme.surface
                                 } else {
-                                    playerColorScheme.surface.copy(alpha = 0.7f)
+                                    playerColorScheme.surface.copy(0.7f)
                                 }
                                 val contentColor = playerColorScheme.primary
 
@@ -741,8 +746,10 @@ fun EqualizerScreen(
                                     Button(
                                         onClick = { deleteProfileState = Pair(eqCurrentProfile, true) },
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                            containerColor = playerColorScheme.surface,
+                                            contentColor = playerColorScheme.primary,
+                                            disabledContainerColor = playerColorScheme.surface.copy(0.5f),
+                                            disabledContentColor = playerColorScheme.primary.copy(0.5f)
                                         ),
                                         shape = if (deleteIsPressed) {
                                             ButtonGroupDefaults.connectedLeadingButtonPressShape
@@ -763,6 +770,12 @@ fun EqualizerScreen(
                                     val saveIsPressed by saveInteractionSource.collectIsPressedAsState()
                                     Button(
                                         onClick = { showProfileSaverDialog = true },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = playerColorScheme.surface,
+                                            contentColor = playerColorScheme.primary,
+                                            disabledContainerColor = playerColorScheme.surface.copy(0.5f),
+                                            disabledContentColor = playerColorScheme.primary.copy(0.5f)
+                                        ),
                                         shape = if (saveIsPressed) {
                                             ButtonGroupDefaults.connectedTrailingButtonPressShape
                                         } else {
@@ -884,6 +897,7 @@ fun EqualizerScreen(
                                     Text(
                                         text = stringResource(R.string.eq_empty_bands),
                                         style = MaterialTheme.typography.bodyMedium,
+                                        color = playerColorScheme.surface,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.align(Alignment.CenterHorizontally)
                                     )
@@ -900,7 +914,7 @@ fun EqualizerScreen(
                             SwitchCard(
                                 onCheckedChange = {
                                     hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.Confirm
+                                        HapticFeedbackType.ToggleOn
                                     )
                                     eqViewModel.setVirtualizer(enabled = it)
                                 },
@@ -976,7 +990,7 @@ fun EqualizerScreen(
                             SwitchCard(
                                 onCheckedChange = {
                                     hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.Confirm
+                                        HapticFeedbackType.ToggleOn
                                     )
                                     eqViewModel.setBassBoost(enabled = it)
                                 },
@@ -1052,7 +1066,7 @@ fun EqualizerScreen(
                             SwitchCard(
                                 onCheckedChange = {
                                     hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.Confirm
+                                        HapticFeedbackType.ToggleOn
                                     )
                                     eqViewModel.setLoudnessGain(enabled = it)
                                 },
@@ -1230,6 +1244,7 @@ fun EqualizerScreen(
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     ResetButton(
+                                        playerColorScheme,
                                         onClick = {
                                             eqViewModel.resetCompressor()
                                         }
@@ -1321,6 +1336,7 @@ fun EqualizerScreen(
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     ResetButton(
+                                        playerColorScheme,
                                         onClick = {
                                             eqViewModel.resetLimiter()
                                         }
@@ -1345,6 +1361,9 @@ fun EqualizerScreen(
                             modifier = Modifier.padding(cardContentPadding)
                         ) {
                             ReplayGainModeSelector(playerColorScheme, replayGain) {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.SegmentFrequentTick
+                                )
                                 eqViewModel.setReplayGain(mode = it)
                             }
 
@@ -1380,6 +1399,7 @@ fun EqualizerScreen(
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     ResetButton(
+                                        playerColorScheme,
                                         onClick = {
                                             eqViewModel.setReplayGain(
                                                 preamp = 0f,
@@ -1552,6 +1572,12 @@ private fun ProfileSelectorDialog(
                                         color = playerColorScheme.surface)
                                 }
                             },
+                            colors = EmptyViewColors(
+                                iconColor = playerColorScheme.surface,
+                                iconContainerColor = playerColorScheme.primary,
+                                titleColor =  playerColorScheme.primary,
+                                textColor = playerColorScheme.primary
+                            ),
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {
@@ -1596,6 +1622,7 @@ private fun ProfileSaverDialog(
             DialogCheckBox(
                 text = stringResource(R.string.replace_profile_with_same_name),
                 isChecked = allowReplace,
+                playerColorScheme = playerColorScheme,
                 onValueChange = { allowReplace = it }
             )
 
@@ -2094,13 +2121,19 @@ private fun EQValueText(
 }
 
 @Composable
-private fun ResetButton(onClick: () -> Unit) {
+private fun ResetButton(
+    playerColorScheme: PlayerColorScheme,
+    onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Icon(
             painter = painterResource(R.drawable.ic_restart_alt_24dp),
+            tint = playerColorScheme.surface,
             contentDescription = null
         )
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(R.string.reset_action))
+        Text(
+            stringResource(R.string.reset_action),
+            color = playerColorScheme.surface
+        )
     }
 }

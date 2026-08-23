@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -181,10 +180,6 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     .wrapContentHeight()
                     .nestedScroll(rememberNestedScrollInteropConnection())
             ) {
-                BottomSheetDefaults.DragHandle(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = handleColor
-                )
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()

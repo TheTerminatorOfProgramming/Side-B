@@ -45,7 +45,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -134,8 +133,6 @@ fun QueueScreen(
         initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
     )
 
-    val handleColor = if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())
-
     val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     val coroutineScope = rememberCoroutineScope()
 
@@ -222,13 +219,9 @@ fun QueueScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-
+                .padding(top = 16.dp)
                 .nestedScroll(rememberNestedScrollInteropConnection())
         ) {
-            BottomSheetDefaults.DragHandle(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = handleColor
-            )
 
             SmallHeader(
                 playerColorScheme = playerColorScheme,
@@ -454,9 +447,9 @@ fun QueueScreen(
                         thumbSelectedColor = if (isFromPlayer) playerColorScheme.primary else Color(
                             context.primaryColor()
                         ),
-                        thumbUnselectedColor = if (isFromPlayer) playerColorScheme.primary.copy(0.8f) else Color(
+                        thumbUnselectedColor = if (isFromPlayer) playerColorScheme.primary.copy(0.5f) else Color(
                             context.primaryColor()
-                        ).copy(0.8f)
+                        ).copy(0.5f)
                     )
                 ) {
                     LazyColumn(
@@ -587,7 +580,7 @@ fun QueueScreen(
                                             Text(
                                                 text = song.songInfo(),
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = contentColor.copy(alpha = 0.8f),
+                                                color = contentColor.copy(0.75f),
                                                 overflow = TextOverflow.Ellipsis,
                                                 maxLines = 1
                                             )

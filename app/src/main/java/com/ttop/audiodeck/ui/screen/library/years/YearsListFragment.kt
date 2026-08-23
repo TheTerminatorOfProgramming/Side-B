@@ -37,7 +37,6 @@ import com.ttop.audiodeck.ui.adapters.YearAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.ui.screen.library.genres.GenresListFragment
 
 class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, GridLayoutManager>(),
     IYearCallback {

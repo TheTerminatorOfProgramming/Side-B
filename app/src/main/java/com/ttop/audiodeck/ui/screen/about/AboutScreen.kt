@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.screen.about
 
 import android.content.Intent
-import android.view.RoundedCorner
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,9 +75,8 @@ fun AboutScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             AboutHeader(
-                version = viewModel.appVersion,
                 formalVersion = "v2.5.0",
-                official = false,
+                version = viewModel.appVersion,
                 installDate = viewModel.getInstallDate(context),
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
@@ -97,9 +94,8 @@ fun AboutScreen(
 
 @Composable
 fun AboutHeader(
-    version: String,
     formalVersion: String,
-    official: Boolean = false,
+    version: String,
     installDate: String,
     onGitHubClick: () -> Unit = {},
     onOnboardClick: () -> Unit = {},
@@ -140,7 +136,7 @@ fun AboutHeader(
             )
             if (!BuildConfig.DEBUG) {
                 Text(
-                    text = if (official) stringResource(R.string.official) else stringResource(R.string.unofficial),
+                    text = if (BuildConfig.BUILD_TYPE == "release") stringResource(R.string.official) else stringResource(R.string.unofficial),
                     style = MaterialTheme.typography.bodySmall,
                     color = composeColor1,
 

@@ -46,7 +46,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -217,11 +216,8 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
                     .fillMaxWidth()
                     .wrapContentHeight()
                     .nestedScroll(rememberNestedScrollInteropConnection())
+                    .padding(16.dp)
             ) {
-                BottomSheetDefaults.DragHandle(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = if (isPlayer) playerColorScheme.primary else Color(context.primaryColor())
-                )
                 Box {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -486,14 +482,14 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
                                     Color(context.surfaceColor())
                                 },
                                 disabledContainerColor = if (isPlayer) {
-                                    playerColorScheme.primary.copy(alpha = 0.75f)
+                                    playerColorScheme.primary.copy(0.5f)
                                 } else {
-                                    Color(context.primaryColor()).copy(alpha = 0.75f)
+                                    Color(context.primaryColor()).copy(0.5f)
                                 },
                                 disabledContentColor = if (isPlayer) {
-                                    playerColorScheme.surface.copy(alpha = 0.75f)
+                                    playerColorScheme.surface.copy(0.5f)
                                 } else {
-                                    Color(context.surfaceColor()).copy(alpha = 0.75f)
+                                    Color(context.surfaceColor()).copy(0.5f)
                                 }
                             )
                         ) {
@@ -529,14 +525,14 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
                                             Color(context.primaryColor())
                                         },
                                         disabledContainerColor = if (isPlayer) {
-                                            playerColorScheme.surface.copy(alpha = 0.75f)
+                                            playerColorScheme.surface.copy(0.5f)
                                         } else {
-                                            Color(context.surfaceColor()).copy(alpha = 0.75f)
+                                            Color(context.surfaceColor()).copy(0.5f)
                                         },
                                         disabledContentColor = if (isPlayer) {
-                                            playerColorScheme.primary.copy(alpha = 0.75f)
+                                            playerColorScheme.primary.copy(0.5f)
                                         } else {
-                                            Color(context.primaryColor()).copy(alpha = 0.75f)
+                                            Color(context.primaryColor()).copy(0.5f)
                                         }
                                     ),
                                     contentPadding = ButtonDefaults.MediumContentPadding
@@ -612,9 +608,9 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
                         },
                         uncheckedCheckmarkColor = Color.Transparent,
                         disabledCheckmarkColor = if (isPlayer) {
-                            playerColorScheme.primary.copy(alpha = 0.75f)
+                            playerColorScheme.primary.copy(0.5f)
                         }else {
-                            Color(requireContext().primaryColor()).copy(alpha = 0.75f)
+                            Color(requireContext().primaryColor()).copy(0.5f)
                         },
                         checkedBoxColor = if (isPlayer) {
                             playerColorScheme.surface
@@ -623,9 +619,9 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
                         },
                         uncheckedBoxColor = Color.Transparent,
                         disabledCheckedBoxColor = if (isPlayer) {
-                            playerColorScheme.primary.copy(alpha = 0.75f)
+                            playerColorScheme.primary.copy(0.5f)
                         }else {
-                            Color(requireContext().primaryColor()).copy(alpha = 0.75f)
+                            Color(requireContext().primaryColor()).copy(0.5f)
                         },
                         disabledUncheckedBoxColor = Color.Transparent,
                         disabledIndeterminateBoxColor = if (isPlayer) {

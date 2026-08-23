@@ -11,14 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +74,7 @@ fun MaterialSwitch(
                     text = it,
                     maxLines = 2,
                     style = MaterialTheme.typography.bodySmall,
-                    color = playerColorScheme.primary.copy(alpha = .6f)
+                    color = playerColorScheme.primary.copy(0.6f)
                 )
             }
         }

@@ -153,7 +153,7 @@ fun SoundSettingsSheet(
                             IconButton(
                                 onClick = {
                                     hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.Confirm
+                                        HapticFeedbackType.ToggleOn
                                     )
                                     viewModel.setVolume(1f)
                                     viewModel.setBalance(0f)
@@ -360,7 +360,7 @@ fun SoundSettingsSheet(
                                 IconButton(
                                     onClick = {
                                         hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.Confirm
+                                            HapticFeedbackType.ToggleOn
                                         )
                                         viewModel.setTempo(isFixedPitch = tempo.isFixedPitch.not())
                                     },
@@ -381,7 +381,7 @@ fun SoundSettingsSheet(
                                 IconButton(
                                     onClick = {
                                         hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.Confirm
+                                            HapticFeedbackType.ToggleOn
                                         )
                                         viewModel.setTempo(speed = 1f, pitch = 1f)
                                     },
@@ -891,7 +891,7 @@ private fun AudioDeviceInfo(
                 Text(
                     text = outputDevice.getDeviceName(LocalContext.current),
                     style = MaterialTheme.typography.bodyLargeEmphasized,
-                    color = contentColor.copy(alpha = 0.75f),
+                    color = contentColor.copy(0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -926,12 +926,16 @@ private fun LabeledSwitch(
     switchColors: SwitchColors,
     onStateChange: (Boolean) -> Unit
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .clickable(
                 enabled = enabled,
                 role = Role.Switch,
                 onClick = {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOn
+                    )
                     onStateChange(!checked)
                 }
             )
@@ -960,6 +964,9 @@ private fun LabeledSwitch(
             enabled = enabled,
             colors = switchColors,
             onCheckedChange = {
+                hapticFeedback.performHapticFeedback(
+                    HapticFeedbackType.ToggleOn
+                )
                 onStateChange(it)
             },
             thumbContent = {

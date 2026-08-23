@@ -65,8 +65,8 @@ fun Modifier.fadingEdges(
         .drawWithCache {
             // Transparent to black
             val colorsT2B = listOf(
-                Color.Black.copy(alpha = gradientEndAlpha),
-                Color.Black.copy(alpha = gradientStartAlpha),
+                Color.Black.copy(gradientEndAlpha),
+                Color.Black.copy(gradientStartAlpha),
             )
 
             // Black to transparent

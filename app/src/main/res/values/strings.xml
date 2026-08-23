@@ -342,6 +342,8 @@
     <!-- Advanced preferences -->
     <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
     <string name="backup_data_title">Create backup</string>
+    <string name="custom_font_summary">Use the google flex font.</string>
+    <string name="custom_font_title">Custom font</string>
     <string name="enable_experimental_summary">Enables the experimental settings.</string>
     <string name="enable_experimental_title">Enable experimental</string>
     <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
@@ -349,8 +351,6 @@
     <string name="rotation_lock_title">Rotation lock</string>
     <string name="round_artwork_summary">Use round artwork instead of square.</string>
     <string name="round_artwork_title">Round artwork</string>
-    <string name="use_google_font_summary">Use the google flex font for the app font.</string>
-    <string name="use_google_font_title">Google flex font</string>
     <string name="voice_search_summary">Use voice search as default search method.</string>
     <string name="voice_search_title">Voice search as default</string>
 

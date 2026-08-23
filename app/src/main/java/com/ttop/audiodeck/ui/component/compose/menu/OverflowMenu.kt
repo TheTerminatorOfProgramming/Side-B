@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -13,9 +14,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
@@ -255,12 +256,23 @@ private fun DropDownMenuInternal(
                                     RadioButton(
                                         selected = it.isChecked,
                                         enabled = it.enabled,
+                                        colors =  RadioButtonColors(
+                                            selectedColor = playerColorScheme.surface,
+                                            unselectedColor = playerColorScheme.surface,
+                                            disabledSelectedColor = playerColorScheme.surface.copy(0.5f),
+                                            disabledUnselectedColor = playerColorScheme.surface.copy(0.5f)
+                                        ),
                                         onClick = null
                                     )
                                 } else {
                                     Checkbox(
                                         checked = it.isChecked,
                                         enabled = it.enabled,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = playerColorScheme.surface,
+                                            uncheckedColor = playerColorScheme.surface,
+                                            checkmarkColor = playerColorScheme.primary,
+                                        ),
                                         onCheckedChange = null
                                     )
                                 }

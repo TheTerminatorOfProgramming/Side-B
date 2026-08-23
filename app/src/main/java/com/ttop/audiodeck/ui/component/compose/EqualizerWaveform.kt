@@ -19,15 +19,15 @@ fun EqualizerWaveform(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     color: Color = MaterialTheme.colorScheme.primary,
-    fillColor: Color = color.copy(alpha = 0.2f),
+    fillColor: Color = color.copy(0.2f),
     strokeWidth: Float = 3f,
     smoothingTension: Float = 0.2f
 ) {
     if (bands.isEmpty()) return
 
     val contentAlpha = if (enabled) 1f else 0.5f
-    val actualColor = color.copy(alpha = color.alpha * contentAlpha)
-    val actualFillColor = fillColor.copy(alpha = fillColor.alpha * contentAlpha)
+    val actualColor = color.copy(color.alpha * contentAlpha)
+    val actualFillColor = fillColor.copy(fillColor.alpha * contentAlpha)
 
     val minGain = valueRange.start
     val maxGain = valueRange.endInclusive
@@ -41,7 +41,7 @@ fun EqualizerWaveform(
         if (0f in valueRange) {
             val baselineY = height - ((0f - minGain) / rangeSize) * height
             drawLine(
-                color = actualColor.copy(alpha = 0.1f),
+                color = actualColor.copy(0.1f),
                 start = Offset(0f, baselineY),
                 end = Offset(width, baselineY),
                 strokeWidth = 1f

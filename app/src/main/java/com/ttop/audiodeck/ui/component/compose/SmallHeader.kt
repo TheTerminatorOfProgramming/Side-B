@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.ui.component.compose
 
-import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -18,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlin.let
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -63,7 +61,7 @@ fun SmallHeader(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (isFromPlayer) playerColorScheme.primary.copy(alpha = 0.8f) else Color(LocalContext.current.primaryColor()).copy(alpha = 0.8f),
+                    color = if (isFromPlayer) playerColorScheme.primary.copy(0.75f) else Color(LocalContext.current.primaryColor()).copy(0.75f),
                 )
             }
         }

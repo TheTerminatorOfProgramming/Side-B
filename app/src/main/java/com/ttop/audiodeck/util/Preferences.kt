@@ -34,12 +34,9 @@ import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
 import com.ttop.audiodeck.extensions.isDeviceFoldable
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
-import kotlin.coroutines.coroutineContext
 
 /**
  * @author Christians M. A. (mardous)

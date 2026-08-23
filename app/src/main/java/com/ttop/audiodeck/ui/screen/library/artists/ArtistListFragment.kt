@@ -42,7 +42,6 @@ import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragmen
 import com.ttop.audiodeck.ui.component.menu.onArtistMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.ui.screen.library.genres.GenresListFragment
 import com.ttop.audiodeck.util.Preferences
 
 class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, GridLayoutManager>(),

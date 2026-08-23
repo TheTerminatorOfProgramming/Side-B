@@ -7,7 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -17,7 +16,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +59,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -177,7 +174,7 @@ fun OnboardScreen(
                         WelcomeStepContent(
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.LongPress
+                                    HapticFeedbackType.ToggleOn
                                 )
                                 goToStep(OnboardStep.PERMISSIONS) }
                         )
@@ -190,12 +187,12 @@ fun OnboardScreen(
                             readImagesPermissionState = readImagesPermissionState,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.LongPress
+                                    HapticFeedbackType.ToggleOn
                                 )
                                 goToStep(OnboardStep.CONFIGURATION) },
                             onBackClick = {
                                 hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.LongPress
+                                    HapticFeedbackType.ToggleOn
                                 )
                                 goToStep(OnboardStep.WELCOME) { onBackToExit() } }
                         )
@@ -206,7 +203,7 @@ fun OnboardScreen(
                             onFinish = onFinish,
                             onBackClick = {
                                 hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.LongPress
+                                    HapticFeedbackType.ToggleOn
                                 )
                                 goToStep(OnboardStep.PERMISSIONS) { onBackToExit() } }
                         )
@@ -455,15 +452,15 @@ private fun ConfigurationStepContent(
                     FilledTonalIconButton(
                         onClick = {
                             hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.LongPress
+                                HapticFeedbackType.ToggleOn
                             )
                             backupSelectorLauncher.launch(MIME_TYPE_APPLICATION)
                                   },
                         colors = IconButtonColors(
                             containerColor = Color(LocalContext.current.primaryColor()),
                             contentColor = Color(LocalContext.current.surfaceColor()),
-                            disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.8f),
-                            disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.8f),
+                            disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
+                            disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
                         ),
                         modifier = Modifier.size(IconButtonDefaults.mediumContainerSize())
                     ) {
@@ -477,7 +474,7 @@ private fun ConfigurationStepContent(
                     FilledTonalButton(
                         onClick = {
                             hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.LongPress
+                                HapticFeedbackType.ToggleOn
                             )
                             backupSelectorLauncher.launch(MIME_TYPE_APPLICATION)
                                   },
@@ -485,8 +482,8 @@ private fun ConfigurationStepContent(
                         colors = ButtonColors(
                             containerColor = Color(LocalContext.current.primaryColor()),
                             contentColor = Color(LocalContext.current.surfaceColor()),
-                            disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.8f),
-                            disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.8f),
+                            disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
+                            disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
                         )
                     ) {
                         Text(stringResource(R.string.restore_from_backup))
@@ -518,7 +515,7 @@ private fun ConfigurationStepContent(
                     ButtonGroup(
                         onSelected = {
                             hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.LongPress
+                                HapticFeedbackType.ToggleOn
                             )
                             preferences.edit { putString(GENERAL_THEME, it) } },
                         buttonItems = listOf(
@@ -562,10 +559,10 @@ private fun ConfigurationStepContent(
                 onClick = {
                     preferences.edit { putBoolean(USE_CUSTOM_FONT, !googleFont) }
                     hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.LongPress
+                        HapticFeedbackType.ToggleOn
                     )
                 },
-                title = stringResource(R.string.use_google_font_title),
+                title = stringResource(R.string.custom_font_title),
                 trailingContent = {
                     Switch(
                         checked = googleFont,
@@ -610,7 +607,7 @@ private fun ConfigurationStepContent(
                 onClick = {
                     preferences.edit { putBoolean(ROUND_ARTWORK, !roundArtwork) }
                     hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.LongPress
+                        HapticFeedbackType.ToggleOn
                     )
                           },
                 title = stringResource(R.string.round_artwork_title),
@@ -647,7 +644,7 @@ private fun ConfigurationStepContent(
                 onClick = {
                     preferences.edit { putBoolean(COMPACT_SCROLLBAR, !compactScrollbar) }
                     hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.LongPress
+                        HapticFeedbackType.ToggleOn
                     )
                           },
                 title = stringResource(R.string.compact_scrollbar_title),
@@ -684,7 +681,7 @@ private fun ConfigurationStepContent(
                 onClick = {
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, !ignoreArticles) }
                     hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.LongPress
+                        HapticFeedbackType.ToggleOn
                     )
                 },
                 title = stringResource(R.string.ignore_articles_when_sorting_title),
@@ -856,8 +853,8 @@ private fun ContinueButton(
             colors = IconButtonColors(
                 containerColor = Color(LocalContext.current.primaryColor()),
                 contentColor = Color(LocalContext.current.surfaceColor()),
-                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.8f),
-                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.8f),
+                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
+                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
             ),
             modifier = modifier.size(IconButtonDefaults.largeContainerSize())
         ) {
@@ -876,8 +873,8 @@ private fun ContinueButton(
             colors = ButtonColors(
                 containerColor = Color(LocalContext.current.primaryColor()),
                 contentColor = Color(LocalContext.current.surfaceColor()),
-                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.8f),
-                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.8f),
+                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
+                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
             ),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             modifier = modifier

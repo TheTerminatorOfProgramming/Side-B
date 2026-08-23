@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -108,7 +107,7 @@ fun SleepTimerBottomSheet(
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOff)
                 }
                 is SleepTimerEvent.Set -> {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
                 }
             }
         }
@@ -141,13 +140,9 @@ fun SleepTimerBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 16.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            BottomSheetDefaults.DragHandle(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = playerColorScheme.primary
-            )
 
             Text(
                 text = stringResource(R.string.action_sleep_timer),

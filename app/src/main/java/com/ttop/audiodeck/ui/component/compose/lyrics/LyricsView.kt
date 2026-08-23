@@ -374,7 +374,7 @@ private fun LineSyncedView(
 
     val textStyle by remember(color, selectedLine, animatedOrigin) {
         derivedStateOf {
-            style.copy(color = color.copy(alpha = animatedAlpha))
+            style.copy(color = color.copy(animatedAlpha))
         }
     }
 
@@ -567,8 +567,8 @@ private fun Bubble(
                     brush = Brush.radialGradient(
                         0f to Color.Transparent,
                         .5f to Color.Transparent,
-                        .5f to color.copy(alpha = animationProgress / 2 - .25f),
-                        .6f to color.copy(alpha = animationProgress / 3 - .25f),
+                        .5f to color.copy(animationProgress / 2 - .25f),
+                        .6f to color.copy(animationProgress / 3 - .25f),
                         .8f to Color.Transparent,
                         radius = size.width
                     )

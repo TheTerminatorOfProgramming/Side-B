@@ -196,7 +196,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = .4f))
+                    .background(MaterialTheme.colorScheme.scrim.copy(0.4f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
