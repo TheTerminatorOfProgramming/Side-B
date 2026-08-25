@@ -61,6 +61,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackForSwitch
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
@@ -76,6 +77,8 @@ import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
 import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
 import com.ttop.audiodeck.util.BACKUP_DATA
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
+import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
+import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.BackupContent
 import com.ttop.audiodeck.util.BackupHelper
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
@@ -330,6 +333,26 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.apply {
+            setButtonPressedListener(object : SeekBarWithButtonPreference.OnButtonPressedListener {
+                override fun onButtonPressed() {
+                    view?.performHapticFeedback()
+                    findActivityNavController(R.id.fragment_container)
+                        .navigate(R.id.nav_radius_test)
+                }
+            })
+        }
+
+        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.apply {
+            setButtonPressedListener(object : SeekBarWithButtonPreference.OnButtonPressedListener {
+                override fun onButtonPressed() {
+                    view?.performHapticFeedback()
+                    findActivityNavController(R.id.fragment_container)
+                        .navigate(R.id.nav_radius_test)
+                }
+            })
+        }
+
         findPreference<Preference>(SCAN_MEDIA)?.setOnPreferenceClickListener {
             view?.performHapticFeedback()
             libraryViewModel.scanAllPaths(requireContext()).observe(requireActivity()) {
@@ -484,7 +507,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
-       }
+        }
 
         findPreference<ListPreference>(PREFERRED_IMAGE_SIZE)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()

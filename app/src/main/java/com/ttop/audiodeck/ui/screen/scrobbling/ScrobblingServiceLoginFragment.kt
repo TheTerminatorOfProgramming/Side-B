@@ -334,6 +334,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
         modifier: Modifier = Modifier
     ) {
         var token by remember { mutableStateOf("") }
+        var tokenVisible by remember { mutableStateOf(false) }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -373,10 +374,25 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                     unfocusedPrefixColor = Color(LocalContext.current.primaryColor()),
                     unfocusedSuffixColor = Color(LocalContext.current.primaryColor()),
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    val icon = if (tokenVisible) {
+                        painterResource(R.drawable.ic_visibility_off_24dp)
+                    } else {
+                        painterResource(R.drawable.ic_visibility_24dp)
+                    }
+                    IconButton(onClick = { tokenVisible = !tokenVisible }) {
+                        Icon(
+                            painter = icon,
+                            contentDescription = stringResource(R.string.listenbrainz_toggle_token_visibility)
+                        )
+                    }
+                },
+                visualTransformation = if (tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true,
                 enabled = loginState.canLogIn,
-                shape = MaterialTheme.shapes.medium
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(16.dp))

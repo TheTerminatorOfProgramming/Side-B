@@ -26,6 +26,7 @@ import com.ttop.audiodeck.data.local.room.HistoryEntity
 import com.ttop.audiodeck.data.local.room.PlayCountDao
 import com.ttop.audiodeck.data.local.room.PlayCountEntity
 import com.ttop.audiodeck.data.mapper.toHistoryEntity
+import com.ttop.audiodeck.data.mapper.toPlayCount
 import com.ttop.audiodeck.data.mapper.toSong
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
@@ -50,6 +51,7 @@ interface SmartRepository {
     fun playCountSongsFlow(): Flow<List<Song>>
     suspend fun playCountSongIds(limit: Int): List<Long>
     suspend fun findSongsInPlayCount(songs: List<Song>): List<PlayCountEntity>
+    suspend fun resetPlayCount(song: Song): PlayCountEntity
     suspend fun findSongInPlayCount(songId: Long): PlayCountEntity?
     suspend fun deleteSongInPlayCount(songId: Long)
     suspend fun deleteSongsInPlayCount(songIds: List<Long>)
@@ -134,6 +136,12 @@ class RealSmartRepository(
 
     override suspend fun findSongInPlayCount(songId: Long): PlayCountEntity? =
         playCountDao.findSongExistInPlayCount(songId)
+
+    override suspend fun resetPlayCount(song: Song): PlayCountEntity {
+        val playCountEntity = song.toPlayCount()
+        playCountDao.upsertSongInPlayCount(playCountEntity)
+        return playCountEntity
+    }
 
     override suspend fun deleteSongInPlayCount(songId: Long) =
         playCountDao.deleteSongInPlayCount(songId)

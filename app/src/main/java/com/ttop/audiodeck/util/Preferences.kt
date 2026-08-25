@@ -34,6 +34,7 @@ import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
 import com.ttop.audiodeck.extensions.isDeviceFoldable
+import com.ttop.audiodeck.extensions.isTablet
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -160,7 +161,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
+        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, true)
 
     var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -301,9 +302,13 @@ object Preferences : KoinComponent {
 
     val bottomSheetCornerRadius: Int
         get() = if (isDeviceFoldable()) {
+            if (isTablet()) {
+                preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
+            } else {
+                preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
+            }
+        } else {
             preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
-        }else {
-            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
         }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)

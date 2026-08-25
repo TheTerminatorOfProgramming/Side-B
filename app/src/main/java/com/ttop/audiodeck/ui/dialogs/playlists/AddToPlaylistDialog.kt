@@ -348,7 +348,7 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
                                         Color(context.surfaceColor())
                                     },
                                     focusedTextColor = if (isPlayer) {
-                                       playerColorScheme.surface
+                                        playerColorScheme.surface
                                     }else {
                                         Color(context.surfaceColor())
                                     },
@@ -715,12 +715,11 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
     }
 
     companion object {
-        fun create(song: Song, isFromPlayer: Boolean) = create(listOf(song), isFromPlayer)
+        fun create(song: Song) = create(listOf(song))
 
-        fun create(songs: List<Song>, isFromPlayer: Boolean): AddToPlaylistDialog {
+        fun create(songs: List<Song>): AddToPlaylistDialog {
             return AddToPlaylistDialog().withArgs {
                 putParcelableArrayList(EXTRA_SONGS, ArrayList(songs))
-                Preferences.isFromPlayer = isFromPlayer
             }
         }
     }

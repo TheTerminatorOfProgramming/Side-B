@@ -59,8 +59,16 @@ fun AboutScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .clip( RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp))
-            .border(4.dp, composeColor1,  RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp)),
+            .clip( if (context.isTablet()) {
+                RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
+            }else {
+                RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp)
+            })
+            .border(4.dp, composeColor1,  if (context.isTablet()) {
+                RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
+            }else {
+                RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp)
+            }),
         contentWindowInsets = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         containerColor = composeColor,

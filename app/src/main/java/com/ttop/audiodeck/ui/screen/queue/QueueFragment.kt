@@ -23,21 +23,26 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.getActivityFromContext
 import com.ttop.audiodeck.extensions.getShareSongIntent
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
 import com.ttop.audiodeck.extensions.toChooser
+import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 
@@ -63,11 +68,14 @@ class QueueFragment : BottomSheetDialogFragment() {
         savedInstanceState: Bundle?
     ): View {
         return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
             setContent {
                 AudioDeckTheme {
                     QueueScreen(
                         onAddToPlaylistClick = { songs ->
-                            AddToPlaylistDialog.create(songs, false)
+                            AddToPlaylistDialog.create(songs)
                                 .show(childFragmentManager, "ADD_TO_PLAYLIST")
                         },
                         onDeleteSongClick = { song ->
@@ -83,8 +91,14 @@ class QueueFragment : BottomSheetDialogFragment() {
                         },
                         isFromPlayer = arguments.fromPlayer,
                         onDetailsClick = { song ->
-                            findNavController()
-                                .navigate(R.id.nav_song_details, songDetailArgs(song))
+                            goToDestination(
+                                activity = requireActivity(),
+                                destinationId = R.id.nav_song_details,
+                                args = SongDetailFragmentArgs.Builder(song)
+                                    .setFromPlayer(arguments.fromPlayer)
+                                    .build()
+                                    .toBundle()
+                            )
                         }
                     )
                 }

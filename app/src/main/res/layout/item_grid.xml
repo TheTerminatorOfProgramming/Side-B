@@ -39,7 +39,7 @@
                 android:scaleY="0.95"
                 app:backgroundTint="@color/alpha_surface_container"
                 app:icon="@drawable/ic_more_vert_24dp"
-                app:iconTint="?colorOnSurface" />
+                app:iconTint="?colorSurface" />
 
         </com.ttop.audiodeck.ui.component.views.WidthFitSquareLayout>
 

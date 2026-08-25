@@ -119,7 +119,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private var miniPlayerFragment: MiniPlayerFragment? = null
     private var windowInsets: WindowInsetsCompat? = null
 
-    var isInOneTabMode: Boolean = false
+    //var isInOneTabMode: Boolean = false
 
     val navigationView: NavigationBarView
         get() = binding.navigationView
@@ -307,10 +307,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     ) {
         isHiddenByDestination = (hideBottomSheet == true)
         val hide = hideBottomSheet ?: playerViewModel.queue.isEmpty()
-        if (isInOneTabMode) {
-            hideBottomSheet(hide = hide, animate = animate, isBottomNavVisible = false)
-            return
-        }
+//        if (isInOneTabMode) {
+//            hideBottomSheet(hide = hide, animate = animate, isBottomNavVisible = false)
+//            return
+//        }
         val isBottomNavView = (navigationView is BottomNavigationView)
         if (visible xor navigationView.isVisible) {
             val mAnimate = animate && isBottomNavView && panelState == STATE_COLLAPSED
@@ -419,6 +419,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     fun getBottomSheetBehavior() = bottomSheetBehavior
 
     protected open fun onPanelCollapsed() {
+        Preferences.isFromPlayer = false
         setMiniPlayerAlphaProgress(0f)
         // restore values
         setLightStatusBar()
@@ -427,6 +428,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     protected open fun onPanelExpanded() {
+        Preferences.isFromPlayer = true
         setMiniPlayerAlphaProgress(1f)
         onPaletteColorChanged()
         playerFragment?.onShow()
@@ -444,12 +446,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
         }
         setupNavigationViewGestures()
-        if (navigationView.menu.size == 1) {
-            isInOneTabMode = true
-            navigationView.isVisible = false
-        } else {
-            isInOneTabMode = false
-        }
+//        if (navigationView.menu.size == 1) {
+//            isInOneTabMode = true
+//            navigationView.isVisible = false
+//        } else {
+//            isInOneTabMode = false
+//        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -528,7 +530,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 chooseFragmentForTheme()
                 slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
                     height = if (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple) {
-                          ViewGroup.LayoutParams.WRAP_CONTENT
+                        ViewGroup.LayoutParams.WRAP_CONTENT
                     } else {
                         ViewGroup.LayoutParams.MATCH_PARENT
                     }
@@ -602,7 +604,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             when (newState) {
                 STATE_EXPANDED -> onPanelExpanded()
                 STATE_COLLAPSED -> onPanelCollapsed()
-                STATE_HIDDEN -> playerViewModel.clearQueue()
+                STATE_HIDDEN -> {
+                    Preferences.isFromPlayer = false
+                    playerViewModel.clearQueue()
+                }
             }
 
             Preferences.panelState = newState

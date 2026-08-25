@@ -378,6 +378,12 @@ private fun PermissionsStepContent(
                         Button(
                             onClick = item.onRequest,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            colors = ButtonColors(
+                                containerColor = Color(LocalContext.current.surfaceColor()),
+                                contentColor = Color(LocalContext.current.primaryColor()),
+                                disabledContainerColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
+                                disabledContentColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
+                            ),
                             shape = RoundedCornerShape(18.dp)
                         ) {
                             Text(
@@ -455,7 +461,7 @@ private fun ConfigurationStepContent(
                                 HapticFeedbackType.ToggleOn
                             )
                             backupSelectorLauncher.launch(MIME_TYPE_APPLICATION)
-                                  },
+                        },
                         colors = IconButtonColors(
                             containerColor = Color(LocalContext.current.primaryColor()),
                             contentColor = Color(LocalContext.current.surfaceColor()),
@@ -477,7 +483,7 @@ private fun ConfigurationStepContent(
                                 HapticFeedbackType.ToggleOn
                             )
                             backupSelectorLauncher.launch(MIME_TYPE_APPLICATION)
-                                  },
+                        },
                         border = BorderStroke(2.dp, Color(LocalContext.current.surfaceColor())),
                         colors = ButtonColors(
                             containerColor = Color(LocalContext.current.primaryColor()),
@@ -609,7 +615,7 @@ private fun ConfigurationStepContent(
                     hapticFeedback.performHapticFeedback(
                         HapticFeedbackType.ToggleOn
                     )
-                          },
+                },
                 title = stringResource(R.string.round_artwork_title),
                 trailingContent = {
                     Switch(
@@ -646,7 +652,7 @@ private fun ConfigurationStepContent(
                     hapticFeedback.performHapticFeedback(
                         HapticFeedbackType.ToggleOn
                     )
-                          },
+                },
                 title = stringResource(R.string.compact_scrollbar_title),
                 trailingContent = {
                     Switch(

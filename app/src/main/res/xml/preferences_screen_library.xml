@@ -56,11 +56,11 @@
             app:summary="@string/compact_scrollbar_summary"
             app:title="@string/compact_scrollbar_title"/>
 
-        <SeekBarPreference
+        <com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
             android:max="30"
             app:defaultValue="0"
             app:key="bottom_sheet_corner_radius"
-            app:layout="@layout/list_item_view_seekbar"
+            app:layout="@layout/list_item_view_seekbar_alt"
             app:min="0"
             app:showSeekBarValue="true"
             app:summary="@string/dialog_bottom_radius_summary"

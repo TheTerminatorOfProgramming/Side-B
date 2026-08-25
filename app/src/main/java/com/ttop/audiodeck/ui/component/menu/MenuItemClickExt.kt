@@ -29,21 +29,26 @@ import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.getActivityFromContext
 import com.ttop.audiodeck.extensions.getShareSongIntent
 import com.ttop.audiodeck.extensions.getShareSongsIntent
 import com.ttop.audiodeck.extensions.navigation.*
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
+import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.DeletePlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.EditPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
+import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.screen.tageditor.AlbumTagEditorActivity
 import com.ttop.audiodeck.ui.screen.tageditor.ArtistTagEditorActivity
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.m3u.M3UWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,7 +81,7 @@ fun Song.onSongMenu(
 
         //false
         R.id.action_add_to_playlist -> {
-            AddToPlaylistDialog.create(this, isFromPlayer)
+            AddToPlaylistDialog.create(this)
                 .show(fragment.childFragmentManager, "ADD_PLAYLIST")
             true
         }
@@ -112,8 +117,16 @@ fun Song.onSongMenu(
         }
 
         R.id.action_details -> {
-            fragment.findActivityNavController(R.id.fragment_container)
-                .navigate(R.id.nav_song_details, songDetailArgs(this))
+            getActivityFromContext(fragment.requireContext())?.let {
+                goToDestination(
+                    activity = it,
+                    destinationId = R.id.nav_song_details,
+                    args = SongDetailFragmentArgs.Builder(this)
+                        .setFromPlayer(Preferences.isFromPlayer)
+                        .build()
+                        .toBundle()
+                )
+            }
             true
         }
 
@@ -175,7 +188,7 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
         }
 
         R.id.action_add_to_playlist -> {
-            AddToPlaylistDialog.create(this, false)
+            AddToPlaylistDialog.create(this)
                 .show(fragment.childFragmentManager, "ADD_PLAYLIST")
             true
         }

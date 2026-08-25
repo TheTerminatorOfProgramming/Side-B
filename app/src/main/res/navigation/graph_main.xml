@@ -159,6 +159,12 @@
     </dialog>
 
     <dialog
+        android:id="@+id/nav_radius_test"
+        android:name="com.ttop.audiodeck.ui.dialogs.compose.radiustest.RadiusTestFragment"
+        android:label="RadiusTestFragment">
+    </dialog>
+
+    <dialog
         android:id="@+id/nav_web_search"
         android:name="com.ttop.audiodeck.ui.dialogs.compose.websearch.WebSearchFragment"
         android:label="WebSearchFragment">

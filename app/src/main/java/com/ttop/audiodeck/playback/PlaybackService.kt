@@ -761,10 +761,10 @@ class PlaybackService :
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val isPlaying = player.isPlaying
-        if (replayGainProcessor.mode.isOn) submitReplayGain()
+        if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
 
         serviceScope.launch(IO) {
-            val newSong = queueStateHolder.currentSong.first()
+            val newSong = repository.songByMediaItem(mediaItem, ignoreBlacklist = true)
 
             val previousSong = songPlayCountHelper.song
             val shouldBumpPlayCount = songPlayCountHelper.shouldBumpPlayCount()
@@ -772,7 +772,7 @@ class PlaybackService :
 
             if (newSong != Song.emptySong && !newSong.resolvedFromFile) {
                 repository.upsertSongInHistory(newSong)
-                if (!NetworkFeature.Lastfm.NowPlaying.isAvailable) {
+                if (NetworkFeature.Lastfm.NowPlaying.isAvailable) {
                     launch { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
                 }
                 if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable) {
@@ -807,8 +807,8 @@ class PlaybackService :
         widgets.refresh()
     }
 
-    private fun submitReplayGain() {
-        val uri = player.currentMediaItem?.contentUri ?: return
+    private fun submitReplayGain(currentItem: MediaItem? = player.currentMediaItem) {
+        val uri = currentItem?.contentUri ?: return
         serviceScope.launch(IO) {
             replayGainProcessor.submitGain(uri, ReplayGainTagExtractor.getReplayGain(uri))
         }

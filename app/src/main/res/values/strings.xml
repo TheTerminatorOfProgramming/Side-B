@@ -370,6 +370,7 @@
     <string name="lastfm_login_password">Password</string>
     <string name="lastfm_login_toggle_password_visibility">Toggle password visibility</string>
     <string name="lastfm_login_username">Username</string>
+    <string name="listenbrainz_toggle_token_visibility">Toggle token visibility</string>
     <string name="listenbrainz_token_label">User Token</string>
     <string name="login_action">Log In</string>
     <string name="logout_action">Logout</string>
@@ -418,7 +419,7 @@
     <string name="action_auto_fill_from_musicbrainz">Auto-fill from MusicBrainz</string>
     <string name="action_clear_history">Clear history</string>
     <string name="action_cycle_repeat">Cycle repeat mode</string>
-    <string name="action_delete">Delete playlist</string>
+    <string name="action_delete_playlist">Delete playlist</string>
     <string name="action_delete_from_device">Delete from device</string>
     <string name="action_details">Details</string>
     <string name="action_edit_playlist">Edit playlist</string>
@@ -502,6 +503,7 @@
     <string name="channel_surround_6_1">6.1 Surround</string>
     <string name="channel_surround_7_1">7.1 Surround</string>
     <string name="channel_surround_9_1">9.1 Surround</string>
+    <string name="check_radius">Check radius</string>
     <string name="classic">Classic</string>
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>
@@ -662,6 +664,7 @@
     <string name="playlists_label">Playlists</string>
     <string name="publisher">Publisher</string>
     <string name="put_after_current_track">Put after current track</string>
+    <string name="radius_test_title">Bottom sheet radius corners</string>
     <string name="release_years_label">Years</string>
     <string name="remove_action">Remove</string>
     <string name="remove_cover">Remove cover</string>

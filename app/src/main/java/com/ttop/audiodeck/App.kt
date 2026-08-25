@@ -19,6 +19,7 @@ package com.ttop.audiodeck
 
 import android.app.Activity
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Process
@@ -171,6 +172,9 @@ class App : Application(), SingletonImageLoader.Factory {
         // Call this from anywhere without passing a context parameter
         val packageManager: PackageManager
             get() = instance.packageManager
+
+        val appContext: Context
+            get() = instance.baseContext
 
         fun restart(activity: Activity) {
             val intent = Intent(activity, MainActivity::class.java)
