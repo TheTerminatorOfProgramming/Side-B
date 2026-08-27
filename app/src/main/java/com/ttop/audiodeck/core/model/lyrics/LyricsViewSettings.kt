@@ -6,8 +6,7 @@ import androidx.compose.ui.text.TextStyle
 @Immutable
 class LyricsViewSettings(
     val syncedStyle: TextStyle,
-    val unsyncedStyle: TextStyle,
-    val lineSpacing: Int
+    val unsyncedStyle: TextStyle
 ) {
 
     interface Key {

@@ -78,7 +78,6 @@ fun LyricsView(
     modifier: Modifier = Modifier,
     onSeekTo: (Long) -> Unit
 ) {
-    val density = LocalDensity.current
     val textStyle = settings.syncedStyle
 
     val listState = rememberLazyListState()
@@ -91,12 +90,9 @@ fun LyricsView(
         if (state.currentLineIndex >= 0) {
             if (!isInDragGesture && !isScrollInProgress) {
                 val layoutInfo = listState.layoutInfo
-                val viewportHeight = with(layoutInfo) { viewportEndOffset - viewportStartOffset }
-                val bottomPadding = with(density) { contentPadding.calculateBottomPadding().toPx() }
                 val activeItem = layoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
                 if (activeItem != null) {
-                    val itemSize = activeItem.size
-                    val targetOffset = (viewportHeight / 2) - (itemSize / 2) - bottomPadding
+                    val targetOffset = 0f
                     listState.animateScrollBy(
                         value = activeItem.offset - targetOffset,
                         animationSpec = tween(
@@ -110,11 +106,9 @@ fun LyricsView(
                         )
                     )
                 } else {
-                    val fontSize = with(density) { textStyle.fontSize.toPx() * 2 }
-                    val targetOffset = (viewportHeight / 2) - fontSize - bottomPadding
                     listState.animateScrollToItem(
                         index = state.currentLineIndex,
-                        scrollOffset = -targetOffset.toInt()
+                        scrollOffset = 0
                     )
                 }
             }

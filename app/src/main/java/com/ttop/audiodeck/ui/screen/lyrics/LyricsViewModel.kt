@@ -268,8 +268,7 @@ class LyricsViewModel(
         )
         return LyricsViewSettings(
             syncedStyle = syncedStyle,
-            unsyncedStyle = unsyncedStyle,
-            lineSpacing = ((50 / 2) + 8).coerceIn(8, 48)
+            unsyncedStyle = unsyncedStyle
         )
     }
 
