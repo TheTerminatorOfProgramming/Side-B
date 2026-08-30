@@ -58,6 +58,7 @@ android {
     } else {
         signingConfigs.getByName("debug")
     }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -73,9 +74,15 @@ android {
             versionNameSuffix = " DEBUG"
             signingConfig = releaseSigning
         }
-        create("prerelease") {
-            applicationIdSuffix = ".prerelease"
-            versionNameSuffix = "PRERELEASE"
+        create("alpha") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".alpha"
+            matchingFallbacks += "debug"
+        }
+
+        create("beta") {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = " BETA"
             signingConfig = releaseSigning
             isMinifyEnabled = true
             proguardFiles(
@@ -143,6 +150,10 @@ androidComponents {
             val abi = filter.ifEmpty { "universal" }
             output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
         }
+    }
+
+    beforeVariants(selector().withBuildType("debug")) { variantBuilder ->
+        variantBuilder.enable = false
     }
 }
 

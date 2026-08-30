@@ -410,6 +410,12 @@ private fun PermissionsStepContent(
                         Button(
                             onClick = onAction,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            colors = ButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                                disabledContainerColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                                disabledContentColor = MaterialTheme.colorScheme.primary.copy(0.5f)
+                            ),
                             shape = RoundedCornerShape(18.dp)
                         ) {
                             Text(
