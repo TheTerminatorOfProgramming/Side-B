@@ -91,10 +91,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -118,6 +120,8 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
+import com.ttop.audiodeck.ui.theme.customTypography
+import com.ttop.audiodeck.ui.theme.defaultTypography
 import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
@@ -164,7 +168,7 @@ fun OnboardScreen(
 
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = Color(LocalContext.current.surfaceColor())
+        color = MaterialTheme.colorScheme.surface
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
 
@@ -278,7 +282,7 @@ private fun WelcomeAppContent(
     ) {
         Surface(
             shape = RoundedCornerShape(32.dp),
-            color = Color(LocalContext.current.primaryColor()),
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .size(100.dp)
                 .graphicsLayer {
@@ -294,7 +298,7 @@ private fun WelcomeAppContent(
                 Icon(
                     painter = painterResource(R.drawable.icon_web),
                     contentDescription = null,
-                    tint = Color(LocalContext.current.surfaceColor()),
+                    tint = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.size(54.dp)
                 )
             }
@@ -313,7 +317,7 @@ private fun WelcomeAppContent(
                 text = beforeName,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Medium,
-                color = Color(LocalContext.current.primaryColor()),
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.graphicsLayer {
                     alpha = (progress() * 1.3f - 0.2f).coerceIn(0f, 1f)
@@ -328,7 +332,7 @@ private fun WelcomeAppContent(
             text = appName,
             style = MaterialTheme.typography.displayMedium,
             fontWeight = FontWeight.Bold,
-            color = Color(LocalContext.current.primaryColor()),
+            color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
             modifier = Modifier.graphicsLayer {
                 alpha = (progress() * 1.5f - 0.3f).coerceIn(0f, 1f)
@@ -343,7 +347,7 @@ private fun WelcomeAppContent(
                 text = afterName,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Medium,
-                color = Color(LocalContext.current.primaryColor()),
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.graphicsLayer {
                     alpha = (progress() * 1.5f - 0.3f).coerceIn(0f, 1f)
@@ -398,7 +402,7 @@ private fun PermissionsStepContent(
                 shapes = ListItemDefaults.segmentedShapes(index, permissionItems.size),
                 onClick = if (item.isGranted) null else onAction,
                 leadingIcon = painterResource(item.icon),
-                leadingIconTint = Color(LocalContext.current.surfaceColor()),
+                leadingIconTint = MaterialTheme.colorScheme.surface,
                 trailingContent = {
                     if (item.isGranted) {
                         GrantedBadge()
@@ -428,8 +432,8 @@ private fun PermissionsStepContent(
 private fun GrantedBadge() {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = Color(LocalContext.current.surfaceColor()),
-        contentColor = Color(LocalContext.current.primaryColor())
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.primary
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -495,6 +499,7 @@ private fun ConfigurationStepContent(
     viewModel: OnboardViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.AUTO)
@@ -531,7 +536,11 @@ private fun ConfigurationStepContent(
                 title = stringResource(R.string.general_theme_title),
                 supportingContent = {
                     ButtonGroup(
-                        onSelected = { preferences.edit { putString(GENERAL_THEME, it) } },
+                        onSelected = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.LongPress
+                            )
+                            preferences.edit { putString(GENERAL_THEME, it) } },
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO
@@ -544,14 +553,14 @@ private fun ConfigurationStepContent(
                             }
                         },
                         buttonContentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
-                        borderColor = Color(LocalContext.current.surfaceColor()),
+                        borderColor = MaterialTheme.colorScheme.surface,
                         buttonColors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = Color(LocalContext.current.surfaceColor()),
-                            contentColor = Color(LocalContext.current.primaryColor()),
-                            disabledContainerColor = Color(LocalContext.current.primaryColor()),
-                            disabledContentColor = Color(LocalContext.current.primaryColor()),
-                            checkedContainerColor = Color(LocalContext.current.primaryColor()),
-                            checkedContentColor = Color(LocalContext.current.surfaceColor())
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.primary,
+                            disabledContentColor = MaterialTheme.colorScheme.primary,
+                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                            checkedContentColor = MaterialTheme.colorScheme.surface
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -573,7 +582,18 @@ private fun ConfigurationStepContent(
             OnboardPreference(
                 title = stringResource(R.string.custom_font_title),
                 checked = googleFont,
-                onCheckedChange = { preferences.edit { putBoolean(USE_CUSTOM_FONT, it) } },
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) } },
                 shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
                     shape = ListItemDefaults.segmentedShapes(1, 2).shape,
                     selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
@@ -593,7 +613,18 @@ private fun ConfigurationStepContent(
             OnboardPreference(
                 title = stringResource(R.string.round_artwork_title),
                 checked = roundArtwork,
-                onCheckedChange = { preferences.edit { putBoolean(ROUND_ARTWORK, it) } },
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
                 shapes = ListItemDefaults.segmentedShapes(0, 3).copy(
                     shape = ListItemDefaults.segmentedShapes(0, 3).shape,
                     selectedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
@@ -609,7 +640,18 @@ private fun ConfigurationStepContent(
             OnboardPreference(
                 title = stringResource(R.string.compact_scrollbar_title),
                 checked = compactScrollbar,
-                onCheckedChange = { preferences.edit { putBoolean(COMPACT_SCROLLBAR, it) } },
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
                 shapes = ListItemDefaults.segmentedShapes(1, 3).copy(
                     shape = ListItemDefaults.segmentedShapes(1, 3).shape,
                     selectedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
@@ -625,7 +667,18 @@ private fun ConfigurationStepContent(
             OnboardPreference(
                 title = stringResource(R.string.ignore_articles_when_sorting_title),
                 checked = ignoreArticles,
-                onCheckedChange = { preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, it) } },
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
                 shapes = ListItemDefaults.segmentedShapes(2, 3).copy(
                     shape = ListItemDefaults.segmentedShapes(2, 3).shape,
                     selectedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
@@ -643,7 +696,7 @@ private fun ConfigurationStepContent(
             Text(
                 text = stringResource(R.string.initial_configuration_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(LocalContext.current.primaryColor()),
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -655,7 +708,7 @@ private fun LazyListScope.sectionHeader(@StringRes text: Int) = item {
     Text(
         text = stringResource(text),
         style = MaterialTheme.typography.labelLarge,
-        color = Color(LocalContext.current.primaryColor()),
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
     )
 }
@@ -666,10 +719,10 @@ private fun RestoreBackupButton(onClick: () -> Unit) {
         FilledTonalIconButton(
             onClick = onClick,
             colors = IconButtonColors(
-                containerColor = Color(LocalContext.current.primaryColor()),
-                contentColor = Color(LocalContext.current.surfaceColor()),
-                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f)
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
             ),
             modifier = Modifier.size(IconButtonDefaults.mediumContainerSize())
         ) {
@@ -682,12 +735,12 @@ private fun RestoreBackupButton(onClick: () -> Unit) {
     } else {
         FilledTonalButton(
             onClick = onClick,
-            border = BorderStroke(2.dp, Color(LocalContext.current.surfaceColor())),
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
             colors = ButtonColors(
-                containerColor = Color(LocalContext.current.primaryColor()),
-                contentColor = Color(LocalContext.current.surfaceColor()),
-                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f)
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
             )) {
             Text(stringResource(R.string.restore_from_backup))
         }
@@ -836,10 +889,10 @@ private fun ContinueButton(
         FilledIconButton(
             onClick = onClick,
             colors = IconButtonColors(
-                containerColor = Color(LocalContext.current.primaryColor()),
-                contentColor = Color(LocalContext.current.surfaceColor()),
-                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f)
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
             ),
             enabled = enabled,
             modifier = modifier.size(IconButtonDefaults.largeContainerSize())
@@ -855,10 +908,10 @@ private fun ContinueButton(
             onClick = onClick,
             enabled = enabled,
             colors = ButtonColors(
-                containerColor = Color(LocalContext.current.primaryColor()),
-                contentColor = Color(LocalContext.current.surfaceColor()),
-                disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f)
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
             ),
             shape = RoundedCornerShape(50),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
@@ -886,7 +939,7 @@ private fun BackButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(R.drawable.ic_back_24dp),
-            tint = Color(LocalContext.current.primaryColor()),
+            tint = MaterialTheme.colorScheme.primary,
             contentDescription = stringResource(R.string.back_action)
         )
     }
@@ -908,18 +961,18 @@ private fun OnboardPreference(
             checked = it,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedIconColor = Color(LocalContext.current.surfaceColor()),
-                checkedThumbColor = Color(LocalContext.current.primaryColor()),
-                checkedTrackColor = Color(LocalContext.current.surfaceColor()),
-                uncheckedIconColor = Color(LocalContext.current.surfaceColor()),
-                uncheckedThumbColor = Color(LocalContext.current.primaryColor()),
-                uncheckedTrackColor = Color(LocalContext.current.surfaceColor()),
-                disabledCheckedIconColor = Color(LocalContext.current.surfaceColor()),
-                disabledCheckedThumbColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                disabledCheckedTrackColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-                disabledUncheckedIconColor = Color(LocalContext.current.surfaceColor()),
-                disabledUncheckedThumbColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                disabledUncheckedTrackColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
+                checkedIconColor = MaterialTheme.colorScheme.surface,
+                checkedThumbColor = MaterialTheme.colorScheme.primary,
+                checkedTrackColor = MaterialTheme.colorScheme.surface,
+                uncheckedIconColor = MaterialTheme.colorScheme.surface,
+                uncheckedThumbColor = MaterialTheme.colorScheme.primary,
+                uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+                disabledCheckedIconColor = MaterialTheme.colorScheme.surface,
+                disabledCheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledCheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                disabledUncheckedIconColor = MaterialTheme.colorScheme.surface,
+                disabledUncheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledUncheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
                 checkedBorderColor = Color.Transparent,
                 uncheckedBorderColor = Color.Transparent,
                 disabledCheckedBorderColor = Color.Transparent,
@@ -929,30 +982,30 @@ private fun OnboardPreference(
     summary: String? = null
 ) {
     val colors = ListItemDefaults.segmentedColors(
-        containerColor = Color(LocalContext.current.primaryColor()),
-        contentColor = Color(LocalContext.current.surfaceColor()),
-        leadingContentColor = Color(LocalContext.current.surfaceColor()),
-        trailingContentColor = Color(LocalContext.current.surfaceColor()),
-        overlineContentColor = Color(LocalContext.current.surfaceColor()),
-        supportingContentColor = Color(LocalContext.current.surfaceColor()),
-        disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-        disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-        disabledLeadingContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-        disabledTrailingContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-        disabledOverlineContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-        disabledSupportingContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-        selectedContainerColor = Color(LocalContext.current.primaryColor()),
-        selectedContentColor = Color(LocalContext.current.surfaceColor()),
-        selectedLeadingContentColor = Color(LocalContext.current.surfaceColor()),
-        selectedTrailingContentColor = Color(LocalContext.current.surfaceColor()),
-        selectedOverlineContentColor = Color(LocalContext.current.surfaceColor()),
-        selectedSupportingContentColor = Color(LocalContext.current.surfaceColor()),
-        draggedContainerColor = Color(LocalContext.current.primaryColor()),
-        draggedContentColor = Color(LocalContext.current.surfaceColor()),
-        draggedLeadingContentColor = Color(LocalContext.current.surfaceColor()),
-        draggedTrailingContentColor = Color(LocalContext.current.surfaceColor()),
-        draggedOverlineContentColor = Color(LocalContext.current.surfaceColor()),
-        draggedSupportingContentColor = Color(LocalContext.current.surfaceColor()),
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.surface,
+        leadingContentColor = MaterialTheme.colorScheme.surface,
+        trailingContentColor = MaterialTheme.colorScheme.surface,
+        overlineContentColor = MaterialTheme.colorScheme.surface,
+        supportingContentColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+        disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledLeadingContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledTrailingContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledOverlineContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledSupportingContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedContentColor = MaterialTheme.colorScheme.surface,
+        selectedLeadingContentColor = MaterialTheme.colorScheme.surface,
+        selectedTrailingContentColor = MaterialTheme.colorScheme.surface,
+        selectedOverlineContentColor = MaterialTheme.colorScheme.surface,
+        selectedSupportingContentColor = MaterialTheme.colorScheme.surface,
+        draggedContainerColor = MaterialTheme.colorScheme.primary,
+        draggedContentColor = MaterialTheme.colorScheme.surface,
+        draggedLeadingContentColor = MaterialTheme.colorScheme.surface,
+        draggedTrailingContentColor = MaterialTheme.colorScheme.surface,
+        draggedOverlineContentColor = MaterialTheme.colorScheme.surface,
+        draggedSupportingContentColor = MaterialTheme.colorScheme.surface,
     )
     val leading: @Composable () -> Unit = {
         if (leadingIcon != null) {
@@ -970,7 +1023,7 @@ private fun OnboardPreference(
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(LocalContext.current.surfaceColor())
+                    color = MaterialTheme.colorScheme.surface
                 )
             }
         }
@@ -1031,14 +1084,14 @@ private fun OnboardHeader(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = Color(LocalContext.current.primaryColor()),
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
 
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(LocalContext.current.primaryColor()),
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
     }

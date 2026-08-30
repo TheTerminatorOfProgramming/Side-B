@@ -12,6 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +34,8 @@ fun MaterialSwitch(
     playerColorScheme: PlayerColorScheme
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val hapticFeedback = LocalHapticFeedback.current
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -81,7 +85,17 @@ fun MaterialSwitch(
         Switch(
             checked = isChecked,
             interactionSource = interactionSource,
-            onCheckedChange = null,
+            onCheckedChange = { newValue ->
+                if (newValue) {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOn
+                    )
+                } else {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOff
+                    )
+                }
+            },
             modifier = Modifier.padding(start = 12.dp, end = 6.dp),
             colors =  switchColors,
             thumbContent = {

@@ -49,7 +49,6 @@ import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.materialSharedAxis
@@ -65,7 +64,6 @@ import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDi
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
-import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
 import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
 import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -81,6 +79,7 @@ import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
+import com.ttop.audiodeck.util.ENFORCE_KNOWN_CALLERS
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
@@ -103,7 +102,6 @@ import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
 import com.ttop.audiodeck.util.WHITELIST_ENABLED
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -513,12 +511,15 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>("backup_and_restore")?.setOnPreferenceClickListener {
-            startActivity(Intent(requireContext(), BackupActivity::class.java))
+
+
+        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue as Boolean
+            view?.performHapticFeedbackForSwitch(value)
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<SwitchPreferenceCompat>(ENFORCE_KNOWN_CALLERS)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
@@ -533,14 +534,20 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         //EXPERIMENTAL
 
         //ABOUT
-        findPreference<Preference>("about")?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+        findPreference<Preference>("backup_and_restore")?.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), BackupActivity::class.java))
             true
         }
 
-        findPreference<Preference>("about")?.summary =
-            getString(R.string.about_summary, BuildConfig.VERSION_NAME)
+        findPreference<Preference>("about")?.apply {
+            setOnPreferenceClickListener {
+                view?.performHapticFeedback()
+                findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+                true
+            }
+
+            summary = getString(R.string.about_summary, BuildConfig.VERSION_NAME)
+        }
     }
 
     @Suppress("DEPRECATION")

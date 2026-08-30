@@ -153,7 +153,7 @@ fun SoundSettingsSheet(
                             IconButton(
                                 onClick = {
                                     hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.ToggleOn
+                                        HapticFeedbackType.LongPress
                                     )
                                     viewModel.setVolume(1f)
                                     viewModel.setBalance(0f)
@@ -360,7 +360,7 @@ fun SoundSettingsSheet(
                                 IconButton(
                                     onClick = {
                                         hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.ToggleOn
+                                            HapticFeedbackType.LongPress
                                         )
                                         viewModel.setTempo(isFixedPitch = tempo.isFixedPitch.not())
                                     },
@@ -381,7 +381,7 @@ fun SoundSettingsSheet(
                                 IconButton(
                                     onClick = {
                                         hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.ToggleOn
+                                            HapticFeedbackType.LongPress
                                         )
                                         viewModel.setTempo(speed = 1f, pitch = 1f)
                                     },
@@ -570,7 +570,7 @@ fun SoundSettingsSheet(
                                     OutlinedButton(
                                         onClick = {
                                             hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.ContextClick
+                                                HapticFeedbackType.LongPress
                                             )
                                             viewModel.setTempo(speed = 0.5f)
                                         },
@@ -594,7 +594,7 @@ fun SoundSettingsSheet(
                                     OutlinedButton(
                                         onClick = {
                                             hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.ContextClick
+                                                HapticFeedbackType.LongPress
                                             )
                                             viewModel.setTempo(speed = 1.0f)
                                         },
@@ -618,7 +618,7 @@ fun SoundSettingsSheet(
                                     OutlinedButton(
                                         onClick = {
                                             hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.ContextClick
+                                                HapticFeedbackType.LongPress
                                             )
                                             viewModel.setTempo(speed = 1.5f)
                                         },
@@ -642,7 +642,7 @@ fun SoundSettingsSheet(
                                     OutlinedButton(
                                         onClick = {
                                             hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.ContextClick
+                                                HapticFeedbackType.LongPress
                                             )
                                             viewModel.setTempo(speed = 2.0f)
                                         },
@@ -934,7 +934,7 @@ private fun LabeledSwitch(
                 role = Role.Switch,
                 onClick = {
                     hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.ToggleOn
+                        HapticFeedbackType.LongPress
                     )
                     onStateChange(!checked)
                 }
@@ -963,11 +963,17 @@ private fun LabeledSwitch(
             checked = checked,
             enabled = enabled,
             colors = switchColors,
-            onCheckedChange = {
-                hapticFeedback.performHapticFeedback(
-                    HapticFeedbackType.ToggleOn
-                )
-                onStateChange(it)
+            onCheckedChange = { newValue ->
+                if (newValue) {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOn
+                    )
+                }else {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOff
+                    )
+                }
+                onStateChange(newValue)
             },
             thumbContent = {
                 if (checked) {

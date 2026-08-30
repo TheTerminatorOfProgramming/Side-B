@@ -158,7 +158,9 @@ fun QueueScreen(
 
     val listState = rememberLazyListState(position.current)
     val reorderableListState = rememberReorderableLazyListState(listState) { from, to ->
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        hapticFeedback.performHapticFeedback(
+            HapticFeedbackType.SegmentFrequentTick
+        )
 
         reorderInfo = if (reorderInfo == null)
             Pair(from.index, to.index) else reorderInfo!!.first to to.index
@@ -180,14 +182,6 @@ fun QueueScreen(
             } else {
                 context.showToast(context.getString(R.string.sleep_timer_stop_after_x, title))
             }
-        }
-    }
-
-    fun toggleHapticFeedback(checked: Boolean) {
-        if (checked) {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
-        } else {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOff)
         }
     }
 
@@ -245,8 +239,16 @@ fun QueueScreen(
             ) {
                 FilledTonalToggleButton(
                     checked = shuffleMode,
-                    onCheckedChange = { checked ->
-                        toggleHapticFeedback(checked)
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
                         shouldLocateCurrentTrackOnUpdate = true
                         playerViewModel.toggleShuffleMode()
                     },
@@ -281,8 +283,17 @@ fun QueueScreen(
 
                 FilledTonalToggleButton(
                     checked = repeatMode != Player.REPEAT_MODE_OFF,
-                    onCheckedChange = { checked ->
-                        toggleHapticFeedback(checked)
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
                         playerViewModel.cycleRepeatMode()
                     },
                     colors = ToggleButtonDefaults.toggleButtonColors(
@@ -320,11 +331,20 @@ fun QueueScreen(
 
                 FilledTonalToggleButton(
                     checked = queueLocked,
-                    onCheckedChange = { checked ->
-                        toggleHapticFeedback(checked)
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
                         // TODO migrate to DataStore Preferences
                         sharedPreferences.edit {
-                            putBoolean(LOCKED_QUEUE, checked)
+                            putBoolean(LOCKED_QUEUE, newValue)
                         }
                     },
                     colors = ToggleButtonDefaults.toggleButtonColors(

@@ -104,10 +104,14 @@ fun SleepTimerBottomSheet(
         sleepTimerEvent?.let { event ->
             when (event) {
                 is SleepTimerEvent.Canceled -> {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOff)
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOff
+                    )
                 }
                 is SleepTimerEvent.Set -> {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOn
+                    )
                 }
             }
         }

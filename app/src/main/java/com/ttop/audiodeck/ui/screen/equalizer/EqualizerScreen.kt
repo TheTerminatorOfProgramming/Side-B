@@ -676,12 +676,7 @@ fun EqualizerScreen(
                             disabledUncheckedBorderColor = Color.Transparent
                         ),
                         playerColorScheme = playerColorScheme,
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                            eqViewModel.setEqualizerState(isEnabled = eqState.enabled.not())
-                        }
+                        onClick = { eqViewModel.setEqualizerState(isEnabled = eqState.enabled.not()) }
                     )
                 }
 
@@ -912,11 +907,18 @@ fun EqualizerScreen(
                                 mutableFloatStateOf(virtualizer.strength)
                             }
                             SwitchCard(
-                                onCheckedChange = {
-                                    hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.ToggleOn
-                                    )
-                                    eqViewModel.setVirtualizer(enabled = it)
+                                onCheckedChange = { newValue ->
+                                    if (newValue) {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOn
+                                        )
+                                    }else {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOff
+                                        )
+                                    }
+
+                                    eqViewModel.setVirtualizer(enabled = newValue)
                                 },
                                 checked = virtualizer.enabled && eqState.enabled,
                                 title = stringResource(R.string.virtualizer_label),
@@ -988,11 +990,17 @@ fun EqualizerScreen(
                                 mutableFloatStateOf(bassBoost.strength)
                             }
                             SwitchCard(
-                                onCheckedChange = {
-                                    hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.ToggleOn
-                                    )
-                                    eqViewModel.setBassBoost(enabled = it)
+                                onCheckedChange = { newValue ->
+                                    if (newValue) {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOn
+                                        )
+                                    }else {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOff
+                                        )
+                                    }
+                                    eqViewModel.setBassBoost(enabled = newValue)
                                 },
                                 checked = bassBoost.enabled && eqState.enabled,
                                 title = stringResource(R.string.bassboost_label),
@@ -1064,11 +1072,17 @@ fun EqualizerScreen(
                                 mutableFloatStateOf(loudnessGain.gainInDb)
                             }
                             SwitchCard(
-                                onCheckedChange = {
-                                    hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.ToggleOn
-                                    )
-                                    eqViewModel.setLoudnessGain(enabled = it)
+                                onCheckedChange = { newValue ->
+                                    if (newValue) {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOn
+                                        )
+                                    }else {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOff
+                                        )
+                                    }
+                                    eqViewModel.setLoudnessGain(enabled = newValue)
                                 },
                                 checked = loudnessGain.enabled && eqState.enabled,
                                 title = stringResource(R.string.loudness_enhancer),
