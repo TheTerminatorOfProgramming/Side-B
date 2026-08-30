@@ -21,26 +21,13 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/voice_search_summary"
             app:title="@string/voice_search_title" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/backup_restore_header">
 
         <Preference
-            app:key="backup_data"
-            app:layout="@layout/list_item_view"
+            app:title="@string/backup_restore_title"
+            app:summary="@string/backup_restore_summary"
             app:persistent="false"
-            app:summary="@string/backup_app_data_summary"
-            app:title="@string/backup_data_title" />
-
-        <Preference
-            app:key="restore_data"
             app:layout="@layout/list_item_view"
-            app:persistent="false"
-            app:summary="@string/restore_backup_summary"
-            app:title="@string/restore_backup_title" />
-
+            app:key="backup_and_restore" />
     </PreferenceCategory>
 
     <PreferenceCategory

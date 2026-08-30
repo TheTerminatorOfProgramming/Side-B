@@ -60,7 +60,7 @@
             android:max="30"
             app:defaultValue="0"
             app:key="bottom_sheet_corner_radius_foldable"
-            app:layout="@layout/list_item_view_seekbar_alt"
+            app:layout="@layout/list_item_view_seekbar"
             app:min="0"
             app:showSeekBarValue="true"
             app:summary="@string/dialog_bottom_radius_summary"

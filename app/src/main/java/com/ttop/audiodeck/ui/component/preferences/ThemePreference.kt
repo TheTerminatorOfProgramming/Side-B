@@ -43,8 +43,7 @@ class ThemePreference @JvmOverloads constructor(
     private var widgetView: View? = null
     private val selectorIds = hashMapOf(
         GeneralTheme.MD3 to R.id.system_default_md3,
-        GeneralTheme.AUTO to R.id.system_default,
-        GeneralTheme.BLACK to R.id.system_default_black,
+        GeneralTheme.AUTO to R.id.system_default
     )
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -56,7 +55,7 @@ class ThemePreference @JvmOverloads constructor(
         widgetView = holder.findViewById(android.R.id.widget_frame)
         val toggleGroup =  widgetView?.findViewById<MaterialButtonToggleGroup>(R.id.buttonGroup)
         toggleGroup?.apply {
-            check(generalTheme.let { selectorIds[it] ?: R.id.system_default_black })
+            check(generalTheme.let { selectorIds[it] ?: R.id.system_default_md3 })
             addOnButtonCheckedListener(this@ThemePreference)
         }
 
@@ -81,7 +80,6 @@ class ThemePreference @JvmOverloads constructor(
     override fun onButtonChecked(group: MaterialButtonToggleGroup, checkedId: Int, isChecked: Boolean) {
         if (isChecked) {
             when (checkedId) {
-                R.id.system_default_black -> customCallback?.onThemeSelected(GeneralTheme.BLACK)
                 R.id.system_default -> customCallback?.onThemeSelected(GeneralTheme.AUTO)
                 R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
             }

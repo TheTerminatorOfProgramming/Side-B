@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -27,8 +28,6 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.core.graphics.drawable.toDrawable
@@ -43,8 +42,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import coil3.SingletonImageLoader
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.ttop.audiodeck.App
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.room.InclExclDao
@@ -70,17 +67,15 @@ import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPrefer
 import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
 import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
 import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
+import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
 import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
-import com.ttop.audiodeck.util.BACKUP_DATA
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
-import com.ttop.audiodeck.util.BackupContent
-import com.ttop.audiodeck.util.BackupHelper
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
@@ -98,7 +93,6 @@ import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.RECURSIVE_FOLDER_ACTIONS
-import com.ttop.audiodeck.util.RESTORE_DATA
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ARTWORK
 import com.ttop.audiodeck.util.SCAN_MEDIA
@@ -216,55 +210,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
 
     @OptIn(DelicateCoroutinesApi::class)
-    private val createBackupLauncher: ActivityResultLauncher<String> =
-        registerForActivityResult(ActivityResultContracts.CreateDocument("application/*")) { uri ->
-            if (uri != null) {
-                GlobalScope.launch {
-                    BackupHelper.createBackup(requireContext(), uri) { isSuccess ->
-                        if (isSuccess) {
-                            showToast(R.string.backup_successful)
-                        } else {
-                            showToast(R.string.backup_failed)
-                        }
-                    }
-                }
-            }
-        }
-
-    @OptIn(DelicateCoroutinesApi::class)
-    private val selectBackupLauncher: ActivityResultLauncher<Array<String>> =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { selection ->
-            if (selection != null) {
-                val items = BackupContent.entries.map {
-                    getString(it.titleRes)
-                }
-                val multiCheckDialog = MultiCheckDialog.Builder(requireContext())
-                    .title(R.string.select_content_to_restore)
-                    .items(items)
-                    .createDialog { _, whichPos, _ ->
-                        val content = BackupContent.entries.filterIndexed { i, _ ->
-                            whichPos.contains(i)
-                        }
-                        GlobalScope.launch {
-                            BackupHelper.restoreBackup(requireContext(), selection, content) { isSuccess ->
-                                if (isSuccess) {
-                                    MaterialAlertDialogBuilder(requireContext())
-                                        .setTitle(R.string.data_restored_successfully)
-                                        .setMessage(R.string.restart_app_message)
-                                        .setPositiveButton(android.R.string.ok, null)
-                                        .setOnDismissListener { App.restart(requireActivity()) }
-                                        .setCancelable(false)
-                                        .show()
-                                } else {
-                                    showToast(R.string.could_not_restore_data)
-                                }
-                            }
-                        }
-                        true
-                    }
-                multiCheckDialog.show(childFragmentManager, "RESTORE_DIALOG")
-            }
-        }
 
     private val preferences: SharedPreferences by inject()
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -568,20 +513,8 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(BACKUP_DATA)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            createBackupLauncher.launch(
-                getFormattedFileName(
-                    "Backup",
-                    BackupHelper.BACKUP_EXTENSION
-                )
-            )
-            true
-        }
-
-        findPreference<Preference>(RESTORE_DATA)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            selectBackupLauncher.launch(arrayOf("application/*"))
+        findPreference<Preference>("backup_and_restore")?.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), BackupActivity::class.java))
             true
         }
 

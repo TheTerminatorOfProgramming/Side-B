@@ -22,7 +22,6 @@ import android.util.AttributeSet
 import android.widget.Button
 import androidx.preference.PreferenceViewHolder
 import androidx.preference.SeekBarPreference
-import androidx.preference.SwitchPreferenceCompat
 import com.ttop.audiodeck.R
 
 /**

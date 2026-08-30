@@ -4,13 +4,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.ttop.audiodeck.App
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -26,10 +25,7 @@ class OnboardActivity : AbsBaseActivity() {
         val contentContainer = findViewById<ViewGroup>(android.R.id.content)
 
         setContent {
-            AudioDeckTheme(
-                darkTheme = isSystemInDarkTheme(),
-                dynamicColor = Preferences.generalTheme == GeneralTheme.MD3
-            ) {
+            AudioDeckTheme {
                 OnboardScreen(
                     onFinish = {
                         Preferences.onboardShown = true
@@ -44,6 +40,9 @@ class OnboardActivity : AbsBaseActivity() {
                         contentContainer.performHapticFeedback()
                         finishAffinity()
                     },
+                    // A restored backup replaces the preference file on disk, so the stale
+                    // in-memory values must never be flushed over it.
+                    onRestartRequired = { App.restart(this) },
                     availableSteps = if (isPermissionRequest) {
                         listOf(OnboardStep.PERMISSIONS)
                     } else {

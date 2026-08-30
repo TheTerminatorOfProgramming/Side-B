@@ -9,17 +9,13 @@
     <dimen name="header_margin_horizontal">20dp</dimen>
 
     <dimen name="mini_player_height">55dp</dimen>
-    <dimen name="mini_player_space_height">133dp</dimen>
 
     <dimen name="bottom_nav_height">80dp</dimen>
-    <dimen name="bottom_nav_space_height">158dp</dimen>
     <dimen name="menu_fab_queue_empty">96dp</dimen>
     <dimen name="menu_fab_queue_not_empty">151dp</dimen>
     <dimen name="bottom_nav_mini_player_height">135dp</dimen>
-    <dimen name="bottom_nav_mini_player_height_space">243dp</dimen>
     <dimen name="menu_fab_queue_empty_tab">24dp</dimen>
     <dimen name="menu_fab_queue_not_empty_tab">79dp</dimen>
-    <dimen name="menu_fab_space">78dp</dimen>
     <dimen name="about_height">300dp</dimen>
     <dimen name="sheet_height">750dp</dimen>
     <dimen name="dialog_height">650dp</dimen>

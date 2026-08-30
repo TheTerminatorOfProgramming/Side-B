@@ -20,6 +20,7 @@ import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.model.network.NetworkFeature.*
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
@@ -252,8 +253,16 @@ class LyricsViewModel(
 
 
     private fun createViewSettings(): LyricsViewSettings {
-        val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
-        val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
+        val syncedFontSize = if (isTablet()) {
+            preferences.getInt(Key.SYNCED_FONT_SIZE_FOLDABLE, 30)
+        } else {
+            preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
+        }
+        val unsyncedFontSize = if (isTablet()) {
+            preferences.getInt(Key.UNSYNCED_FONT_SIZE_FOLDABLE, 30)
+        } else {
+            preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
+        }
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
@@ -279,7 +288,9 @@ class LyricsViewModel(
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             Key.SYNCED_FONT_SIZE,
-            Key.UNSYNCED_FONT_SIZE -> {
+            Key.SYNCED_FONT_SIZE_FOLDABLE,
+            Key.UNSYNCED_FONT_SIZE,
+            Key.UNSYNCED_FONT_SIZE_FOLDABLE -> {
                 _playerLyricsViewSettings.value = createViewSettings()
             }
             NetworkFeature.BETTERLYRICS_ENABLED_KEY,

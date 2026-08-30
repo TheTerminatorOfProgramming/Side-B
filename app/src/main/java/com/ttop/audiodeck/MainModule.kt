@@ -25,6 +25,7 @@ import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MediaStoreWriter
+import com.ttop.audiodeck.data.local.backup.BackupManager
 import com.ttop.audiodeck.data.repository.*
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
@@ -53,6 +54,8 @@ import com.ttop.audiodeck.ui.screen.library.years.YearDetailViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerViewModel
+import com.ttop.audiodeck.ui.screen.backup.BackupViewModel
+import com.ttop.audiodeck.ui.screen.onboard.OnboardViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
@@ -106,6 +109,15 @@ private val mainModule = module {
     }
     single {
         AudioOutputObserver(context = androidContext())
+    }
+    factory {
+        BackupManager(
+            context = androidContext(),
+            repository = get(),
+            playCountDao = get(),
+            lyricsDao = get(),
+            customArtistImageManager = get()
+        )
     }
 }
 
@@ -312,6 +324,14 @@ private val viewModule = module {
 
     viewModel {
         AboutViewModel()
+    }
+
+    viewModel {
+        BackupViewModel(contentResolver = get(), preferences = get(), backupManager = get())
+    }
+
+    viewModel {
+        OnboardViewModel(backupManager = get())
     }
 }
 

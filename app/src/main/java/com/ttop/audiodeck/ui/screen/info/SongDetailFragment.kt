@@ -88,7 +88,6 @@ import com.ttop.audiodeck.ui.component.compose.SmallHeader
 import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.compose.koinViewModel

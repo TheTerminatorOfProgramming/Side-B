@@ -91,7 +91,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         val theme = when (Preferences.generalTheme) {
             GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
             GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
-            GeneralTheme.BLACK -> R.style.MaterialAlertDialogCenterBlack
             else -> R.style.MaterialAlertDialogCenter
         }
 

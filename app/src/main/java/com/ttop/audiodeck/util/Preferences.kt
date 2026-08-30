@@ -33,7 +33,6 @@ import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
-import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -68,8 +67,12 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean("onboard_shown", false)
         set(value) = preferences.edit { putBoolean("onboard_shown", value) }
 
+    var requestedPermissions: Set<String>
+        get() = preferences.getStringSet("requested_permissions", emptySet()).orEmpty()
+        set(value) = preferences.edit { putStringSet("requested_permissions", value) }
+
     var generalTheme: String
-        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.AUTO)
+        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
 
     var libraryCategories: List<CategoryInfo>
@@ -301,12 +304,8 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(IS_FROM_PLAYER, value) }
 
     val bottomSheetCornerRadius: Int
-        get() = if (isDeviceFoldable()) {
-            if (isTablet()) {
-                preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
-            } else {
-                preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
-            }
+        get() = if (isTablet()) {
+            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
         } else {
             preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
         }
@@ -323,7 +322,6 @@ object Preferences : KoinComponent {
 interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
-        const val BLACK = "black"
         const val MD3 = "md3"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
@@ -385,8 +383,6 @@ const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
-const val BACKUP_DATA = "backup_data"
-const val RESTORE_DATA = "restore_data"
 const val START_DIRECTORY = "start_directory"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"

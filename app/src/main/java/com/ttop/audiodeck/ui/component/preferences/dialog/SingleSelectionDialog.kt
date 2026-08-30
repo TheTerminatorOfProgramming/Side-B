@@ -68,7 +68,7 @@ class SingleSelectionDialog : PreferenceDialogFragmentCompat() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme() {
+                AudioDeckTheme {
                     DialogView(
                         titles = entries?.map { it.toString() }.orEmpty(),
                         selectedIndex = clickedDialogEntryIndex,

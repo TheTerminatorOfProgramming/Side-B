@@ -42,7 +42,7 @@ import com.ttop.audiodeck.core.appwidgets.config.WidgetValue
 import com.ttop.audiodeck.core.appwidgets.widgetsByReceiver
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
-import com.ttop.audiodeck.ui.component.compose.WidgetcollapsibleAppBarScaffold
+import com.ttop.audiodeck.ui.component.compose.WidgetCollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import kotlinx.coroutines.launch
@@ -75,7 +75,7 @@ class WidgetSettingsActivity : AbsThemeActivity() {
 
         setContent {
             AudioDeckTheme {
-                WidgetcollapsibleAppBarScaffold(
+                WidgetCollapsibleAppBarScaffold(
                     title = info.loadLabel(packageManager),
                     playerViewModel = playerViewModel,
                     onBackClick = { finish() }

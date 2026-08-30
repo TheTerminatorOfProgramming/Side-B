@@ -19,14 +19,6 @@
     </style>
 
     <style name="Theme.AudioDeck.FollowSystem" parent="Theme.AudioDeck.Base.Adaptive">
-        <item name="android:windowBackground">?colorSurface</item>
-        <item name="android:textColorPrimary">?colorPrimary</item>
-        <item name="android:textColorSecondary">?colorPrimary</item>
-        <item name="colorAccent">?colorPrimary</item>
-        <item name="textColorAlertDialogListItem">?colorPrimary</item>
-    </style>
-
-    <style name="Theme.AudioDeck.FollowSystem_Black" parent="Theme.AudioDeck.Base.Adaptive">
         <item name="colorPrimary">@android:color/black</item>
         <item name="android:windowBackground">?colorSurface</item>
         <item name="android:textColorPrimary">?colorPrimary</item>
@@ -116,12 +108,6 @@
 
     <!--MATERIAL-ALERT-THEME-DIALOG-->
     <style name="MaterialAlertDialogCenter" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
-        <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
-        <item name="colorSurface">@color/md_theme_surface</item>
-    </style>
-
-    <style name="MaterialAlertDialogCenterBlack" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
         <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
         <item name="colorSurface">@android:color/white</item>

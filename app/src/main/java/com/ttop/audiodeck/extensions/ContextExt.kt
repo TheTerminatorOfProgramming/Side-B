@@ -29,8 +29,10 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.widget.Toast
@@ -94,6 +96,13 @@ fun Context.openUrl(url: String) =
             showToast("No browser installed.")
         }
     }
+
+fun Context.openAppDetailsSettings() =
+    tryStartActivity(
+        intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
 
 fun Context.tryStartActivity(intent: Intent, onError: (Throwable) -> Unit = {}) = try {
     startActivity(intent)

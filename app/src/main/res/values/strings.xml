@@ -218,6 +218,7 @@
     <string name="about_title">About</string>
     <string name="advanced_title">Advanced</string>
     <string name="advanced_lyrics_title">Advanced lyrics</string>
+    <string name="backup_restore_title">Backup/restore</string>
     <string name="experimental_title">Experimental</string>
     <string name="library_title">Library &amp; UI</string>
     <string name="lyrics_preferences_title">Lyrics</string>
@@ -228,7 +229,6 @@
     <string name="settings_title">Settings</string>
 
     <!-- Preference headers -->
-    <string name="backup_restore_header">Backup/restore</string>
     <string name="danger_zone_header">Danger zone</string>
     <string name="exclusion_header">Exclusions</string>
     <string name="images_header">Images</string>
@@ -340,14 +340,10 @@
     <string name="use_folder_album_cover_title">Use folder images</string>
 
     <!-- Advanced preferences -->
-    <string name="backup_app_data_summary">Create a file containing essential app data and save it.</string>
-    <string name="backup_data_title">Create backup</string>
     <string name="custom_font_summary">Use the google flex font.</string>
     <string name="custom_font_title">Custom font</string>
     <string name="enable_experimental_summary">Enables the experimental settings.</string>
     <string name="enable_experimental_title">Enable experimental</string>
-    <string name="restore_backup_summary">Restore app data (and state) from a previous backup.</string>
-    <string name="restore_backup_title">Restore backup</string>
     <string name="rotation_lock_title">Rotation lock</string>
     <string name="round_artwork_summary">Use round artwork instead of square.</string>
     <string name="round_artwork_title">Round artwork</string>
@@ -476,12 +472,21 @@
     <string name="artists_label">Artists</string>
     <string name="artists_shuffle">Artists shuffle</string>
     <string name="back_action">Back</string>
-    <string name="backup_artist_images">Artist images</string>
+    <string name="backup_app_version">Created in</string>
+    <string name="backup_content_artist_images">Artist images</string>
+    <string name="backup_content_lyrics">Synced lyrics</string>
+    <string name="backup_content_play_info">Playback stats.</string>
+    <string name="backup_content_playlists">Playlists</string>
+    <string name="backup_content_settings">App settings</string>
+    <string name="backup_deleted_successfully">Backup deleted successfully.</string>
     <string name="backup_failed">Backup failed.</string>
-    <string name="backup_playlists">Playlists</string>
-    <string name="backup_settings">Settings</string>
+    <string name="backup_file_name">File name (optional)</string>
+    <string name="backup_recent_list">Recent backups</string>
+    <string name="backup_restore_summary">Manage app data backup and restore.</string>
     <string name="backup_successful">Backup successful!</string>
-    <string name="backup_synced_lyrics">Synced lyrics</string>
+    <string name="backup_warning_app_ver_newer">This backup was created in a newer version of AudioDeck. Restoring it in this version may result in errors or incomplete data restoration.</string>
+    <string name="backup_warning_legacy_format">This backup format is considered legacy. For now, you can restore it, but we may stop supporting it in the future.</string>
+    <string name="backup_warning_ver_newer">The backup format is newer than what this version of AudioDeck can handle.</string>
     <string name="bit_perfect_description">Enable direct audio output to USB DAC without system resampling. Requires compatible hardware.
         \n\nSome features such as the Equalizer, ReplayGain and speed/pitch adjustment will not be available during a Bit-Perfect session.</string>
     <string name="bit_perfect_info">Bit-Perfect: %1$s | %2$s</string>
@@ -490,6 +495,7 @@
     <string name="blacklist_directory">Blacklist directory</string>
     <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck.</string>
+    <string name="cannot_share_this_backup">Cannot share this backup.</string>
     <string name="cascading">Cascading</string>
     <string name="changes_saved_successfully">Changes saved successfully.</string>
     <string name="channel_mono">Mono</string>
@@ -514,7 +520,9 @@
     <string name="composer">Composer</string>
     <string name="conductor">Conductor</string>
     <string name="configure_action">Configure</string>
+    <string name="confirm_delete_backup">Delete this backup?</string>
     <string name="connection_unavailable">Connection unavailable.</string>
+    <string name="could_not_delete_backup">Could not delete backup.</string>
     <string name="could_not_download_album_cover">Couldn’t download a matching album cover.</string>
     <string name="could_not_import_the_playlist_x">Couldn\'t import the playlist \"%s\"</string>
     <string name="could_not_load_the_song_information">Couldn\'t load the track information.</string>
@@ -524,6 +532,7 @@
     <string name="create_a_playlist_with_one_song">A playlist will be created and one track will be added to it.</string>
     <string name="create_a_playlist_with_x_songs">A playlist will be created and %d tracks will be added automatically.</string>
     <string name="create_action">Create</string>
+    <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'.</string>
     <string name="data_restored_successfully">Data restored successfully.</string>
     <string name="delete_action">Delete</string>
@@ -547,8 +556,7 @@
     <string name="file_label">File</string>
     <string name="file_lyrics">File</string>
     <string name="folders_label">Folders</string>
-    <string name="follow_system">Auto (Dark)</string>
-    <string name="follow_system_black">Auto (Black)</string>
+    <string name="follow_system">Follow System</string>
     <string name="follow_system_md3">Material You</string>
     <string name="full">Full</string>
     <string name="genre">Genre</string>
@@ -581,6 +589,7 @@
     <string name="initial_configuration_note">You can always change these settings later.</string>
     <string name="initial_configuration_subtitle">Customize AudioDeck to your liking before you start.</string>
     <string name="initial_configuration_title">Initial Configuration</string>
+    <string name="invalid_search_params">The search params could not be processed.</string>
     <string name="keyboard">Keyboard</string>
     <string name="label_bit_rate">Bitrate</string>
     <string name="label_channels">Channels</string>
@@ -616,6 +625,8 @@
     <string name="no_albums_label">No albums</string>
     <string name="no_artists_label">No artists</string>
     <string name="no_audio_ID">Bad audio ID.</string>
+    <string name="no_backup_folder_selected">No backup folder selected</string>
+    <string name="no_backups_found">No backups found in this folder.</string>
     <string name="no_device_playlists">No playlists</string>
     <string name="no_equalizer">No equalizer found.</string>
     <string name="no_genres_label">No genres</string>
@@ -626,6 +637,7 @@
     <string name="no_songs_label">No tracks</string>
     <string name="not_recently_played">Not Recently Played</string>
     <string name="official">Official</string>
+    <string name="open_backup">Open backup</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle tracks</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle tracks</string>
     <string name="parallax">Parallax</string>
@@ -636,8 +648,8 @@
     <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it.</string>
     <string name="permission_read_images_title">Read images (optional)</string>
     <string name="permissions_denied">Permissions denied</string>
+    <string name="permissions_needed">Permissions needed</string>
     <string name="permissions_subtitle">Grant access to your music files and nearby devices to get the best playback experience.</string>
-    <string name="permissions_title">Permissions needed</string>
     <string name="pick_from_local_storage">Pick from local storage</string>
     <string name="play_info">Play info</string>
     <string name="playback_error_code">Playback error (%s).</string>
@@ -682,6 +694,7 @@
     <string name="restart_app_message">The app will restart to complete the process.</string>
     <string name="restore_default">Restore default</string>
     <string name="restore_from_backup">Restore from backup</string>
+    <string name="restoring_data">Restoring your data…</string>
     <string name="saved_playlist_x">Saved playlist %s.</string>
     <string name="saved_x_playlists">Saved %1$d playlists.</string>
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d.</string>
@@ -699,11 +712,14 @@
     <string name="search_year_x_label">Search year: %s</string>
     <string name="searching">Searching…</string>
     <string name="select_all_title">Select all</string>
+    <string name="select_backup_folder">Select backup folder</string>
+    <string name="select_content_to_backup">Select content to backup:</string>
     <string name="select_content_to_restore">Select content to restore:</string>
     <string name="select_playlists_title">Select playlists</string>
     <string name="select_songs_title">Select tracks</string>
     <string name="select_storage_title">Select storage</string>
     <string name="set_artist_image">Set Artist image</string>
+    <string name="share_backup">Share backup</string>
     <string name="show_album_artists">Only album artists</string>
     <string name="show_total_duration">Show total duration</string>
     <string name="shuffle_albums_ordered_songs">Shuffle albums, ordered tracks</string>
@@ -761,7 +777,7 @@
     <string name="view_type_colored_card">Colored card</string>
     <string name="view_type_normal">Normal</string>
     <string name="web_search">Web Search</string>
-    <string name="welcome_to">Welcome to</string>
+    <string name="welcome_to_x">Welcome to %s</string>
     <string name="x_selected">%d selected</string>
     <string name="year">Year</string>
     <string name="yes">Yes</string>

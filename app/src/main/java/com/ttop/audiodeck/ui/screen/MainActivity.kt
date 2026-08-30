@@ -1,11 +1,15 @@
 package com.ttop.audiodeck.ui.screen
 
+import android.app.SearchManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutManager
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -31,8 +35,10 @@ import com.ttop.audiodeck.data.model.ContentType
 import com.ttop.audiodeck.extensions.navigation.detailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.toEnum
+import com.ttop.audiodeck.playback.library.SearchQueryProvider
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
+import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -208,6 +214,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         handlePlaybackIntent(intent, false)
     }
 
+    @Suppress("DEPRECATION")
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
         when (intent.action) {
             ACTION_SHOW_CONTENT -> {
@@ -220,20 +227,63 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
             APP_SHORTCUT_LAST_ADDED -> {
                 playerViewModel.playMediaId(MediaIDs.LAST_ADDED)
+                ShortcutManagerCompat.reportShortcutUsed(this, "last_added")
                 setIntent(Intent())
             }
             APP_SHORTCUT_TOP_TRACKS -> {
                 playerViewModel.playMediaId(MediaIDs.TOP_TRACKS)
+                ShortcutManagerCompat.reportShortcutUsed(this, "top_tracks")
                 setIntent(Intent())
             }
             APP_SHORTCUT_SHUFFLE -> {
                 playerViewModel.playMediaId(MediaIDs.SONGS, true)
+                ShortcutManagerCompat.reportShortcutUsed(this, "shuffle_all")
                 setIntent(Intent())
             }
             APP_SHORTCUT_FAVORITES -> {
                 playerViewModel.playMediaId(MediaIDs.FAVORITES, true)
+                ShortcutManagerCompat.reportShortcutUsed(this, "favorites")
                 setIntent(Intent())
             }
+
+            Intent.ACTION_SEARCH -> {
+                val query = intent.getStringExtra(SearchManager.QUERY)
+                whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                    .navigate(
+                        R.id.nav_search,
+                        Bundle().apply { putString(SearchFragment.QUERY, query) }
+                    )
+                setIntent(Intent())
+            }
+
+            MediaStore.INTENT_ACTION_MEDIA_SEARCH,
+            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                SearchQueryProvider.handleSearchIntent(intent) { mainQuery, subQueries ->
+                    if (mainQuery == null) {
+                        showToast(R.string.invalid_search_params)
+                    } else {
+                        if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+                            playerViewModel.playMediaItem(
+                                MediaItem.Builder()
+                                    .setRequestMetadata(
+                                        MediaItem.RequestMetadata.Builder()
+                                            .setSearchQuery(mainQuery)
+                                            .setExtras(subQueries)
+                                            .build()
+                                    )
+                                    .build()
+                            )
+                        } else {
+                            whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                                .navigate(
+                                    R.id.nav_search,
+                                    Bundle().apply { putString(SearchFragment.QUERY, mainQuery) }
+                                )
+                        }
+                    }
+                }
+            }
+
             else -> {
                 libraryViewModel.handleIntent(intent).observe(this) { result ->
                     if (result.handled) {

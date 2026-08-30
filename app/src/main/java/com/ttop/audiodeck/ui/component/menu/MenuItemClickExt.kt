@@ -44,7 +44,6 @@ import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.screen.tageditor.AlbumTagEditorActivity
 import com.ttop.audiodeck.ui.screen.tageditor.ArtistTagEditorActivity
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity

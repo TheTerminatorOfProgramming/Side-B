@@ -75,10 +75,11 @@
 
 -keep class com.ttop.audiodeck.core.model.** { *; }
 -keep class com.ttop.audiodeck.data.local.room.LyricsEntity { *; }
+-keep class com.ttop.audiodeck.data.local.backup.** { *; }
 -keep class com.ttop.audiodeck.data.remote.deezer.model.** { *; }
 -keep class com.ttop.audiodeck.data.remote.lastfm.model.** { *; }
--keep class com.mardous.booming.data.remote.listenbrainz.model.** { *; }
--keep class com.mardous.booming.data.remote.lyrics.model.** { *; }
+-keep class com.ttop.audiodeck.data.remote.listenbrainz.model.** { *; }
+-keep class com.ttop.audiodeck.data.remote.lyrics.model.** { *; }
 -keep class com.ttop.audiodeck.data.local.search.** { *; }
 -keep class com.ttop.audiodeck.data.model.search.** { *; }
 -keep class com.ttop.audiodeck.data.model.replaygain.** { *; }
