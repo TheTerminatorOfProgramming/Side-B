@@ -329,7 +329,7 @@ private fun WelcomeAppContent(
         }
 
         Text(
-            text = appName,
+            text = appName.take(9),
             style = MaterialTheme.typography.displayMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -355,6 +355,21 @@ private fun WelcomeAppContent(
                 }
             )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.app_description),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .graphicsLayer {
+                    alpha = (progress() * 1.8f - 0.5f).coerceIn(0f, 1f)
+                    translationY = (1f - progress()) * 50f
+                }
+        )
     }
 }
 
@@ -560,7 +575,7 @@ private fun ConfigurationStepContent(
                         },
                         buttonContentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
                         borderColor = MaterialTheme.colorScheme.surface,
-                        buttonColors = ToggleButtonDefaults.toggleButtonColors(
+                        buttonColors = ToggleButtonDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.primary,
                             disabledContainerColor = MaterialTheme.colorScheme.primary,

@@ -1,20 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:paddingTop="?dialogPreferredPadding"
+    android:paddingStart="?dialogPreferredPadding"
+    android:paddingEnd="?dialogPreferredPadding"
     android:clipToPadding="false"
     android:overScrollMode="@integer/overScrollMode"
-    android:paddingStart="?dialogPreferredPadding"
-    android:paddingTop="?dialogPreferredPadding"
-    android:paddingEnd="?dialogPreferredPadding"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@android:id/message"
+            style="?materialAlertDialogBodyTextStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            tools:text="@tools:sample/lorem/random" />
 
         <!-- Playlist Cover Image -->
         <FrameLayout
@@ -29,6 +38,7 @@
                 android:layout_height="match_parent"
                 android:background="?attr/colorSurfaceVariant"
                 android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="?shapeAppearanceCornerSmall"
                 tools:ignore="ContentDescription" />
 
             <com.google.android.material.button.MaterialButton

@@ -252,7 +252,7 @@ fun QueueScreen(
                         shouldLocateCurrentTrackOnUpdate = true
                         playerViewModel.toggleShuffleMode()
                     },
-                    colors = ToggleButtonDefaults.toggleButtonColors(
+                    colors = ToggleButtonDefaults.colors(
                         containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
                             0.5f
                         ) else Color(context.primaryColor()).copy(0.5f),
@@ -296,7 +296,7 @@ fun QueueScreen(
 
                         playerViewModel.cycleRepeatMode()
                     },
-                    colors = ToggleButtonDefaults.toggleButtonColors(
+                    colors = ToggleButtonDefaults.colors(
                         containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
                             0.5f
                         ) else Color(context.primaryColor()).copy(0.5f),
@@ -347,7 +347,7 @@ fun QueueScreen(
                             putBoolean(LOCKED_QUEUE, newValue)
                         }
                     },
-                    colors = ToggleButtonDefaults.toggleButtonColors(
+                    colors = ToggleButtonDefaults.colors(
                         containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
                             0.5f
                         ) else Color(context.primaryColor()).copy(0.5f),

@@ -848,7 +848,7 @@ fun EqualizerScreen(
                                         buttonItems = availableBandCounts,
                                         buttonStateResolver = { it == eqState.preferredBandCount },
                                         borderColor =  playerColorScheme.surface,
-                                        buttonColors = ToggleButtonDefaults.toggleButtonColors(
+                                        buttonColors = ToggleButtonDefaults.colors(
                                             containerColor = playerColorScheme.surface,
                                             contentColor = playerColorScheme.primary,
                                             disabledContainerColor = playerColorScheme.primary,
@@ -1528,7 +1528,7 @@ private fun ProfileSelectorDialog(
                 buttonItems = ProfilesMode.entries,
                 buttonTextResolver = { stringResource(it.nameRes) },
                 borderColor =  playerColorScheme.primary,
-                buttonColors = ToggleButtonDefaults.toggleButtonColors(
+                buttonColors = ToggleButtonDefaults.colors(
                     containerColor = playerColorScheme.primary,
                     contentColor = playerColorScheme.surface,
                     disabledContainerColor = playerColorScheme.surface,
@@ -2035,7 +2035,7 @@ private fun ReplayGainModeSelector(
         onSelected = onModeSelected,
         buttonItems = replayGain.availableModes.toList(),
         borderColor =  playerColorScheme.surface,
-        buttonColors = ToggleButtonDefaults.toggleButtonColors(
+        buttonColors = ToggleButtonDefaults.colors(
             containerColor = playerColorScheme.surface,
             contentColor = playerColorScheme.primary,
             disabledContainerColor = playerColorScheme.primary,

@@ -471,6 +471,8 @@
     <string name="album_or_artist_shuffle_all">Shuffle all</string>
     <string name="albums_label">Albums</string>
     <string name="albums_shuffle">Albums shuffle</string>
+    <string name="allow_lyrics_download_from">Allow download from:</string>
+    <string name="app_description">Clean &amp; fast Android music player with powerful features. Successor to Apex Music</string>
     <string name="appearance">Appearance</string>
     <string name="arranger">Arranger</string>
     <string name="artist">Artist</string>

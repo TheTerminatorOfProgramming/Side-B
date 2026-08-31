@@ -23,7 +23,9 @@ sealed class NetworkFeature(
         }
 
         open val isAvailable: Boolean
-        get() = if (isEnabled) isOnline() else false
+            get() = if (isAvailableForCurrentPolicy && isEnabled) isOnline() else false
+
+    open val isAvailableForCurrentPolicy: Boolean get() = true
 
         protected fun boolResource(id: Int): Boolean {
             return get<Context>().resources.getBoolean(id)
@@ -40,8 +42,8 @@ sealed class NetworkFeature(
         object LRCLib : Lyrics(LRCLIB_ENABLED_KEY, true)
         object BetterLyrics : Lyrics(BETTERLYRICS_ENABLED_KEY, false)
         object Lyrically : Lyrics(LYRICALLY_ENABLED_KEY, false) {
-            override val isEnabled: Boolean
-                get() = super.isEnabled
+            override val isAvailableForCurrentPolicy: Boolean
+                get() = true
         }
     }
 
@@ -51,8 +53,8 @@ sealed class NetworkFeature(
         object NowPlaying : Lastfm(LASTFM_NOW_PLAYING_ENABLED_KEY, false)
         object Biographies : Lastfm(LASTFM_INFO_ENABLED_KEY, true)
 
-        override val isEnabled: Boolean
-            get() = boolResource(R.bool.enable_lastfm_integration) && super.isEnabled
+        override val isAvailableForCurrentPolicy: Boolean
+            get() = boolResource(R.bool.enable_lastfm_integration)
     }
 
     sealed class ListenBrainz(preferenceKey: String, isOnByDefault: Boolean) :

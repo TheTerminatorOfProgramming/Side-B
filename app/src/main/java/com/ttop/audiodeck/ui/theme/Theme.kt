@@ -32,12 +32,12 @@ private val darkScheme = darkColorScheme(
 
 private val md3DarkScheme = darkColorScheme(
     primary = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent1_200)),
-    surface = Color(App.appContext.resources.getColor(android.R.color.system_accent2_800)),
+    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_800)),
 )
 
 private val md3LightScheme = lightColorScheme(
-    primary = Color(App.appContext.resources.getColor(android.R.color.system_accent1_600)),
-    surface = Color(App.appContext.resources.getColor(android.R.color.system_accent2_50)),
+    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent1_600)),
+    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_50)),
 )
 
 @Composable

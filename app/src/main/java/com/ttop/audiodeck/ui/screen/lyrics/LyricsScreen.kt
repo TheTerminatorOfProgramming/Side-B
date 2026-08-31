@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.ui.screen.lyrics
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +50,7 @@ import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.PlayerTheme
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.isActive
 import org.koin.compose.viewmodel.koinActivityViewModel
 
 sealed class LyricsUiState(open val id: Long) {
@@ -59,6 +64,32 @@ sealed class LyricsUiState(open val id: Long) {
 @Composable
 private fun rememberLyricsViewState(lyrics: SyncedLyrics): LyricsViewState {
     return remember(lyrics) { LyricsViewState(lyrics) }
+}
+
+@Composable
+fun rememberSmoothPlaybackPosition(
+    id: Long,
+    playerProgress: Long,
+    playbackSpeed: Float,
+    isPlaying: Boolean
+): Long {
+    var position by remember(id) { mutableLongStateOf(playerProgress) }
+    LaunchedEffect(id, playerProgress, isPlaying) {
+        val baseRealtime = SystemClock.elapsedRealtime()
+        if (!isPlaying) {
+            position = playerProgress
+            return@LaunchedEffect
+        }
+
+        while (isActive) {
+            withFrameNanos {
+                val elapsed = SystemClock.elapsedRealtime() - baseRealtime
+                position = playerProgress + (elapsed * playbackSpeed).toLong()
+            }
+        }
+    }
+
+    return position
 }
 
 @Composable
@@ -226,11 +257,23 @@ private fun LyricsSurface(
             }
 
             is LyricsUiState.Synced -> {
-                val lyricsViewState = rememberLyricsViewState(uiState.syncedLyrics)
+                val lyricsViewState =
+                    rememberLyricsViewState(uiState.syncedLyrics)
 
-                val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle()
-                LaunchedEffect(progress) {
-                    lyricsViewState.updatePosition(progress)
+                val song by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
+                val playerProgress by playerViewModel.progressFlow.collectAsStateWithLifecycle()
+                val playbackSpeed by playerViewModel.playbackSpeed.collectAsStateWithLifecycle()
+
+                val smoothProgress =
+                    rememberSmoothPlaybackPosition(
+                        id = song.id,
+                        playerProgress = playerProgress,
+                        playbackSpeed = playbackSpeed,
+                        isPlaying = isPlaying
+                    )
+
+                LaunchedEffect(playerProgress) {
+                    lyricsViewState.updatePosition(smoothProgress)
                 }
 
                 LyricsView(

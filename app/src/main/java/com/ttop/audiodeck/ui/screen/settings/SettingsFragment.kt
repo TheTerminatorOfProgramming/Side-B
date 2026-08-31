@@ -546,7 +546,12 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
                 true
             }
 
-            summary = getString(R.string.about_summary, BuildConfig.VERSION_NAME)
+            summary = getString(R.string.about_summary,
+                if (BuildConfig.BUILD_TYPE == "alpha") {
+                BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
+            }else {
+                BuildConfig.VERSION_NAME
+            })
         }
     }
 

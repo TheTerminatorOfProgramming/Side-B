@@ -131,7 +131,7 @@ fun AboutHeader(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.app_name),
+                text = stringResource(R.string.app_name).take(9),
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
