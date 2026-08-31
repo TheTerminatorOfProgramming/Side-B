@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="icons\icon\normal\drawable-hdpi\icon_web.webp" width="160" height="160" alt="AudioDeck icon">
+<img src="icons\icon\release\static\drawable-hdpi\icon_web.webp" width="160" height="160" alt="AudioDeck icon">
 
 # AudioDeck
 
-### Modern design. Pure sound. Fully yours.
+### Clean & fast Android music player with powerful features. Successor to Apex Music
 
 [![Platform](https://img.shields.io/badge/Platform-Android-green.svg?style=for-the-badge&logo=android)](https://android.com/)
 [![API](https://img.shields.io/badge/API-37%2B-green.svg?&style=for-the-badge&logo=android)](https://android-arsenal.com/api?level=37)
