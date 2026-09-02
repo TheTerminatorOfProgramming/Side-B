@@ -175,14 +175,16 @@ fun AboutHeader(
                 enabled = true
             )
 
-            ActionButton(
-                icon = R.drawable.ic_info_24dp,
-                label = stringResource(R.string.onboard),
-                modifier = Modifier.weight(1f),
-                onClick = onOnboardClick,
-                context = context,
-                enabled = true
-            )
+            if (BuildConfig.BUILD_TYPE != "release") {
+                ActionButton(
+                    icon = R.drawable.ic_info_24dp,
+                    label = stringResource(R.string.onboard),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOnboardClick,
+                    context = context,
+                    enabled = true
+                )
+            }
 
             ActionButton(
                 icon = R.drawable.ic_description_24dp,
