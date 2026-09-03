@@ -68,6 +68,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,7 +105,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
-import com.ttop.audiodeck.ui.component.compose.BackupRestoreCollapsibleAppBarScaffold
+import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithCheckBox
 import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.EmptyViewColors
@@ -305,10 +306,17 @@ class BackupActivity : AbsThemeActivity() {
             )
         }
 
-        BackupRestoreCollapsibleAppBarScaffold(
+        CollapsibleAppBarScaffold(
             onBackClick = onBack,
             title = stringResource(R.string.backup_restore_title),
-            context = context,
+            colors =  TopAppBarColors(
+                containerColor = Color(context.surfaceColor()),
+                scrolledContainerColor = Color(context.surfaceColor()),
+                navigationIconContentColor = Color(context.primaryColor()),
+                titleContentColor  = Color(context.primaryColor()),
+                actionIconContentColor= Color(context.primaryColor()),
+                subtitleContentColor= Color(context.primaryColor()),
+            ),
             actions = {
                 TopAppBarMenu(
                     showItemIcons = true,

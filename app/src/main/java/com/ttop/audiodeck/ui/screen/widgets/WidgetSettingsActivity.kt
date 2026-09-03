@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -18,8 +20,10 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,8 +45,8 @@ import com.ttop.audiodeck.core.appwidgets.config.WidgetSetting
 import com.ttop.audiodeck.core.appwidgets.config.WidgetValue
 import com.ttop.audiodeck.core.appwidgets.widgetsByReceiver
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
+import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
-import com.ttop.audiodeck.ui.component.compose.WidgetCollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import kotlinx.coroutines.launch
@@ -75,13 +79,19 @@ class WidgetSettingsActivity : AbsThemeActivity() {
 
         setContent {
             AudioDeckTheme {
-                WidgetCollapsibleAppBarScaffold(
+                CollapsibleAppBarScaffold(
                     title = info.loadLabel(packageManager),
-                    playerViewModel = playerViewModel,
+                    colors =  TopAppBarColors(
+                        containerColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                        scrolledContainerColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                        navigationIconContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                        titleContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                        actionIconContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                        subtitleContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black
+                    ),
                     onBackClick = { finish() }
                 ) { padding ->
                     WidgetSettingsList(
-                        playerViewModel = playerViewModel,
                         settings = widget.settings,
                         stored = stored,
                         onChanged = { config -> apply(widget, appWidgetId, config) },
@@ -106,7 +116,6 @@ class WidgetSettingsActivity : AbsThemeActivity() {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WidgetSettingsList(
-    playerViewModel: PlayerViewModel,
     settings: List<WidgetSetting>,
     stored: WidgetConfig,
     onChanged: (WidgetConfig) -> Unit,
@@ -128,7 +137,14 @@ private fun WidgetSettingsList(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
         settings.forEachIndexed { index, setting ->
-            val shapes = ListItemDefaults.segmentedShapes(index, settings.size)
+            val shapes = ListItemDefaults.segmentedShapes(index, settings.size).copy(
+                shape = ListItemDefaults.segmentedShapes(index, settings.size).shape,
+                selectedShape = ListItemDefaults.segmentedShapes(index, settings.size).shape,
+                pressedShape = ListItemDefaults.segmentedShapes(index, settings.size).shape,
+                focusedShape= ListItemDefaults.segmentedShapes(index, settings.size).shape,
+                hoveredShape = ListItemDefaults.segmentedShapes(index, settings.size).shape,
+                draggedShape = ListItemDefaults.segmentedShapes(index, settings.size).shape
+            )
             when (setting) {
                 is WidgetSetting.Switch -> {
                     val checked = setting.read(config)
@@ -136,10 +152,55 @@ private fun WidgetSettingsList(
                         checked = checked,
                         onCheckedChange = { change(setting.write(config, it)) },
                         shapes = shapes,
-                        colors = segmentedColors(),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                            contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            leadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            trailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            overlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            supportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            disabledContainerColor = if (isSystemInDarkTheme()) Color.White else Color.Black.copy(0.5f),
+                            disabledContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledLeadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledTrailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledOverlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledSupportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            selectedContainerColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                            selectedContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedLeadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedTrailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedOverlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedSupportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedContainerColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                            draggedContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedLeadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedTrailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedOverlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedSupportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                        ),
                         verticalAlignment = Alignment.CenterVertically,
                         leadingContent = { SettingIcon(setting.icon) },
-                        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+                        trailingContent = { Switch(
+                            checked = checked,
+                            onCheckedChange = null,
+                            colors = SwitchDefaults.colors(
+                                checkedIconColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                                checkedThumbColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                                checkedTrackColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                                uncheckedIconColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                                uncheckedThumbColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                                uncheckedTrackColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                                disabledCheckedIconColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                                disabledCheckedThumbColor = if (isSystemInDarkTheme()) Color.White else Color.Black.copy(0.5f),
+                                disabledCheckedTrackColor = if (isSystemInDarkTheme()) Color.White else Color.Black.copy(0.5f),
+                                disabledUncheckedIconColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                                disabledUncheckedThumbColor = if (isSystemInDarkTheme()) Color.White else Color.Black.copy(0.5f),
+                                disabledUncheckedTrackColor = if (isSystemInDarkTheme()) Color.White else Color.Black.copy(0.5f),
+                                checkedBorderColor = Color.Transparent,
+                                uncheckedBorderColor = Color.Transparent,
+                                disabledCheckedBorderColor = Color.Transparent,
+                                disabledUncheckedBorderColor = Color.Transparent
+                            )) },
                         supportingContent = { Text(stringResource(setting.summary)) }
                     ) {
                         Text(stringResource(setting.title))
@@ -152,7 +213,32 @@ private fun WidgetSettingsList(
                         onClick = { choosing = setting },
                         shapes = shapes,
                         enabled = available,
-                        colors = segmentedColors(),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                            contentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            leadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            trailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            overlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            supportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            disabledContainerColor = if (isSystemInDarkTheme()) Color.White else Color.Black.copy(0.5f),
+                            disabledContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledLeadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledTrailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledOverlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            disabledSupportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White.copy(0.5f),
+                            selectedContainerColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                            selectedContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedLeadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedTrailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedOverlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            selectedSupportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedContainerColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
+                            draggedContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedLeadingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedTrailingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedOverlineContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                            draggedSupportingContentColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
+                        ),
                         verticalAlignment = Alignment.CenterVertically,
                         leadingContent = { SettingIcon(setting.icon) },
                         supportingContent = { Text(stringResource(setting.read(config).label)) }
@@ -166,7 +252,6 @@ private fun WidgetSettingsList(
 
     choosing?.let { setting ->
         ChoiceDialog(
-            playerViewModel = playerViewModel,
             setting = setting,
             selected = setting.read(config),
             onSelected = { value ->
@@ -180,7 +265,6 @@ private fun WidgetSettingsList(
 
 @Composable
 private fun ChoiceDialog(
-    playerViewModel: PlayerViewModel,
     setting: WidgetSetting.Choice,
     selected: WidgetValue,
     onSelected: (WidgetValue) -> Unit,
@@ -196,7 +280,7 @@ private fun ChoiceDialog(
                     DialogListItemWithRadio(
                         title = stringResource(value.label),
                         isSelected = value == selected,
-                        color = Color(playerViewModel.colorScheme.primaryColor),
+                        color = if (isSystemInDarkTheme()) Color.White else Color.Black,
                         onClick = { onSelected(value) }
                     )
                 }
@@ -204,17 +288,11 @@ private fun ChoiceDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                Text(stringResource(R.string.cancel), color = if (isSystemInDarkTheme()) Color.White else Color.Black)
             }
         }
     )
 }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer
-)
 
 @Composable
 private fun SettingIcon(icon: Int) {

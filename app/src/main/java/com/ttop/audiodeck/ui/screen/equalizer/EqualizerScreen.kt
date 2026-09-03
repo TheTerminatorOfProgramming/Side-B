@@ -61,6 +61,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -626,7 +627,14 @@ fun EqualizerScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         miniPlayerMargin = 0,
-        playerColorScheme = playerColorScheme,
+        colors = TopAppBarColors(
+            containerColor = playerColorScheme.surface,
+            scrolledContainerColor = playerColorScheme.surface,
+            navigationIconContentColor = playerColorScheme.primary,
+            titleContentColor  = playerColorScheme.primary,
+            actionIconContentColor= playerColorScheme.primary,
+            subtitleContentColor= playerColorScheme.primary,
+        ),
         onBackClick = onBackClick
     ) { contentPadding ->
         LazyColumn(

@@ -57,8 +57,7 @@ fun MaterialSwitch(
                 contentDescription = null,
                 modifier = Modifier
                     .padding(start = 8.dp, end = 16.dp)
-                    .size(24.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    .size(24.dp)
             )
         }
         Column(
@@ -95,6 +94,7 @@ fun MaterialSwitch(
                         HapticFeedbackType.ToggleOff
                     )
                 }
+                onClick()
             },
             modifier = Modifier.padding(start = 12.dp, end = 6.dp),
             colors =  switchColors,
