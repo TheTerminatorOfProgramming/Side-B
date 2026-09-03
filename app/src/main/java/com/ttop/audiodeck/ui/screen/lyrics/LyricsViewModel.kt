@@ -18,8 +18,6 @@ import com.ttop.audiodeck.data.repository.LyricsRepository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
-import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.model.network.NetworkFeature.*
 import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.extensions.isTablet

@@ -2,7 +2,6 @@ package com.ttop.audiodeck.data.remote.lyrics.api.betterlyrics
 
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
-import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.BetterLyricsResponse

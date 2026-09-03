@@ -71,15 +71,6 @@ object Preferences : KoinComponent {
         get() = preferences.getStringSet("requested_permissions", emptySet()).orEmpty()
         set(value) = preferences.edit { putStringSet("requested_permissions", value) }
 
-    /**
-     * When ON (the default), only callers in `allowed_media_browser_callers` may browse the media library
-     * (Android Auto, Assistant, etc.). When OFF, any caller is allowed - needed
-     * for unofficial Android-Auto clients or other free media client. See [PackageValidator.isAllowedCaller].
-     */
-    var enforceKnownCallers: Boolean
-        get() = preferences.getBoolean(ENFORCE_KNOWN_CALLERS, true)
-        set(value) = preferences.edit { putBoolean(ENFORCE_KNOWN_CALLERS, value) }
-
     var generalTheme: String
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
@@ -414,4 +405,3 @@ const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
 const val IS_FROM_PLAYER = "is_from_player"
 const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
-const val ENFORCE_KNOWN_CALLERS = "enforce_known_callers"

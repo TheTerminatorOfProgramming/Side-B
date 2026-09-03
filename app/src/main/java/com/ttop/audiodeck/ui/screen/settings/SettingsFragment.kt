@@ -79,7 +79,6 @@ import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
-import com.ttop.audiodeck.util.ENFORCE_KNOWN_CALLERS
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
@@ -514,12 +513,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
 
         findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(ENFORCE_KNOWN_CALLERS)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true

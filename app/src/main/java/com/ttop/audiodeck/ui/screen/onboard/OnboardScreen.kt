@@ -115,13 +115,9 @@ import com.ttop.audiodeck.extensions.getStoragePermissions
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.openAppDetailsSettings
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.ui.theme.customTypography
-import com.ttop.audiodeck.ui.theme.defaultTypography
 import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme

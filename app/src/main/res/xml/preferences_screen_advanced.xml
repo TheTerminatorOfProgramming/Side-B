@@ -22,14 +22,6 @@
             app:summary="@string/voice_search_summary"
             app:title="@string/voice_search_title" />
 
-        <SwitchPreferenceCompat
-            app:defaultValue="true"
-            app:iconSpaceReserved="true"
-            app:key="enforce_known_callers"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/enforce_known_callers_summary"
-            app:title="@string/enforce_known_callers_title" />
-
     </PreferenceCategory>
 
     <PreferenceCategory

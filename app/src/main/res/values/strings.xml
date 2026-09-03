@@ -341,8 +341,6 @@
     <string name="custom_font_title">Custom font</string>
     <string name="enable_experimental_summary">Enables the experimental settings.</string>
     <string name="enable_experimental_title">Enable experimental</string>
-    <string name="enforce_known_callers_title">Enforce Known Callers to browse the library</string>
-    <string name="enforce_known_callers_summary">When on, only trusted apps (Android Auto, Assistant, etc.) may browse the media library. Turn off to allow any app to browse it — like open source Android Auto clients.</string>
     <string name="rotation_lock_title">Rotation lock</string>
     <string name="round_artwork_summary">Use round artwork instead of square.</string>
     <string name="round_artwork_title">Round artwork</string>
