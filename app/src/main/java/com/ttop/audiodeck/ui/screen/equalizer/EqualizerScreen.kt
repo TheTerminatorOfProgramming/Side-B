@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,8 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +53,7 @@ import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -62,10 +66,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +81,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,13 +99,16 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ShareCompat
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.equalizer.EqBand
 import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
 import com.ttop.audiodeck.core.model.equalizer.ReplayGainState
 import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqProfile
+import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqSyncState
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.data.local.room.AutoEqEntity
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.MIME_TYPE_PLAIN_TEXT
@@ -123,8 +134,11 @@ import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.util.Preferences
 import org.koin.compose.viewmodel.koinActivityViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import java.util.Locale
+
 private const val PRESET_NAME_MAX_LENGTH = 48
 
 private enum class ProfilesMode(@StringRes val nameRes: Int) {
@@ -135,13 +149,14 @@ private enum class ProfilesMode(@StringRes val nameRes: Int) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EqualizerScreen(
-    libraryViewModel: LibraryViewModel,
-    eqViewModel: EqualizerViewModel,
-    playerViewModel: PlayerViewModel = koinActivityViewModel(),
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    libraryViewModel: LibraryViewModel = koinActivityViewModel(),
+    eqViewModel: EqualizerViewModel = koinViewModel(),
+    playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+
     val hapticFeedback = LocalHapticFeedback.current
 
     val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
@@ -155,7 +170,7 @@ fun EqualizerScreen(
     }
 
     val importAutoEqProfileLauncher = rememberLauncherForActivityResult(OpenDocument()) { data: Uri? ->
-        eqViewModel.requestAutoEqImport(context, data)
+        eqViewModel.requestAutoEqImport(data)
     }
 
     var exportableContent by remember { mutableStateOf<String?>(null) }
@@ -171,7 +186,7 @@ fun EqualizerScreen(
                 context.showToast(R.string.select_a_file_containing_autoeq_params)
             } else {
                 importProfileLauncher.launch(arrayOf(MIME_TYPE_APPLICATION))
-                context.showToast(R.string.select_a_file_containing_booming_eq_profiles)
+                context.showToast(R.string.select_a_file_containing_audiodeck_eq_profiles)
             }
         } catch (_: ActivityNotFoundException) {
             context.showToast("File picker not found")
@@ -189,7 +204,8 @@ fun EqualizerScreen(
         }
     }
 
-    var expandedMenu by remember { mutableStateOf(false) }
+    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState(LibraryMargin(0))
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     val eqState by eqViewModel.eqState.collectAsState()
@@ -205,6 +221,8 @@ fun EqualizerScreen(
     val compressor by eqViewModel.compressorState.collectAsState()
     val limiter by eqViewModel.limiterState.collectAsState()
     val replayGain by eqViewModel.replayGainState.collectAsState()
+
+    val autoEqSyncState by eqViewModel.autoEqSyncState.collectAsState()
 
     val availableBandCounts = remember(eqBandCapabilities, eqState.proMode) {
         eqBandCapabilities.getAvailableBandCounts(eqState.proMode)
@@ -248,28 +266,101 @@ fun EqualizerScreen(
     var showSetEngineDialog by remember { mutableStateOf(false) }
     var showResetEqDialog by remember { mutableStateOf(false) }
 
-    var showImportDialog by remember { mutableStateOf(false) }
-    var profilesToImport by remember { mutableStateOf<List<EqProfile>>(emptyList()) }
-    val importRequestEvent by eqViewModel.importRequestEvent.collectAsState(null)
-    LaunchedEffect(importRequestEvent) {
-        importRequestEvent?.let {
-            if (it.success) {
-                profilesToImport = it.profiles
-                showImportDialog = true
-            } else {
-                context.showToast(it.messageRes)
-            }
-        }
+    LaunchedEffect(showProfileSelectorDialog) {
+        if (!showProfileSelectorDialog)
+            eqViewModel.searchAutoEq("")
     }
 
-    val importResultEvent by eqViewModel.importResultEvent.collectAsState(null)
-    LaunchedEffect(importResultEvent) {
-        importResultEvent?.let {
-            if (it.success && it.imported > 0) {
-                context.showToast(context.getString(R.string.imported_x_profiles, it.imported))
-            } else {
-                context.showToast(it.messageRes)
+    var showImportDialog by remember { mutableStateOf(false) }
+    var profilesToImport by remember { mutableStateOf<List<EqProfile>>(emptyList()) }
+    var importAutoEqProfileState by remember { mutableStateOf<Pair<AutoEqProfile, Boolean>?>(null) }
+    var showExportDialog by remember { mutableStateOf(false) }
+    var changeBandCountState by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
+
+    val uiEvent by eqViewModel.uiEvent.collectAsState(null)
+    LaunchedEffect(uiEvent) {
+        when (val event = uiEvent) {
+            is EqualizerUiEvent.Action -> {
+                if (event.messageRes != 0) context.showToast(event.messageRes)
+                if (event.canDismiss) {
+                    showProfileSaverDialog = false
+                    editProfileState = null
+                    importAutoEqProfileState = null
+                }
             }
+            is EqualizerUiEvent.Deletion -> {
+                if (event.success) {
+                    val message = if (event.isAutoEq) {
+                        context.getString(R.string.autoeq_profile_x_deleted, event.profileName)
+                    } else {
+                        context.getString(R.string.profile_x_deleted, event.profileName)
+                    }
+                    context.showToast(message)
+                }
+                deleteProfileState = null
+            }
+            is EqualizerUiEvent.ExportRequest -> {
+                if (event.success && event.data != null) {
+                    exportableContent = event.data.second
+                    try {
+                        exportProfileLauncher.launch(event.data.first)
+                        context.showToast(R.string.select_a_file_to_save_the_exported_profiles)
+                    } catch (_: ActivityNotFoundException) {
+                        exportableContent = null
+                        context.showToast("File picker not found")
+                    }
+                } else if (event.messageRes != 0) {
+                    context.showToast(event.messageRes)
+                }
+            }
+            is EqualizerUiEvent.ExportResult -> {
+                if (event.success && event.uri != null && event.mimeType != null) {
+                    if (event.isShare) {
+                        shareConfiguration(event.uri, event.mimeType)
+                    } else {
+                        shareProfileState = Pair(event.uri, event.mimeType)
+                    }
+                } else if (event.messageRes != 0) {
+                    context.showToast(event.messageRes)
+                }
+            }
+            is EqualizerUiEvent.ImportRequest -> {
+                if (event.success) {
+                    profilesToImport = event.profiles
+                    showImportDialog = true
+                } else if (event.messageRes != 0) {
+                    context.showToast(event.messageRes)
+                }
+            }
+            is EqualizerUiEvent.ImportResult -> {
+                if (event.success && event.count > 0) {
+                    context.showToast(context.getString(R.string.imported_x_profiles, event.count))
+                } else if (event.messageRes != 0) {
+                    context.showToast(event.messageRes)
+                }
+            }
+            is EqualizerUiEvent.AutoEqSyncResult -> {
+                if (event.success && event.count > 0) {
+                    context.showToast(context.getString(R.string.autoeq_sync_success, event.count))
+                } else {
+                    context.showToast(R.string.autoeq_sync_failed)
+                }
+            }
+            is EqualizerUiEvent.AutoEqImportRequest -> {
+                if (event.success && event.profile != null) {
+                    importAutoEqProfileState = Pair(event.profile, true)
+                } else if (event.messageRes != 0) {
+                    context.showToast(event.messageRes)
+                }
+            }
+            is EqualizerUiEvent.BandCountChange -> {
+                if (event.success) {
+                    context.showToast(R.string.band_configuration_changed_successfully)
+                } else {
+                    context.showToast(R.string.band_configuration_could_not_be_changed)
+                }
+            }
+            null -> {}
         }
     }
 
@@ -289,18 +380,6 @@ fun EqualizerScreen(
         )
     }
 
-    var importAutoEqProfileState by remember { mutableStateOf<Pair<AutoEqProfile, Boolean>?>(null) }
-    val importAutoEqRequestEvent by eqViewModel.autoEqImportRequestEvent.collectAsState(null)
-    LaunchedEffect(importAutoEqRequestEvent) {
-        importAutoEqRequestEvent?.let {
-            if (it.success && it.profile != null) {
-                importAutoEqProfileState = Pair(it.profile, true)
-            } else {
-                context.showToast(it.messageRes)
-            }
-        }
-    }
-
     importAutoEqProfileState?.let { (profile, showDialog) ->
         if (showDialog) {
             InputDialog(
@@ -317,50 +396,6 @@ fun EqualizerScreen(
                 },
                 onDismiss = { importAutoEqProfileState = null }
             )
-        }
-    }
-
-    val autoEqImportResultEvent by eqViewModel.autoEqImportResultEvent.collectAsState(null)
-    LaunchedEffect(autoEqImportResultEvent) {
-        autoEqImportResultEvent?.let {
-            context.showToast(it.messageRes)
-            if (it.canDismiss) {
-                importAutoEqProfileState = null
-            }
-        }
-    }
-
-    var showExportDialog by remember { mutableStateOf(false) }
-    val exportRequestEvent by eqViewModel.exportRequestEvent.collectAsState(null)
-    LaunchedEffect(exportRequestEvent) {
-        exportRequestEvent?.let {
-            if (it.success && it.profileExportData != null) {
-                exportableContent = it.profileExportData.second
-                try {
-                    exportProfileLauncher.launch(it.profileExportData.first)
-                    context.showToast(R.string.select_a_file_to_save_the_exported_profiles)
-                } catch (_: ActivityNotFoundException) {
-                    exportableContent = null
-                    context.showToast("File picker not found")
-                }
-            } else {
-                context.showToast(it.messageRes)
-            }
-        }
-    }
-
-    val exportResultEvent by eqViewModel.exportResultEvent.collectAsState(null)
-    LaunchedEffect(exportResultEvent) {
-        exportResultEvent?.let {
-            if (it.success && it.data != null && it.mimeType != null) {
-                if (it.isShareRequest) {
-                    shareConfiguration(it.data, it.mimeType)
-                } else {
-                    shareProfileState = Pair(it.data, it.mimeType)
-                }
-            } else {
-                context.showToast(it.messageRes)
-            }
         }
     }
 
@@ -396,66 +431,26 @@ fun EqualizerScreen(
         )
     }
 
-    val saveResultEvent by eqViewModel.saveResultEvent.collectAsState(null)
-    LaunchedEffect(saveResultEvent) {
-        saveResultEvent?.let {
-            context.showToast(it.messageRes)
-            if (it.canDismiss) {
-                showProfileSaverDialog = false
-            }
-        }
-    }
-
     if (showProfileSaverDialog) {
         ProfileSaverDialog(
+            playerColorScheme = playerColorScheme,
             onConfirm = { profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType> ->
                 eqViewModel.saveProfile(profileName, allowReplace, associatedDevices)
             },
-            playerColorScheme = playerColorScheme,
             onDismiss = { showProfileSaverDialog = false }
         )
-    }
-
-    val renameResultEvent by eqViewModel.renameResultEvent.collectAsState(null)
-    LaunchedEffect(renameResultEvent) {
-        renameResultEvent?.let {
-            context.showToast(it.messageRes)
-            if (it.canDismiss) {
-                editProfileState = null
-            }
-        }
     }
 
     editProfileState?.let { (targetProfile, showDialog) ->
         if (showDialog) {
             ProfileEditorDialog(
+                playerColorScheme = playerColorScheme,
                 profile = targetProfile,
                 onConfirm = { newName, newAssociations ->
                     eqViewModel.editProfile(targetProfile, newName, newAssociations)
                 },
-                playerColorScheme = playerColorScheme,
                 onDismiss = { editProfileState = null }
             )
-        }
-    }
-
-    val deleteResultEvent by eqViewModel.deleteResultEvent.collectAsState(null)
-    LaunchedEffect(deleteResultEvent) {
-        deleteResultEvent?.let {
-            if (it.success && deleteProfileState != null) {
-                if (it.autoEqProfile) {
-                    context.showToast(
-                        context.getString(R.string.autoeq_profile_x_deleted, it.profileName)
-                    )
-                } else {
-                    context.showToast(
-                        context.getString(R.string.profile_x_deleted, it.profileName)
-                    )
-                }
-            }
-            if (it.canDismiss) {
-                deleteProfileState = null
-            }
         }
     }
 
@@ -471,18 +466,6 @@ fun EqualizerScreen(
                 playerColorScheme = playerColorScheme,
                 onDismiss = { deleteProfileState = null }
             )
-        }
-    }
-
-    var changeBandCountState by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
-    val changeBandCountEvent by eqViewModel.changeBandCountEvent.collectAsState(null)
-    LaunchedEffect(changeBandCountEvent) {
-        changeBandCountEvent?.let { (success, _) ->
-            if (success) {
-                context.showToast(R.string.band_configuration_changed_successfully)
-            } else {
-                context.showToast(R.string.band_configuration_could_not_be_changed)
-            }
         }
     }
 
@@ -506,9 +489,13 @@ fun EqualizerScreen(
     }
 
     if (showProfileSelectorDialog) {
+        val autoEqSearchResults by eqViewModel.autoEqSearchState.collectAsState(emptyList())
         ProfileSelectorDialog(
+            playerColorScheme = playerColorScheme,
             profiles = eqProfiles,
             autoEqProfiles = autoEqProfiles,
+            autoEqSearchResults = autoEqSearchResults,
+            autoEqSyncState = autoEqSyncState,
             selectedProfile = eqCurrentProfile,
             onSelectEqProfile = { profile ->
                 eqViewModel.setEqualizerProfile(profile)
@@ -518,11 +505,16 @@ fun EqualizerScreen(
                 eqViewModel.setAutoEqProfile(profile)
                 showProfileSelectorDialog = false
             },
+            onSelectRemoteAutoEqProfile = { entity ->
+                eqViewModel.setRemoteAutoEqProfile(entity)
+                showProfileSelectorDialog = false
+            },
+            onSearchAutoEq = { eqViewModel.searchAutoEq(it) },
             onEditEqProfile = { profile -> editProfileState = Pair(profile, true) },
             onDeleteEqProfile = { profile -> deleteProfileState = Pair(profile, true) },
             onDeleteAutoEqProfile = { eqViewModel.deleteAutoEqProfile(it) },
             onImportAutoEqProfile = { importProfiles(autoEq = true) },
-            playerColorScheme = playerColorScheme,
+            onSyncAutoEq = { eqViewModel.syncAutoEqDatabase() },
             onDismiss = { showProfileSelectorDialog = false }
         )
     }
@@ -554,6 +546,10 @@ fun EqualizerScreen(
             playerColorScheme = playerColorScheme,
             onDismiss = { showResetEqDialog = false }
         )
+    }
+
+    LaunchedEffect(Unit) {
+        eqViewModel.syncAutoEqDatabase(fetchRemote = false)
     }
 
     CollapsibleAppBarScaffold(
@@ -592,11 +588,17 @@ fun EqualizerScreen(
                         enabled = eqState.isUsable
                     ),
                     MenuItem.Button.DropDown(
+                        text = stringResource(R.string.sync_autoeq_database),
+                        icon = painterResource(R.drawable.ic_restart_alt_24dp),
+                        onClick = { eqViewModel.syncAutoEqDatabase() },
+                        enabled = eqState.isUsable && autoEqSyncState !is AutoEqSyncState.Syncing
+                    ),
+                    MenuItem.Button.DropDown(
                         text = stringResource(R.string.set_eq_engine_title),
                         icon = painterResource(R.drawable.ic_equalizer_24dp),
                         onClick = { showSetEngineDialog = true },
                         enabled = !eqState.isDisabledByReason,
-                        visible = true
+                        visible = EqEngineMode.isSwitchingSupported()
                     ),
                     MenuItem.Button.Checkable(
                         text = stringResource(R.string.eq_pro_mode),
@@ -631,9 +633,9 @@ fun EqualizerScreen(
             containerColor = playerColorScheme.surface,
             scrolledContainerColor = playerColorScheme.surface,
             navigationIconContentColor = playerColorScheme.primary,
-            titleContentColor  = playerColorScheme.primary,
-            actionIconContentColor= playerColorScheme.primary,
-            subtitleContentColor= playerColorScheme.primary,
+            titleContentColor = playerColorScheme.primary,
+            actionIconContentColor = playerColorScheme.primary,
+            subtitleContentColor = playerColorScheme.primary,
         ),
         onBackClick = onBackClick
     ) { contentPadding ->
@@ -692,6 +694,11 @@ fun EqualizerScreen(
                     item {
                         TitledCard(
                             title = stringResource(R.string.eq_profile_title),
+                            titleEndContent = {
+                               SyncProgressIndicator(
+                                    autoEqSyncState
+                                )
+                            },
                             icon = painterResource(R.drawable.ic_equalizer_24dp),
                             color = playerColorScheme.primary,
                             fontSize = TextUnit.Unspecified,
@@ -733,7 +740,6 @@ fun EqualizerScreen(
 
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
-                                        tint = contentColor,
                                         contentDescription = null,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -810,7 +816,6 @@ fun EqualizerScreen(
                         }else {
                             playerColorScheme.primary.copy(0.5f)
                         }
-
                         TitledCard(
                             title = stringResource(R.string.graphic_eq_label),
                             icon = painterResource(R.drawable.ic_graphic_eq_24dp),
@@ -1160,7 +1165,18 @@ fun EqualizerScreen(
                     if (eqState.proMode) {
                         item {
                             SwitchCard(
-                                onCheckedChange = { eqViewModel.setCompressor(enabled = it) },
+                                onCheckedChange = { newValue ->
+                                    if (newValue) {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOn
+                                        )
+                                    }else {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOff
+                                        )
+                                    }
+                                    eqViewModel.setCompressor(enabled = newValue)
+                                },
                                 checked = compressor.enabled && eqState.enabled,
                                 title = stringResource(R.string.compressor_label),
                                 icon = painterResource(R.drawable.ic_instant_mix_24dp),
@@ -1266,7 +1282,7 @@ fun EqualizerScreen(
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     ResetButton(
-                                        playerColorScheme,
+                                        playerColorScheme = playerColorScheme,
                                         onClick = {
                                             eqViewModel.resetCompressor()
                                         }
@@ -1279,7 +1295,19 @@ fun EqualizerScreen(
                     if (eqState.proMode) {
                         item {
                             SwitchCard(
-                                onCheckedChange = { eqViewModel.setLimiter(enabled = it) },
+                                onCheckedChange = { newValue ->
+                                    if (newValue) {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOn
+                                        )
+                                    } else {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ToggleOff
+                                        )
+                                    }
+
+                                    eqViewModel.setLimiter(enabled = newValue)
+                                },
                                 checked = limiter.enabled && eqState.enabled,
                                 title = stringResource(R.string.limiter_label),
                                 icon = painterResource(R.drawable.ic_instant_mix_24dp),
@@ -1503,30 +1531,29 @@ private fun EQBandSlider(
 private fun ProfileSelectorDialog(
     profiles: List<EqProfile>,
     autoEqProfiles: List<AutoEqProfile>,
+    autoEqSearchResults: List<AutoEqEntity>,
+    autoEqSyncState: AutoEqSyncState,
     selectedProfile: EqProfile,
     onSelectEqProfile: (EqProfile) -> Unit,
     onSelectAutoEqProfile: (AutoEqProfile) -> Unit,
+    onSelectRemoteAutoEqProfile: (AutoEqEntity) -> Unit,
+    onSearchAutoEq: (String) -> Unit,
     onEditEqProfile: (EqProfile) -> Unit,
     onDeleteEqProfile: (EqProfile) -> Unit,
     onDeleteAutoEqProfile: (AutoEqProfile) -> Unit,
     onImportAutoEqProfile: () -> Unit,
+    onSyncAutoEq: () -> Unit,
     playerColorScheme: PlayerColorScheme,
     onDismiss: () -> Unit
 ) {
     var profilesMode by remember { mutableStateOf(ProfilesMode.EQ) }
 
-    ModalBottomSheet(
-        containerColor = playerColorScheme.surface,
-        onDismissRequest = onDismiss,
-        dragHandle = null
-    ) {
-        Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp)
-        ) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp)) {
             Text(
                 text = stringResource(R.string.select_profile),
                 color = playerColorScheme.primary,
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmallEmphasized
             )
 
             Spacer(Modifier.height(16.dp))
@@ -1570,51 +1597,141 @@ private fun ProfileSelectorDialog(
                 }
 
                 ProfilesMode.AutoEq -> {
-                    if (autoEqProfiles.isEmpty()) {
-                        EmptyView(
-                            icon = painterResource(R.drawable.ic_equalizer_24dp),
-                            title = stringResource(R.string.no_autoeq_profiles),
-                            button = {
-                                Button(
-                                    onClick = onImportAutoEqProfile,
-                                    colors = ButtonColors(
-                                        containerColor = playerColorScheme.primary,
-                                        contentColor = playerColorScheme.surface,
-                                        disabledContainerColor = playerColorScheme.primary,
-                                        disabledContentColor = playerColorScheme.surface,
-                                    )) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_file_open_24dp),
-                                        tint = playerColorScheme.surface,
-                                        contentDescription = null
-                                    )
-                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                    Text(
-                                        text = stringResource(R.string.import_autoeq_profile),
-                                        color = playerColorScheme.surface)
-                                }
+                    Column(Modifier.fillMaxSize()) {
+                        var searchQuery by remember { mutableStateOf("") }
+                        val focusRequester = remember { FocusRequester() }
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = {
+                                searchQuery = it
+                                onSearchAutoEq(it)
                             },
-                            colors = EmptyViewColors(
-                                iconColor = playerColorScheme.surface,
-                                iconContainerColor = playerColorScheme.primary,
-                                titleColor =  playerColorScheme.primary,
-                                textColor = playerColorScheme.primary
-                            ),
-                            modifier = Modifier.fillMaxSize()
+                            placeholder = { Text(stringResource(R.string.search_autoeq_placeholder)) },
+                            trailingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), null) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
                         )
-                    } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                        ) {
-                            itemsIndexed(autoEqProfiles) { index, profile ->
-                                AutoEqProfileItem(
-                                    shapes = ListItemDefaults.segmentedShapes(index, autoEqProfiles.size),
-                                    profile = profile,
-                                    onClick = { onSelectAutoEqProfile(profile) },
-                                    playerColorScheme = playerColorScheme,
-                                    onDeleteClick = { onDeleteAutoEqProfile(profile) }
-                                )
+
+                        if (autoEqProfiles.isEmpty() && autoEqSearchResults.isEmpty() && searchQuery.isEmpty()) {
+                            when (autoEqSyncState) {
+                                is AutoEqSyncState.Syncing -> {
+                                    Box(Modifier.fillMaxSize()) {
+                                        if (autoEqSyncState.isIndeterminate) {
+                                            CircularWavyProgressIndicator(Modifier.align(Alignment.Center))
+                                        } else {
+                                            CircularWavyProgressIndicator(
+                                                progress = { autoEqSyncState.fraction },
+                                                modifier = Modifier.align(Alignment.Center)
+                                            )
+                                        }
+                                    }
+                                }
+                                else -> {
+                                    EmptyView(
+                                        icon = painterResource(R.drawable.ic_equalizer_24dp),
+                                        title = stringResource(R.string.no_autoeq_profiles),
+                                        subtitle = when (autoEqSyncState) {
+                                            is AutoEqSyncState.Success -> {
+                                                stringResource(
+                                                    R.string.import_or_type_to_search_autoeq_profiles,
+                                                    autoEqSyncState.count
+                                                )
+                                            }
+
+                                            else -> stringResource(R.string.import_or_sync_autoeq_database)
+                                        },
+                                        button = {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Button(onClick = onImportAutoEqProfile,
+                                                    colors = ButtonColors(
+                                                        containerColor = playerColorScheme.primary,
+                                                        contentColor = playerColorScheme.surface,
+                                                        disabledContainerColor = playerColorScheme.primary,
+                                                        disabledContentColor = playerColorScheme.surface,
+                                                    )
+                                                ) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.ic_file_open_24dp),
+                                                        tint = playerColorScheme.surface,
+                                                        contentDescription = null
+                                                    )
+                                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                                    Text(
+                                                        text = stringResource(R.string.import_autoeq_profile),
+                                                        color = playerColorScheme.surface)
+                                                }
+                                                when (autoEqSyncState) {
+                                                    is AutoEqSyncState.Success -> {
+                                                        TextButton(onClick = { focusRequester.requestFocus() }) {
+                                                            Icon(
+                                                                painter = painterResource(R.drawable.ic_search_24dp),
+                                                                tint = playerColorScheme.surface,
+                                                                contentDescription = null
+                                                            )
+                                                            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                                            Text(
+                                                                text = stringResource(R.string.autoeq_search_device_name),
+                                                                color = playerColorScheme.surface)
+                                                        }
+                                                    }
+
+                                                    else -> {
+                                                        TextButton(onClick = onSyncAutoEq) {
+                                                            Icon(
+                                                                painter = painterResource(R.drawable.ic_restart_alt_24dp),
+                                                                tint = playerColorScheme.surface,
+                                                                contentDescription = null
+                                                            )
+                                                            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                                            Text(
+                                                                text = stringResource(R.string.sync_autoeq_database),
+                                                                color = playerColorScheme.surface)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        colors = EmptyViewColors(
+                                            iconColor = playerColorScheme.surface,
+                                            iconContainerColor = playerColorScheme.primary,
+                                            titleColor = playerColorScheme.primary,
+                                            textColor = playerColorScheme.primary
+                                        ),
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                contentPadding = PaddingValues(bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                                modifier = Modifier.padding(top = 12.dp)
+                            ) {
+                                if (autoEqSearchResults.isNotEmpty()) {
+                                    itemsIndexed(autoEqSearchResults) { index, entity ->
+                                        RemoteAutoEqProfileItem(
+                                            shapes = ListItemDefaults.segmentedShapes(index, autoEqSearchResults.size),
+                                            entity = entity,
+                                            playerColorScheme = playerColorScheme,
+                                            onClick = { onSelectRemoteAutoEqProfile(entity) }
+                                        )
+                                    }
+                                } else {
+                                    itemsIndexed(autoEqProfiles) { index, profile ->
+                                        AutoEqProfileItem(
+                                            shapes = ListItemDefaults.segmentedShapes(index, autoEqProfiles.size),
+                                            profile = profile,
+                                            onClick = { onSelectAutoEqProfile(profile) },
+                                            playerColorScheme = playerColorScheme,
+                                            onDeleteClick = { onDeleteAutoEqProfile(profile) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1651,8 +1768,8 @@ private fun ProfileSaverDialog(
             Spacer(Modifier.height(4.dp))
 
             ProfileAssociationView(
-                isChecked = { associatedDevices.contains(it) },
                 playerColorScheme = playerColorScheme,
+                isChecked = { associatedDevices.contains(it) },
                 onDeviceStateChange = { device, isChecked ->
                     if (isChecked)
                         associatedDevices.add(device)
@@ -1863,7 +1980,7 @@ private fun EqualizerProfileItem(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
-    playerColorScheme: PlayerColorScheme,
+    playerColorScheme: PlayerColorScheme
 ) {
     SegmentedListItem(
         onClick = onClick,
@@ -1876,7 +1993,7 @@ private fun EqualizerProfileItem(
         leadingContent = {
             Icon(
                 painter = painterResource(R.drawable.ic_equalizer_24dp),
-                tint = playerColorScheme.primary,
+                tint = playerColorScheme.surface,
                 contentDescription = null
             )
         },
@@ -1886,12 +2003,14 @@ private fun EqualizerProfileItem(
                     IconButton(onClick = onEditClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_edit_24dp),
+                            tint = playerColorScheme.surface,
                             contentDescription = "Edit profile ${profile.getName(LocalContext.current)}"
                         )
                     }
                     IconButton(onClick = onDeleteClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_24dp),
+                            tint = playerColorScheme.surface,
                             contentDescription = "Delete profile ${profile.getName(LocalContext.current)}"
                         )
                     }
@@ -1911,6 +2030,7 @@ private fun EqualizerProfileItem(
     ) {
         Text(
             text = profile.getName(LocalContext.current),
+            color = playerColorScheme.surface,
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1942,7 +2062,6 @@ private fun AutoEqProfileItem(
             )
         },
         trailingContent = {
-
             IconButton(onClick = onDeleteClick) {
                 Icon(
                     painter = painterResource(R.drawable.ic_delete_24dp),
@@ -1954,6 +2073,47 @@ private fun AutoEqProfileItem(
     ) {
         Text(
             text = profile.name,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RemoteAutoEqProfileItem(
+    entity: AutoEqEntity,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+    playerColorScheme: PlayerColorScheme,
+    modifier: Modifier = Modifier,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = playerColorScheme.primary,
+            selectedContainerColor = playerColorScheme.primary
+        ),
+        leadingContent = {
+            Icon(
+                painter = painterResource(R.drawable.ic_equalizer_24dp),
+                contentDescription = null
+            )
+        },
+        supportingContent = {
+            Text(
+                text = "${entity.source} • ${entity.rig} • ${entity.form}",
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        modifier = modifier
+    ) {
+        Text(
+            text = entity.label,
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -2015,7 +2175,8 @@ private fun EngineSelectorDialog(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = playerColorScheme.primary,
                     contentColor = playerColorScheme.surface
-                )) {
+                )
+            ) {
                 Text(stringResource(android.R.string.ok))
             }
         },
@@ -2024,7 +2185,8 @@ private fun EngineSelectorDialog(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = playerColorScheme.primary
-                )) {
+                )
+            ) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
@@ -2086,42 +2248,47 @@ private fun ParameterSlider(
     var paramLevel by remember(value) {
         mutableFloatStateOf(value)
     }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 4.dp)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(vertical = 8.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = playerColorScheme.surface,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(72.dp)
+            overflow = TextOverflow.Ellipsis
         )
-        Slider(
-            value = paramLevel,
-            onValueChange = { paramLevel = it },
-            onValueChangeFinished = { onValueChangeFinished(paramLevel) },
-            valueRange = range,
-            enabled = enabled,
-            colors = SliderDefaults.colors(
-                thumbColor = playerColorScheme.surface,
-                activeTrackColor = playerColorScheme.surface,
-                activeTickColor = playerColorScheme.primary,
-                inactiveTrackColor = playerColorScheme.primary,
-                inactiveTickColor = playerColorScheme.primary,
-                disabledThumbColor = playerColorScheme.surface.copy(0.5f),
-                disabledActiveTrackColor = playerColorScheme.surface.copy(0.5f),
-                disabledActiveTickColor = playerColorScheme.primary.copy(0.5f),
-                disabledInactiveTrackColor = playerColorScheme.primary.copy(0.5f),
-                disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)
-            ),
-            modifier = Modifier.weight(1f)
-        )
-        EQValueText(
-            text = (format + unit).format(Locale.ROOT, paramLevel),
-            playerColorScheme = playerColorScheme
-        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Slider(
+                value = paramLevel,
+                onValueChange = { paramLevel = it },
+                onValueChangeFinished = { onValueChangeFinished(paramLevel) },
+                valueRange = range,
+                enabled = enabled,
+                colors = SliderDefaults.colors(
+                    thumbColor = playerColorScheme.surface,
+                    activeTrackColor = playerColorScheme.surface,
+                    activeTickColor = playerColorScheme.primary,
+                    inactiveTrackColor = playerColorScheme.primary,
+                    inactiveTickColor = playerColorScheme.primary,
+                    disabledThumbColor = playerColorScheme.surface.copy(0.5f),
+                    disabledActiveTrackColor = playerColorScheme.surface.copy(0.5f),
+                    disabledActiveTickColor = playerColorScheme.primary.copy(0.5f),
+                    disabledInactiveTrackColor = playerColorScheme.primary.copy(0.5f),
+                    disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)
+                ),
+                modifier = Modifier.weight(1f)
+            )
+
+            EQValueText(
+                text = (format + unit).format(Locale.ROOT, paramLevel),
+                playerColorScheme = playerColorScheme
+            )
+        }
     }
 }
 
@@ -2157,5 +2324,26 @@ private fun ResetButton(
             stringResource(R.string.reset_action),
             color = playerColorScheme.surface
         )
+    }
+}
+
+@Composable
+private fun SyncProgressIndicator(
+    autoEqSyncState: AutoEqSyncState,
+    modifier: Modifier = Modifier
+) {
+    if (autoEqSyncState is AutoEqSyncState.Syncing) {
+        if (autoEqSyncState.isIndeterminate) {
+            CircularProgressIndicator(
+                strokeWidth = 3.dp,
+                modifier = modifier.size(24.dp)
+            )
+        } else {
+            CircularProgressIndicator(
+                progress = { autoEqSyncState.fraction },
+                strokeWidth = 3.dp,
+                modifier = modifier.size(24.dp)
+            )
+        }
     }
 }

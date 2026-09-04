@@ -32,6 +32,8 @@ import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.data.model.ContentType
+import com.ttop.audiodeck.data.model.network.NetworkFeature
+import com.ttop.audiodeck.data.remote.github.model.GitHubRelease
 import com.ttop.audiodeck.extensions.navigation.detailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.toEnum
@@ -39,12 +41,20 @@ import com.ttop.audiodeck.playback.library.SearchQueryProvider
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
+import com.ttop.audiodeck.ui.screen.update.UpdateDialog
+import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
+import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.util.Preferences
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * @author Christians M. A. (mardous)
  */
 class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
+
+    private val updateViewModel: UpdateViewModel by viewModel()
+
+    private var release: GitHubRelease? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +65,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         val shortcutManager = getSystemService<ShortcutManager>()
         shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
+
+        prepareUpdateViewModel()
 
         requestedOrientation = when(Preferences.rotationLock) {
             "disabled" -> {
@@ -191,7 +203,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     //binding.sheetView.visibility = View.VISIBLE
                 }
 
-                R.id.nav_queue,
                 R.id.nav_lyrics_editor,
                 R.id.nav_play_info,
                 R.id.nav_about,
@@ -300,6 +311,44 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     }
                     if (result.failed) {
                         showToast(R.string.unplayable_file)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun prepareUpdateViewModel() {
+        updateViewModel.run {
+            updateEventObservable.observe(this@MainActivity) { event ->
+                event.getContentIfNotConsumed()?.let { result ->
+                    when (result.state) {
+                        UpdateSearchResult.State.Completed -> {
+                            val release = result.data ?: return@let
+                            if (result.wasFromUser || release.isDownloadable(this@MainActivity)) {
+                                val existingDialog = supportFragmentManager.findFragmentByTag("UPDATE_FOUND")
+                                if (existingDialog == null) {
+                                    if (release.isNewer(this@MainActivity)) {
+                                        UpdateDialog().show(supportFragmentManager, "UPDATE_FOUND")
+                                    }else {
+                                        showToast(R.string.the_app_is_up_to_date)
+                                    }
+
+                                }
+                            }
+                        }
+                        UpdateSearchResult.State.Failed -> {
+                            if (result.wasFromUser) {
+                                showToast(R.string.could_not_check_for_updates)
+                            }
+                        }
+                        else -> {}
+                    }
+                }
+            }
+            updateEvent?.peekContent().let { updateState ->
+                if (updateState == null || updateState.state == UpdateSearchResult.State.Idle) {
+                    if (NetworkFeature.Updater.isAvailable) {
+                        searchForUpdate(false)
                     }
                 }
             }

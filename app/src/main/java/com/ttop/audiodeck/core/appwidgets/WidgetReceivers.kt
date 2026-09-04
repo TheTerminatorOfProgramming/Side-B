@@ -12,7 +12,7 @@ import com.ttop.audiodeck.core.appwidgets.widget.GridWidget
 import com.ttop.audiodeck.core.appwidgets.widget.LibraryWidget
 
 /** Refresh ony any change so Widgets dont go stale */
-abstract class BoomingWidgetReceiver : GlanceAppWidgetReceiver() {
+abstract class AudioDeckWidgetReceiver : GlanceAppWidgetReceiver() {
 
     final override val glanceAppWidget get() = widgetFor(this)
 
@@ -32,15 +32,15 @@ abstract class BoomingWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class CardWidgetReceiver : BoomingWidgetReceiver()
+class CardWidgetReceiver : AudioDeckWidgetReceiver()
 
-class CircleWidgetReceiver : BoomingWidgetReceiver()
+class CircleWidgetReceiver : AudioDeckWidgetReceiver()
 
-class CookieWidgetReceiver : BoomingWidgetReceiver()
+class CookieWidgetReceiver : AudioDeckWidgetReceiver()
 
-class GridWidgetReceiver : BoomingWidgetReceiver()
+class GridWidgetReceiver : AudioDeckWidgetReceiver()
 
-class LibraryWidgetReceiver : BoomingWidgetReceiver()
+class LibraryWidgetReceiver : AudioDeckWidgetReceiver()
 
 internal val widgetsByReceiver: Map<String, AudioDeckWidget> = mapOf(
     CardWidgetReceiver::class.java.name to CardWidget(),
@@ -50,5 +50,5 @@ internal val widgetsByReceiver: Map<String, AudioDeckWidget> = mapOf(
     LibraryWidgetReceiver::class.java.name to LibraryWidget()
 )
 
-internal fun widgetFor(receiver: BoomingWidgetReceiver): GlanceAppWidget =
+internal fun widgetFor(receiver: AudioDeckWidgetReceiver): GlanceAppWidget =
     widgetsByReceiver.getValue(receiver.javaClass.name)

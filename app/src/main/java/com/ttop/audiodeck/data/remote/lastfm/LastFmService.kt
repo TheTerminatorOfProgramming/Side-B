@@ -156,7 +156,7 @@ class LastFmService(private val client: HttpClient) {
 
     companion object {
         private const val BASE_URL = "https://ws.audioscrobbler.com/2.0/"
-        private const val USER_AGENT = "Booming Music/${BuildConfig.VERSION_NAME} (https://github.com/mardous/BoomingMusic)"
+        private const val USER_AGENT = "AudioDeck/${BuildConfig.VERSION_NAME} (https://github.com/TheTerminatorOfProgramming/AudioDeck)"
         private const val API_KEY = BuildConfig.LASTFM_API_KEY
         private const val API_SECRET = BuildConfig.LASTFM_SECRET
     }

@@ -520,7 +520,7 @@ private fun ConfigurationStepContent(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.AUTO)
-    val googleFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
+    //val googleFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val roundArtwork by preferences.observeKeyAsState(ROUND_ARTWORK, false)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
@@ -595,32 +595,32 @@ private fun ConfigurationStepContent(
             )
         }
 
-        item {
-            OnboardPreference(
-                title = stringResource(R.string.custom_font_title),
-                checked = googleFont,
-                onCheckedChange = { newValue ->
-                    if (newValue) {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOn
-                        )
-                    }else {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOff
-                        )
-                    }
-
-                    preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) } },
-                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(1, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
-                )
-            )
-        }
+//        item {
+//            OnboardPreference(
+//                title = stringResource(R.string.custom_font_title),
+//                checked = googleFont,
+//                onCheckedChange = { newValue ->
+//                    if (newValue) {
+//                        hapticFeedback.performHapticFeedback(
+//                            HapticFeedbackType.ToggleOn
+//                        )
+//                    }else {
+//                        hapticFeedback.performHapticFeedback(
+//                            HapticFeedbackType.ToggleOff
+//                        )
+//                    }
+//
+//                    preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) } },
+//                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
+//                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+//                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+//                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+//                    focusedShape= ListItemDefaults.segmentedShapes(1, 2).shape,
+//                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+//                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
+//                )
+//            )
+//        }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
 

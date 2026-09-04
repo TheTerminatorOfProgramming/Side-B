@@ -27,14 +27,6 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:key="use_custom_font"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/custom_font_summary"
-            app:title="@string/custom_font_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
             app:key="round_artwork"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/round_artwork_summary"

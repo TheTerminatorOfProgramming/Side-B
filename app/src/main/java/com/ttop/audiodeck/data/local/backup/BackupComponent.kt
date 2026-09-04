@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.data.local.backup
 
+import com.ttop.audiodeck.core.AudioDeckDatabase
 import org.koin.core.component.KoinComponent
 import java.io.File
 import java.util.zip.ZipEntry
@@ -40,6 +41,8 @@ open class BackupComponent : KoinComponent {
 
         const val FIRST_BACKUP_VERSION = 1
         const val CURRENT_BACKUP_VERSION = 2
+        const val LEGACY_DB_VERSION = 5
+        const val CURRENT_DB_VERSION = AudioDeckDatabase.VERSION
     }
 
     protected fun ZipEntry.isSettingsEntry(settingsName: String): Boolean {

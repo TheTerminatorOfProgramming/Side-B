@@ -44,7 +44,7 @@ fun AudioDeckTheme(
     val googleFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
 
     MaterialTheme(
-        typography = if (googleFont) customTypography else defaultTypography,
+        typography = defaultTypography, //if (googleFont) customTypography else defaultTypography,
         colorScheme = when (generalTheme) {
             GeneralTheme.MD3 -> {
                 if (isSystemInDarkTheme()) {

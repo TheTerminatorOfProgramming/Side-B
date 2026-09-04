@@ -6,9 +6,13 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.getSystemService
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.Preferences.requireString
+import com.ttop.audiodeck.util.UpdateSearchMode
 import org.koin.core.component.get
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.util.concurrent.TimeUnit
 
 sealed class NetworkFeature(
     protected val preferenceKey: String,
@@ -63,6 +67,25 @@ sealed class NetworkFeature(
         object NowPlaying : ListenBrainz(LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false)
     }
 
+    data object Updater : NetworkFeature(UPDATE_SEARCH_MODE_KEY, false) {
+        override val isAvailableForCurrentPolicy: Boolean
+            get() = true
+
+        override val isEnabled: Boolean
+            get() {
+                val updateMode = preferences.requireString(preferenceKey, UpdateSearchMode.NEVER)
+                val minElapsedMillis = when (updateMode) {
+                    UpdateSearchMode.EVERY_DAY -> TimeUnit.DAYS.toMillis(1)
+                    UpdateSearchMode.EVERY_FIFTEEN_DAYS -> TimeUnit.DAYS.toMillis(15)
+                    UpdateSearchMode.WEEKLY -> TimeUnit.DAYS.toMillis(7)
+                    UpdateSearchMode.MONTHLY -> TimeUnit.DAYS.toMillis(30)
+                    else -> -1
+                }
+                val elapsedMillis = System.currentTimeMillis() - Preferences.lastUpdateSearch
+                return ((minElapsedMillis > -1) && elapsedMillis >= minElapsedMillis)
+            }
+    }
+
     companion object : KoinComponent {
         const val ALLOW_ONLINE_ARTIST_IMAGES_KEY = "allow_online_artist_images"
         const val ALLOW_ONLINE_ALBUM_COVERS_KEY = "allow_online_album_covers"
@@ -74,7 +97,7 @@ sealed class NetworkFeature(
         const val LASTFM_INFO_ENABLED_KEY = "lastfm_info_enabled"
         const val LISTENBRAINZ_SCROBBLING_ENABLED_KEY = "listenbrainz_scrobbling_enabled"
         const val LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY = "listenbrainz_now_playing_enabled"
-
+        const val UPDATE_SEARCH_MODE_KEY = "update_search_mode"
         fun isOnline(): Boolean {
             val context = get<Context>()
             val cm = context.getSystemService<ConnectivityManager>() ?: return false

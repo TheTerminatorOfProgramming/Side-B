@@ -53,10 +53,13 @@ import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
+import com.ttop.audiodeck.extensions.requestContext
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackForSwitch
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
 import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
@@ -69,6 +72,8 @@ import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
+import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
+import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
 import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
@@ -205,6 +210,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
+    private val updateViewModel: UpdateViewModel by activityViewModel()
 
     @OptIn(DelicateCoroutinesApi::class)
 
@@ -532,6 +538,34 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        val updateSearchPreference = findPreference<ProgressIndicatorPreference>("search_for_update")
+        if (updateSearchPreference != null) {
+            updateSearchPreference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+                updateViewModel.searchForUpdate(true)
+                true
+            }
+
+            updateViewModel.updateEventObservable.observe(viewLifecycleOwner) {
+                val result = it.peekContent()
+                when (result.state) {
+                    UpdateSearchResult.State.Searching -> {
+                        updateSearchPreference.showProgressIndicator()
+                        updateSearchPreference.isEnabled = false
+                        updateSearchPreference.summary = getString(R.string.checking_please_wait)
+                    }
+
+                    UpdateSearchResult.State.Completed,
+                    UpdateSearchResult.State.Failed -> {
+                        updateSearchState(updateSearchPreference, result.executedAtMillis)
+                    }
+
+                    else -> {
+                        updateSearchState(updateSearchPreference, Preferences.lastUpdateSearch)
+                    }
+                }
+            }
+        }
+
         findPreference<Preference>("about")?.apply {
             setOnPreferenceClickListener {
                 view?.performHapticFeedback()
@@ -588,6 +622,14 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             imageLoader.diskCache?.clear()
         } catch (e: Exception) {
             Log.e("LibraryPreferencesFragment", "Failed to clear image loader cache", e)
+        }
+    }
+
+    private fun updateSearchState(preference: ProgressIndicatorPreference?, lastUpdateSearch: Long) {
+        requestContext {
+            preference?.hideProgressIndicator()
+            preference?.isEnabled = true
+            preference?.summary = getString(R.string.last_update_search_x, it.dateStr(lastUpdateSearch))
         }
     }
 

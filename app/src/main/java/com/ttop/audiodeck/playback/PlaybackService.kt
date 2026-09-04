@@ -146,7 +146,7 @@ class PlaybackService :
         override suspend fun snapshot(needs: Set<WidgetData>) = buildPlaybackState(needs)
     })
 
-    private val playerThread = HandlerThread("Booming-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
+    private val playerThread = HandlerThread("AudioDeck-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
     private val balanceProcessor: BalanceAudioProcessor by inject()
     private val replayGainProcessor: ReplayGainAudioProcessor by inject()
 

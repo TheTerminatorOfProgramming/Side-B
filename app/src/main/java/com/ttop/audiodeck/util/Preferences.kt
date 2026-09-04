@@ -310,6 +310,14 @@ object Preferences : KoinComponent {
             preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
         }
 
+    var lastUpdateSearch: Long
+        get() = preferences.getLong(LAST_UPDATE_SEARCH, -1)
+        set(value) = preferences.edit { putLong(LAST_UPDATE_SEARCH, value) }
+
+    var lastUpdateId: Long
+        get() = preferences.getLong(LAST_UPDATE_ID, -1)
+        set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -356,6 +364,15 @@ interface ImageSize {
     }
 }
 
+interface UpdateSearchMode {
+    companion object {
+        const val EVERY_DAY = "every_day"
+        const val WEEKLY = "weekly"
+        const val EVERY_FIFTEEN_DAYS = "every_fifteen_days"
+        const val MONTHLY = "monthly"
+        const val NEVER = "never"
+    }
+}
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
 const val LAST_PAGE = "last_page"
@@ -405,3 +422,5 @@ const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
 const val IS_FROM_PLAYER = "is_from_player"
 const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
+const val LAST_UPDATE_SEARCH = "last_update_search"
+const val LAST_UPDATE_ID = "last_update_id"

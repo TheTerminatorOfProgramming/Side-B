@@ -316,7 +316,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                             args = QueueFragmentArgs.Builder()
                                                 .setFromPlayer(true)
                                                 .build()
-                                                .toBundle()
+                                                .toBundle(),
+                                            hidePlayer = false
                                         )
                                     }
                                 } else {
@@ -326,12 +327,14 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                         args = QueueFragmentArgs.Builder()
                                             .setFromPlayer(true)
                                             .build()
-                                            .toBundle()
+                                            .toBundle(),
+                                        hidePlayer = false
                                     )
                                 }
                             }
 
-                            NowPlayingScreen.Compact -> {
+                            NowPlayingScreen.Compact,
+                            NowPlayingScreen.Simple -> {
                                 if (!requireContext().resources.isTablet) {
                                     goToDestination(
                                         activity = requireActivity(),
@@ -339,7 +342,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                         args = QueueFragmentArgs.Builder()
                                             .setFromPlayer(true)
                                             .build()
-                                            .toBundle()
+                                            .toBundle(),
+                                        hidePlayer = false
                                     )
                                 }
                             }
@@ -351,21 +355,9 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                     args = QueueFragmentArgs.Builder()
                                         .setFromPlayer(true)
                                         .build()
-                                        .toBundle()
+                                        .toBundle(),
+                                    hidePlayer = false
                                 )
-                            }
-
-                            NowPlayingScreen.Simple -> {
-                                if (!requireContext().resources.isTablet) {
-                                    goToDestination(
-                                        activity = requireActivity(),
-                                        destinationId = R.id.nav_queue,
-                                        args = QueueFragmentArgs.Builder()
-                                            .setFromPlayer(true)
-                                            .build()
-                                            .toBundle()
-                                    )
-                                }
                             }
                         }
                         true
@@ -497,14 +489,15 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             NowPlayingAction.OpenPlayQueue -> {
                 requireView().performHapticFeedback()
-                            goToDestination(
-                activity = requireActivity(),
-                destinationId = R.id.nav_queue,
-                args = QueueFragmentArgs.Builder()
-                    .setFromPlayer(true)
-                    .build()
-                    .toBundle()
-            )
+                goToDestination(
+                    activity = requireActivity(),
+                    destinationId = R.id.nav_queue,
+                    args = QueueFragmentArgs.Builder()
+                        .setFromPlayer(true)
+                        .build()
+                        .toBundle(),
+                    hidePlayer = false
+                )
                 true
             }
 
@@ -687,6 +680,7 @@ fun goToDestination(
     activity: Activity,
     destinationId: Int,
     args: Bundle? = null,
+    hidePlayer: Boolean = true,
     removeTransition: Boolean = false,
     singleTop: Boolean = true
 ) {
@@ -698,10 +692,12 @@ fun goToDestination(
             currentFragment(R.id.fragment_container)?.exitTransition = null
         }
 
-        //Hide Bottom Bar First, else Bottom Sheet doesn't collapse fully
-        setBottomNavVisibility(false)
-        if (getBottomSheetBehavior().state == BottomSheetBehavior.STATE_EXPANDED) {
-            collapsePanel()
+        if (hidePlayer) {
+            //Hide Bottom Bar First, else Bottom Sheet doesn't collapse fully
+            setBottomNavVisibility(false)
+            if (getBottomSheetBehavior().state == BottomSheetBehavior.STATE_EXPANDED) {
+                collapsePanel()
+            }
         }
 
         Handler(Looper.getMainLooper()).postDelayed(250) {

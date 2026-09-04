@@ -408,7 +408,7 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
                                                 Color(context.primaryColor())
                                             }
                                         ),
-                                        modifier = Modifier.fillParentMaxSize()
+                                        modifier = Modifier.fillMaxSize()
                                     )
                                 }
                             }

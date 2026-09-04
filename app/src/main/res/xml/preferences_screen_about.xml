@@ -3,7 +3,7 @@
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
-        app:title="@string/about_title">
+        app:title="@string/help_header">
 
         <Preference
             app:title="@string/backup_restore_title"
@@ -11,6 +11,13 @@
             app:persistent="false"
             app:layout="@layout/list_item_view"
             app:key="backup_and_restore" />
+
+        <com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
+            app:title="@string/search_for_update_title"
+            app:persistent="false"
+            app:layout="@layout/list_item_view"
+            app:widgetLayout="@layout/preference_progressbar"
+            app:key="search_for_update"/>
 
         <Preference
             app:key="about"

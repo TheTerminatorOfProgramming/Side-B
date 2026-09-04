@@ -35,9 +35,6 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class EqualizerFragment : Fragment() {
-
-    private val libraryViewModel: LibraryViewModel by activityViewModel()
-    private val equalizerViewModel: EqualizerViewModel by viewModel()
     private val playerViewModel: PlayerViewModel by activityViewModel()
 
     private val arguments: EqualizerFragmentArgs by navArgs()
@@ -54,8 +51,6 @@ class EqualizerFragment : Fragment() {
             setContent {
                 AudioDeckTheme {
                     EqualizerScreen(
-                        libraryViewModel = libraryViewModel,
-                        eqViewModel = equalizerViewModel,
                         onBackClick = { findNavController().navigateUp() }
                     )
                 }

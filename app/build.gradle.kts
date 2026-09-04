@@ -1,8 +1,11 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.ResValue
+import org.gradle.kotlin.dsl.assign
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Properties
+import kotlin.text.ifEmpty
+import kotlin.text.substringBefore
 
 plugins {
     alias(libs.plugins.android)
@@ -20,12 +23,6 @@ abstract class DateValueSourceCode : ValueSource<Int, ValueSourceParameters.None
     }
 }
 
-abstract class DateValueSourceName : ValueSource<String, ValueSourceParameters.None> {
-    override fun obtain(): String {
-        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-    }
-}
-
 
 android {
     compileSdk = 37
@@ -37,7 +34,7 @@ android {
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = providers.of(DateValueSourceName::class.java) {}.get()
+        versionName = "2.5.0"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -127,6 +124,39 @@ android {
 }
 
 androidComponents {
+    androidComponents {
+        onVariants { variant ->
+            val flavorProps = loadFlavorProperties(variant.flavorName)
+            flavorProps.forEach { (key, value) ->
+                variant.buildConfigFields?.put(key.toString(), BuildConfigField("String", "\"$value\"", null))
+            }
+
+            val lastFmKey = getProperties("local.properties")?.getProperty("LASTFM_API_KEY") ?: System.getenv("LASTFM_API_KEY") ?: ""
+
+            val lastFmSecret = getProperties("local.properties")?.getProperty("LASTFM_SECRET") ?: System.getenv("LASTFM_SECRET") ?: ""
+
+            variant.buildConfigFields?.putAll(
+                mapOf(
+                    "LASTFM_API_KEY" to BuildConfigField("String", "\"$lastFmKey\"", "LastFM API Key"),
+                    "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret")
+                )
+            )
+
+            variant.resValues.put(
+                variant.makeResValueKey("bool", "enable_lastfm_integration"),
+                ResValue(lastFmKey.isNotEmpty().toString(), "Enable LastFM integration")
+            )
+
+            variant.outputs.forEach { output ->
+                val filter = output.filters.joinToString("-") { it.identifier }
+                val abi = filter.ifEmpty { "universal" }
+                output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
+            }
+        }
+    }
+
+
+
     onVariants { variant ->
         val localProperties = getProperties("local.properties")
         val lastFmKey = localProperties?.getProperty("LASTFM_API_KEY") ?: System.getenv("LASTFM_API_KEY") ?: ""
@@ -176,6 +206,34 @@ fun getProperties(fileName: String): Properties? {
 
 fun Properties.property(key: String) =
     this.getProperty(key) ?: "$key missing"
+
+fun loadFlavorProperties(flavorName: String?): Properties {
+    val finalProps = Properties()
+    val publicProperties = getProperties("public.properties")
+    if (publicProperties != null) {
+        for ((key, value) in publicProperties.entries) {
+            val keySplit = key.toString().split(".")
+            if (keySplit.size == 2) {
+                if (keySplit[0].equals(flavorName, ignoreCase = true)) {
+                    finalProps[keySplit[1]] = value
+                }
+            } else {
+                finalProps[key] = value
+            }
+        }
+    }
+    return finalProps
+}
+
+fun runGitCommand(command: String): String {
+    return try {
+        providers.exec {
+            commandLine(command.split(" "))
+        }.standardOutput.asText.get().trim()
+    } catch (e: Exception) {
+        ""
+    }
+}
 
 dependencies {
     implementation(libs.androidx.ui.graphics)

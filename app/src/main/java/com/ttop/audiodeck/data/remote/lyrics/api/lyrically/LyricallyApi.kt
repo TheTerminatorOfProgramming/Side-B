@@ -25,6 +25,7 @@ import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricText
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricsResponse
+import com.ttop.audiodeck.util.Constants.USER_AGENT
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
@@ -35,6 +36,9 @@ import io.ktor.client.request.parameter
 import io.ktor.http.HttpHeaders
 import io.ktor.http.userAgent
 import org.apache.commons.text.similarity.JaroWinklerSimilarity
+import kotlin.collections.copy
+import kotlin.collections.get
+import kotlin.compareTo
 import kotlin.math.abs
 
 /**
@@ -205,10 +209,7 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
     }
 
     companion object {
-        private const val TAG = "LyricallyApi"
-
+        private const val LYRICALLY_API_URL = BuildConfig.LYRICALLY_API_URL
         private val JW_SIMILARITY = JaroWinklerSimilarity()
-        private const val USER_AGENT = "BoomingMusic/${BuildConfig.VERSION_NAME}"
-        private const val LYRICALLY_API_URL = "https://lyrics.paxsenix.org/apple-music/lyrics"
     }
 }

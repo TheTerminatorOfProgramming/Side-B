@@ -39,10 +39,6 @@ import kotlin.getValue
  */
 class SoundSettingsFragment : BottomSheetDialogFragment() {
 
-    private val viewModel: EqualizerViewModel by viewModel()
-
-    private val playerViewModel: PlayerViewModel by activityViewModel()
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -65,7 +61,7 @@ class SoundSettingsFragment : BottomSheetDialogFragment() {
             )
             setContent {
                 AudioDeckTheme {
-                    SoundSettingsSheet(viewModel, playerViewModel)
+                    SoundSettingsSheet()
                 }
             }
         }

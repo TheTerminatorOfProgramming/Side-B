@@ -162,7 +162,8 @@ open class MiniPlayerFragment: Fragment(if (Preferences.roundArtwork) R.layout.f
                 args = QueueFragmentArgs.Builder()
                     .setFromPlayer(false)
                     .build()
-                    .toBundle()
+                    .toBundle(),
+                hidePlayer = false
             )
             view.performHapticFeedback()
         }

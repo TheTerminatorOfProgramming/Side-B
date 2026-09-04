@@ -29,6 +29,7 @@ import com.ttop.audiodeck.data.local.backup.BackupManager
 import com.ttop.audiodeck.data.repository.*
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
+import com.ttop.audiodeck.data.remote.github.GitHubService
 import com.ttop.audiodeck.data.remote.jsonHttpClient
 import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.listenbrainz.ListenBrainzService
@@ -57,6 +58,7 @@ import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerViewModel
 import com.ttop.audiodeck.ui.screen.backup.BackupViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
+import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -66,6 +68,7 @@ import org.koin.dsl.module
 val networkModule = module {
     factory { jsonHttpClient(okHttpClient = get()) }
     factory { provideOkHttp(context = get()) }
+    single { GitHubService(context = androidContext(), client = get()) }
     single { DeezerService(client = get()) }
     single { LastFmService(client = get()) }
     single { ListenBrainzService(client = get()) }
@@ -95,6 +98,7 @@ private val mainModule = module {
             context = androidContext(),
             balanceProcessor = get(),
             replayGainProcessor = get(),
+            eqRepository = get(),
             audioOutputObserver = get()
         )
     }
@@ -127,7 +131,8 @@ private val roomModule = module {
             .addMigrations(
                 AudioDeckDatabase.MIGRATION_1_2,
                 AudioDeckDatabase.MIGRATION_2_3,
-                AudioDeckDatabase.MIGRATION_3_4
+                AudioDeckDatabase.MIGRATION_3_4,
+                AudioDeckDatabase.MIGRATION_4_5
             )
             .build()
     }
@@ -154,6 +159,9 @@ private val roomModule = module {
 
     factory {
         get<AudioDeckDatabase>().lyricsDao()
+    }
+    factory {
+        get<AudioDeckDatabase>().autoEqDao()
     }
 }
 
@@ -242,6 +250,10 @@ private val dataModule = module {
             musicBrainzService = get()
         )
     } bind NetworkRepository::class
+
+    single {
+        RealAutoEqRepository(gitHubService = get(), autoEqDao = get())
+    } bind AutoEqRepository::class
 }
 
 private val viewModule = module {
@@ -255,7 +267,6 @@ private val viewModule = module {
 
     viewModel {
         EqualizerViewModel(
-            contentResolver = get(),
             equalizerManager = get(),
             audioOutputObserver = get(),
             mediaStoreWriter = get()
@@ -324,6 +335,10 @@ private val viewModule = module {
 
     viewModel {
         AboutViewModel()
+    }
+
+    viewModel {
+        UpdateViewModel(updateService = get())
     }
 
     viewModel {
