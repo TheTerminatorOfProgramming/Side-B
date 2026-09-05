@@ -28,11 +28,9 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class EqualizerFragment : Fragment() {
     private val playerViewModel: PlayerViewModel by activityViewModel()

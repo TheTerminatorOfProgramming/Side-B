@@ -43,7 +43,7 @@ sealed class NetworkFeature(
 
     sealed class Lyrics(preferenceKey: String, isOnByDefault: Boolean) :
         NetworkFeature(preferenceKey, isOnByDefault) {
-        object LRCLib : Lyrics(LRCLIB_ENABLED_KEY, true)
+        object LRCLib : Lyrics(LRCLIB_ENABLED_KEY, false)
         object BetterLyrics : Lyrics(BETTERLYRICS_ENABLED_KEY, false)
         object Lyrically : Lyrics(LYRICALLY_ENABLED_KEY, false) {
             override val isAvailableForCurrentPolicy: Boolean

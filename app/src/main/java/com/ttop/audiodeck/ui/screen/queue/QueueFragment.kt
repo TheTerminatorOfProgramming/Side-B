@@ -40,7 +40,6 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 

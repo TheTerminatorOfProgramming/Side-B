@@ -8,7 +8,6 @@ import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.remote.github.model.GitHubRelease
 import com.ttop.audiodeck.databinding.DialogUpdateInfoBinding

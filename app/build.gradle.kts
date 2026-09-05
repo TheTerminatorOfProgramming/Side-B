@@ -1,11 +1,9 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.ResValue
-import org.gradle.kotlin.dsl.assign
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Properties
 import kotlin.text.ifEmpty
-import kotlin.text.substringBefore
 
 plugins {
     alias(libs.plugins.android)

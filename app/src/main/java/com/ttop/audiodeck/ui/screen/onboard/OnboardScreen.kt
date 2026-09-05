@@ -124,7 +124,6 @@ import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROUND_ARTWORK
-import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import org.koin.androidx.compose.koinViewModel
 
 private const val PLACEHOLDER = "%s"

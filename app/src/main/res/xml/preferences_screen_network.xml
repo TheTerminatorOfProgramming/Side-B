@@ -38,6 +38,7 @@
 
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:icon="@drawable/ic_person_24dp"
+            app:isPreferenceVisible="false"
             app:key="lastfm_login"
             app:layout="@layout/list_item_view"
             app:summary="@string/lastfm_login_summary"
@@ -47,6 +48,7 @@
             app:defaultValue="false"
             app:dependency="lastfm_login"
             app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
             app:key="lastfm_scrobbling_enabled"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/lastfm_scrobbling_summary"
@@ -56,6 +58,7 @@
             app:defaultValue="false"
             app:dependency="lastfm_login"
             app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
             app:key="lastfm_now_playing_enabled"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/lastfm_now_playing_summary"
@@ -72,6 +75,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:isPreferenceVisible="false"
         app:layout="@layout/preference_category_title"
         app:title="@string/listenbrainz_title">
 

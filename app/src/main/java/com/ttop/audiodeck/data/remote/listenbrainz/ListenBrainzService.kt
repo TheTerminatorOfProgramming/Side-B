@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.data.remote.listenbrainz
 
-import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.remote.listenbrainz.model.ListenBrainzResponse
 import com.ttop.audiodeck.data.remote.listenbrainz.model.ListenBrainzSubmission
 import com.ttop.audiodeck.data.remote.listenbrainz.model.ListenBrainzTokenValidationResponse

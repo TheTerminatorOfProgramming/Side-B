@@ -17,6 +17,7 @@
             app:persistent="false"
             app:layout="@layout/list_item_view"
             app:widgetLayout="@layout/preference_progressbar"
+            app:isPreferenceVisible="@bool/updater_enabled"
             app:key="search_for_update"/>
 
         <Preference

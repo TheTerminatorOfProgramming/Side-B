@@ -40,6 +40,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
@@ -91,6 +92,7 @@ import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
@@ -200,7 +202,8 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            ENABLE_EXPERIMENTAL -> requireActivity().recreate()
+            ENABLE_EXPERIMENTAL,
+            LYRIC_PROVIDERS_ENABLED-> requireActivity().recreate()
         }
     }
 }
@@ -227,6 +230,27 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         addPreferencesFromResource(R.xml.preferences_screen_about)
 
         findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+        findPreference<Preference>("lyric_providers")?.isVisible = Preferences.enableLyricProviders
+
+        if (resources.isTablet) {
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
+
+            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = false
+            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = true
+
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = false
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = true
+        }else {
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = true
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = false
+
+            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = true
+            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = false
+
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = false
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -399,6 +423,12 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue as Boolean
+            view?.performHapticFeedbackForSwitch(value)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(LYRIC_PROVIDERS_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true

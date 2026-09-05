@@ -36,9 +36,6 @@ import io.ktor.client.request.parameter
 import io.ktor.http.HttpHeaders
 import io.ktor.http.userAgent
 import org.apache.commons.text.similarity.JaroWinklerSimilarity
-import kotlin.collections.copy
-import kotlin.collections.get
-import kotlin.compareTo
 import kotlin.math.abs
 
 /**

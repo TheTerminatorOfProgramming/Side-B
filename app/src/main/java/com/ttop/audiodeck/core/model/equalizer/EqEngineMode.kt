@@ -1,8 +1,5 @@
 package com.ttop.audiodeck.core.model.equalizer
 
-import android.media.audiofx.AudioEffect
-import android.os.Build
-import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
 import java.util.UUID

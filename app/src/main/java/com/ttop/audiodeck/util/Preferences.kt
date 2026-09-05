@@ -318,6 +318,10 @@ object Preferences : KoinComponent {
         get() = preferences.getLong(LAST_UPDATE_ID, -1)
         set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
 
+    var enableLyricProviders: Boolean
+        get() = preferences.getBoolean(LYRIC_PROVIDERS_ENABLED, false)
+        set(value) = preferences.edit { putBoolean(LYRIC_PROVIDERS_ENABLED, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -424,3 +428,4 @@ const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
 const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
+const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"

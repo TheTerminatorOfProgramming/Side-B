@@ -28,8 +28,6 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.ttop.audiodeck.App
-import com.ttop.audiodeck.BuildConfig
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.files.asReadableFileSize
 import com.ttop.audiodeck.extensions.packageInfo
 import com.ttop.audiodeck.extensions.showToast
@@ -41,8 +39,6 @@ import kotlinx.serialization.Serializable
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.io.File
-import java.time.LocalDate
-import java.time.Year
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 

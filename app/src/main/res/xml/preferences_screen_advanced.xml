@@ -5,14 +5,6 @@
         app:layout="@layout/preference_category_title"
         app:title="@string/advanced_title">
 
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="use_custom_font"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/custom_font_summary"
-            app:title="@string/custom_font_title" />
-
         <ListPreference
             app:defaultValue="sensor"
             app:entries="@array/pref_rotation_lock_entries"
@@ -29,6 +21,14 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/voice_search_summary"
             app:title="@string/voice_search_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="use_custom_font"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/custom_font_summary"
+            app:title="@string/custom_font_title" />
 
         <ListPreference
             app:layout="@layout/list_item_view"
