@@ -18,14 +18,25 @@ class TintedNavigationRailView @JvmOverloads constructor(
 
     init {
         if (!isInEditMode) {
-            labelVisibilityMode = LABEL_VISIBILITY_UNLABELED
-
             val iconColor = context.colorControlHighlight()
             val iconColor1 = context.primaryColor()
+
+            val states = arrayOf(
+                intArrayOf(android.R.attr.state_checked), // Checked
+                intArrayOf(-android.R.attr.state_checked)  // Unchecked
+            )
+
+            val colors = intArrayOf(
+                iconColor1,
+                iconColor
+            )
+
+            val colorStateList = ColorStateList(states, colors)
 
             setItemColors(iconColor, iconColor1)
             itemRippleColor = ColorStateList.valueOf(ContextCompat.getColor(context, android.R.color.transparent))
             itemActiveIndicatorColor = ColorStateList.valueOf(context.surfaceColor())
+            itemTextColor = colorStateList
             setBackgroundColor(context.surfaceColor())
         }
     }

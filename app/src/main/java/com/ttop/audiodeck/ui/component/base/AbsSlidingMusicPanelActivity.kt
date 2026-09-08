@@ -34,6 +34,7 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
@@ -54,8 +55,11 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDE
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.navigation.NavigationBarView
+import com.google.android.material.navigationrail.NavigationRailMenuView
 import com.google.android.material.navigationrail.NavigationRailView
+import com.ttop.audiodeck.App
 import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
@@ -77,6 +81,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -84,6 +89,7 @@ import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
+import com.ttop.audiodeck.ui.screen.other.RailSwipeListener
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
@@ -91,6 +97,7 @@ import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.CAROUSEL_EFFECT
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
+import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
@@ -119,8 +126,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private var miniPlayerFragment: MiniPlayerFragment? = null
     private var windowInsets: WindowInsetsCompat? = null
 
-    //var isInOneTabMode: Boolean = false
-
     val navigationView: NavigationBarView
         get() = binding.navigationView
     val slidingPanel: FrameLayout
@@ -137,7 +142,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     val isBottomNavVisible: Boolean
         get() = navigationView.isVisible
-    //get() = navigationView.isVisible && navigationView is BottomNavigationView || navigationView.isVisible && navigationView is NavigationRailView
 
     val isBottomSheetHidden: Boolean
         get() = panelState == STATE_COLLAPSED && bottomSheetBehavior.peekHeight == 0
@@ -164,6 +168,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
     }
 
+    private var gestureDetector: GestureDetector? = null
+
+    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!hasPermissions()) {
@@ -221,6 +228,64 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
         }
 
+        if (navigationView is NavigationRailView) {
+            val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
+            val headerView = navigationRail.headerView
+            val toggleButton = headerView?.findViewById<MaterialButton>(R.id.btnToggleRail)
+
+            if (Preferences.navRailExpandGestures) {
+                headerView?.visibility = View.GONE
+                // Initialize the gesture detector with our custom listener
+                gestureDetector = GestureDetector(this, RailSwipeListener(navigationRail))
+
+                // Intercept touch events on the NavigationRailView
+                navigationRail.setOnTouchListener { _, event ->
+                    gestureDetector!!.onTouchEvent(event)
+                }
+            } else {
+                toggleButton?.setOnClickListener { view ->
+                    // Trigger the standard tactile click feedback
+                    view.performHapticFeedback()
+
+                    Preferences.navRailExpanded = !Preferences.navRailExpanded
+                    if (Preferences.navRailExpanded) {
+                        toggleButton.icon =
+                            ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
+                        navigationRail.labelVisibilityMode =
+                            NavigationRailView.LABEL_VISIBILITY_LABELED
+                        toggleButton.text = ContextCompat.getString(this, R.string.collapse)
+                        navigationRail.expand()
+                    } else {
+                        toggleButton.icon =
+                            ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
+                        navigationRail.labelVisibilityMode =
+                            NavigationRailView.LABEL_VISIBILITY_SELECTED
+                        toggleButton.text = ""
+                        navigationRail.collapse()
+                    }
+                }
+            }
+
+            if (Preferences.navRailExpanded) {
+                navigationRail.expand()
+                if (!Preferences.navRailExpandGestures) {
+                    toggleButton?.icon =
+                        ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
+                    navigationRail.labelVisibilityMode =
+                        NavigationRailView.LABEL_VISIBILITY_LABELED
+                    toggleButton?.text = ContextCompat.getString(this, R.string.collapse)
+                }
+            }else {
+                navigationRail.collapse()
+                if (!Preferences.navRailExpandGestures) {
+                    toggleButton?.icon =
+                        ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
+                    navigationRail.labelVisibilityMode =
+                        NavigationRailView.LABEL_VISIBILITY_SELECTED
+                }
+            }
+        }
+
         mediaControllerOwner.attachTo(this)
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
     }
@@ -246,6 +311,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         outState.putBoolean(BOTTOM_SHEET_HIDDEN, isBottomSheetHidden)
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     override fun onResume() {
         super.onResume()
         Preferences.registerOnSharedPreferenceChangeListener(this)
@@ -253,9 +319,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             setMiniPlayerAlphaProgress(1f)
         }
         miniPlayerFragment?.setUpProgressStyle()
-
     }
-
 
     override fun onPause() {
         super.onPause()
@@ -268,10 +332,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback)
         miniPlayerFragment = null
         playerFragment = null
+        gestureDetector = null
     }
 
     private fun setupNavigationView() {
-        navigationView.labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_UNLABELED
         if (navigationView is NavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
         }
@@ -312,10 +376,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     ) {
         isHiddenByDestination = (hideBottomSheet == true)
         val hide = hideBottomSheet ?: playerViewModel.queue.isEmpty()
-//        if (isInOneTabMode) {
-//            hideBottomSheet(hide = hide, animate = animate, isBottomNavVisible = false)
-//            return
-//        }
         val isBottomNavView = (navigationView is BottomNavigationView)
         if (visible xor navigationView.isVisible) {
             val mAnimate = animate && isBottomNavView && panelState == STATE_COLLAPSED
@@ -451,12 +511,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
         }
         setupNavigationViewGestures()
-//        if (navigationView.menu.size == 1) {
-//            isInOneTabMode = true
-//            navigationView.isVisible = false
-//        } else {
-//            isInOneTabMode = false
-//        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -528,40 +582,41 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         return false
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             LIBRARY_CATEGORIES -> updateTabs()
             NOW_PLAYING_SCREEN -> {
                 chooseFragmentForTheme()
                 slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-                    height = if (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple) {
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    } else {
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    }
+                    height =
+                        if (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple) {
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        } else {
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        }
                 }
                 miniPlayerFragment?.setUpProgressStyle()
             }
 
-            CAROUSEL_EFFECT -> {
-                chooseFragmentForTheme()
-            }
+            CAROUSEL_EFFECT -> chooseFragmentForTheme()
 
             ROTATION_LOCK -> {
-                requestedOrientation = when(Preferences.rotationLock) {
+                requestedOrientation = when (Preferences.rotationLock) {
                     "disabled" -> {
                         if (resources.isTablet) {
                             ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                        }else {
+                        } else {
                             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                         }
                     }
+
                     "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                     "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     else -> {
                         if (resources.isTablet) {
                             ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                        }else {
+                        } else {
                             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                         }
                     }
@@ -570,7 +625,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             USE_FOLDER_ART -> {
                 if (preferences.getBoolean(key, false)) {
-                    if ( checkSelfPermission(READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                    if (checkSelfPermission(READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
                         findNavController(R.id.fragment_container)
                             .navigate(R.id.nav_read_images_permission)
                     }
@@ -578,6 +633,27 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
 
             ROUND_ARTWORK -> recreate()
+
+            NAV_RAIL_GESTURES -> {
+                if (navigationView is NavigationRailView) {
+                    val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
+                    val headerView = navigationRail.headerView
+                    if (Preferences.navRailExpandGestures) {
+                        headerView?.visibility = View.GONE
+                        // Initialize the gesture detector with our custom listener
+                        val gestureDetector =
+                            GestureDetector(this, RailSwipeListener(navigationRail))
+
+                        // Intercept touch events on the NavigationRailView
+                        navigationRail.setOnTouchListener { _, event ->
+                            gestureDetector.onTouchEvent(event)
+                        }
+                    }else {
+                        headerView?.visibility = View.VISIBLE
+                        navigationRail.setOnTouchListener(null)
+                    }
+                }
+            }
         }
     }
 

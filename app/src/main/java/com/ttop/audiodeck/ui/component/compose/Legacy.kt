@@ -40,8 +40,8 @@ fun BottomSheetDialogSurface(
 
 @Composable
 fun ShuffleBottomSheetDialogSurface(
-    context: Context,
     modifier: Modifier = Modifier,
+    context: Context = LocalContext.current,
     content: @Composable (() -> Unit)
 ) {
     Surface(

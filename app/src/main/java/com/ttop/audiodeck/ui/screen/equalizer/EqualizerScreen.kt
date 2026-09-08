@@ -70,7 +70,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +97,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ShareCompat
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.equalizer.EqBand
 import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
@@ -148,7 +146,6 @@ private enum class ProfilesMode(@StringRes val nameRes: Int) {
 @Composable
 fun EqualizerScreen(
     onBackClick: () -> Unit,
-    libraryViewModel: LibraryViewModel = koinActivityViewModel(),
     eqViewModel: EqualizerViewModel = koinViewModel(),
     playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
@@ -201,8 +198,6 @@ fun EqualizerScreen(
         } catch (_: ActivityNotFoundException) {
         }
     }
-
-    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState(LibraryMargin(0))
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -1546,7 +1541,10 @@ private fun ProfileSelectorDialog(
 ) {
     var profilesMode by remember { mutableStateOf(ProfilesMode.EQ) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = playerColorScheme.surface,
+        dragHandle = {}) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Text(
                 text = stringResource(R.string.select_profile),

@@ -122,6 +122,7 @@ import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
+import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROUND_ARTWORK
 import org.koin.androidx.compose.koinViewModel
@@ -144,6 +145,8 @@ fun OnboardScreen(
 ) {
     check(availableSteps.isNotEmpty()) { "OnboardScreen needs at least one step" }
     var currentStep by rememberSaveable { mutableStateOf(availableSteps.first()) }
+
+    val hapticFeedback = LocalHapticFeedback.current
 
     fun goToStep(step: OnboardStep, onStepNotAvailable: () -> Unit = onFinish) {
         if (step in availableSteps) {
@@ -184,14 +187,24 @@ fun OnboardScreen(
                 when (step) {
                     OnboardStep.WELCOME -> {
                         WelcomeStepContent(
-                            onNextClick = { goToStep(OnboardStep.PERMISSIONS) }
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.PERMISSIONS)
+                            }
                         )
                     }
 
                     OnboardStep.PERMISSIONS -> {
                         PermissionsStepContent(
                             canGoBack = availableSteps.any { it < OnboardStep.PERMISSIONS },
-                            onNextClick = { goToStep(OnboardStep.CONFIGURATION) },
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.CONFIGURATION)
+                                          },
                             onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
                         )
                     }
@@ -199,7 +212,12 @@ fun OnboardScreen(
                     OnboardStep.CONFIGURATION -> {
                         ConfigurationStepContent(
                             onFinish = onFinish,
-                            onBackClick = { goToStep(OnboardStep.PERMISSIONS, onBackToExit) },
+                            onBackClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.PERMISSIONS, onBackToExit)
+                                          },
                             onRestartRequired = onRestartRequired
                         )
                     }
@@ -522,6 +540,7 @@ private fun ConfigurationStepContent(
     //val googleFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val roundArtwork by preferences.observeKeyAsState(ROUND_ARTWORK, false)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
+    val navRailGestures by preferences.observeKeyAsState(NAV_RAIL_GESTURES, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
 
     val backupSelectorLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -594,33 +613,6 @@ private fun ConfigurationStepContent(
             )
         }
 
-//        item {
-//            OnboardPreference(
-//                title = stringResource(R.string.custom_font_title),
-//                checked = googleFont,
-//                onCheckedChange = { newValue ->
-//                    if (newValue) {
-//                        hapticFeedback.performHapticFeedback(
-//                            HapticFeedbackType.ToggleOn
-//                        )
-//                    }else {
-//                        hapticFeedback.performHapticFeedback(
-//                            HapticFeedbackType.ToggleOff
-//                        )
-//                    }
-//
-//                    preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) } },
-//                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
-//                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-//                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-//                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-//                    focusedShape= ListItemDefaults.segmentedShapes(1, 2).shape,
-//                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-//                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
-//                )
-//            )
-//        }
-
         item { Spacer(modifier = Modifier.height(24.dp)) }
 
         sectionHeader(R.string.advanced_title)
@@ -641,13 +633,13 @@ private fun ConfigurationStepContent(
                     }
 
                     preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
-                shapes = ListItemDefaults.segmentedShapes(0, 3).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(0, 3).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 3).shape
+                shapes = ListItemDefaults.segmentedShapes(0, 4).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(0, 4).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 4).shape
                 )
             )
         }
@@ -668,13 +660,40 @@ private fun ConfigurationStepContent(
                     }
 
                     preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
-                shapes = ListItemDefaults.segmentedShapes(1, 3).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(1, 3).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 3).shape
+                shapes = ListItemDefaults.segmentedShapes(1, 4).copy(
+                    shape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(1, 4).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(1, 4).shape
+                )
+            )
+        }
+
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.nav_rail_expand_gestures_title),
+                checked = navRailGestures,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(NAV_RAIL_GESTURES, newValue) } },
+                shapes = ListItemDefaults.segmentedShapes(2, 4).copy(
+                    shape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(2, 4).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(2, 4).shape
                 )
             )
         }
@@ -695,13 +714,13 @@ private fun ConfigurationStepContent(
                     }
 
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
-                shapes = ListItemDefaults.segmentedShapes(2, 3).copy(
-                    shape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(2, 3).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(2, 3).shape
+                shapes = ListItemDefaults.segmentedShapes(3, 4).copy(
+                    shape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(3, 4).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(3, 4).shape
                 )
             )
         }

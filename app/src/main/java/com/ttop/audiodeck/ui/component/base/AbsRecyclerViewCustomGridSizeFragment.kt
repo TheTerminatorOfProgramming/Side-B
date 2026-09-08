@@ -56,8 +56,6 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
             }
         }
 
-
-
     protected var viewType: GridViewType
         get() = getSavedViewType()
         set(newViewType) {
@@ -69,18 +67,13 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         get() = gridSize > maxGridSizeForList
 
     protected open val maxGridSize: Int
-        get() = if (isLandscape) {
-            resources.getInteger(R.integer.max_columns_land)
-        } else resources.getInteger(R.integer.max_columns)
+        get() = resources.getInteger(R.integer.max_columns)
 
     protected open val maxGridSizeForList: Int
-        get() = if (isLandscape) {
-            resources.getInteger(R.integer.default_list_columns_land)
-        } else resources.getInteger(R.integer.default_list_columns)
+        get() = resources.getInteger(R.integer.default_list_columns)
 
     protected open val defaultGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_grid_columns_land)
-        else resources.getInteger(R.integer.default_grid_columns)
+        get() = resources.getInteger(R.integer.default_grid_columns)
 
     private var currentLayoutRes = 0
 
@@ -89,12 +82,6 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         get() = if (isGridMode) {
             viewType.layoutRes
         } else {
-//            val fragment = parentFragmentManager.findFragmentById(R.id.fragment_container)
-//            if (fragment is GenresListFragment) {
-//                R.layout.item_list_alt
-//            }else {
-//                R.layout.item_list
-//            }
             if (Preferences.roundArtwork) {
                 R.layout.item_list_round
             }else {

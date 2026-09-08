@@ -90,7 +90,7 @@ fun ShuffleModeBottomSheet(
 
     var maxItemHeight by remember { mutableIntStateOf(0) }
 
-    ShuffleBottomSheetDialogSurface(context) {
+    ShuffleBottomSheetDialogSurface {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

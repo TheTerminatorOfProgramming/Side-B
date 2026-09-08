@@ -50,4 +50,8 @@
     <dimen name="glance_widget_background_radius">@android:dimen/system_app_widget_background_radius</dimen>
     <dimen name="widget_shape_button_radius">24dp</dimen>
     <dimen name="widget_shape_stadium_radius">1000dp</dimen>
+
+    <!--Navigation Rail -->
+    <dimen name="margin_collapsed">80dp</dimen>
+    <dimen name="margin_expanded">160dp</dimen>
 </resources>

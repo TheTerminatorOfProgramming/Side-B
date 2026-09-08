@@ -322,6 +322,14 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(LYRIC_PROVIDERS_ENABLED, false)
         set(value) = preferences.edit { putBoolean(LYRIC_PROVIDERS_ENABLED, value) }
 
+    var navRailExpanded: Boolean
+        get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
+        set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
+
+    var navRailExpandGestures: Boolean
+        get() = preferences.getBoolean(NAV_RAIL_GESTURES, false)
+        set(value) = preferences.edit { putBoolean(NAV_RAIL_GESTURES, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -429,3 +437,5 @@ const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_fold
 const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
 const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
+const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
+const val NAV_RAIL_GESTURES = "nav_rail_gestures"

@@ -254,6 +254,8 @@
     <string name="blacklist_title">Blacklist</string>
     <string name="compact_scrollbar_summary">Have the scrollbar only use half the screen size for the height for easy access</string>
     <string name="compact_scrollbar_title">Compact Scrollbar</string>
+    <string name="nav_rail_expand_gestures_summary">Use gestures to expand/compact the navigation rail instead of the button</string>
+    <string name="nav_rail_expand_gestures_title">Navigation Rail Gestures</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder</string>
     <string name="recursive_folder_actions_title">Actions Affecting Subfolders</string>
     <string name="trash_music_summary">Send deleted files to trash</string>
@@ -541,6 +543,7 @@
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>
     <string name="close_action">Close</string>
+    <string name="collapse">Collapse</string>
     <string name="comment">Comment</string>
     <string name="compact">Compact</string>
     <string name="compact_song_view">Compact track view</string>

@@ -79,8 +79,7 @@ fun isTablet(): Boolean {
 
 fun Context.isLandscapeTablet() = resources.isTablet && resources.isLandscape
 
-fun Fragment.defaultGridColumns() =
-    if (resources.isLandscape) intRes(R.integer.default_grid_columns_land) else intRes(R.integer.default_grid_columns)
+fun Fragment.defaultGridColumns() = intRes(R.integer.default_grid_columns)
 
 inline fun <R> Fragment.requestActivity(crossinline consumer: (AppCompatActivity) -> R) =
     (activity as? AppCompatActivity)?.let(consumer)

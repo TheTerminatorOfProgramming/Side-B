@@ -48,8 +48,7 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         get() = R.string.no_songs_label
 
     override val defaultGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_list_columns_land)
-        else resources.getInteger(R.integer.default_list_columns)
+        get() = resources.getInteger(R.integer.default_list_columns)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

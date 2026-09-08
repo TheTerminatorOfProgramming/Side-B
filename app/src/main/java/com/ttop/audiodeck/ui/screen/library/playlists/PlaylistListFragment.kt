@@ -55,8 +55,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         get() = R.string.no_device_playlists
 
     override val maxGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.max_playlist_columns_land)
-        else resources.getInteger(R.integer.max_playlist_columns)
+        get() = resources.getInteger(R.integer.max_playlist_columns)
 
     override val itemLayoutRes: Int
         get() = if (isGridMode) R.layout.item_playlist
