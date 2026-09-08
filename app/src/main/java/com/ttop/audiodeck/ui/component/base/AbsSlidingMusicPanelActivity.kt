@@ -511,27 +511,19 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
         }
         setupNavigationViewGestures()
+        navigationView.selectedItemId = CategoryInfo.Category.Settings.id
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupNavigationViewGestures() {
         val selectedCategories = Preferences.libraryCategories.filter { it.visible }
         for (info in selectedCategories) {
-            val filterMode = SearchQuery.FilterMode.entries.firstOrNull {
-                it.name == info.category.name
-            }
-
             val gestureDetector = GestureDetector(this, object : SimpleOnGestureListener() {
                 override fun onLongPress(e: MotionEvent) {
                     navigationView.menu.forEach { menuItem ->
                         val itemView = navigationView.findViewById<View>(menuItem.itemId)
                         TooltipCompat.setTooltipText(itemView, null)
                     }
-                    navigationView.performHapticFeedback()
-                    findNavController(R.id.fragment_container)
-                        .navigate(R.id.nav_search, Bundle().apply {
-                            putSerializable(SearchFragment.MODE, filterMode)
-                        })
                 }
             })
             navigationView.setItemOnTouchListener(info.category.id) { _: View, event: MotionEvent ->

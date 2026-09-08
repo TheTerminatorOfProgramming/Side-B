@@ -52,6 +52,7 @@ object Preferences : KoinComponent {
         CategoryInfo(CategoryInfo.Category.Genres, false),
         CategoryInfo(CategoryInfo.Category.Years, false),
         CategoryInfo(CategoryInfo.Category.Folders, true),
+        CategoryInfo(CategoryInfo.Category.Search, true),
         CategoryInfo(CategoryInfo.Category.Settings, true)
     )
 
