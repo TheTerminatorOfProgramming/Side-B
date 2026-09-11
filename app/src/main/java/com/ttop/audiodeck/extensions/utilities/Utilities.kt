@@ -71,15 +71,6 @@ fun String.capitalize(): String {
         }
 }
 
-fun Char.isArabic(): Boolean {
-    val unicodeBlock = Character.UnicodeBlock.of(this) ?: return false
-    return unicodeBlock in arabicBlocks
-}
-
-fun String.isRtl(): Boolean {
-    return any { it.isArabic() }
-}
-
 fun buildInfoString(vararg parts: Any?, delimiter: String = DEFAULT_INFO_DELIMITER): String {
     val sb = StringBuilder()
     if (parts.isNotEmpty()) {

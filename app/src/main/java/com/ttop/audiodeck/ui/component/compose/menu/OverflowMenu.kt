@@ -1,10 +1,12 @@
 package com.ttop.audiodeck.ui.component.compose.menu
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -12,9 +14,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
@@ -29,10 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 
 object MenuDefaults {
     val OverflowIcon: Painter
@@ -80,6 +85,8 @@ class MenuColors(
 
 @Composable
 fun TopAppBarMenu(
+    isFromPlayer: Boolean,
+    playerColorScheme: PlayerColorScheme,
     items: Collection<MenuItem>,
     modifier: Modifier = Modifier,
     showItemIcons: Boolean = false,
@@ -133,6 +140,8 @@ fun TopAppBarMenu(
 
         if (dropDownItems.isNotEmpty()) {
             OverflowMenu(
+                isFromPlayer = isFromPlayer,
+                playerColorScheme = playerColorScheme,
                 items = dropDownItems,
                 showItemIcons = showItemIcons,
                 colors = colors,
@@ -146,6 +155,8 @@ fun TopAppBarMenu(
 
 @Composable
 fun OverflowMenu(
+    isFromPlayer: Boolean,
+    playerColorScheme: PlayerColorScheme,
     items: Collection<MenuItem>,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -178,7 +189,7 @@ fun OverflowMenu(
         } else {
             IconButton(
                 onClick = { expanded = !expanded },
-                enabled = enabled
+                enabled = enabled,
             ) {
                 Icon(
                     painter = icon,
@@ -188,17 +199,22 @@ fun OverflowMenu(
         }
 
         DropDownMenuInternal(
+            isFromPlayer = isFromPlayer,
+            playerColorScheme = playerColorScheme,
             items = items,
             expanded = expanded,
             showIcons = showItemIcons,
             onDismissRequest = { expanded = false },
-            colors = colors
+            colors = colors,
         )
     }
 }
 
 @Composable
 private fun DropDownMenuInternal(
+    isFromPlayer: Boolean,
+    playerColorScheme: PlayerColorScheme,
+    context: Context = LocalContext.current,
     items: Collection<MenuItem>,
     expanded: Boolean,
     showIcons: Boolean,
@@ -218,11 +234,7 @@ private fun DropDownMenuInternal(
                         text = {
                             Text(
                                 text = it.text,
-                                color = if (it.dangerous) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    Color.Unspecified
-                                },
+                                color = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
                             )
                         },
                         leadingIcon = if (showIcons) {
@@ -231,11 +243,7 @@ private fun DropDownMenuInternal(
                                     Icon(
                                         painter = it.icon,
                                         contentDescription = null,
-                                        tint = if (it.dangerous) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            LocalContentColor.current
-                                        }
+                                        tint = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
                                     )
                                 }
                             }
@@ -248,12 +256,23 @@ private fun DropDownMenuInternal(
                                     RadioButton(
                                         selected = it.isChecked,
                                         enabled = it.enabled,
+                                        colors =  RadioButtonColors(
+                                            selectedColor = playerColorScheme.surface,
+                                            unselectedColor = playerColorScheme.surface,
+                                            disabledSelectedColor = playerColorScheme.surface.copy(0.5f),
+                                            disabledUnselectedColor = playerColorScheme.surface.copy(0.5f)
+                                        ),
                                         onClick = null
                                     )
                                 } else {
                                     Checkbox(
                                         checked = it.isChecked,
                                         enabled = it.enabled,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = playerColorScheme.surface,
+                                            uncheckedColor = playerColorScheme.surface,
+                                            checkmarkColor = playerColorScheme.primary,
+                                        ),
                                         onCheckedChange = null
                                     )
                                 }

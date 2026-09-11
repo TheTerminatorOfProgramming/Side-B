@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.extensions
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -39,6 +40,8 @@ import com.google.android.material.transition.MaterialSharedAxis
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.createAudioDeckBalloon
 import com.skydoves.balloon.Balloon
+import com.ttop.audiodeck.App.Companion.appContext
+import com.ttop.audiodeck.App.Companion.packageManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -64,10 +67,19 @@ fun Context.isLandscape() = resources.isLandscape
 
 fun Context.isTablet() = resources.isTablet
 
+fun isDeviceFoldable(): Boolean {
+    return packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+}
+
+fun isTablet(): Boolean {
+    return appContext.resources.isTablet
+}
+
+
+
 fun Context.isLandscapeTablet() = resources.isTablet && resources.isLandscape
 
-fun Fragment.defaultGridColumns() =
-    if (resources.isLandscape) intRes(R.integer.default_grid_columns_land) else intRes(R.integer.default_grid_columns)
+fun Fragment.defaultGridColumns() = intRes(R.integer.default_grid_columns)
 
 inline fun <R> Fragment.requestActivity(crossinline consumer: (AppCompatActivity) -> R) =
     (activity as? AppCompatActivity)?.let(consumer)

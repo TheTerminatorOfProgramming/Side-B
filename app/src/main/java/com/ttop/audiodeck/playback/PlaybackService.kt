@@ -146,7 +146,7 @@ class PlaybackService :
         override suspend fun snapshot(needs: Set<WidgetData>) = buildPlaybackState(needs)
     })
 
-    private val playerThread = HandlerThread("Booming-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
+    private val playerThread = HandlerThread("AudioDeck-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
     private val balanceProcessor: BalanceAudioProcessor by inject()
     private val replayGainProcessor: ReplayGainAudioProcessor by inject()
 
@@ -215,7 +215,7 @@ class PlaybackService :
         nm = requireNotNull(getSystemService<NotificationManager>())
         createNotificationChannel()
 
-        packageValidator = PackageValidator(this, R.xml.allowed_media_browser_callers)
+        packageValidator = PackageValidator(this)
 
         customCommands = listOf(
             CommandButton.Builder(CommandButton.ICON_SHUFFLE_OFF)
@@ -474,7 +474,6 @@ class PlaybackService :
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
         // getChildren resolves any id it is handed, so FAVORITES and HISTORY are reachable without ever
         // appearing in a root listing.
-        session.denyUntrusted<ImmutableList<MediaItem>>(browser)?.let { return it }
         return serviceScope.future(IO) {
             val result = runCatching {
                 libraryProvider.getChildren(this@PlaybackService, parentId)
@@ -492,7 +491,6 @@ class PlaybackService :
         browser: MediaSession.ControllerInfo,
         mediaId: String
     ): ListenableFuture<LibraryResult<MediaItem>> {
-        session.denyUntrusted<MediaItem>(browser)?.let { return it }
         return serviceScope.future(IO) {
             val mediaItem = runCatching { libraryProvider.getItem(mediaId) }
                 .getOrDefault(MediaItem.EMPTY)
@@ -510,13 +508,8 @@ class PlaybackService :
         query: String,
         params: LibraryParams?
     ): ListenableFuture<LibraryResult<Void>> {
-        session.denyUntrusted<Void>(browser)?.let { return it }
-        return serviceScope.future(IO) {
-            runCatching { libraryProvider.search(browser.uid, query) }
-                .onSuccess { session.notifySearchResultChanged(browser, query, it.size, params) }
-
-            LibraryResult.ofVoid()
-        }
+        session.notifySearchResultChanged(browser, query, 0, params)
+        return Futures.immediateFuture(LibraryResult.ofVoid())
     }
 
     override fun onGetSearchResult(
@@ -527,10 +520,14 @@ class PlaybackService :
         pageSize: Int,
         params: LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-        session.denyUntrusted<ImmutableList<MediaItem>>(browser)?.let { return it }
-        return Futures.immediateFuture(
-            LibraryResult.ofItemList(libraryProvider.searchResult(browser.uid), params)
-        )
+        return serviceScope.future(IO) {
+            val result = runCatching { libraryProvider.getSearchResult(query, page, pageSize) }
+            if (result.isSuccess) {
+                LibraryResult.ofItemList(result.getOrThrow(), params)
+            } else {
+                LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+            }
+        }
     }
 
     override fun onAddMediaItems(
@@ -564,8 +561,9 @@ class PlaybackService :
             var resolvedMediaItems: MediaItemsWithStartPosition? = null
             if (mediaItems.size == 1) {
                 resolvedMediaItems = libraryProvider.tryToResolveComplexMediaItems(
-                    callerUid = controller.uid,
-                    mediaItems = mediaItems
+                    mediaItems = mediaItems,
+                    startIndex = startIndex,
+                    startPositionMs = startPositionMs
                 )
             }
             resolvedMediaItems ?: MediaItemsWithStartPosition(
@@ -585,12 +583,6 @@ class PlaybackService :
             }, ContextCompat.getMainExecutor(this))
         }
     }
-
-    private fun <T : Any> MediaSession.denyUntrusted(
-        controller: MediaSession.ControllerInfo
-    ): ListenableFuture<LibraryResult<T>>? =
-        if (isTrustedController(controller)) null
-        else Futures.immediateFuture(LibraryResult.ofError<T>(SessionError.ERROR_PERMISSION_DENIED))
 
     override fun onCustomCommand(
         session: MediaSession,
@@ -761,10 +753,10 @@ class PlaybackService :
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val isPlaying = player.isPlaying
-        if (replayGainProcessor.mode.isOn) submitReplayGain()
+        if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
 
         serviceScope.launch(IO) {
-            val newSong = queueStateHolder.currentSong.first()
+            val newSong = repository.songByMediaItem(mediaItem, ignoreBlacklist = true)
 
             val previousSong = songPlayCountHelper.song
             val shouldBumpPlayCount = songPlayCountHelper.shouldBumpPlayCount()
@@ -772,7 +764,7 @@ class PlaybackService :
 
             if (newSong != Song.emptySong && !newSong.resolvedFromFile) {
                 repository.upsertSongInHistory(newSong)
-                if (!NetworkFeature.Lastfm.NowPlaying.isAvailable) {
+                if (NetworkFeature.Lastfm.NowPlaying.isAvailable) {
                     launch { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
                 }
                 if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable) {
@@ -807,8 +799,8 @@ class PlaybackService :
         widgets.refresh()
     }
 
-    private fun submitReplayGain() {
-        val uri = player.currentMediaItem?.contentUri ?: return
+    private fun submitReplayGain(currentItem: MediaItem? = player.currentMediaItem) {
+        val uri = currentItem?.contentUri ?: return
         serviceScope.launch(IO) {
             replayGainProcessor.submitGain(uri, ReplayGainTagExtractor.getReplayGain(uri))
         }
@@ -1164,21 +1156,10 @@ class PlaybackService :
     }
 
     companion object {
-        private const val PACKAGE_NAME = "com.ttop.audiodeck"
-
-        const val ACTION_PLAY_SONG = "$PACKAGE_NAME.action.ACTION_PLAY_SONG"
-        const val EXTRA_SONG_ID = "$PACKAGE_NAME.extra.SONG_ID"
-        const val EXTRA_SONG_SOURCE = "$PACKAGE_NAME.extra.SONG_SOURCE"
-
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "playing_notification"
-
-        private const val TAG = "PlaybackService"
-
         private const val MAX_RETRY_COUNT_AFTER_ERROR = 3
-
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
-
         private const val FOREGROUND_SERVICE_TIMEOUT = (60 * 1000) * 2L
     }
 }

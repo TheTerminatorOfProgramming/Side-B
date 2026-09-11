@@ -20,11 +20,12 @@ package com.ttop.audiodeck.data.remote.lyrics.api.lyrically
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
-import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lyrics.ITunesSearchResponse
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
+import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricText
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricsResponse
+import com.ttop.audiodeck.util.Constants.USER_AGENT
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
@@ -45,8 +46,7 @@ import kotlin.math.abs
  */
 class LyricallyApi(private val client: HttpClient) : LyricsApi {
 
-    override val name: String = "Lyrically"
-    override val networkFeature = NetworkFeature.Lyrics.Lyrically
+    override val provider = LyricsProvider.Lyrically
 
     private val searchHelper = PaxsenixSearchHelper(client)
 
@@ -83,18 +83,18 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
 
     private fun parseLyricallyResponse(response: LyricallyLyricsResponse): RawLyrics.Remote {
         var lyrics = if (!response.ttml.isNullOrEmpty()) {
-            RawLyrics.Remote(synced = RawLyrics.Remote.Content(name, response.ttml))
+            RawLyrics.Remote(synced = RawLyrics.Remote.Content(provider.displayName, response.ttml))
         } else if (!response.elrcMultiPerson.isNullOrEmpty()) {
-            RawLyrics.Remote(synced = RawLyrics.Remote.Content(name, response.elrcMultiPerson))
+            RawLyrics.Remote(synced = RawLyrics.Remote.Content(provider.displayName, response.elrcMultiPerson))
         } else if (!response.elrc.isNullOrEmpty()) {
-            RawLyrics.Remote(synced = RawLyrics.Remote.Content(name, response.elrc))
+            RawLyrics.Remote(synced = RawLyrics.Remote.Content(provider.displayName, response.elrc))
         } else if (!response.lrc.isNullOrEmpty()) {
-            RawLyrics.Remote(synced = RawLyrics.Remote.Content(name, response.lrc))
+            RawLyrics.Remote(synced = RawLyrics.Remote.Content(provider.displayName, response.lrc))
         } else {
-            RawLyrics.Remote(synced = RawLyrics.Remote.Content(name, parseLyricallyContent(response)))
+            RawLyrics.Remote(synced = RawLyrics.Remote.Content(provider.displayName, parseLyricallyContent(response)))
         }
         if (!response.plain.isNullOrEmpty()) {
-            lyrics = lyrics.copy(plain = RawLyrics.Remote.Content(name, response.plain))
+            lyrics = lyrics.copy(plain = RawLyrics.Remote.Content(provider.displayName, response.plain))
         }
         return lyrics
     }
@@ -206,10 +206,7 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
     }
 
     companion object {
-        private const val TAG = "LyricallyApi"
-
+        private const val LYRICALLY_API_URL = BuildConfig.LYRICALLY_API_URL
         private val JW_SIMILARITY = JaroWinklerSimilarity()
-        private const val USER_AGENT = "BoomingMusic/${BuildConfig.VERSION_NAME}"
-        private const val LYRICALLY_API_URL = "https://lyrics.paxsenix.org/apple-music/lyrics"
     }
 }

@@ -18,8 +18,9 @@ import com.ttop.audiodeck.data.repository.LyricsRepository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
-import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.model.network.NetworkFeature.*
+import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
+import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
@@ -50,9 +51,6 @@ class LyricsViewModel(
     private val _lyricsEditorUiState = MutableStateFlow<LyricsEditorUiState>(LyricsEditorUiState.Disposed)
     val lyricsEditorUiState = _lyricsEditorUiState.asStateFlow()
 
-    private val _lyricsDownloadEnabled = MutableStateFlow(isLyricsDownloadEnabled())
-    val lyricsDownloadEnabled = _lyricsDownloadEnabled.asStateFlow()
-
     private val _saveEvent = Channel<LyricsEditorResult>(Channel.BUFFERED)
     val saveEvent = _saveEvent.receiveAsFlow()
 
@@ -75,7 +73,6 @@ class LyricsViewModel(
     override fun onCleared() {
         lyricsJob?.cancel()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
-        super.onCleared()
     }
 
     fun getSearchUrl(song: Song): String {
@@ -115,11 +112,9 @@ class LyricsViewModel(
             _saveEvent.send(event)
 
             if (event == LyricsEditorResult.Success) {
-                // Lyrics need to be updated to avoid unnecessary save operations
                 val newLyrics = getEditorLyricsBySources(song, newLyrics.keys.toList())
                 _lyricsEditorUiState.value = uiState.copy(isLoading = false, lyrics = newLyrics)
 
-                // Update current song lyrics if necessary
                 if (song.id == lyricsUiState.value.id) {
                     updateSong(song)
                 }
@@ -129,7 +124,7 @@ class LyricsViewModel(
         }
     }
 
-    fun downloadLyrics(song: Song, title: String, artist: String) =
+    fun downloadLyrics(song: Song, title: String, artist: String, providers: List<LyricsProvider>) =
         viewModelScope.launch(IO) {
             val uiState = _lyricsEditorUiState.updateAndGet {
                 if (it is LyricsEditorUiState.Visible) {
@@ -137,7 +132,12 @@ class LyricsViewModel(
                 } else it
             }
             if (uiState is LyricsEditorUiState.Visible) {
-                val onlineLyrics = repository.downloadLyrics(song, title, artist)
+                val providerParams = LyricsProviderParams(
+                    providers = providers,
+                    ignoreWifiSetting = true,
+                    ignoreProviderSetting = true
+                )
+                val onlineLyrics = repository.downloadLyrics(song, title, artist, providerParams)
                 if (onlineLyrics != null) {
                     _downloadEvent.send(onlineLyrics)
                 } else {
@@ -252,8 +252,16 @@ class LyricsViewModel(
 
 
     private fun createViewSettings(): LyricsViewSettings {
-        val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
-        val unsyncedFontSize = preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
+        val syncedFontSize = if (isTablet()) {
+            preferences.getInt(Key.SYNCED_FONT_SIZE_FOLDABLE, 30)
+        } else {
+            preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
+        }
+        val unsyncedFontSize = if (isTablet()) {
+            preferences.getInt(Key.UNSYNCED_FONT_SIZE_FOLDABLE, 30)
+        } else {
+            preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
+        }
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
@@ -268,25 +276,17 @@ class LyricsViewModel(
         )
         return LyricsViewSettings(
             syncedStyle = syncedStyle,
-            unsyncedStyle = unsyncedStyle,
-            lineSpacing = ((50 / 2) + 8).coerceIn(8, 48)
+            unsyncedStyle = unsyncedStyle
         )
-    }
-
-    private fun isLyricsDownloadEnabled(): Boolean {
-        return Lyrics.BetterLyrics.isEnabled || Lyrics.Lyrically.isEnabled || Lyrics.LRCLib.isEnabled
     }
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             Key.SYNCED_FONT_SIZE,
-            Key.UNSYNCED_FONT_SIZE -> {
+            Key.SYNCED_FONT_SIZE_FOLDABLE,
+            Key.UNSYNCED_FONT_SIZE,
+            Key.UNSYNCED_FONT_SIZE_FOLDABLE -> {
                 _playerLyricsViewSettings.value = createViewSettings()
-            }
-            NetworkFeature.BETTERLYRICS_ENABLED_KEY,
-            NetworkFeature.LYRICALLY_ENABLED_KEY,
-            NetworkFeature.LRCLIB_ENABLED_KEY -> {
-                _lyricsDownloadEnabled.value = isLyricsDownloadEnabled()
             }
             INSTRUMENTAL_TRACK_IDENTIFIERS,
             MARK_INSTRUMENTAL_BY_TITLE -> {

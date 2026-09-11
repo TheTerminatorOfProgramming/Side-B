@@ -21,6 +21,7 @@ import android.content.Context
 import android.provider.BaseColumns
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.onUI
@@ -83,6 +84,7 @@ object MusicUtil : KoinComponent {
 
                             val id = cursor.getLong(0)
                             val deletedSong = repository.deleteSong(id)
+                            ReplayGainTagExtractor.removeFromCache(deletedSong.uri)
 
                             context.onUI {
                                 onProgress(deletedSong, position.coerceAtMost(count), count)

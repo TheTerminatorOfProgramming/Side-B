@@ -14,9 +14,10 @@ import com.ttop.audiodeck.data.local.room.*
         PlayCountEntity::class,
         QueueEntity::class,
         InclExclEntity::class,
-        LyricsEntity::class
+        LyricsEntity::class,
+        AutoEqEntity::class
     ],
-    version = 4,
+    version = AudioDeckDatabase.VERSION,
     exportSchema = false
 )
 abstract class AudioDeckDatabase : RoomDatabase() {
@@ -26,8 +27,16 @@ abstract class AudioDeckDatabase : RoomDatabase() {
     abstract fun queueDao(): QueueDao
     abstract fun inclExclDao(): InclExclDao
     abstract fun lyricsDao(): LyricsDao
+    abstract fun autoEqDao(): AutoEqDao
 
     companion object {
+        /**
+         * Indicates the current version of the database.
+         *
+         * When increasing this value, we must ensure we also make any necessary
+         * changes in [com.ttop.audiodeck.data.local.backup.BackupManager].
+         */
+        const val VERSION = 5
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE PlaylistEntity ADD COLUMN custom_cover_uri TEXT")
@@ -52,6 +61,27 @@ abstract class AudioDeckDatabase : RoomDatabase() {
                         is_instrumental INTEGER NOT NULL DEFAULT 0
                     )
                 """.trimIndent())
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `AutoEqEntity` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+                        `label` TEXT NOT NULL, 
+                        `source` TEXT NOT NULL, 
+                        `rig` TEXT NOT NULL, 
+                        `form` TEXT NOT NULL, 
+                        `model_name` TEXT NOT NULL, 
+                        `path` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_AutoEqEntity_label` ON `AutoEqEntity` (`label`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_AutoEqEntity_source` ON `AutoEqEntity` (`source`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_AutoEqEntity_model_name` ON `AutoEqEntity` (`model_name`)")
             }
         }
     }

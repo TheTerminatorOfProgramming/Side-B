@@ -1,5 +1,5 @@
 [versions]
-agp = "9.3.1"
+agp = "9.4.0"
 ksp = "2.3.6"
 kotlin = "2.3.21"
 
@@ -20,16 +20,17 @@ swiperefreshlayout = "1.2.0"
 recyclerview = "1.4.0"
 cardview = "1.0.0"
 viewpager = "1.1.0"
+accompanist = "0.37.3"
 lifecycle = "2.11.0"
 room = "2.8.4"
-navigation = "2.9.8"
+navigation = "2.10.0"
 compose = "2026.08.00"
-composeM3 = "1.5.0-alpha26"
-glance = "1.1.1"
+composeM3 = "1.5.0-alpha27"
+glance = "1.2.0"
 window = "1.3.0"
 
 koin = "4.2.2"
-coil = "3.5.0"
+coil = "3.6.2"
 ktor = "3.5.2"
 
 markwon = "4.6.2"
@@ -39,7 +40,7 @@ balloon = "1.7.6"
 scrollbar = "2.2.0"
 reorderable = "3.1.0"
 composeMarkdown = "0.6.0"
-aboutlibraries = "15.0.4"
+aboutlibraries = "15.2.0"
 fadingedgelayout = "1.0.0"
 advrecyclerview = "1.0.0"
 customactivityoncrash = "2.4.0"
@@ -68,7 +69,7 @@ androidx-swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefre
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }
 androidx-cardview = { module = "androidx.cardview:cardview", version.ref = "cardview" }
 androidx-viewpager = { module = "androidx.viewpager:viewpager", version.ref = "viewpager" }
-accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version = "0.37.3" }
+accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
 
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinDatetime" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinCoroutines" }

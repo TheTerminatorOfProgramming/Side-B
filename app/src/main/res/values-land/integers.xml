@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<integer name="bottomNavViewItemIconGravity">0</integer>
+
+	<integer name="overScrollMode">0</integer>
+	<integer name="short_anim_time">150</integer>
+
+	<integer name="default_grid_columns">4</integer>
+
+	<integer name="default_list_columns">2</integer>
+
+	<integer name="max_columns">5</integer>
+
+	<integer name="max_playlist_columns">4</integer>
+
+	<integer name="lyrics_font_size_max">32</integer>
+	<integer name="lyrics_font_size_min">16</integer>
+</resources>

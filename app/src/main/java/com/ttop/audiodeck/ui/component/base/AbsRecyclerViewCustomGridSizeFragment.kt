@@ -26,18 +26,27 @@ import androidx.annotation.LayoutRes
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.util.Preferences
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {
 
     protected var gridSize: Int
-        get() = getSavedGridSize()
+        get() = if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                getSavedGridSize()
+            }else {
+                getSavedGridSize()
+            }
+        }else {
+            getSavedGridSize()
+        }
         set(newGridSize) {
             val oldLayoutRes = itemLayoutRes
             saveGridSize(newGridSize)
-            // only recreate the adapter and layout manager if the layout currentLayoutRes has changed
             if (oldLayoutRes != itemLayoutRes) {
                 invalidateLayoutManager()
                 invalidateAdapter()
@@ -57,18 +66,13 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         get() = gridSize > maxGridSizeForList
 
     protected open val maxGridSize: Int
-        get() = if (isLandscape) {
-            resources.getInteger(R.integer.max_columns_land)
-        } else resources.getInteger(R.integer.max_columns)
+        get() = resources.getInteger(R.integer.max_columns)
 
     protected open val maxGridSizeForList: Int
-        get() = if (isLandscape) {
-            resources.getInteger(R.integer.default_list_columns_land)
-        } else resources.getInteger(R.integer.default_list_columns)
+        get() = resources.getInteger(R.integer.default_list_columns)
 
     protected open val defaultGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_grid_columns_land)
-        else resources.getInteger(R.integer.default_grid_columns)
+        get() = resources.getInteger(R.integer.default_grid_columns)
 
     private var currentLayoutRes = 0
 
@@ -77,12 +81,6 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         get() = if (isGridMode) {
             viewType.layoutRes
         } else {
-//            val fragment = parentFragmentManager.findFragmentById(R.id.fragment_container)
-//            if (fragment is GenresListFragment) {
-//                R.layout.item_list_alt
-//            }else {
-//                R.layout.item_list
-//            }
             if (Preferences.roundArtwork) {
                 R.layout.item_list_round
             }else {

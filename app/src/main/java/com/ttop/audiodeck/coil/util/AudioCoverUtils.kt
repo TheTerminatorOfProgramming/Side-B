@@ -22,7 +22,6 @@ import java.io.InputStream
 
 object AudioCoverUtils {
 
-    // TODO: find a cleaner way to do this
     private val FALLBACKS = arrayOf(
         "cover.jpg",
         "album.jpg",

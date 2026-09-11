@@ -8,6 +8,7 @@
     android:paddingStart="?attr/listPreferredItemPaddingStart"
     android:paddingTop="16dp"
     android:paddingEnd="?attr/listPreferredItemPaddingEnd"
+    android:paddingBottom="16dp"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
     tools:ignore="PrivateResource">
@@ -50,7 +51,7 @@
         android:layout_height="wrap_content"
         android:clickable="false"
         android:focusable="false"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/button"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:showText="false"
@@ -59,19 +60,22 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/button"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="0dp"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
         android:ellipsize="marquee"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
+        android:layout_marginTop="16dp"
         android:singleLine="true"
         android:text="@string/configure_action"
         android:textAlignment="viewStart"
         android:textColor="?colorPrimary"
-        app:layout_constraintEnd_toEndOf="@android:id/summary"
+        app:strokeColor="?colorPrimary"
+        app:strokeWidth="2dp"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@android:id/summary" />
+        app:layout_constraintTop_toBottomOf="@android:id/summary"
+        app:layout_constraintBottom_toBottomOf="parent"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -394,7 +394,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         if (menuItem.itemId == R.id.action_go_to_artist) {
             return true
         }
-        return song.onSongMenu(this, menuItem)
+        return song.onSongMenu(this, menuItem, false)
     }
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {

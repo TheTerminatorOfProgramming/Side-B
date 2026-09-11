@@ -1,11 +1,29 @@
+/*
+ * Copyright (c) 2026 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 @file:OptIn(ExperimentalPermissionsApi::class)
 
 package com.ttop.audiodeck.ui.screen.onboard
 
-import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -15,6 +33,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +45,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.safeDrawing
@@ -36,22 +56,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +84,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,29 +103,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.MultiplePermissionsState
-import com.google.accompanist.permissions.PermissionState
-import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.accompanist.permissions.rememberPermissionState
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getStoragePermissions
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.observeKeyAsState
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
-import com.ttop.audiodeck.util.BackupContent
-import com.ttop.audiodeck.util.BackupHelper
+import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
+import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROUND_ARTWORK
-import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
+
+private const val PLACEHOLDER = "%s"
 
 enum class OnboardStep {
     WELCOME,
@@ -109,17 +135,18 @@ enum class OnboardStep {
     CONFIGURATION
 }
 
-private fun List<OnboardStep>.canGoBack(currentStep: OnboardStep) = any { it < currentStep }
-
 @Composable
 fun OnboardScreen(
     onFinish: () -> Unit,
     onBackToExit: () -> Unit,
+    onRestartRequired: () -> Unit,
     modifier: Modifier = Modifier,
     availableSteps: List<OnboardStep> = OnboardStep.entries
 ) {
-    check(availableSteps.isNotEmpty())
+    check(availableSteps.isNotEmpty()) { "OnboardScreen needs at least one step" }
     var currentStep by rememberSaveable { mutableStateOf(availableSteps.first()) }
+
+    val hapticFeedback = LocalHapticFeedback.current
 
     fun goToStep(step: OnboardStep, onStepNotAvailable: () -> Unit = onFinish) {
         if (step in availableSteps) {
@@ -129,21 +156,17 @@ fun OnboardScreen(
         }
     }
 
-    val storagePermission = remember { getStoragePermissions().toList() }
-    val storagePermissionState = rememberMultiplePermissionsState(storagePermission)
-    val readImagesPermissionState = rememberPermissionState(getImagesPermission().single())
-
     BackHandler {
         when (currentStep) {
-            OnboardStep.CONFIGURATION -> goToStep(OnboardStep.PERMISSIONS) { onBackToExit() }
-            OnboardStep.PERMISSIONS -> goToStep(OnboardStep.WELCOME) { onBackToExit() }
+            OnboardStep.CONFIGURATION -> goToStep(OnboardStep.PERMISSIONS, onBackToExit)
+            OnboardStep.PERMISSIONS -> goToStep(OnboardStep.WELCOME, onBackToExit)
             OnboardStep.WELCOME -> onBackToExit()
         }
     }
 
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+        color = MaterialTheme.colorScheme.surface
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
 
@@ -164,24 +187,38 @@ fun OnboardScreen(
                 when (step) {
                     OnboardStep.WELCOME -> {
                         WelcomeStepContent(
-                            onNextClick = { goToStep(OnboardStep.PERMISSIONS) }
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.PERMISSIONS)
+                            }
                         )
                     }
 
                     OnboardStep.PERMISSIONS -> {
                         PermissionsStepContent(
-                            availableSteps = availableSteps,
-                            storagePermissionState = storagePermissionState,
-                            readImagesPermissionState = readImagesPermissionState,
-                            onNextClick = { goToStep(OnboardStep.CONFIGURATION) },
-                            onBackClick = { goToStep(OnboardStep.WELCOME) { onBackToExit() } }
+                            canGoBack = availableSteps.any { it < OnboardStep.PERMISSIONS },
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.CONFIGURATION)
+                                          },
+                            onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
                         )
                     }
 
                     OnboardStep.CONFIGURATION -> {
                         ConfigurationStepContent(
                             onFinish = onFinish,
-                            onBackClick = { goToStep(OnboardStep.PERMISSIONS) { onBackToExit() } }
+                            onBackClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.PERMISSIONS, onBackToExit)
+                                          },
+                            onRestartRequired = onRestartRequired
                         )
                     }
                 }
@@ -203,10 +240,22 @@ private fun WelcomeStepContent(
         )
     }
 
-    val progress = animState.value
+    val progress = { animState.value }
+    val isLandscape = LocalConfiguration.current.isLandscape
 
-    val configuration = LocalConfiguration.current
-    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+    val startButton: @Composable () -> Unit = {
+        ContinueButton(
+            onClick = onNextClick,
+            text = stringResource(R.string.get_started),
+            modifier = Modifier.graphicsLayer {
+                alpha = (progress() * 2f - 0.8f).coerceIn(0f, 1f)
+                val offset = (1f - progress()) * 60f
+                if (isLandscape) translationX = offset else translationY = offset
+            }
+        )
+    }
+
+    if (isLandscape) {
         Row(
             modifier = modifier
                 .fillMaxSize()
@@ -215,19 +264,8 @@ private fun WelcomeStepContent(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            WelcomeAppContent(
-                progress = progress,
-                modifier = Modifier.weight(1f)
-            )
-
-            ContinueButton(
-                onClick = onNextClick,
-                text = stringResource(R.string.get_started),
-                modifier = Modifier.graphicsLayer {
-                    alpha = (progress * 2f - 0.8f).coerceIn(0f, 1f)
-                    translationX = (1f - progress) * 60f
-                }
-            )
+            WelcomeAppContent(progress = progress, modifier = Modifier.weight(1f))
+            startButton()
         }
     } else {
         Column(
@@ -239,327 +277,633 @@ private fun WelcomeStepContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            WelcomeAppContent(
-                progress = progress,
-                modifier = Modifier.weight(1f)
+            WelcomeAppContent(progress = progress, modifier = Modifier.weight(1f))
+            startButton()
+        }
+    }
+}
+
+@Composable
+private fun WelcomeAppContent(
+    progress: () -> Float,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .size(100.dp)
+                .graphicsLayer {
+                    alpha = progress().coerceIn(0f, 1f)
+                    scaleX = 0.6f + (0.4f * progress())
+                    scaleY = 0.6f + (0.4f * progress())
+                }
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.icon_web),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.size(54.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(36.dp))
+
+        val appName = stringResource(R.string.app_name)
+        val parts = stringResource(R.string.welcome_to_x).split(PLACEHOLDER, limit = 2)
+        val beforeName = parts[0].trim()
+        val afterName = parts.getOrElse(1) { "" }.trim()
+
+        if (beforeName.isNotEmpty()) {
+            Text(
+                text = beforeName,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.graphicsLayer {
+                    alpha = (progress() * 1.3f - 0.2f).coerceIn(0f, 1f)
+                    translationY = (1f - progress()) * 30f
+                }
             )
 
-            ContinueButton(
-                onClick = onNextClick,
-                text = stringResource(R.string.get_started),
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        Text(
+            text = appName.take(9),
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.graphicsLayer {
+                alpha = (progress() * 1.5f - 0.3f).coerceIn(0f, 1f)
+                translationY = (1f - progress()) * 40f
+            }
+        )
+
+        if (afterName.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = afterName,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.graphicsLayer {
-                    alpha = (progress * 2f - 0.8f).coerceIn(0f, 1f)
-                    translationY = (1f - progress) * 60f
+                    alpha = (progress() * 1.5f - 0.3f).coerceIn(0f, 1f)
+                    translationY = (1f - progress()) * 40f
                 }
             )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.app_description),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .graphicsLayer {
+                    alpha = (progress() * 1.8f - 0.5f).coerceIn(0f, 1f)
+                    translationY = (1f - progress()) * 50f
+                }
+        )
     }
 }
 
 @Composable
 private fun PermissionsStepContent(
-    availableSteps: List<OnboardStep>,
-    storagePermissionState: MultiplePermissionsState,
-    readImagesPermissionState: PermissionState?,
+    canGoBack: Boolean,
     onNextClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val permissionItems = remember(
-        storagePermissionState.allPermissionsGranted,
-        readImagesPermissionState?.status?.isGranted
-    ) {
-        buildList {
-            add(
-                PermissionItemData(
-                    title = R.string.permission_external_storage_title,
-                    description = R.string.permission_external_storage_description,
-                    icon = R.drawable.ic_sd_card_24dp,
-                    isGranted = storagePermissionState.allPermissionsGranted,
-                    onRequest = { storagePermissionState.launchMultiplePermissionRequest() }
-                )
-            )
-            if (readImagesPermissionState != null) {
-                add(
-                    PermissionItemData(
-                        title = R.string.permission_read_images_title,
-                        description = R.string.permission_read_images_summary,
-                        icon = R.drawable.ic_image_24dp,
-                        isGranted = readImagesPermissionState.status.isGranted,
-                        onRequest = { readImagesPermissionState.launchPermissionRequest() }
-                    )
-                )
-            }
-        }
-    }
+    val context = LocalContext.current
+    val storageItem = permissionItem(
+        permissions = remember { getStoragePermissions().toList() },
+        title = R.string.permission_external_storage_title,
+        description = R.string.permission_external_storage_description,
+        icon = R.drawable.ic_sd_card_24dp
+    )
+
+    val permissionItems = listOfNotNull(
+        storageItem,
+        permissionItem(
+            permissions = getImagesPermission().toList(),
+            title = R.string.permission_read_images_title,
+            description = R.string.permission_read_images_summary,
+            icon = R.drawable.ic_image_24dp
+        )
+    )
 
     OnboardSurface(
         onBackClick = onBackClick,
         onContinueClick = onNextClick,
-        canGoBack = availableSteps.canGoBack(OnboardStep.PERMISSIONS),
-        canGoForward = storagePermissionState.allPermissionsGranted,
-        title = stringResource(R.string.permissions_title),
+        canGoBack = canGoBack,
+        canGoForward = storageItem?.isGranted == true,
+        title = stringResource(R.string.permissions_needed),
         description = stringResource(R.string.permissions_subtitle),
         modifier = modifier
     ) {
         itemsIndexed(permissionItems) { index, item ->
-            SegmentedListItem(
-                onClick = {
-                    if (!item.isGranted) {
-                        item.onRequest()
-                    }
-                },
+            val onAction = {
+                if (item.isDeniedForever) context.openAppDetailsSettings() else item.onRequest()
+            }
+            OnboardPreference(
+                title = stringResource(item.title),
+                summary = stringResource(item.description),
                 shapes = ListItemDefaults.segmentedShapes(index, permissionItems.size),
-                colors = ListItemDefaults.segmentedColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                leadingContent = {
-                    Icon(
-                        painter = painterResource(item.icon),
-                        contentDescription = null,
-                        tint = if (item.isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
-                    )
-                },
+                onClick = if (item.isGranted) null else onAction,
+                leadingIcon = painterResource(item.icon),
+                leadingIconTint = MaterialTheme.colorScheme.surface,
                 trailingContent = {
                     if (item.isGranted) {
-                        FilterChip(
-                            selected = true,
-                            onClick = {},
-                            label = {
-                                Text(
-                                    text = stringResource(R.string.granted),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check_24dp),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            border = null
-                        )
+                        GrantedBadge()
                     } else {
                         Button(
-                            onClick = item.onRequest,
+                            onClick = onAction,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            colors = ButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                                disabledContainerColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                                disabledContentColor = MaterialTheme.colorScheme.primary.copy(0.5f)
+                            ),
                             shape = RoundedCornerShape(18.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.grant_access_action),
+                                text = if (item.isDeniedForever) {
+                                    stringResource(R.string.settings_title)
+                                } else {
+                                    stringResource(R.string.grant_access_action)
+                                },
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
                     }
                 }
-            ) {
-                Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                    Text(
-                        text = stringResource(item.title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(item.description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            )
         }
     }
 }
 
 @Composable
+private fun GrantedBadge() {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.primary
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check_24dp),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = stringResource(R.string.granted),
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun permissionItem(
+    permissions: List<String>,
+    @StringRes title: Int,
+    @StringRes description: Int,
+    @DrawableRes icon: Int
+): PermissionItemData? {
+    if (permissions.isEmpty()) return null
+    val state = rememberMultiplePermissionsState(permissions)
+    val key = permissions.first()
+    var requested by remember(key) { mutableStateOf(key in Preferences.requestedPermissions) }
+    return PermissionItemData(
+        title = title,
+        description = description,
+        icon = icon,
+        isGranted = state.allPermissionsGranted,
+        isDeniedForever = requested && !state.allPermissionsGranted && !state.shouldShowRationale,
+        onRequest = {
+            Preferences.requestedPermissions += key
+            requested = true
+            state.launchMultiplePermissionRequest()
+        }
+    )
+}
+
+private data class PermissionItemData(
+    @param:StringRes val title: Int,
+    @param:StringRes val description: Int,
+    @param:DrawableRes val icon: Int,
+    val isGranted: Boolean,
+    val isDeniedForever: Boolean,
+    val onRequest: () -> Unit
+)
+
+@Composable
 private fun ConfigurationStepContent(
     onFinish: () -> Unit,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onRestartRequired: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: OnboardViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
+    val config = LocalConfiguration.current
     val hapticFeedback = LocalHapticFeedback.current
-
-    val coroutineScope = rememberCoroutineScope()
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.AUTO)
+    //val googleFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val roundArtwork by preferences.observeKeyAsState(ROUND_ARTWORK, false)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
+    val navRailGestures by preferences.observeKeyAsState(NAV_RAIL_GESTURES, false)
+    val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
 
-    val backupSelectorLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
-        coroutineScope.launch {
-            BackupHelper.restoreBackup(context, it, BackupContent.entries) { isSuccess ->
-                if (isSuccess) {
-                    context.showToast(R.string.data_restored_successfully)
-                } else {
-                    context.showToast(R.string.could_not_restore_data)
-                }
-            }
-        }
+    val backupSelectorLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let(viewModel::restoreBackup)
     }
+
+    ObserveAsEvent(viewModel.restoreFailedEvent) {
+        context.showToast(R.string.could_not_restore_data)
+    }
+
+    val restoreState by viewModel.restoreState.collectAsStateWithLifecycle()
+    RestoreDialog(state = restoreState, onRestart = onRestartRequired)
 
     OnboardSurface(
         onBackClick = onBackClick,
         onContinueClick = onFinish,
         title = stringResource(R.string.initial_configuration_title),
         description = stringResource(R.string.initial_configuration_subtitle),
-        continueButton = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                    FilledTonalIconButton(
-                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
-                        modifier = Modifier.size(IconButtonDefaults.mediumContainerSize())
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
-                            contentDescription = stringResource(R.string.restore_from_backup),
-                            modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-                        )
-                    }
-                } else {
-                    FilledTonalButton(
-                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) }
-                    ) {
-                        Text(stringResource(R.string.restore_from_backup))
-                    }
-                }
-
-                ContinueButton(
-                    onClick = onFinish,
-                    text = stringResource(R.string.continue_action)
-                )
-            }
+        secondaryAction = {
+            RestoreBackupButton(onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) })
         },
         modifier = modifier
     ) {
-        item {
-            Text(
-                text = stringResource(R.string.appearance),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-            )
-        }
+        sectionHeader(R.string.appearance)
 
         item {
             OnboardPreference(
-                onClick = {},
                 title = stringResource(R.string.general_theme_title),
                 supportingContent = {
                     ButtonGroup(
                         onSelected = {
-                            preferences.edit { putString(GENERAL_THEME, it) } },
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.LongPress
+                            )
+
+                            preferences.edit { putString(GENERAL_THEME, it) }
+                        },
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
-                            GeneralTheme.BLACK
+                            GeneralTheme.YELLOWBLUE,
+                            GeneralTheme.BLUERED,
+                            GeneralTheme.GREENPURPLE,
+                            GeneralTheme.REDBLACK
                         ),
                         buttonStateResolver = { selectedTheme == it },
                         buttonTextResolver = { theme ->
                             when (theme) {
                                 GeneralTheme.MD3 -> stringResource(R.string.follow_system_md3)
-                                GeneralTheme.AUTO -> stringResource(R.string.follow_system)
-                                GeneralTheme.BLACK -> stringResource(R.string.follow_system_black)
-                                else -> stringResource(R.string.follow_system_black)
+                                GeneralTheme.YELLOWBLUE -> stringResource(R.string.custom_theme_yellow_blue)
+                                GeneralTheme.BLUERED -> stringResource(R.string.custom_theme_blue_red)
+                                GeneralTheme.GREENPURPLE -> stringResource(R.string.custom_theme_green_purple)
+                                GeneralTheme.REDBLACK -> stringResource(R.string.custom_theme_red_black)
+                                else -> stringResource(R.string.follow_system)
                             }
                         },
-                        buttonContentPadding = PaddingValues(
-                            horizontal = 4.dp,
-                            vertical = 12.dp
-                        ),
-                        borderColor = Color.Transparent,
-                        buttonColors = ToggleButtonDefaults.toggleButtonColors(
-                            containerColor = Color(context.surfaceColor()),
-                            contentColor = Color(context.primaryColor()),
-                            disabledContainerColor = Color(context.primaryColor()),
-                            disabledContentColor = Color(context.primaryColor()),
-                            checkedContainerColor = Color(context.primaryColor()),
-                            checkedContentColor = Color(context.surfaceColor())
+                        buttonContentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
+                        borderColor = MaterialTheme.colorScheme.surface,
+                        buttonColors = ToggleButtonDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.primary,
+                            disabledContentColor = MaterialTheme.colorScheme.primary,
+                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                            checkedContentColor = MaterialTheme.colorScheme.surface
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 8.dp)
                     )
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 2)
+                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(0, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
+                )
             )
         }
+
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+
+        sectionHeader(R.string.advanced_title)
+
+        if (config.smallestScreenWidthDp >= 600) {
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.round_artwork_title),
+                    checked = roundArtwork,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        }else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
+                    shapes = ListItemDefaults.segmentedShapes(0, 4).copy(
+                        shape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                        focusedShape= ListItemDefaults.segmentedShapes(0, 4).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(0, 4).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(0, 4).shape
+                    )
+                )
+            }
+
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.compact_scrollbar_title),
+                    checked = compactScrollbar,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        }else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
+                    shapes = ListItemDefaults.segmentedShapes(1, 4).copy(
+                        shape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                        focusedShape= ListItemDefaults.segmentedShapes(1, 4).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(1, 4).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(1, 4).shape
+                    )
+                )
+            }
+
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.nav_rail_expand_gestures_title),
+                    checked = navRailGestures,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        }else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(NAV_RAIL_GESTURES, newValue) } },
+                    shapes = ListItemDefaults.segmentedShapes(2, 4).copy(
+                        shape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                        focusedShape= ListItemDefaults.segmentedShapes(2, 4).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(2, 4).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(2, 4).shape
+                    )
+                )
+            }
+
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.ignore_articles_when_sorting_title),
+                    checked = ignoreArticles,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        }else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
+                    shapes = ListItemDefaults.segmentedShapes(3, 4).copy(
+                        shape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                        focusedShape= ListItemDefaults.segmentedShapes(3, 4).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(3, 4).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(3, 4).shape
+                    )
+                )
+            }
+
+        }else{
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.round_artwork_title),
+                    checked = roundArtwork,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        }else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
+                    shapes = ListItemDefaults.segmentedShapes(0, 3).copy(
+                        shape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                        focusedShape= ListItemDefaults.segmentedShapes(0, 3).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(0, 3).shape
+                    )
+                )
+            }
+
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.compact_scrollbar_title),
+                    checked = compactScrollbar,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        }else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
+                    shapes = ListItemDefaults.segmentedShapes(1, 3).copy(
+                        shape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                        focusedShape= ListItemDefaults.segmentedShapes(1, 3).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(1, 3).shape
+                    )
+                )
+            }
+
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.ignore_articles_when_sorting_title),
+                    checked = ignoreArticles,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        }else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
+                    shapes = ListItemDefaults.segmentedShapes(2, 3).copy(
+                        shape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                        focusedShape= ListItemDefaults.segmentedShapes(2, 3).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(2, 3).shape
+                    )
+                )
+            }
+        }
+
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
 
         item {
             Text(
-                text = stringResource(R.string.advanced_title),
-                style = MaterialTheme.typography.labelLarge,
+                text = stringResource(R.string.initial_configuration_note),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
 
-        item {
-            OnboardPreference(
-                onClick = {
-                    preferences.edit { putBoolean(ROUND_ARTWORK, !roundArtwork) }
-                    hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.Confirm
-                    )
-                          },
-                title = stringResource(R.string.round_artwork_title),
-                trailingContent = {
-                    Switch(
-                        checked = roundArtwork,
-                        onCheckedChange = null
-                    )
-                },
-                shapes = ListItemDefaults.segmentedShapes(0, 3)
+private fun LazyListScope.sectionHeader(@StringRes text: Int) = item {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+    )
+}
+
+@Composable
+private fun RestoreBackupButton(onClick: () -> Unit) {
+    if (LocalConfiguration.current.isLandscape) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            colors = IconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
+            ),
+            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize())
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
+                contentDescription = stringResource(R.string.restore_from_backup),
+                modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
             )
         }
-
-        item {
-            OnboardPreference(
-                onClick = {
-                    preferences.edit { putBoolean(COMPACT_SCROLLBAR, !compactScrollbar) }
-                    hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.Confirm
-                    )
-                          },
-                title = stringResource(R.string.compact_scrollbar_title),
-                trailingContent = {
-                    Switch(
-                        checked = compactScrollbar,
-                        onCheckedChange = null
-                    )
-                },
-                shapes = ListItemDefaults.segmentedShapes(1, 3)
-            )
+    } else {
+        FilledTonalButton(
+            onClick = onClick,
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+            colors = ButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
+            )) {
+            Text(stringResource(R.string.restore_from_backup))
         }
+    }
+}
 
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+@Composable
+private fun RestoreDialog(state: RestoreState, onRestart: () -> Unit) {
+    when (state) {
+        RestoreState.Restoring -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text(text = stringResource(R.string.restore_from_backup)) },
+            text = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator()
+                    Text(text = stringResource(R.string.restoring_data))
+                }
+            },
+            confirmButton = {}
+        )
 
-        item {
-            Box(Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.initial_configuration_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.align(Alignment.Center)
-                )
+        RestoreState.Restored -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text(text = stringResource(R.string.data_restored_successfully)) },
+            text = { Text(text = stringResource(R.string.restart_app_message)) },
+            confirmButton = {
+                TextButton(onClick = onRestart) {
+                    Text(stringResource(android.R.string.ok))
+                }
             }
-        }
+        )
+
+        RestoreState.Idle -> Unit
     }
 }
 
@@ -572,31 +916,30 @@ private fun OnboardSurface(
     modifier: Modifier = Modifier,
     canGoBack: Boolean = true,
     canGoForward: Boolean = true,
-    backButton: @Composable () -> Unit = {
-        if (canGoBack) {
-            IconButton(
-                onClick = onBackClick,
-                modifier = modifier
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back_24dp),
-                    contentDescription = stringResource(R.string.back_action),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
+    secondaryAction: @Composable () -> Unit = {},
+    content: LazyListScope.() -> Unit
+) {
+    val isLandscape = LocalConfiguration.current.isLandscape
+
+    val body: LazyListScope.() -> Unit = {
+        if (!isLandscape) {
+            if (canGoBack) {
+                item { BackButton(onBackClick) }
             }
+            item { Spacer(modifier = Modifier.height(12.dp)) }
         }
-    },
-    continueButton: @Composable () -> Unit = {
+        item { OnboardHeader(title, description) }
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+        content()
+    }
+    val actions: @Composable () -> Unit = {
+        secondaryAction()
         ContinueButton(
             onClick = onContinueClick,
             text = stringResource(R.string.continue_action),
             enabled = canGoForward
         )
-    },
-    content: LazyListScope.() -> Unit
-) {
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    }
 
     if (isLandscape) {
         Row(
@@ -607,19 +950,18 @@ private fun OnboardSurface(
                 .safeDrawingPadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            backButton()
+            if (canGoBack) {
+                BackButton(onBackClick)
+            }
             LazyColumn(
                 contentPadding = PaddingValues(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                item { OnboardHeader(title, description) }
-                item { Spacer(modifier = Modifier.height(24.dp)) }
-                content()
-            }
-            continueButton()
+                    .weight(1f),
+                content = body
+            )
+            actions()
         }
     } else {
         val density = LocalDensity.current
@@ -627,6 +969,9 @@ private fun OnboardSurface(
 
         var buttonHeightInPx by remember { mutableIntStateOf(0) }
         val listPaddingBottom = with(density) { buttonHeightInPx.toDp() } + 32.dp
+        val listPadding = remember(safeDrawingPadding, listPaddingBottom) {
+            safeDrawingPadding + PaddingValues(top = 16.dp, bottom = listPaddingBottom)
+        }
 
         Box(
             modifier = modifier
@@ -634,21 +979,14 @@ private fun OnboardSurface(
                 .padding(horizontal = 20.dp)
         ) {
             LazyColumn(
-                contentPadding = safeDrawingPadding + PaddingValues(top = 16.dp, bottom = listPaddingBottom),
+                contentPadding = listPadding,
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                item {
-                    Box(Modifier.align(Alignment.CenterStart)) {
-                        backButton()
-                    }
-                }
-                item { Spacer(Modifier.height(12.dp)) }
-                item { OnboardHeader(title, description) }
-                item { Spacer(Modifier.height(24.dp)) }
-                content()
-            }
-            Box(
+                modifier = Modifier.fillMaxWidth(),
+                content = body
+            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .safeDrawingPadding()
@@ -660,7 +998,7 @@ private fun OnboardSurface(
                     }
                     .align(Alignment.BottomCenter)
             ) {
-                continueButton()
+                actions()
             }
         }
     }
@@ -673,11 +1011,15 @@ private fun ContinueButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    if (isLandscape) {
+    if (LocalConfiguration.current.isLandscape) {
         FilledIconButton(
             onClick = onClick,
+            colors = IconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
+            ),
             enabled = enabled,
             modifier = modifier.size(IconButtonDefaults.largeContainerSize())
         ) {
@@ -691,11 +1033,17 @@ private fun ContinueButton(
         Button(
             onClick = onClick,
             enabled = enabled,
+            colors = ButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
+            ),
             shape = RoundedCornerShape(50),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             modifier = modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .heightIn(min = 56.dp)
         ) {
             Text(
                 text = text,
@@ -713,35 +1061,84 @@ private fun ContinueButton(
 }
 
 @Composable
+private fun BackButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(R.drawable.ic_back_24dp),
+            tint = MaterialTheme.colorScheme.primary,
+            contentDescription = stringResource(R.string.back_action)
+        )
+    }
+}
+
+@Composable
 private fun OnboardPreference(
-    onClick: () -> Unit,
     title: String,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    checked: Boolean? = null,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
     leadingIcon: Painter? = null,
+    leadingIconTint: Color = LocalContentColor.current,
     supportingContent: @Composable (() -> Unit)? = null,
-    trailingContent: @Composable (() -> Unit)? = null,
+    trailingContent: @Composable (() -> Unit)? = checked?.let {
+        { Switch(
+            checked = it,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedIconColor = MaterialTheme.colorScheme.surface,
+                checkedThumbColor = MaterialTheme.colorScheme.primary,
+                checkedTrackColor = MaterialTheme.colorScheme.surface,
+                uncheckedIconColor = MaterialTheme.colorScheme.surface,
+                uncheckedThumbColor = MaterialTheme.colorScheme.primary,
+                uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+                disabledCheckedIconColor = MaterialTheme.colorScheme.surface,
+                disabledCheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledCheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                disabledUncheckedIconColor = MaterialTheme.colorScheme.surface,
+                disabledUncheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                disabledUncheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                checkedBorderColor = Color.Transparent,
+                uncheckedBorderColor = Color.Transparent,
+                disabledCheckedBorderColor = Color.Transparent,
+                disabledUncheckedBorderColor = Color.Transparent
+            )) }
+    },
     summary: String? = null
 ) {
-    SegmentedListItem(
-        onClick = onClick,
-        shapes = shapes,
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        leadingContent = {
-            if (leadingIcon != null) {
-                Icon(
-                    painter = leadingIcon,
-                    contentDescription = null
-                )
-            }
-        },
-        trailingContent = trailingContent,
-        supportingContent = supportingContent,
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-    ) {
+    val colors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.surface,
+        leadingContentColor = MaterialTheme.colorScheme.surface,
+        trailingContentColor = MaterialTheme.colorScheme.surface,
+        overlineContentColor = MaterialTheme.colorScheme.surface,
+        supportingContentColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+        disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledLeadingContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledTrailingContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledOverlineContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        disabledSupportingContentColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedContentColor = MaterialTheme.colorScheme.surface,
+        selectedLeadingContentColor = MaterialTheme.colorScheme.surface,
+        selectedTrailingContentColor = MaterialTheme.colorScheme.surface,
+        selectedOverlineContentColor = MaterialTheme.colorScheme.surface,
+        selectedSupportingContentColor = MaterialTheme.colorScheme.surface,
+        draggedContainerColor = MaterialTheme.colorScheme.primary,
+        draggedContentColor = MaterialTheme.colorScheme.surface,
+        draggedLeadingContentColor = MaterialTheme.colorScheme.surface,
+        draggedTrailingContentColor = MaterialTheme.colorScheme.surface,
+        draggedOverlineContentColor = MaterialTheme.colorScheme.surface,
+        draggedSupportingContentColor = MaterialTheme.colorScheme.surface,
+    )
+    val leading: @Composable () -> Unit = {
+        if (leadingIcon != null) {
+            Icon(painter = leadingIcon, contentDescription = null, tint = leadingIconTint)
+        }
+    }
+    val content: @Composable () -> Unit = {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Text(
                 text = title,
@@ -752,10 +1149,48 @@ private fun OnboardPreference(
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.surface
                 )
             }
         }
+    }
+
+    when {
+        checked != null && onCheckedChange != null -> SegmentedListItem(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            shapes = shapes,
+            colors = colors,
+            leadingContent = leading,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier,
+            content = content
+        )
+
+        onClick != null -> SegmentedListItem(
+            onClick = onClick,
+            shapes = shapes,
+            colors = colors,
+            leadingContent = leading,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier,
+            content = content
+        )
+
+        else -> SegmentedListItem(
+            shapes = shapes,
+            colors = colors,
+            leadingContent = leading,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier,
+            content = content
+        )
     }
 }
 
@@ -765,9 +1200,8 @@ private fun OnboardHeader(
     description: String,
     modifier: Modifier = Modifier
 ) {
-    val configuration = LocalConfiguration.current
     Column(
-        verticalArrangement = if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
+        verticalArrangement = if (!LocalConfiguration.current.isLandscape)
             Arrangement.spacedBy(8.dp)
         else Arrangement.Top,
         modifier = modifier
@@ -776,88 +1210,15 @@ private fun OnboardHeader(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
 
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
     }
 }
-
-@Composable
-private fun WelcomeAppContent(
-    progress: Float,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier
-                .size(100.dp)
-                .graphicsLayer {
-                    alpha = progress.coerceIn(0f, 1f)
-                    scaleX = 0.6f + (0.4f * progress)
-                    scaleY = 0.6f + (0.4f * progress)
-                }
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.icon_web),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(54.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(36.dp))
-
-        Text(
-            text = stringResource(R.string.welcome_to),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.graphicsLayer {
-                alpha = (progress * 1.3f - 0.2f).coerceIn(0f, 1f)
-                translationY = (1f - progress) * 30f
-            }
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.displayMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.graphicsLayer {
-                alpha = (progress * 1.5f - 0.3f).coerceIn(0f, 1f)
-                translationY = (1f - progress) * 40f
-            }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-    }
-}
-
-private data class PermissionItemData(
-    val title: Int,
-    val description: Int,
-    val icon: Int,
-    val isGranted: Boolean,
-    val onRequest: () -> Unit
-)

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
-    <uses-permission
-        android:name="android.permission.POST_NOTIFICATIONS"
-        android:minSdkVersion="33"/>
     <!-- For reading cover files (i.e. cover.jpg, albumart.jpg, etc.) -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"
         android:minSdkVersion="33"/>
@@ -97,6 +94,36 @@
                 <data android:mimeType="application/x-ogg" />
                 <data android:mimeType="application/x-flac" />
                 <data android:mimeType="application/itunes" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.screen.backup.BackupActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/backup_restore_title"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="content" />
+
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.adbf" />
+                <data android:pathPattern=".*\\..*\\.adbf" />
+                <data android:pathPattern=".*\\..*\\..*\\.adbf" />
             </intent-filter>
         </activity>
 

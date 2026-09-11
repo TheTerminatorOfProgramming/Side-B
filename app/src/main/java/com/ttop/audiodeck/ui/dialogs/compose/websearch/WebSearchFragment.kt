@@ -11,13 +11,10 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 
 class WebSearchFragment: BottomSheetDialogFragment() {
-    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     private val navArgs: WebSearchFragmentArgs by navArgs()
 
@@ -44,7 +41,6 @@ class WebSearchFragment: BottomSheetDialogFragment() {
             setContent {
                 AudioDeckTheme {
                     WebSearchBottomSheet(
-                        playerViewModel = playerViewModel,
                         song = song,
                         context =  requireActivity()
                     )

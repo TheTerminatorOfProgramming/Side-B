@@ -86,8 +86,6 @@ open class AlbumAdapter(
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
         holder.text2?.setTextColor(activity.primaryColor())
-        // Check if imageContainer exists, so we can have a smooth transition without
-        // CardView clipping, if it doesn't exist in current layout set transition name to image instead.
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = album.id.toString()
         } else {

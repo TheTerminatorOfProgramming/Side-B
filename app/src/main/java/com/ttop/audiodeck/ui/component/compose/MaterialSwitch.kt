@@ -11,13 +11,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,14 +31,16 @@ fun MaterialSwitch(
     subtitle: String? = null,
     enabled: Boolean = true,
     switchColors: SwitchColors,
-    playerViewModel: PlayerViewModel
+    playerColorScheme: PlayerColorScheme
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val hapticFeedback = LocalHapticFeedback.current
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(playerViewModel.colorScheme.surface)
+            .background(playerColorScheme.surface)
             .toggleable(
                 value = isChecked,
                 enabled = enabled,
@@ -54,8 +57,7 @@ fun MaterialSwitch(
                 contentDescription = null,
                 modifier = Modifier
                     .padding(start = 8.dp, end = 16.dp)
-                    .size(24.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    .size(24.dp)
             )
         }
         Column(
@@ -68,21 +70,32 @@ fun MaterialSwitch(
                 text = title,
                 maxLines = 2,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                color = Color(playerViewModel.colorScheme.primaryColor),
+                color = playerColorScheme.primary,
             )
             subtitle?.let {
                 Text(
                     text = it,
                     maxLines = 2,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(playerViewModel.colorScheme.primaryColor).copy(alpha = .6f)
+                    color = playerColorScheme.primary.copy(0.6f)
                 )
             }
         }
         Switch(
             checked = isChecked,
             interactionSource = interactionSource,
-            onCheckedChange = null,
+            onCheckedChange = { newValue ->
+                if (newValue) {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOn
+                    )
+                } else {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.ToggleOff
+                    )
+                }
+                onClick()
+            },
             modifier = Modifier.padding(start = 12.dp, end = 6.dp),
             colors =  switchColors,
             thumbContent = {

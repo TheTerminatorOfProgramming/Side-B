@@ -19,7 +19,9 @@ package com.ttop.audiodeck
 
 import android.app.Activity
 import android.app.Application
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Process
 import android.os.StrictMode
 import android.os.StrictMode.ThreadPolicy
@@ -50,6 +52,7 @@ class App : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         startKoin {
             androidContext(this@App)
             modules(appModules)
@@ -164,6 +167,15 @@ class App : Application(), SingletonImageLoader.Factory {
     }
 
     companion object {
+        private lateinit var instance: App
+
+        // Call this from anywhere without passing a context parameter
+        val packageManager: PackageManager
+            get() = instance.packageManager
+
+        val appContext: Context
+            get() = instance.baseContext
+
         fun restart(activity: Activity) {
             val intent = Intent(activity, MainActivity::class.java)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

@@ -111,8 +111,6 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         arguments: androidx.savedstate.SavedState?
     ) {
         if (isLyricsViewVisible && isShowLyricsOnCover) {
-            // If the user opens any of queue, sound settings or song details dialogs
-            // we must ensure that we don't keep the screen on unnecessarily.
             activity?.keepScreenOn(destination.navigatorName != "dialog" && playerViewModel.isPlaying)
         }
     }
@@ -125,12 +123,12 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             viewPager.clipToPadding = false
             viewPager.setPadding(padding, 0, padding, 0)
             viewPager.pageMargin = 0
-            viewPager.offscreenPageLimit = 1 // Only adjacent pages are visible in carousel
+            viewPager.offscreenPageLimit = 1
             viewPager.setPageTransformer(false, CarouselPagerTransformer(requireContext()))
         } else {
             val (transformer, reverse) = Preferences.getNowPlayingTransition(nps)
                 .transformerFactory(R.id.player_image)
-            viewPager.offscreenPageLimit = 2 // Parallax and other transitions need more pages
+            viewPager.offscreenPageLimit = 2
             viewPager.setPageTransformer(reverse, transformer)
         }
     }
@@ -275,7 +273,6 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     }
 
     fun hideLyrics(isPermanent: Boolean = false) {
-//        if (!isShowLyricsOnCover || isAnimatingLyrics) return
         if (isAnimatingLyrics) return
 
         isAnimatingLyrics = true

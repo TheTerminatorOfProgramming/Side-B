@@ -10,6 +10,7 @@
             android:max="@integer/lyrics_font_size_max"
             app:defaultValue="24"
             app:icon="@drawable/ic_format_size_24dp"
+            app:isPreferenceVisible="@bool/is_foldable"
             app:key="synced_lyrics_font_size"
             app:layout="@layout/list_item_view_seekbar"
             app:min="@integer/lyrics_font_size_min"
@@ -21,7 +22,32 @@
             android:max="@integer/lyrics_font_size_max"
             app:defaultValue="24"
             app:icon="@drawable/ic_format_size_24dp"
+            app:isPreferenceVisible="@bool/is_foldable"
             app:key="unsynced_lyrics_font_size"
+            app:layout="@layout/list_item_view_seekbar"
+            app:min="@integer/lyrics_font_size_min"
+            app:showSeekBarValue="true"
+            app:summary="@string/unsynced_font_size_summary"
+            app:title="@string/unsynced_font_size_title" />
+
+        <SeekBarPreference
+            android:max="@integer/lyrics_font_size_max"
+            app:defaultValue="30"
+            app:icon="@drawable/ic_format_size_24dp"
+            app:isPreferenceVisible="@bool/is_foldable"
+            app:key="synced_lyrics_font_size_foldable"
+            app:layout="@layout/list_item_view_seekbar"
+            app:min="@integer/lyrics_font_size_min"
+            app:showSeekBarValue="true"
+            app:summary="@string/synced_font_size_summary"
+            app:title="@string/synced_font_size_title" />
+
+        <SeekBarPreference
+            android:max="@integer/lyrics_font_size_max"
+            app:defaultValue="30"
+            app:icon="@drawable/ic_format_size_24dp"
+            app:isPreferenceVisible="@bool/is_foldable"
+            app:key="unsynced_lyrics_font_size_foldable"
             app:layout="@layout/list_item_view_seekbar"
             app:min="@integer/lyrics_font_size_min"
             app:showSeekBarValue="true"
@@ -58,14 +84,23 @@
             app:summary="@string/treat_all_lyrics_files_as_utf8_summary"
             app:title="@string/treat_all_lyrics_files_as_utf8_title" />
 
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="lyric_providers_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/use_lyric_providers_summary"
+            app:title="@string/use_lyric_providers_title" />
+
     </PreferenceCategory>
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
-        app:title="@string/lyrics_providers_title">
+        app:title="@string/lyrics_providers_title"
+        app:key="lyric_providers">
 
         <SwitchPreferenceCompat
-            app:defaultValue="true"
+            app:defaultValue="false"
             app:iconSpaceReserved="true"
             app:key="lrclib_enabled"
             app:layout="@layout/list_item_view_switch"

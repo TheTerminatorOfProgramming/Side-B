@@ -36,6 +36,8 @@ import com.ttop.audiodeck.core.sort.FileSortMode
 import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
+import com.ttop.audiodeck.extensions.isDeviceFoldable
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.folderDetailArgs
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.IBackConsumer
@@ -55,18 +57,16 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     override val isShuffleVisible: Boolean = false
 
     override val defaultGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_list_columns_land)
-        else resources.getInteger(R.integer.default_list_columns)
+        get() = resources.getInteger(R.integer.default_list_columns)
 
     override val maxGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_grid_columns_land)
-        else resources.getInteger(R.integer.default_grid_columns)
+        get() = resources.getInteger(R.integer.default_grid_columns)
 
     override val maxGridSizeForList: Int
         get() = gridSize
 
     override val itemLayoutRes: Int
-        get() = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list
+        get() = R.layout.item_list
 
     private val sortMode: FileSortMode
         get() = if (isFlatView) FileSortMode.AllFolders else FileSortMode.AllFiles
@@ -83,9 +83,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             showFolders(fileSystem)
         }
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-            bottomMargin = 0
-        }*/
         checkForMargins(recyclerView)
     }
 
@@ -103,9 +100,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Folders)
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-            bottomMargin = 0
-        }*/
         checkForMargins(recyclerView)
     }
 
@@ -207,7 +201,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                         true
                     }
 
-                    else -> file.onSongMenu(this, menuItem)
+                    else -> file.onSongMenu(this, menuItem, false)
                 }
             }
 
@@ -296,7 +290,15 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     override fun saveViewType(viewType: GridViewType) {}
 
     override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(FOLDERS_GRID_SIZE_KEY, defaultGridSize)
+        return if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.getInt(FOLDERS_GRID_SIZE_KEY_FOLDABLE, defaultGridSize)
+            }else {
+                sharedPreferences.getInt(FOLDERS_GRID_SIZE_KEY, defaultGridSize)
+            }
+        }else {
+            sharedPreferences.getInt(FOLDERS_GRID_SIZE_KEY, defaultGridSize)
+        }
     }
 
     override fun saveGridSize(newGridSize: Int) {
@@ -313,5 +315,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
 
     companion object {
         private const val FOLDERS_GRID_SIZE_KEY = "folders_grid_size"
+        private const val FOLDERS_GRID_SIZE_KEY_FOLDABLE = "folders_grid_size_foldable"
     }
 }

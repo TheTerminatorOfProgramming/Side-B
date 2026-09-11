@@ -17,17 +17,13 @@
 
 package com.ttop.audiodeck.extensions
 
-import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.Manifest.permission.READ_MEDIA_IMAGES
 
 const val EXTRA_IS_PERMISSION_REQUEST = "is_permission_request"
 
-fun getNecessaryPermissions() = getStoragePermissions()
-
 fun getStoragePermissions() = buildSet {
     add(READ_MEDIA_AUDIO)
-    add(POST_NOTIFICATIONS)
 }
 
 fun getImagesPermission() = setOf(READ_MEDIA_IMAGES)

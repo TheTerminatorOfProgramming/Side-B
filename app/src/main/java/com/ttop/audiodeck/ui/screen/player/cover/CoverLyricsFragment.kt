@@ -45,7 +45,6 @@ class CoverLyricsFragment : Fragment() {
                 AudioDeckTheme {
                     CoverLyricsScreen(
                         lyricsViewModel,
-                        playerViewModel,
                         onEditorClick = {
                             goToDestination(
                                 requireActivity(),

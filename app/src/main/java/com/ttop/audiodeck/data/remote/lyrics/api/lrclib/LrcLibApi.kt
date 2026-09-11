@@ -3,8 +3,8 @@ package com.ttop.audiodeck.data.remote.lyrics.api.lrclib
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
-import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
+import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.LRCLibResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -15,8 +15,7 @@ import io.ktor.http.userAgent
 
 class LrcLibApi(private val client: HttpClient) : LyricsApi {
 
-    override val name: String = "LRCLib"
-    override val networkFeature = NetworkFeature.Lyrics.LRCLib
+    override val provider = LyricsProvider.LRCLib
 
     override suspend fun downloadLyrics(song: Song, title: String, artist: String): RawLyrics.Remote? {
         val lyrics = client.get("https://lrclib.net/api/search") {
@@ -42,8 +41,8 @@ class LrcLibApi(private val client: HttpClient) : LyricsApi {
                 matchingLyrics = lyrics.first { !it.plainLyrics.isNullOrEmpty() }
             }
             return RawLyrics.Remote(
-                plain = RawLyrics.Remote.Content(name, matchingLyrics.plainLyrics),
-                synced = RawLyrics.Remote.Content(name, matchingLyrics.syncedLyrics),
+                plain = RawLyrics.Remote.Content(provider.displayName, matchingLyrics.plainLyrics),
+                synced = RawLyrics.Remote.Content(provider.displayName, matchingLyrics.syncedLyrics),
                 instrumental = matchingLyrics.instrumental
             )
         }

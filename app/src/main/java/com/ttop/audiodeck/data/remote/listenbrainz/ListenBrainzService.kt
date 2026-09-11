@@ -1,9 +1,9 @@
 package com.ttop.audiodeck.data.remote.listenbrainz
 
-import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.remote.listenbrainz.model.ListenBrainzResponse
 import com.ttop.audiodeck.data.remote.listenbrainz.model.ListenBrainzSubmission
 import com.ttop.audiodeck.data.remote.listenbrainz.model.ListenBrainzTokenValidationResponse
+import com.ttop.audiodeck.util.Constants.USER_AGENT
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -18,14 +18,14 @@ import io.ktor.http.userAgent
 class ListenBrainzService(private val client: HttpClient) {
 
     suspend fun validateToken(token: String): ListenBrainzTokenValidationResponse {
-        return client.get("${BASE_URL}validate-token") {
+        return client.get("${LISTENBRAINZ_API_URL}validate-token") {
             userAgent(USER_AGENT)
             header(HttpHeaders.Authorization, "Token $token")
         }.body()
     }
 
     suspend fun submitListen(token: String, submission: ListenBrainzSubmission): ListenBrainzResponse {
-        val response = client.post("${BASE_URL}submit-listens") {
+        val response = client.post("${LISTENBRAINZ_API_URL}submit-listens") {
             userAgent(USER_AGENT)
             header("Authorization", "Token $token")
             contentType(ContentType.Application.Json)
@@ -35,7 +35,6 @@ class ListenBrainzService(private val client: HttpClient) {
     }
 
     companion object {
-        private const val BASE_URL = "https://api.listenbrainz.org/1/"
-        private const val USER_AGENT = "AudioDeck/${BuildConfig.VERSION_NAME} (https://github.com/TheTerminatorOfProgramming)"
+        private const val LISTENBRAINZ_API_URL = "https://api.listenbrainz.org/1/"
     }
 }

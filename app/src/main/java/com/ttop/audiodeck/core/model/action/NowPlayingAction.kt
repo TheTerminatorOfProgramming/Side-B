@@ -32,10 +32,6 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_lyrics_outline_24dp,
         titleRes = R.string.action_show_lyrics
     ),
-    AddToPlaylist(
-        iconRes = R.drawable.ic_playlist_add_24dp,
-        titleRes = R.string.action_add_to_playlist
-    ),
     TogglePlayState(
         iconRes = R.drawable.ic_play_24dp,
         titleRes = R.string.action_play_pause

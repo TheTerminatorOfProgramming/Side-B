@@ -23,9 +23,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +41,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,10 +69,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -95,6 +95,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.playback.QUEUE_DEBOUNCE
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.component.compose.SmallHeader
@@ -126,6 +127,10 @@ fun QueueScreen(
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
 
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    )
+
     val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     val coroutineScope = rememberCoroutineScope()
 
@@ -136,7 +141,7 @@ fun QueueScreen(
     val repeatMode by playerViewModel.repeatModeFlow.collectAsStateWithLifecycle()
     val shuffleMode by playerViewModel.shuffleModeFlow.collectAsStateWithLifecycle()
 
-    val queueLocked by sharedPreferences.observeKeyAsState(LOCKED_QUEUE, false)
+    val queueLocked by sharedPreferences.observeKeyAsState(LOCKED_QUEUE, true)
 
     var shouldLocateCurrentTrackOnUpdate by remember { mutableStateOf(false) }
     var showLocateCurrentTrack by remember { mutableStateOf(false) }
@@ -202,186 +207,236 @@ fun QueueScreen(
             }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .nestedScroll(rememberNestedScrollInteropConnection())
+    BottomSheetDialogSurface(
+        isFromPlayer = isFromPlayer,
+        playerColorScheme = playerColorScheme,
+        title = {
+            SmallHeader(
+                playerColorScheme = playerColorScheme,
+                isFromPlayer = isFromPlayer,
+                title = currentSong.title,
+                subtitle = currentSong.displayArtistName(),
+                imageModel = currentSong,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FilledTonalToggleButton(
+                    checked = shuffleMode,
+                    onCheckedChange = { checked ->
+                        toggleHapticFeedback(checked)
+                        shouldLocateCurrentTrackOnUpdate = true
+                        playerViewModel.toggleShuffleMode()
+                    },
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        disabledContainerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        disabledContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        checkedContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        checkedContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                    ),
+                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_shuffle_24dp),
+                        contentDescription = stringResource(R.string.action_toggle_shuffle)
+                    )
+                }
+
+                FilledTonalToggleButton(
+                    checked = repeatMode != Player.REPEAT_MODE_OFF,
+                    onCheckedChange = { checked ->
+                        toggleHapticFeedback(checked)
+                        playerViewModel.cycleRepeatMode()
+                    },
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        disabledContainerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        disabledContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        checkedContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        checkedContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                    ),
+                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = when (repeatMode) {
+                            Player.REPEAT_MODE_ALL -> painterResource(R.drawable.ic_repeat_24dp)
+                            Player.REPEAT_MODE_ONE -> painterResource(R.drawable.ic_repeat_one_24dp)
+                            else -> painterResource(R.drawable.ic_repeat_24dp)
+                        },
+                        contentDescription = stringResource(R.string.action_cycle_repeat)
+                    )
+                }
+
+                FilledTonalToggleButton(
+                    checked = queueLocked,
+                    onCheckedChange = { checked ->
+                        toggleHapticFeedback(checked)
+                        // TODO migrate to DataStore Preferences
+                        sharedPreferences.edit {
+                            putBoolean(LOCKED_QUEUE, checked)
+                        }
+                    },
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        disabledContainerColor = if (isFromPlayer) playerColorScheme.primary.copy(
+                            0.5f
+                        ) else Color(context.primaryColor()).copy(0.5f),
+                        disabledContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        checkedContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        checkedContentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                    ),
+                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = if (queueLocked) {
+                            painterResource(R.drawable.ic_lock_24dp)
+                        } else {
+                            painterResource(R.drawable.ic_lock_open_24dp)
+                        },
+                        contentDescription = stringResource(R.string.action_toggle_queue_lock)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        )
+                    )
+                    .padding(vertical = 12.dp)
+                    .padding(start = 16.dp, end = 8.dp)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_queue_music_24dp),
+                    tint = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
+                    contentDescription = null
+                )
+
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.up_next),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+
+                    Text(
+                        text = buildInfoString(
+                            playQueue.songCountStr(context),
+                            playQueue.songsDurationStr()
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        )
+                    )
+                }
+
+                OverflowMenu(
+                    items = listOf(
+                        MenuItem.Button.DropDown(
+                            icon = painterResource(R.drawable.ic_playlist_add_24dp),
+                            text = stringResource(R.string.action_add_to_playlist),
+                            onClick = { onAddToPlaylistClick(playQueue) }
+                        ),
+                        MenuItem.Button.DropDown(
+                            icon = painterResource(R.drawable.ic_clear_all_24dp),
+                            text = stringResource(R.string.clear_queue),
+                            dangerous = true,
+                            onClick = { playerViewModel.clearQueue() }
+                        ),
+                    ),
+                    colors = MenuDefaults.dropDownMenuColors(
+                        containerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            LocalContext.current.primaryColor()
+                        ),
+                        overflowIconColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            LocalContext.current.surfaceColor()
+                        ),
+                        overflowContainerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            LocalContext.current.primaryColor()
+                        )
+                    ),
+                    isFromPlayer = isFromPlayer,
+                    playerColorScheme = playerColorScheme
+                )
+            }
+        }
     ) {
-        Spacer(Modifier.height(16.dp))
-        SmallHeader(
-            playerViewModel = playerViewModel,
-            title = currentSong.title,
-            subtitle = currentSong.displayArtistName(),
-            imageModel = currentSong,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            FilledTonalToggleButton(
-                checked = shuffleMode,
-                onCheckedChange = { checked ->
-                    toggleHapticFeedback(checked)
-                    shouldLocateCurrentTrackOnUpdate = true
-                    playerViewModel.toggleShuffleMode()
-                },
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    disabledContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    disabledContentColor =if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    checkedContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                    checkedContentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                ),
-                shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_shuffle_24dp),
-                    contentDescription = stringResource(R.string.action_toggle_shuffle)
-                )
-            }
-
-            FilledTonalToggleButton(
-                checked = repeatMode != Player.REPEAT_MODE_OFF,
-                onCheckedChange = { checked ->
-                    toggleHapticFeedback(checked)
-                    playerViewModel.cycleRepeatMode()
-                },
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    disabledContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    disabledContentColor =if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    checkedContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                    checkedContentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                ),
-                shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    painter = when(repeatMode) {
-                        Player.REPEAT_MODE_ALL -> painterResource(R.drawable.ic_repeat_24dp)
-                        Player.REPEAT_MODE_ONE -> painterResource(R.drawable.ic_repeat_one_24dp)
-                        else -> painterResource(R.drawable.ic_repeat_24dp)
-                    },
-                    contentDescription = stringResource(R.string.action_cycle_repeat)
-                )
-            }
-
-            FilledTonalToggleButton(
-                checked = queueLocked,
-                onCheckedChange = { checked ->
-                    toggleHapticFeedback(checked)
-                    // TODO migrate to DataStore Preferences
-                    sharedPreferences.edit {
-                        putBoolean(LOCKED_QUEUE, checked)
-                    }
-                },
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    disabledContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary.copy(0.5f) else Color(context.primaryColor()).copy(0.5f),
-                    disabledContentColor =if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    checkedContainerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                    checkedContentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                ),
-                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    painter = if (queueLocked) {
-                        painterResource(R.drawable.ic_lock_24dp)
-                    } else {
-                        painterResource(R.drawable.ic_lock_open_24dp)
-                    },
-                    contentDescription = stringResource(R.string.action_toggle_queue_lock))
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()))
-                .padding(vertical = 12.dp)
-                .padding(start = 16.dp, end = 8.dp)
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_queue_music_24dp),
-                tint = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                contentDescription = null
-            )
-
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.up_next),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-
-                Text(
-                    text = buildInfoString(
-                        playQueue.songCountStr(context),
-                        playQueue.songsDurationStr()
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
-                )
-            }
-
-            OverflowMenu(
-                items = listOf(
-                    MenuItem.Button.DropDown(
-                        icon = painterResource(R.drawable.ic_playlist_add_24dp),
-                        text = stringResource(R.string.action_add_to_playlist),
-                        onClick = { onAddToPlaylistClick(playQueue) }
-                    ),
-                    MenuItem.Button.DropDown(
-                        icon = painterResource(R.drawable.ic_clear_all_24dp),
-                        text = stringResource(R.string.clear_queue),
-                        dangerous = true,
-                        onClick = { playerViewModel.clearQueue() }
-                    ),
-                ),
-                colors = MenuDefaults.dropDownMenuColors(
-                    containerColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    overflowIconColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()))
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
         Box {
             LazyColumnScrollbar(
                 state = listState,
                 settings = ScrollbarSettings(
                     hideDelayMillis = 3000,
                     thumbMaxLength = 0.1f,
-                    thumbSelectedColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()),
-                    thumbUnselectedColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
+                    thumbSelectedColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                        context.primaryColor()
+                    ),
+                    thumbUnselectedColor = if (isFromPlayer) playerColorScheme.primary.copy(0.5f) else Color(
+                        context.primaryColor()
+                    ).copy(0.5f)
                 )
             ) {
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(8.dp) + PaddingValues(bottom = listBottomPadding),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     itemsIndexed(
@@ -396,25 +451,37 @@ fun QueueScreen(
                             )
                             val color by animateColorAsState(
                                 targetValue = if (isCurrentSong) {
-                                    if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor())
+                                    if (isFromPlayer) playerColorScheme.primary else Color(
+                                        context.primaryColor()
+                                    )
                                 } else {
-                                    if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
+                                    if (isFromPlayer) playerColorScheme.surface else Color(
+                                        context.surfaceColor()
+                                    )
                                 },
                                 animationSpec = tween(400)
                             )
                             val contentColor by animateColorAsState(
                                 targetValue = if (isCurrentSong) {
-                                    if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
+                                    if (isFromPlayer) playerColorScheme.surface else Color(
+                                        context.surfaceColor()
+                                    )
                                 } else {
-                                    if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor())
+                                    if (isFromPlayer) playerColorScheme.primary else Color(
+                                        context.primaryColor()
+                                    )
                                 },
                                 animationSpec = tween(400)
                             )
                             val borderColor by animateColorAsState(
                                 targetValue = if (isCurrentSong) {
-                                    if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
+                                    if (isFromPlayer) playerColorScheme.surface else Color(
+                                        context.surfaceColor()
+                                    )
                                 } else {
-                                    if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor())
+                                    if (isFromPlayer) playerColorScheme.primary else Color(
+                                        context.primaryColor()
+                                    )
                                 },
                                 animationSpec = tween(400)
                             )
@@ -437,7 +504,6 @@ fun QueueScreen(
                                 },
                                 shape = RoundedCornerShape(cornerRadius),
                                 color = color.copy(alpha),
-                                border = BorderStroke(1.dp, borderColor),
                                 contentColor = contentColor.copy(alpha)
                             ) {
                                 Row(
@@ -457,10 +523,16 @@ fun QueueScreen(
                                                 contentAlignment = Alignment.Center,
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .background(if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor()))
+                                                    .background(
+                                                        if (isFromPlayer) playerColorScheme.surface else Color(
+                                                            context.surfaceColor()
+                                                        )
+                                                    )
                                             ) {
                                                 AnimatedEqBars(
-                                                    color = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
+                                                    color = if (isFromPlayer) playerColorScheme.primary else Color(
+                                                        context.primaryColor()
+                                                    ),
                                                     isPlaying = isPlaying,
                                                     modifier = Modifier.size(16.dp)
                                                 )
@@ -523,6 +595,8 @@ fun QueueScreen(
                                     Spacer(Modifier.width(8.dp))
 
                                     QueueItemMenu(
+                                        isFromPlayer = isFromPlayer,
+                                        playerColorScheme = playerColorScheme,
                                         itemIndex = index,
                                         queueIndex = position.current,
                                         onStopAfterThisTrackClick = {
@@ -556,8 +630,8 @@ fun QueueScreen(
 
             androidx.compose.animation.AnimatedVisibility(
                 visible = showLocateCurrentTrack,
-                enter = slideInVertically { it },
-                exit = slideOutVertically { it },
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
                 modifier = Modifier
                     .padding(bottom = 16.dp)
                     .align(Alignment.BottomCenter)
@@ -569,8 +643,12 @@ fun QueueScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isFromPlayer) playerViewModel.colorScheme.primary else Color(context.primaryColor()),
-                        contentColor = if (isFromPlayer) playerViewModel.colorScheme.surface else Color(context.surfaceColor())
+                        containerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                            context.primaryColor()
+                        ),
+                        contentColor = if (isFromPlayer) playerColorScheme.surface else Color(
+                            context.surfaceColor()
+                        )
                     ),
                     contentPadding = ButtonDefaults.MediumContentPadding
                 ) {
@@ -579,8 +657,7 @@ fun QueueScreen(
                         contentDescription = null
                     )
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(
-                        stringResource(R.string.go_to_current_track))
+                    Text(stringResource(R.string.go_to_current_track))
                 }
             }
         }
@@ -589,6 +666,8 @@ fun QueueScreen(
 
 @Composable
 private fun QueueItemMenu(
+    isFromPlayer: Boolean,
+    playerColorScheme: PlayerColorScheme,
     itemIndex: Int,
     queueIndex: Int,
     onStopAfterThisTrackClick: () -> Unit,
@@ -640,7 +719,14 @@ private fun QueueItemMenu(
             )
         ),
         colors = MenuDefaults.dropDownMenuColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+            containerColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                LocalContext.current.primaryColor()
+            ),
+            overflowIconColor = if (isFromPlayer) playerColorScheme.primary else Color(
+                LocalContext.current.primaryColor()
+            )
+        ),
+        isFromPlayer = isFromPlayer,
+        playerColorScheme = playerColorScheme
     )
 }

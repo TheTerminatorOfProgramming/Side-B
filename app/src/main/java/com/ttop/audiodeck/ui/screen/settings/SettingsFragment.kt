@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -27,8 +28,6 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.core.graphics.drawable.toDrawable
@@ -41,10 +40,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
 import coil3.SingletonImageLoader
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.ttop.audiodeck.App
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.room.InclExclDao
@@ -52,32 +50,34 @@ import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
+import com.ttop.audiodeck.extensions.requestContext
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackForSwitch
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
+import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
-import com.ttop.audiodeck.ui.dialogs.MultiCheckDialog
 import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
+import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
-import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
-import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
-import com.ttop.audiodeck.util.BACKUP_DATA
+import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
+import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
-import com.ttop.audiodeck.util.BackupContent
-import com.ttop.audiodeck.util.BackupHelper
+import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
+import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
@@ -90,12 +90,12 @@ import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
+import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.RECURSIVE_FOLDER_ACTIONS
-import com.ttop.audiodeck.util.RESTORE_DATA
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ARTWORK
 import com.ttop.audiodeck.util.SCAN_MEDIA
@@ -106,7 +106,6 @@ import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
 import com.ttop.audiodeck.util.WHITELIST_ENABLED
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -201,7 +200,8 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            ENABLE_EXPERIMENTAL -> requireActivity().recreate()
+            ENABLE_EXPERIMENTAL,
+            LYRIC_PROVIDERS_ENABLED -> requireActivity().recreate()
         }
     }
 }
@@ -211,57 +211,9 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
+    private val updateViewModel: UpdateViewModel by activityViewModel()
 
     @OptIn(DelicateCoroutinesApi::class)
-    private val createBackupLauncher: ActivityResultLauncher<String> =
-        registerForActivityResult(ActivityResultContracts.CreateDocument("application/*")) { uri ->
-            if (uri != null) {
-                GlobalScope.launch {
-                    BackupHelper.createBackup(requireContext(), uri) { isSuccess ->
-                        if (isSuccess) {
-                            showToast(R.string.backup_successful)
-                        } else {
-                            showToast(R.string.backup_failed)
-                        }
-                    }
-                }
-            }
-        }
-
-    @OptIn(DelicateCoroutinesApi::class)
-    private val selectBackupLauncher: ActivityResultLauncher<Array<String>> =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { selection ->
-            if (selection != null) {
-                val items = BackupContent.entries.map {
-                    getString(it.titleRes)
-                }
-                val multiCheckDialog = MultiCheckDialog.Builder(requireContext())
-                    .title(R.string.select_content_to_restore)
-                    .items(items)
-                    .createDialog { _, whichPos, _ ->
-                        val content = BackupContent.entries.filterIndexed { i, _ ->
-                            whichPos.contains(i)
-                        }
-                        GlobalScope.launch {
-                            BackupHelper.restoreBackup(requireContext(), selection, content) { isSuccess ->
-                                if (isSuccess) {
-                                    MaterialAlertDialogBuilder(requireContext())
-                                        .setTitle(R.string.data_restored_successfully)
-                                        .setMessage(R.string.restart_app_message)
-                                        .setPositiveButton(android.R.string.ok, null)
-                                        .setOnDismissListener { App.restart(requireActivity()) }
-                                        .setCancelable(false)
-                                        .show()
-                                } else {
-                                    showToast(R.string.could_not_restore_data)
-                                }
-                            }
-                        }
-                        true
-                    }
-                multiCheckDialog.show(childFragmentManager, "RESTORE_DIALOG")
-            }
-        }
 
     private val preferences: SharedPreferences by inject()
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -276,6 +228,31 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         addPreferencesFromResource(R.xml.preferences_screen_about)
 
         findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+        findPreference<Preference>("lyric_providers")?.isVisible = Preferences.enableLyricProviders
+
+        if (resources.isTablet) {
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
+
+            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = false
+            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = true
+
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = false
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = true
+
+            findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.isVisible = true
+        }else {
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = true
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = false
+
+            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = true
+            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = false
+
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = false
+
+            findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.isVisible = false
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -305,14 +282,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             }
         }
 
-        findPreference<Preference>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
-            requireActivity().recreate()
-            true
-        }
-
-        findPreference<Preference>(ROUND_ARTWORK)?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<SwitchPreferenceCompat>(ROUND_ARTWORK)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
@@ -330,6 +300,32 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
+        findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue as Boolean
+            view?.performHapticFeedbackForSwitch(value)
+            true
+        }
+
+        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.apply {
+            setButtonPressedListener(object : SeekBarWithButtonPreference.OnButtonPressedListener {
+                override fun onButtonPressed() {
+                    view?.performHapticFeedback()
+                    findActivityNavController(R.id.fragment_container)
+                        .navigate(R.id.nav_radius_test)
+                }
+            })
+        }
+
+        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.apply {
+            setButtonPressedListener(object : SeekBarWithButtonPreference.OnButtonPressedListener {
+                override fun onButtonPressed() {
+                    view?.performHapticFeedback()
+                    findActivityNavController(R.id.fragment_container)
+                        .navigate(R.id.nav_radius_test)
+                }
+            })
+        }
+
         findPreference<Preference>(SCAN_MEDIA)?.setOnPreferenceClickListener {
             view?.performHapticFeedback()
             libraryViewModel.scanAllPaths(requireContext()).observe(requireActivity()) {
@@ -341,11 +337,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         findPreference<SwitchPreferenceCompat>(TRASH_MUSIC_FILES)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
-            true
-        }
-
-        findPreference<Preference>(RECURSIVE_FOLDER_ACTIONS)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
             true
         }
 
@@ -392,11 +383,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(EXTRA_INFO)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
         //PLAYBACK
         findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
@@ -410,16 +396,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(ALBUM_SHUFFLE_MODE)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<Preference>(ARTIST_SHUFFLE_MODE)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
         //LYRICS
         findPreference<SwitchPreferenceCompat>("mark_instrumental_tracks_by_title")?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
@@ -428,6 +404,12 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, newValue ->
+            val value = newValue as Boolean
+            view?.performHapticFeedbackForSwitch(value)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(LYRIC_PROVIDERS_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
@@ -484,16 +466,11 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
-       }
+        }
 
         findPreference<ListPreference>(PREFERRED_IMAGE_SIZE)?.setOnPreferenceChangeListener { _, _ ->
             view?.performHapticFeedback()
             clearImageLoaderCache()
-            true
-        }
-
-        findPreference<Preference>("lastfm_login")?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
             true
         }
 
@@ -515,12 +492,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>("listenbrainz_login")?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
-
         findPreference<SwitchPreferenceCompat>("listenbrainz_scrobbling_enabled")?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
@@ -534,37 +505,16 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //ADVANCED
-        findPreference<Preference>(ROTATION_LOCK)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
         }
 
-        findPreference<Preference>(BACKUP_DATA)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            createBackupLauncher.launch(
-                getFormattedFileName(
-                    "Backup",
-                    BackupHelper.BACKUP_EXTENSION
-                )
-            )
-            true
-        }
-
-        findPreference<Preference>(RESTORE_DATA)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            selectBackupLauncher.launch(arrayOf("application/*"))
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<SwitchPreferenceCompat>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
+            requireActivity().recreate()
             true
         }
 
@@ -577,14 +527,53 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         //EXPERIMENTAL
 
         //ABOUT
-        findPreference<Preference>("about")?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+        findPreference<Preference>("backup_and_restore")?.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), BackupActivity::class.java))
             true
         }
 
-        findPreference<Preference>("about")?.summary =
-            getString(R.string.about_summary, BuildConfig.VERSION_NAME)
+        val updateSearchPreference = findPreference<ProgressIndicatorPreference>("search_for_update")
+        if (updateSearchPreference != null) {
+            updateSearchPreference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+                updateViewModel.searchForUpdate(true)
+                true
+            }
+
+            updateViewModel.updateEventObservable.observe(viewLifecycleOwner) {
+                val result = it.peekContent()
+                when (result.state) {
+                    UpdateSearchResult.State.Searching -> {
+                        updateSearchPreference.showProgressIndicator()
+                        updateSearchPreference.isEnabled = false
+                        updateSearchPreference.summary = getString(R.string.checking_please_wait)
+                    }
+
+                    UpdateSearchResult.State.Completed,
+                    UpdateSearchResult.State.Failed -> {
+                        updateSearchState(updateSearchPreference, result.executedAtMillis)
+                    }
+
+                    else -> {
+                        updateSearchState(updateSearchPreference, Preferences.lastUpdateSearch)
+                    }
+                }
+            }
+        }
+
+        findPreference<Preference>("about")?.apply {
+            setOnPreferenceClickListener {
+                view?.performHapticFeedback()
+                findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+                true
+            }
+
+            summary = getString(R.string.about_summary,
+                if (BuildConfig.BUILD_TYPE == "alpha") {
+                BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
+            }else {
+                BuildConfig.VERSION_NAME
+            })
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -627,6 +616,14 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             imageLoader.diskCache?.clear()
         } catch (e: Exception) {
             Log.e("LibraryPreferencesFragment", "Failed to clear image loader cache", e)
+        }
+    }
+
+    private fun updateSearchState(preference: ProgressIndicatorPreference?, lastUpdateSearch: Long) {
+        requestContext {
+            preference?.hideProgressIndicator()
+            preference?.isEnabled = true
+            preference?.summary = getString(R.string.last_update_search_x, it.dateStr(lastUpdateSearch))
         }
     }
 

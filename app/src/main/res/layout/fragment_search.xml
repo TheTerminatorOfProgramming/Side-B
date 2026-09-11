@@ -16,8 +16,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?actionBarSize"
-            app:layout_scrollFlags="scroll|enterAlways"
-            app:navigationIcon="?homeAsUpIndicator">
+            app:layout_scrollFlags="noScroll">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -37,6 +36,7 @@
                     android:inputType="text|textAutoComplete|textNoSuggestions"
                     android:paddingStart="8dp"
                     android:textAlignment="viewStart"
+                    android:textColorHint="?colorPrimary"
                     tools:ignore="Autofill,RtlSymmetry" />
 
                 <FrameLayout
@@ -92,35 +92,50 @@
                     style="@style/SearchChipStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/songs_label" />
+                    android:text="@string/songs_label"
+                    android:textColor="@color/chip_selector_color_reversed"
+                    app:chipBackgroundColor="@color/chip_selector_color"
+                    app:chipStrokeColor="?colorPrimary" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_albums"
                     style="@style/SearchChipStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/albums_label" />
+                    android:text="@string/albums_label"
+                    android:textColor="@color/chip_selector_color_reversed"
+                    app:chipBackgroundColor="@color/chip_selector_color"
+                    app:chipStrokeColor="?colorPrimary" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_artists"
                     style="@style/SearchChipStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/artists_label" />
+                    android:text="@string/artists_label"
+                    android:textColor="@color/chip_selector_color_reversed"
+                    app:chipBackgroundColor="@color/chip_selector_color"
+                    app:chipStrokeColor="?colorPrimary" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_genres"
                     style="@style/SearchChipStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/genres_label" />
+                    android:text="@string/genres_label"
+                    android:textColor="@color/chip_selector_color_reversed"
+                    app:chipBackgroundColor="@color/chip_selector_color"
+                    app:chipStrokeColor="?colorPrimary" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_playlists"
                     style="@style/SearchChipStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/playlists_label" />
+                    android:text="@string/playlists_label"
+                    android:textColor="@color/chip_selector_color_reversed"
+                    app:chipBackgroundColor="@color/chip_selector_color"
+                    app:chipStrokeColor="?colorPrimary" />
 
             </com.google.android.material.chip.ChipGroup>
 
@@ -159,7 +174,11 @@
         android:layout_height="wrap_content"
         android:layout_gravity="end|bottom"
         android:layout_marginEnd="@dimen/fab_margin_top_left_right"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="?colorPrimary"
         android:text="@string/keyboard"
-        app:icon="@drawable/ic_keyboard_24dp" />
+        android:textColor="?colorSurface"
+        app:icon="@drawable/ic_keyboard_24dp"
+        app:iconTint="?colorSurface" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -28,6 +28,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.isDeviceFoldable
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
@@ -46,8 +48,7 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         get() = R.string.no_songs_label
 
     override val defaultGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_list_columns_land)
-        else resources.getInteger(R.integer.default_list_columns)
+        get() = resources.getInteger(R.integer.default_list_columns)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -55,9 +56,6 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
             adapter?.dataSet = songs
         }
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-            bottomMargin = 0
-        }*/
         checkForMargins(recyclerView)
     }
 
@@ -72,9 +70,6 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Songs)
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-          bottomMargin = 0
-      }*/
         checkForMargins(recyclerView)
     }
 
@@ -107,7 +102,7 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         menuItem: MenuItem,
         sharedElements: Array<Pair<View, String>>?
     ): Boolean {
-        return song.onSongMenu(this, menuItem, sharedElements)
+        return song.onSongMenu(this, menuItem, false, sharedElements)
     }
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {
@@ -115,21 +110,63 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
     }
 
     override fun getSavedViewType(): GridViewType {
-        return GridViewType.entries.firstOrNull {
-            it.name == sharedPreferences.getString(VIEW_TYPE, null)
-        } ?: GridViewType.Normal
+        return if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                GridViewType.entries.firstOrNull {
+                    it.name == sharedPreferences.getString(VIEW_TYPE_FOLDABLE, null)
+                } ?: GridViewType.Normal
+            } else {
+                GridViewType.entries.firstOrNull {
+                    it.name == sharedPreferences.getString(VIEW_TYPE, null)
+                } ?: GridViewType.Normal
+            }
+        } else {
+            GridViewType.entries.firstOrNull {
+                it.name == sharedPreferences.getString(VIEW_TYPE, null)
+            } ?: GridViewType.Normal
+        }
     }
 
     override fun saveViewType(viewType: GridViewType) {
-        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+        if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.edit { putString(VIEW_TYPE_FOLDABLE, viewType.name) }
+            }else {
+                sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+            }
+        }else {
+            sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+        }
     }
 
     override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+        return if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.getInt(GRID_SIZE_FOLDABLE, defaultGridSize)
+            }else {
+                sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+            }
+        }else {
+            sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+        }
     }
 
     override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit { putInt(GRID_SIZE, newGridSize) }
+        if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.edit {
+                    putInt(GRID_SIZE_FOLDABLE, newGridSize)
+                }
+            }else {
+                sharedPreferences.edit {
+                    putInt(GRID_SIZE, newGridSize)
+                }
+            }
+        }else {
+            sharedPreferences.edit {
+                putInt(GRID_SIZE, newGridSize)
+            }
+        }
     }
 
     override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
@@ -155,12 +192,10 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
         libraryViewModel.forceReload(ReloadType.Songs)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-    }
-
     companion object {
         private const val VIEW_TYPE = "songs_view_type"
+        private const val VIEW_TYPE_FOLDABLE = "songs_view_type_foldable"
         private const val GRID_SIZE = "songs_grid_size"
+        private const val GRID_SIZE_FOLDABLE = "songs_grid_size_foldable"
     }
 }

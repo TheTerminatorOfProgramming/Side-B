@@ -33,6 +33,7 @@ import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.extensions.isTablet
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -41,17 +42,17 @@ import java.io.File
  * @author Christians M. A. (mardous)
  */
 object Preferences : KoinComponent {
-
     private val preferences: SharedPreferences by inject()
-    private val context: Context by inject()
+
     val defaultCategories = listOf(
         CategoryInfo(CategoryInfo.Category.Songs, true),
-        CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Artists, true),
+        CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Playlists, true),
         CategoryInfo(CategoryInfo.Category.Genres, false),
         CategoryInfo(CategoryInfo.Category.Years, false),
         CategoryInfo(CategoryInfo.Category.Folders, true),
+        CategoryInfo(CategoryInfo.Category.Search, true),
         CategoryInfo(CategoryInfo.Category.Settings, true)
     )
 
@@ -67,8 +68,12 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean("onboard_shown", false)
         set(value) = preferences.edit { putBoolean("onboard_shown", value) }
 
+    var requestedPermissions: Set<String>
+        get() = preferences.getStringSet("requested_permissions", emptySet()).orEmpty()
+        set(value) = preferences.edit { putStringSet("requested_permissions", value) }
+
     var generalTheme: String
-        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.AUTO)
+        get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
 
     var libraryCategories: List<CategoryInfo>
@@ -106,7 +111,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
 
     var isQueueLocked: Boolean
-        get() = preferences.getBoolean(LOCKED_QUEUE, false)
+        get() = preferences.getBoolean(LOCKED_QUEUE, true)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
 
     var rotationLock: String?
@@ -160,7 +165,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
+        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, true)
 
     var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -295,6 +300,41 @@ object Preferences : KoinComponent {
     val ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
 
+    var isFromPlayer: Boolean
+        get() = preferences.getBoolean(IS_FROM_PLAYER, false)
+        set(value) = preferences.edit { putBoolean(IS_FROM_PLAYER, value) }
+
+    val bottomSheetCornerRadius: Int
+        get() = if (isTablet()) {
+            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
+        } else {
+            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
+        }
+
+    var lastUpdateSearch: Long
+        get() = preferences.getLong(LAST_UPDATE_SEARCH, -1)
+        set(value) = preferences.edit { putLong(LAST_UPDATE_SEARCH, value) }
+
+    var lastUpdateId: Long
+        get() = preferences.getLong(LAST_UPDATE_ID, -1)
+        set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
+
+    var enableLyricProviders: Boolean
+        get() = preferences.getBoolean(LYRIC_PROVIDERS_ENABLED, false)
+        set(value) = preferences.edit { putBoolean(LYRIC_PROVIDERS_ENABLED, value) }
+
+    var navRailExpanded: Boolean
+        get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
+        set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
+
+    var navRailExpandGestures: Boolean
+        get() = preferences.getBoolean(NAV_RAIL_GESTURES, false)
+        set(value) = preferences.edit { putBoolean(NAV_RAIL_GESTURES, value) }
+
+    var ThemeScrollX: Int
+        get() = preferences.getInt(THEME_SCROLL_X, 0)
+        set(value) = preferences.edit { putInt(THEME_SCROLL_X, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -307,8 +347,11 @@ object Preferences : KoinComponent {
 interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
-        const val BLACK = "black"
         const val MD3 = "md3"
+        const val YELLOWBLUE = "yellowblue"
+        const val GREENPURPLE = "greenpurple"
+        const val BLUERED = "bluered"
+        const val REDBLACK = "redblack"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
@@ -342,6 +385,15 @@ interface ImageSize {
     }
 }
 
+interface UpdateSearchMode {
+    companion object {
+        const val EVERY_DAY = "every_day"
+        const val WEEKLY = "weekly"
+        const val EVERY_FIFTEEN_DAYS = "every_fifteen_days"
+        const val MONTHLY = "monthly"
+        const val NEVER = "never"
+    }
+}
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
 const val LAST_PAGE = "last_page"
@@ -369,8 +421,6 @@ const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
-const val BACKUP_DATA = "backup_data"
-const val RESTORE_DATA = "restore_data"
 const val START_DIRECTORY = "start_directory"
 const val INITIALIZED_BLACKLIST = "initialized_blacklist"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
@@ -390,3 +440,12 @@ const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val ROUND_ARTWORK = "round_artwork"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
+const val IS_FROM_PLAYER = "is_from_player"
+const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
+const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
+const val LAST_UPDATE_SEARCH = "last_update_search"
+const val LAST_UPDATE_ID = "last_update_id"
+const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
+const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
+const val NAV_RAIL_GESTURES = "nav_rail_gestures"
+const val THEME_SCROLL_X = "theme_scroll_x"

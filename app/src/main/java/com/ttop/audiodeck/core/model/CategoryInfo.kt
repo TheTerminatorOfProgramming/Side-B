@@ -38,12 +38,13 @@ class CategoryInfo(val category: Category, var visible: Boolean) : Parcelable {
         @DrawableRes val iconRes: Int
     ) {
         Songs(R.id.nav_songs, R.string.songs_label, R.drawable.icon_music),
-        Albums(R.id.nav_albums, R.string.albums_label, R.drawable.icon_album),
         Artists(R.id.nav_artists, R.string.artists_label, R.drawable.icon_artist),
+        Albums(R.id.nav_albums, R.string.albums_label, R.drawable.icon_album),
         Playlists(R.id.nav_playlists, R.string.playlists_label, R.drawable.icon_playlist),
         Genres(R.id.nav_genres, R.string.genres_label, R.drawable.icon_genre),
         Years(R.id.nav_years, R.string.release_years_label, R.drawable.icon_year),
         Folders(R.id.nav_folders, R.string.folders_label, R.drawable.icon_folder),
+        Search(R.id.nav_search, R.string.search_title, R.drawable.ic_search_24dp),
         Settings(R.id.nav_settings, R.string.settings_title, R.drawable.ic_settings_24dp)
     }
 

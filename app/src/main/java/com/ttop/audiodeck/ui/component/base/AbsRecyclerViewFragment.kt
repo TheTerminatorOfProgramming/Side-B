@@ -44,16 +44,17 @@ import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
+import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 
 abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
-    AbsMainActivityFragment(R.layout.fragment_main_recycler), IScrollHelper, MenuProvider {
+    AbsMainActivityFragment(R.layout.fragment_main_recycler), IScrollHelper, MenuProvider
+    , SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentMainRecyclerBinding? = null
     private val binding get() = _binding!!
@@ -80,6 +81,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         topLevelTransition(view)
         initLayoutManager()
         initAdapter()
+        Preferences.registerOnSharedPreferenceChangeListener(this)
         setUpRecyclerView()
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -131,8 +133,8 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         }
 
-        binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor().withAlpha(0.7f))
-        binding.menuFab.iconTint(requireContext().surfaceColor().withAlpha(0.7f))
+        binding.menuFab.backgroundTintList = ColorStateList.valueOf(requireContext().primaryColor())
+        binding.menuFab.iconTint(requireContext().surfaceColor())
 
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -215,6 +217,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     private fun checkIsEmpty() {
         binding.emptyText.setText(emptyMessageRes)
+        binding.emptyText.setTextColor(primaryColor())
         binding.empty.isVisible = adapter!!.itemCount == 0
     }
 
@@ -259,6 +262,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     override fun onDestroyView() {
         _binding?.recyclerView?.layoutManager = null
         _binding?.recyclerView?.adapter = null
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         _binding = null
         super.onDestroyView()
         layoutManager = null
@@ -268,5 +272,23 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     override fun onPause() {
         super.onPause()
         (adapter as? AbsMultiSelectAdapter<*, *>)?.actionMode?.finish()
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        when (key) {
+            NAV_RAIL_EXPANDED -> {
+                if (resources.isTablet) {
+                    if (Preferences.navRailExpanded) {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            rightMargin = dip(R.dimen.margin_expanded)
+                        }
+                    } else {
+                        binding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            rightMargin = dip(R.dimen.margin_collapsed)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

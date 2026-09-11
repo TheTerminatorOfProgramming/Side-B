@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
@@ -36,12 +37,14 @@ class ShuffleModeFragment : BottomSheetDialogFragment() {
         }
 
         return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
             setContent {
                 AudioDeckTheme {
                     ShuffleModeBottomSheet(
                         libraryViewModel = libraryViewModel,
-                        playerViewModel = playerViewModel,
-                        context = context
+                        playerViewModel = playerViewModel
                     )
                 }
             }

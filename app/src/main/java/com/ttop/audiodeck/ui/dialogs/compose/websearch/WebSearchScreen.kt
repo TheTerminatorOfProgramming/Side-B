@@ -17,15 +17,18 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.WebSearchEngine
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.media.searchQuery
 import com.ttop.audiodeck.extensions.openWeb
@@ -33,17 +36,22 @@ import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import org.koin.compose.viewmodel.koinActivityViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WebSearchBottomSheet(
-    playerViewModel: PlayerViewModel,
+    playerViewModel: PlayerViewModel = koinActivityViewModel(),
     song: Song?,
     context: Context
 ) {
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    )
+
     val engines = WebSearchEngine.entries.toTypedArray()
 
-    BottomSheetDialogSurface(playerViewModel = playerViewModel) {
+    BottomSheetDialogSurface(playerColorScheme = playerColorScheme, true) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -60,8 +68,8 @@ fun WebSearchBottomSheet(
 
                 TitledCard(
                     title = song!!.title,
-                    color = Color(playerViewModel.colorScheme.primaryColor),
-                    textColor = playerViewModel.colorScheme.surface,
+                    color = playerColorScheme.primary,
+                    textColor = playerColorScheme.surface,
                     fontSize = 20.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
@@ -81,8 +89,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
+                                containerColor = playerColorScheme.surface,
+                                contentColor = playerColorScheme.primary
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -102,8 +110,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
+                                containerColor = playerColorScheme.surface,
+                                contentColor = playerColorScheme.primary
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -123,8 +131,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
+                                containerColor = playerColorScheme.surface,
+                                contentColor = playerColorScheme.primary
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {
@@ -144,8 +152,8 @@ fun WebSearchBottomSheet(
                             enabled = true,
                             shape = RoundedCornerShape(30.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = playerViewModel.colorScheme.surface,
-                                contentColor = Color(playerViewModel.colorScheme.primaryColor)
+                                containerColor = playerColorScheme.surface,
+                                contentColor = playerColorScheme.primary
                             ),
                             interactionSource = remember { MutableInteractionSource() }
                         ) {

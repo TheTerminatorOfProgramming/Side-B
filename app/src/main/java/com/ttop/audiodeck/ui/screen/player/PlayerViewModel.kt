@@ -9,6 +9,7 @@ import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -107,6 +108,9 @@ class PlayerViewModel(
     val durationFlow = _durationFlow.asStateFlow()
     val duration get() = durationFlow.value
 
+    private val _playbackSpeed = MutableStateFlow(1f)
+    val playbackSpeed = _playbackSpeed.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val extraInfoFlow = currentSongFlow
         .debounce(500.milliseconds)
@@ -200,6 +204,10 @@ class PlayerViewModel(
         }
     }
 
+    override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+        _playbackSpeed.value = playbackParameters.speed
+    }
+
     fun toggleFavorite() {
         mediaController?.sendCustomCommand(SessionCommand(Playback.TOGGLE_FAVORITE, Bundle.EMPTY), Bundle.EMPTY)
     }
@@ -254,17 +262,21 @@ class PlayerViewModel(
         }
     }
 
-    fun playMediaId(mediaId: String, shuffleMode: Boolean = false) {
+    fun playMediaItem(mediaItem: MediaItem, shuffleMode: Boolean = false) {
         mediaController?.let { controller ->
-            controller.setMediaItem(
-                MediaItem.Builder()
-                    .setMediaId(mediaId)
-                    .build(),
-                true
-            )
+            controller.setMediaItem(mediaItem, true)
             controller.prepare()
             controller.play()
         }
+    }
+
+    fun playMediaId(mediaId: String, shuffleMode: Boolean = false) {
+        playMediaItem(
+            mediaItem = MediaItem.Builder()
+                .setMediaId(mediaId)
+                .build(),
+            shuffleMode = shuffleMode
+        )
     }
 
     fun openQueue(

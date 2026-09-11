@@ -29,7 +29,7 @@ import androidx.core.app.ActivityCompat.requestPermissions
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.getNecessaryPermissions
+import com.ttop.audiodeck.extensions.getStoragePermissions
 import com.ttop.audiodeck.extensions.rootView
 
 abstract class AbsBaseActivity : AbsThemeActivity() {
@@ -60,7 +60,7 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
     protected open fun onHasPermissionsChanged(hasPermissions: Boolean) {}
 
     protected open fun getPermissionsToRequest(): Array<String> {
-        return getNecessaryPermissions().toTypedArray()
+        return getStoragePermissions().toTypedArray()
     }
 
     protected fun hasPermissions(): Boolean {

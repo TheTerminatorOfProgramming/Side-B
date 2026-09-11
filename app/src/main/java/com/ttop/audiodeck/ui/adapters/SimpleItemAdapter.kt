@@ -18,11 +18,13 @@
 package com.ttop.audiodeck.ui.adapters
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.ttop.audiodeck.extensions.resources.primaryColor
 
 /**
  * @author Christians M. A. (mardous)
@@ -32,6 +34,7 @@ class SimpleItemAdapter<T>(
     private val layoutRes: Int = android.R.layout.simple_list_item_1,
     private val textViewId: Int = android.R.id.text1,
     items: List<T> = listOf(),
+    context: Context,
     private val callback: Callback<T>
 ) : RecyclerView.Adapter<SimpleItemAdapter<T>.ViewHolder>() {
 
@@ -40,6 +43,8 @@ class SimpleItemAdapter<T>(
             field = value
             notifyDataSetChanged()
         }
+
+    val cxt = context
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         return LayoutInflater.from(parent.context).inflate(layoutRes, parent, false).let {
@@ -52,6 +57,7 @@ class SimpleItemAdapter<T>(
             return
 
         holder.textView.text = items[position].toString()
+        holder.textView.setTextColor(cxt.primaryColor())
     }
 
     override fun getItemCount(): Int = items.size

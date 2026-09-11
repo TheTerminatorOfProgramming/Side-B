@@ -17,8 +17,8 @@
 
 package com.ttop.audiodeck.ui.screen.about
 
+import android.annotation.SuppressLint
 import android.content.Intent
-import android.view.RoundedCorner
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +40,7 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
@@ -52,37 +52,35 @@ const val ISSUE_TRACKER_LINK = "$GITHUB_URL/issues"
 fun AboutScreen(
     viewModel: AboutViewModel = koinViewModel(),
     onNavigateToId: (Int) -> Unit
+
 ) {
     val context = LocalContext.current
     val composeColor = Color(context.surfaceColor())
     val composeColor1 = Color(context.primaryColor())
 
-    val view = LocalView.current
-    var isScreenRounded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(view) {
-        val insets = view.rootWindowInsets
-        if (insets != null) {
-            val bottomLeft = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)
-            val bottomRight = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)
-            // If radius > 0, screen is rounded
-            isScreenRounded = (bottomLeft?.radius ?: 0) > 0 || (bottomRight?.radius ?: 0) > 0
-        }
-    }
-
-    val bottomSheetShape = if (isScreenRounded && !context.isTablet()) {
-        // Match screen curve
-        RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-    } else {
-        // Square screen
-        RoundedCornerShape(0.dp)
-    }
-
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .clip(bottomSheetShape)
-            .border(4.dp, composeColor1, bottomSheetShape),
+            .clip(
+                if (context.isTablet()) {
+                    RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
+                } else {
+                    RoundedCornerShape(
+                        bottomStart = Preferences.bottomSheetCornerRadius.dp,
+                        bottomEnd = Preferences.bottomSheetCornerRadius.dp
+                    )
+                }
+            )
+            .border(
+                4.dp, composeColor1, if (context.isTablet()) {
+                    RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
+                } else {
+                    RoundedCornerShape(
+                        bottomStart = Preferences.bottomSheetCornerRadius.dp,
+                        bottomEnd = Preferences.bottomSheetCornerRadius.dp
+                    )
+                }
+            ),
         contentWindowInsets = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         containerColor = composeColor,
@@ -98,8 +96,6 @@ fun AboutScreen(
         ) {
             AboutHeader(
                 version = viewModel.appVersion,
-                formalVersion = "v2.4.5",
-                official = false,
                 installDate = viewModel.getInstallDate(context),
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
@@ -115,11 +111,10 @@ fun AboutScreen(
     }
 }
 
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun AboutHeader(
     version: String,
-    formalVersion: String,
-    official: Boolean = false,
     installDate: String,
     onGitHubClick: () -> Unit = {},
     onOnboardClick: () -> Unit = {},
@@ -147,25 +142,28 @@ fun AboutHeader(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.app_name),
+                text = stringResource(R.string.app_name).take(9),
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = formalVersion,
-                style = MaterialTheme.typography.bodySmall,
-                color = composeColor1,
-                maxLines = 1
-            )
-            if (!BuildConfig.DEBUG) {
-                Text(
-                    text = if (official) stringResource(R.string.official) else stringResource(R.string.unofficial),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = composeColor1,
-
-                    maxLines = 1
-                )
+            when (BuildConfig.BUILD_TYPE) {
+                "beta" -> {
+                    Text(
+                        text = stringResource(R.string.unofficial) ,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = composeColor1,
+                        maxLines = 1
+                    )
+                }
+                "release" -> {
+                    Text(
+                        text = stringResource(R.string.official) ,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = composeColor1,
+                        maxLines = 1
+                    )
+                }
             }
             Text(
                 text = version,
@@ -191,14 +189,16 @@ fun AboutHeader(
                 enabled = true
             )
 
-            ActionButton(
-                icon = R.drawable.ic_info_24dp,
-                label = stringResource(R.string.onboard),
-                modifier = Modifier.weight(1f),
-                onClick = onOnboardClick,
-                context = context,
-                enabled = true
-            )
+            if (BuildConfig.BUILD_TYPE != "release") {
+                ActionButton(
+                    icon = R.drawable.ic_info_24dp,
+                    label = stringResource(R.string.onboard),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOnboardClick,
+                    context = context,
+                    enabled = true
+                )
+            }
 
             ActionButton(
                 icon = R.drawable.ic_description_24dp,

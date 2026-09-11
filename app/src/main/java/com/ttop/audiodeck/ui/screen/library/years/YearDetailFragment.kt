@@ -133,7 +133,7 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         song: Song,
         menuItem: MenuItem,
         sharedElements: Array<Pair<View, String>>?
-    ): Boolean = song.onSongMenu(this, menuItem)
+    ): Boolean = song.onSongMenu(this, menuItem, false)
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {
         songs.onSongsMenu(this, menuItem)

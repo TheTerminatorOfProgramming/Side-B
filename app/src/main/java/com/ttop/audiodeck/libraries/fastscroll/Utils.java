@@ -31,6 +31,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.drawable.DrawableCompat;
 
+import com.ttop.audiodeck.R;
+
 class Utils {
 
     @ColorInt

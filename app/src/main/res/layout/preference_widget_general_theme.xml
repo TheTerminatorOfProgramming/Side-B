@@ -1,41 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/buttonGroup"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center"
-    android:paddingVertical="8dp"
-    app:selectionRequired="true"
-    app:singleSelection="true"
-    tools:checkedButton="@+id/systemDefault">
+    android:paddingStart="0dp"
+    android:id="@+id/scrollView"
+    android:paddingTop="16dp"
+    android:paddingEnd="0dp"
+    android:paddingBottom="16dp"
+    android:scrollbars="none">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/system_default_md3"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="0dp"
-        android:layout_height="60dp"
-        android:layout_weight="1"
-        android:singleLine="true"
-        android:text="@string/follow_system_md3" />
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/buttonGroup"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:selectionRequired="true"
+        app:singleSelection="true"
+        tools:checkedButton="@+id/system_default_md3">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/system_default"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="0dp"
-        android:layout_height="60dp"
-        android:layout_weight="1"
-        android:singleLine="true"
-        android:text="@string/follow_system" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/system_default_md3"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:backgroundTint="@color/chip_selector_color"
+            android:singleLine="true"
+            android:text="@string/follow_system_md3"
+            android:textColor="@color/chip_selector_color_reversed"
+            app:strokeColor="?colorPrimary" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/system_default_black"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="0dp"
-        android:layout_height="60dp"
-        android:layout_weight="1"
-        android:singleLine="true"
-        android:text="@string/follow_system_black" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/system_default"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:backgroundTint="@color/chip_selector_color"
+            android:singleLine="true"
+            android:text="@string/follow_system"
+            android:textColor="@color/chip_selector_color_reversed"
+            app:strokeColor="?colorPrimary" />
 
-</com.google.android.material.button.MaterialButtonToggleGroup>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/custom_yellow_blue"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:backgroundTint="@color/chip_selector_color"
+            android:singleLine="true"
+            android:text="@string/custom_theme_yellow_blue"
+            android:textColor="@color/chip_selector_color_reversed"
+            app:strokeColor="?colorPrimary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/custom_blue_red"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:backgroundTint="@color/chip_selector_color"
+            android:singleLine="true"
+            android:text="@string/custom_theme_blue_red"
+            android:textColor="@color/chip_selector_color_reversed"
+            app:strokeColor="?colorPrimary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/custom_green_purple"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:backgroundTint="@color/chip_selector_color"
+            android:singleLine="true"
+            android:text="@string/custom_theme_green_purple"
+            android:textColor="@color/chip_selector_color_reversed"
+            app:strokeColor="?colorPrimary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/custom_red_black"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="80dp"
+            android:backgroundTint="@color/chip_selector_color"
+            android:singleLine="true"
+            android:text="@string/custom_theme_red_black"
+            android:textColor="@color/chip_selector_color_reversed"
+            app:strokeColor="?colorPrimary" />
+
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+</HorizontalScrollView>

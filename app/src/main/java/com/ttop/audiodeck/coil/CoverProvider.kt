@@ -48,6 +48,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -90,7 +91,7 @@ class CoverProvider : ContentProvider(), KoinComponent {
         return Point(SMALL_SIZE, SMALL_SIZE)
     }
 
-    @OptIn(InternalCoroutinesApi::class)
+    @OptIn(InternalCoroutinesApi::class, DelicateCoroutinesApi::class)
     private suspend fun openFileCommon(
         uri: Uri,
         size: Point?
@@ -212,6 +213,7 @@ class CoverProvider : ContentProvider(), KoinComponent {
         return themed
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     private suspend fun servePlaceholder(
         cfd: CompletableDeferred<AssetFileDescriptor?>,
         scope: CoroutineScope,
@@ -273,7 +275,7 @@ class CoverProvider : ContentProvider(), KoinComponent {
             else -> null
         }
     }
-
+    @DelicateCoroutinesApi
     @OptIn(InternalCoroutinesApi::class)
     private suspend fun writeDataCommon(
         cfd: CompletableDeferred<AssetFileDescriptor?>,

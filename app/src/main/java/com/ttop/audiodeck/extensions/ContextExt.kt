@@ -29,8 +29,10 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.widget.Toast
@@ -44,9 +46,27 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.extensions.files.readString
 import io.ktor.http.encodeURLParameter
+import kotlin.system.exitProcess
 
 val Context.fileProviderAuthority: String
     get() = "$packageName.provider"
+
+
+fun Context.restartApp() {
+    val packageManager = this.packageManager
+    // Get the root launch intent for your application
+    val intent = packageManager.getLaunchIntentForPackage(this.packageName)
+
+    if (intent != null) {
+        val componentName = intent.component
+        // Create an intent that creates a new task with the root activity
+        val restartIntent = Intent.makeRestartActivityTask(componentName)
+        this.startActivity(restartIntent)
+
+        // Kill the current process to ensure a complete and fresh state restart
+        exitProcess(0)
+    }
+}
 
 fun Float.dp(context: Context) = dp(context.resources)
 fun Int.dp(context: Context) = dp(context.resources)
@@ -69,6 +89,7 @@ val Resources.isLandscape: Boolean
 
 val Resources.isTablet: Boolean
     get() = configuration.smallestScreenWidthDp >= 600
+
 
 val Context.isNightMode: Boolean
     get() = resources.isNightMode
@@ -93,6 +114,13 @@ fun Context.openUrl(url: String) =
             showToast("No browser installed.")
         }
     }
+
+fun Context.openAppDetailsSettings() =
+    tryStartActivity(
+        intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
 
 fun Context.tryStartActivity(intent: Intent, onError: (Throwable) -> Unit = {}) = try {
     startActivity(intent)

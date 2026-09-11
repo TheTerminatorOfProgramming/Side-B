@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -30,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,11 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.network.LoginParams
 import com.ttop.audiodeck.data.model.network.LoginState
 import com.ttop.audiodeck.data.model.network.ScrobblingService
@@ -63,6 +62,8 @@ import com.ttop.audiodeck.data.model.network.isFailure
 import com.ttop.audiodeck.data.model.network.isLoading
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.openUrl
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.TipView
@@ -107,7 +108,9 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
             ScrobblingService.ListenBrainz -> stringResource(R.string.listenbrainz_title)
         }
 
-        val playerViewModel = requireActivity().getViewModel<PlayerViewModel>()
+        val playerColorScheme by requireActivity().getViewModel<PlayerViewModel>().colorSchemeFlow.collectAsState(
+            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+        )
 
         DisposableEffect(Unit) {
             onDispose {
@@ -117,67 +120,52 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
             }
         }
 
-        BottomSheetDialogSurface(playerViewModel = playerViewModel) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .nestedScroll(rememberNestedScrollInteropConnection())
-            ) {
-                BottomSheetDefaults.DragHandle(
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-
-                Text(
-                    text = stringResource(R.string.sign_in_to_x_title, serviceName),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                )
-
-                Crossfade(uiState) { loginState ->
-                    when (loginState) {
-                        is LoginState.Empty,
-                        is LoginState.LoggingIn,
-                        is LoginState.Failure -> {
-                            when (service) {
-                                ScrobblingService.Lastfm -> {
-                                    LastFmForm(
-                                        loginState = loginState,
-                                        onLoginClick = { params ->
-                                            viewModel.logInToService(service, params)
-                                        }
-                                    )
-                                }
-
-                                ScrobblingService.ListenBrainz -> {
-                                    ListenBrainzForm(
-                                        loginState = loginState,
-                                        onLoginClick = { params ->
-                                            viewModel.logInToService(service, params)
-                                        }
-                                    )
-                                }
-                            }
-
-                        }
-
-                        is LoginState.LoggedIn -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier
-                                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                            ) {
-                                ConnectedUserCard(
-                                    loggedInState = loginState,
-                                    modifier = Modifier.fillMaxWidth()
+        BottomSheetDialogSurface(
+            playerColorScheme = playerColorScheme,
+            isFromPlayer = false,
+            title = { Text(stringResource(R.string.sign_in_to_x_title, serviceName)) }
+        ) {
+            Crossfade(uiState) { loginState ->
+                when (loginState) {
+                    is LoginState.Empty,
+                    is LoginState.LoggingIn,
+                    is LoginState.Failure -> {
+                        when (service) {
+                            ScrobblingService.Lastfm -> {
+                                LastFmForm(
+                                    loginState = loginState,
+                                    onLoginClick = { params ->
+                                        viewModel.logInToService(service, params)
+                                    }
                                 )
-
-                                Button(onClick = { viewModel.logoutFromService(service) }) {
-                                    Text(stringResource(R.string.logout_action))
-                                }
+                            }
+                            ScrobblingService.ListenBrainz -> {
+                                ListenBrainzForm(
+                                    loginState = loginState,
+                                    onLoginClick = { params ->
+                                        viewModel.logInToService(service, params)
+                                    }
+                                )
                             }
                         }
+                            }
+                                is LoginState.LoggedIn -> {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier
+                                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                                ) {
+                                    ConnectedUserCard(
+                                        loggedInState = loginState,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+
+                                    Button(onClick = { viewModel.logoutFromService(service) }) {
+                                        Text(stringResource(R.string.logout_action))
+                            }
+                        }
+                    }
 
                         else -> {
                             Box(
@@ -187,7 +175,6 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                                     .padding(horizontal = 24.dp, vertical = 48.dp)
                             ) {
                                 CircularWavyProgressIndicator()
-                            }
                         }
                     }
                 }
@@ -223,6 +210,18 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                         contentDescription = null
                     )
                 },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(LocalContext.current.primaryColor()),
+                    focusedTextColor = Color(LocalContext.current.primaryColor()),
+                    focusedLabelColor = Color(LocalContext.current.primaryColor()),
+                    focusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                    focusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedBorderColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedTextColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedLabelColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = loginState.canLogIn,
@@ -243,6 +242,18 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                         contentDescription = null
                     )
                 },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(LocalContext.current.primaryColor()),
+                    focusedTextColor = Color(LocalContext.current.primaryColor()),
+                    focusedLabelColor = Color(LocalContext.current.primaryColor()),
+                    focusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                    focusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedBorderColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedTextColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedLabelColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                ),
                 trailingIcon = {
                     val icon = if (passwordVisible) {
                         painterResource(R.drawable.ic_visibility_off_24dp)
@@ -285,12 +296,13 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                     .height(56.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = Color(LocalContext.current.primaryColor())
                 ),
                 enabled = username.isNotBlank() && password.isNotBlank() && loginState.canLogIn,
             ) {
                 Text(
                     text = stringResource(R.string.login_action),
+                    color = Color(LocalContext.current.surfaceColor()),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -305,6 +317,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
         modifier: Modifier = Modifier
     ) {
         var token by remember { mutableStateOf("") }
+        var tokenVisible by remember { mutableStateOf(false) }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -316,10 +329,10 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
             Text(
                 text = stringResource(R.string.listenbrainz_login_summary),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color(LocalContext.current.primaryColor()),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 8.dp)
             )
 
             OutlinedTextField(
@@ -332,10 +345,37 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                         contentDescription = null
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(LocalContext.current.primaryColor()),
+                    focusedTextColor = Color(LocalContext.current.primaryColor()),
+                    focusedLabelColor = Color(LocalContext.current.primaryColor()),
+                    focusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                    focusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedBorderColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedTextColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedLabelColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                    unfocusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                ),
+                trailingIcon = {
+                    val icon = if (tokenVisible) {
+                        painterResource(R.drawable.ic_visibility_off_24dp)
+                    } else {
+                        painterResource(R.drawable.ic_visibility_24dp)
+                    }
+                    IconButton(onClick = { tokenVisible = !tokenVisible }) {
+                        Icon(
+                            painter = icon,
+                            contentDescription = stringResource(R.string.listenbrainz_toggle_token_visibility)
+                        )
+                    }
+                },
+                visualTransformation = if (tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true,
                 enabled = loginState.canLogIn,
-                shape = MaterialTheme.shapes.medium
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -361,12 +401,13 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                     .height(56.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = Color(LocalContext.current.primaryColor())
                 ),
                 enabled = token.isNotBlank() && loginState.canLogIn,
             ) {
                 Text(
                     text = stringResource(R.string.login_action),
+                    color = Color(LocalContext.current.surfaceColor()),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -385,6 +426,8 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                 TipView(
                     text = loginState.message ?: stringResource(genericMessageRes),
                     icon = painterResource(R.drawable.ic_error_24dp),
+                    containerColor = Color(androidx.glance.LocalContext.current.primaryColor()),
+                    contentColor = Color(androidx.glance.LocalContext.current.surfaceColor()),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp)

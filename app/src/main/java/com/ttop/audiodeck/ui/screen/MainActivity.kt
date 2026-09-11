@@ -1,11 +1,15 @@
 package com.ttop.audiodeck.ui.screen
 
+import android.app.SearchManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutManager
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -28,17 +32,26 @@ import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.data.model.ContentType
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.navigation.detailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.toEnum
+import com.ttop.audiodeck.playback.library.SearchQueryProvider
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
+import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
+import com.ttop.audiodeck.ui.screen.update.UpdateDialog
+import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
+import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.util.Preferences
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * @author Christians M. A. (mardous)
  */
 class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
+
+    private val updateViewModel: UpdateViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +62,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         val shortcutManager = getSystemService<ShortcutManager>()
         shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
+
+        prepareUpdateViewModel()
 
         requestedOrientation = when(Preferences.rotationLock) {
             "disabled" -> {
@@ -179,26 +194,23 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_playlists,
                 R.id.nav_genres,
                 R.id.nav_years,
+                R.id.nav_search,
                 R.id.nav_settings -> {
-                    // Show Bottom Navigation Bar
                     setBottomNavVisibility(visible = true, animate = true)
-                    //binding.sheetView.visibility = View.VISIBLE
                 }
 
-                R.id.nav_queue,
                 R.id.nav_lyrics_editor,
                 R.id.nav_play_info,
                 R.id.nav_about,
                 R.id.nav_licenses,
-                R.id.nav_equalizer-> {
+                R.id.nav_equalizer -> {
                     setBottomNavVisibility(visible = false, hideBottomSheet = true)
-                    //binding.sheetView.visibility = View.GONE
                 }
 
                 else -> setBottomNavVisibility(
                     visible = false,
                     animate = true
-                ) // Hide Bottom Navigation Bar
+                )
             }
         }
     }
@@ -208,6 +220,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         handlePlaybackIntent(intent, false)
     }
 
+    @Suppress("DEPRECATION")
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
         when (intent.action) {
             ACTION_SHOW_CONTENT -> {
@@ -220,20 +233,63 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
             APP_SHORTCUT_LAST_ADDED -> {
                 playerViewModel.playMediaId(MediaIDs.LAST_ADDED)
+                ShortcutManagerCompat.reportShortcutUsed(this, "last_added")
                 setIntent(Intent())
             }
             APP_SHORTCUT_TOP_TRACKS -> {
                 playerViewModel.playMediaId(MediaIDs.TOP_TRACKS)
+                ShortcutManagerCompat.reportShortcutUsed(this, "top_tracks")
                 setIntent(Intent())
             }
             APP_SHORTCUT_SHUFFLE -> {
                 playerViewModel.playMediaId(MediaIDs.SONGS, true)
+                ShortcutManagerCompat.reportShortcutUsed(this, "shuffle_all")
                 setIntent(Intent())
             }
             APP_SHORTCUT_FAVORITES -> {
                 playerViewModel.playMediaId(MediaIDs.FAVORITES, true)
+                ShortcutManagerCompat.reportShortcutUsed(this, "favorites")
                 setIntent(Intent())
             }
+
+            Intent.ACTION_SEARCH -> {
+                val query = intent.getStringExtra(SearchManager.QUERY)
+                whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                    .navigate(
+                        R.id.nav_search,
+                        Bundle().apply { putString(SearchFragment.QUERY, query) }
+                    )
+                setIntent(Intent())
+            }
+
+            MediaStore.INTENT_ACTION_MEDIA_SEARCH,
+            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                SearchQueryProvider.handleSearchIntent(intent) { mainQuery, subQueries ->
+                    if (mainQuery == null) {
+                        showToast(R.string.invalid_search_params)
+                    } else {
+                        if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+                            playerViewModel.playMediaItem(
+                                MediaItem.Builder()
+                                    .setRequestMetadata(
+                                        MediaItem.RequestMetadata.Builder()
+                                            .setSearchQuery(mainQuery)
+                                            .setExtras(subQueries)
+                                            .build()
+                                    )
+                                    .build()
+                            )
+                        } else {
+                            whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                                .navigate(
+                                    R.id.nav_search,
+                                    Bundle().apply { putString(SearchFragment.QUERY, mainQuery) }
+                                )
+                        }
+                    }
+                }
+            }
+
             else -> {
                 libraryViewModel.handleIntent(intent).observe(this) { result ->
                     if (result.handled) {
@@ -250,6 +306,44 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     }
                     if (result.failed) {
                         showToast(R.string.unplayable_file)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun prepareUpdateViewModel() {
+        updateViewModel.run {
+            updateEventObservable.observe(this@MainActivity) { event ->
+                event.getContentIfNotConsumed()?.let { result ->
+                    when (result.state) {
+                        UpdateSearchResult.State.Completed -> {
+                            val release = result.data ?: return@let
+                            if (result.wasFromUser || release.isDownloadable(this@MainActivity)) {
+                                val existingDialog = supportFragmentManager.findFragmentByTag("UPDATE_FOUND")
+                                if (existingDialog == null) {
+                                    if (release.isNewer(this@MainActivity)) {
+                                        UpdateDialog().show(supportFragmentManager, "UPDATE_FOUND")
+                                    }else {
+                                        showToast(R.string.the_app_is_up_to_date)
+                                    }
+
+                                }
+                            }
+                        }
+                        UpdateSearchResult.State.Failed -> {
+                            if (result.wasFromUser) {
+                                showToast(R.string.could_not_check_for_updates)
+                            }
+                        }
+                        else -> {}
+                    }
+                }
+            }
+            updateEvent?.peekContent().let { updateState ->
+                if (updateState == null || updateState.state == UpdateSearchResult.State.Idle) {
+                    if (NetworkFeature.Updater.isAvailable) {
+                        searchForUpdate(false)
                     }
                 }
             }

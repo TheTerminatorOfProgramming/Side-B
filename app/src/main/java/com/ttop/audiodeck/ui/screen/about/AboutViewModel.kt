@@ -12,7 +12,12 @@ import java.util.Locale
 class AboutViewModel : ViewModel() {
 
     val appVersion: String
-        get() = BuildConfig.VERSION_NAME
+        get() = if (BuildConfig.BUILD_TYPE == "alpha") {
+            BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
+        }else {
+            BuildConfig.VERSION_NAME
+        }
+
 
     fun getInstallDate(context: Context): String {
         var date = "Updated on: "

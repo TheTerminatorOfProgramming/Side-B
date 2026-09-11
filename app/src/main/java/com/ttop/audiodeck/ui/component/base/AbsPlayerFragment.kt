@@ -69,7 +69,6 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -266,7 +265,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
-            else -> currentSong.onSongMenu(this, menuItem)
+            else -> currentSong.onSongMenu(this, menuItem, true)
         }
     }
 
@@ -317,7 +316,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                             args = QueueFragmentArgs.Builder()
                                                 .setFromPlayer(true)
                                                 .build()
-                                                .toBundle()
+                                                .toBundle(),
+                                            hidePlayer = false
                                         )
                                     }
                                 } else {
@@ -327,12 +327,14 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                         args = QueueFragmentArgs.Builder()
                                             .setFromPlayer(true)
                                             .build()
-                                            .toBundle()
+                                            .toBundle(),
+                                        hidePlayer = false
                                     )
                                 }
                             }
 
-                            NowPlayingScreen.Compact -> {
+                            NowPlayingScreen.Compact,
+                            NowPlayingScreen.Simple -> {
                                 if (!requireContext().resources.isTablet) {
                                     goToDestination(
                                         activity = requireActivity(),
@@ -340,7 +342,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                         args = QueueFragmentArgs.Builder()
                                             .setFromPlayer(true)
                                             .build()
-                                            .toBundle()
+                                            .toBundle(),
+                                        hidePlayer = false
                                     )
                                 }
                             }
@@ -352,21 +355,9 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                     args = QueueFragmentArgs.Builder()
                                         .setFromPlayer(true)
                                         .build()
-                                        .toBundle()
+                                        .toBundle(),
+                                    hidePlayer = false
                                 )
-                            }
-
-                            NowPlayingScreen.Simple -> {
-                                if (!requireContext().resources.isTablet) {
-                                    goToDestination(
-                                        activity = requireActivity(),
-                                        destinationId = R.id.nav_queue,
-                                        args = QueueFragmentArgs.Builder()
-                                            .setFromPlayer(true)
-                                            .build()
-                                            .toBundle()
-                                    )
-                                }
                             }
                         }
                         true
@@ -498,14 +489,15 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             NowPlayingAction.OpenPlayQueue -> {
                 requireView().performHapticFeedback()
-                            goToDestination(
-                activity = requireActivity(),
-                destinationId = R.id.nav_queue,
-                args = QueueFragmentArgs.Builder()
-                    .setFromPlayer(true)
-                    .build()
-                    .toBundle()
-            )
+                goToDestination(
+                    activity = requireActivity(),
+                    destinationId = R.id.nav_queue,
+                    args = QueueFragmentArgs.Builder()
+                        .setFromPlayer(true)
+                        .build()
+                        .toBundle(),
+                    hidePlayer = false
+                )
                 true
             }
 
@@ -524,13 +516,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                     coverFragment?.toggleLyrics()
                 }
 
-                true
-            }
-
-            NowPlayingAction.AddToPlaylist -> {
-                view?.performHapticFeedback()
-                AddToPlaylistDialog.create(currentSong)
-                    .show(childFragmentManager, "ADD_TO_PLAYLIST")
                 true
             }
 
@@ -695,21 +680,21 @@ fun goToDestination(
     activity: Activity,
     destinationId: Int,
     args: Bundle? = null,
+    hidePlayer: Boolean = true,
     removeTransition: Boolean = false,
     singleTop: Boolean = true
 ) {
     if (activity !is MainActivity) return
     activity.apply {
         if (removeTransition) {
-            // Remove exit transition of current fragment, so
-            // it doesn't exit with a weird transition
             currentFragment(R.id.fragment_container)?.exitTransition = null
         }
 
-        //Hide Bottom Bar First, else Bottom Sheet doesn't collapse fully
-        setBottomNavVisibility(false)
-        if (getBottomSheetBehavior().state == BottomSheetBehavior.STATE_EXPANDED) {
-            collapsePanel()
+        if (hidePlayer) {
+            setBottomNavVisibility(false)
+            if (getBottomSheetBehavior().state == BottomSheetBehavior.STATE_EXPANDED) {
+                collapsePanel()
+            }
         }
 
         Handler(Looper.getMainLooper()).postDelayed(250) {

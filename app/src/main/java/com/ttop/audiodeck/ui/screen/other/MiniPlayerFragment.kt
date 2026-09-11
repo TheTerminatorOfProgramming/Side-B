@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.screen.other
 
 import android.annotation.SuppressLint
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
@@ -27,10 +28,12 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import coil3.request.Disposable
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
+import com.google.android.material.shape.CornerFamily
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
@@ -51,6 +54,8 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
+import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
+import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -58,7 +63,8 @@ import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-open class MiniPlayerFragment: Fragment(if (Preferences.roundArtwork) R.layout.fragment_mini_player_round else R.layout.fragment_mini_player), SkipButtonTouchHandler.Callback {
+open class MiniPlayerFragment: Fragment(if (Preferences.roundArtwork) R.layout.fragment_mini_player_round else R.layout.fragment_mini_player)
+    , SkipButtonTouchHandler.Callback, SharedPreferences.OnSharedPreferenceChangeListener {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
@@ -141,6 +147,10 @@ open class MiniPlayerFragment: Fragment(if (Preferences.roundArtwork) R.layout.f
             }
         }
 
+        Preferences.registerOnSharedPreferenceChangeListener(this)
+
+        checkRounded()
+
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
         setUpProgressStyle()
@@ -152,7 +162,8 @@ open class MiniPlayerFragment: Fragment(if (Preferences.roundArtwork) R.layout.f
                 args = QueueFragmentArgs.Builder()
                     .setFromPlayer(false)
                     .build()
-                    .toBundle()
+                    .toBundle(),
+                hidePlayer = false
             )
             view.performHapticFeedback()
         }
@@ -221,12 +232,51 @@ open class MiniPlayerFragment: Fragment(if (Preferences.roundArtwork) R.layout.f
         }
     }
 
+
+    fun checkRounded() {
+        if (requireActivity().resources.isTablet) {
+            binding.miniPlayerView.shapeAppearanceModel = binding.miniPlayerView.shapeAppearanceModel
+                .toBuilder()
+                .setTopLeftCornerSize(0f)
+                .setTopRightCornerSize(0f)
+                .setBottomLeftCorner(CornerFamily.ROUNDED, Preferences.bottomSheetCornerRadius.toFloat())
+                .setBottomRightCorner(CornerFamily.ROUNDED, Preferences.bottomSheetCornerRadius.toFloat())
+                .build()
+        }else {
+            if (mainActivity.isBottomNavVisible) {
+                binding.miniPlayerView.shapeAppearanceModel = binding.miniPlayerView.shapeAppearanceModel
+                    .toBuilder()
+                    .setTopLeftCornerSize(0f)
+                    .setTopRightCornerSize(0f)
+                    .setBottomLeftCorner(CornerFamily.ROUNDED,0f)
+                    .setBottomRightCorner(CornerFamily.ROUNDED,0f)
+                    .build()
+            }else {
+                binding.miniPlayerView.shapeAppearanceModel = binding.miniPlayerView.shapeAppearanceModel
+                    .toBuilder()
+                    .setTopLeftCornerSize(0f)
+                    .setTopRightCornerSize(0f)
+                    .setBottomLeftCorner(CornerFamily.ROUNDED, Preferences.bottomSheetCornerRadius.toFloat())
+                    .setBottomRightCorner(CornerFamily.ROUNDED, Preferences.bottomSheetCornerRadius.toFloat())
+                    .build()
+            }
+        }
+    }
+
     fun getSkipButtonTouchHandler(direction: Int): SkipButtonTouchHandler {
         return SkipButtonTouchHandler(direction, this)
     }
 
     override fun onDestroyView() {
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroyView()
         _binding = null
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        when (key) {
+            BOTTOM_SHEET_CORNER_RADIUS,
+            BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> checkRounded()
+        }
     }
 }

@@ -30,6 +30,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.data.model.Genre
+import com.ttop.audiodeck.extensions.isDeviceFoldable
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.adapters.GenreAdapter
@@ -49,9 +51,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
             adapter?.dataSet = genres
         }
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-            bottomMargin = 0
-        }*/
         checkForMargins(recyclerView)
     }
 
@@ -59,9 +58,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Genres)
 
-        /*recyclerView.updateLayoutParams<MarginLayoutParams> {
-            bottomMargin = 0
-        }*/
         checkForMargins(recyclerView)
     }
 
@@ -100,22 +96,62 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     }
 
     override fun getSavedViewType(): GridViewType {
-        return GridViewType.entries.firstOrNull {
-            it.name == sharedPreferences.getString(VIEW_TYPE, null)
-        } ?: GridViewType.Normal
+        return if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                GridViewType.entries.firstOrNull {
+                    it.name == sharedPreferences.getString(VIEW_TYPE_FOLDABLE, null)
+                } ?: GridViewType.Normal
+            } else {
+                GridViewType.entries.firstOrNull {
+                    it.name == sharedPreferences.getString(VIEW_TYPE, null)
+                } ?: GridViewType.Normal
+            }
+        } else {
+            GridViewType.entries.firstOrNull {
+                it.name == sharedPreferences.getString(VIEW_TYPE, null)
+            } ?: GridViewType.Normal
+        }
     }
 
     override fun saveViewType(viewType: GridViewType) {
-        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+      if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.edit { putString(VIEW_TYPE_FOLDABLE, viewType.name) }
+            }else {
+                sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+            }
+        }else {
+          sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
+        }
     }
 
     override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+        return if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.getInt(GRID_SIZE_FOLDABLE, defaultGridSize)
+            }else {
+                sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+            }
+        }else {
+            sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
+        }
     }
 
     override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit {
-            putInt(GRID_SIZE, newGridSize)
+        if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.edit {
+                    putInt(GRID_SIZE_FOLDABLE, newGridSize)
+                }
+            }else {
+                sharedPreferences.edit {
+                    putInt(GRID_SIZE, newGridSize)
+                }
+            }
+        }else {
+            sharedPreferences.edit {
+                putInt(GRID_SIZE, newGridSize)
+            }
         }
     }
 
@@ -127,6 +163,8 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
 
     companion object {
         private const val VIEW_TYPE = "genres_view_type"
+        private const val VIEW_TYPE_FOLDABLE = "genres_view_type_foldable"
         private const val GRID_SIZE = "genres_grid_size"
+        private const val GRID_SIZE_FOLDABLE = "genres_grid_size_foldable"
     }
 }

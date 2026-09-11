@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<integer name="bottomNavViewItemIconGravity">1</integer>
+
+	<integer name="default_grid_columns">6</integer>
+
+	<integer name="default_list_columns">2</integer>
+
+	<integer name="max_columns">3</integer>
+</resources>

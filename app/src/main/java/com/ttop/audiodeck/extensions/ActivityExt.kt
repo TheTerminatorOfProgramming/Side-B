@@ -18,6 +18,8 @@
 package com.ttop.audiodeck.extensions
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -38,6 +40,17 @@ fun Activity.keepScreenOn(keepOn: Boolean) {
     } else {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
+}
+
+fun getActivityFromContext(context: Context?): Activity? {
+    var ctx = context
+    while (ctx is ContextWrapper) {
+        if (ctx is Activity) {
+            return ctx
+        }
+        ctx = ctx.baseContext
+    }
+    return null
 }
 
 @Suppress("DEPRECATION")

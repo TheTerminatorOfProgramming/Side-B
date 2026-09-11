@@ -38,7 +38,7 @@ import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 fun ReadImagesPermissionBottomSheet() {
     val context = LocalContext.current
 
-    ShuffleBottomSheetDialogSurface(context) {
+    ShuffleBottomSheetDialogSurface {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

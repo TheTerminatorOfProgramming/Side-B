@@ -250,7 +250,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
                 true
             }
 
-            else -> song.onSongMenu(this, menuItem)
+            else -> song.onSongMenu(this, menuItem, false)
         }
     }
 

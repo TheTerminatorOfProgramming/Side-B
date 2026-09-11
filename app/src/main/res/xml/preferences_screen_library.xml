@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
@@ -26,14 +27,6 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:key="use_custom_font"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/use_google_font_summary"
-            app:title="@string/use_google_font_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
             app:key="round_artwork"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/round_artwork_summary"
@@ -54,6 +47,36 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/compact_scrollbar_summary"
             app:title="@string/compact_scrollbar_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="nav_rail_gestures"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/nav_rail_expand_gestures_summary"
+            app:title="@string/nav_rail_expand_gestures_title" />
+
+        <com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
+            android:max="30"
+            app:defaultValue="0"
+            app:isPreferenceVisible="@bool/is_foldable"
+            app:key="bottom_sheet_corner_radius"
+            app:layout="@layout/list_item_view_seekbar_alt"
+            app:min="0"
+            app:showSeekBarValue="true"
+            app:summary="@string/dialog_bottom_radius_summary"
+            app:title="@string/dialog_bottom_radius_title" />
+
+        <com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
+            android:max="30"
+            app:defaultValue="0"
+            app:isPreferenceVisible="@bool/is_foldable"
+            app:key="bottom_sheet_corner_radius_foldable"
+            app:layout="@layout/list_item_view_seekbar"
+            app:min="0"
+            app:showSeekBarValue="true"
+            app:summary="@string/dialog_bottom_radius_summary"
+            app:title="@string/dialog_bottom_radius_title" />
 
         <Preference
             app:key="scan_media"
