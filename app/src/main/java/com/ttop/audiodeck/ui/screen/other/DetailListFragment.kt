@@ -237,7 +237,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         libraryViewModel.artists(type).observe(viewLifecycleOwner) { artists ->
             artistAdapter.dataSet = artists
             songs(artists.flatMap { it.songs })
-            // Subtitle won't set automatically for albums and artists
             val subtitle = binding.subtitle
             subtitle.text = plurals(R.plurals.x_artists, artists.size)
         }
@@ -254,7 +253,6 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
         libraryViewModel.albums(type).observe(viewLifecycleOwner) { albums ->
             albumAdapter.dataSet = albums
             songs(albums.flatMap { it.songs })
-            // Subtitle won't set automatically for albums and artists
             val subtitle = binding.subtitle
             subtitle.text = plurals(R.plurals.x_albums, albums.size)
         }

@@ -57,15 +57,12 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLIN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.navigation.NavigationBarView
-import com.google.android.material.navigationrail.NavigationRailMenuView
 import com.google.android.material.navigationrail.NavigationRailView
-import com.ttop.audiodeck.App
 import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.applyWindowInsets
@@ -81,11 +78,9 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
@@ -235,16 +230,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             if (Preferences.navRailExpandGestures) {
                 headerView?.visibility = View.GONE
-                // Initialize the gesture detector with our custom listener
+
                 gestureDetector = GestureDetector(this, RailSwipeListener(navigationRail))
 
-                // Intercept touch events on the NavigationRailView
                 navigationRail.setOnTouchListener { _, event ->
                     gestureDetector!!.onTouchEvent(event)
                 }
             } else {
                 toggleButton?.setOnClickListener { view ->
-                    // Trigger the standard tactile click feedback
                     view.performHapticFeedback()
 
                     Preferences.navRailExpanded = !Preferences.navRailExpanded
@@ -486,7 +479,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     protected open fun onPanelCollapsed() {
         Preferences.isFromPlayer = false
         setMiniPlayerAlphaProgress(0f)
-        // restore values
         setLightStatusBar()
         setLightNavigationBar()
         playerFragment?.onHide()
@@ -630,19 +622,55 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 if (navigationView is NavigationRailView) {
                     val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
                     val headerView = navigationRail.headerView
+                    val toggleButton = headerView?.findViewById<MaterialButton>(R.id.btnToggleRail)
+
                     if (Preferences.navRailExpandGestures) {
                         headerView?.visibility = View.GONE
-                        // Initialize the gesture detector with our custom listener
+
                         val gestureDetector =
                             GestureDetector(this, RailSwipeListener(navigationRail))
 
-                        // Intercept touch events on the NavigationRailView
                         navigationRail.setOnTouchListener { _, event ->
                             gestureDetector.onTouchEvent(event)
                         }
                     }else {
                         headerView?.visibility = View.VISIBLE
                         navigationRail.setOnTouchListener(null)
+
+                        toggleButton?.setOnClickListener { view ->
+                            view.performHapticFeedback()
+
+                            Preferences.navRailExpanded = !Preferences.navRailExpanded
+                            if (Preferences.navRailExpanded) {
+                                toggleButton.icon =
+                                    ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
+                                navigationRail.labelVisibilityMode =
+                                    NavigationRailView.LABEL_VISIBILITY_LABELED
+                                toggleButton.text = ContextCompat.getString(this, R.string.collapse)
+                                navigationRail.expand()
+                            } else {
+                                toggleButton.icon =
+                                    ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
+                                navigationRail.labelVisibilityMode =
+                                    NavigationRailView.LABEL_VISIBILITY_SELECTED
+                                toggleButton.text = ""
+                                navigationRail.collapse()
+                            }
+                        }
+
+                        if (Preferences.navRailExpanded) {
+                            toggleButton?.icon =
+                                ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
+                            navigationRail.labelVisibilityMode =
+                                NavigationRailView.LABEL_VISIBILITY_LABELED
+                            toggleButton?.text = ContextCompat.getString(this, R.string.collapse)
+                        }else {
+                            toggleButton?.icon =
+                                ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
+                            navigationRail.labelVisibilityMode =
+                                NavigationRailView.LABEL_VISIBILITY_SELECTED
+                            toggleButton?.text = ""
+                        }
                     }
                 }
             }

@@ -49,7 +49,7 @@ public class PopupStyles {
         popupView.setGravity(Gravity.CENTER);
         popupView.setIncludeFontPadding(false);
         popupView.setSingleLine(true);
-        popupView.setTextColor(Utils.getColorFromAttrRes(android.R.attr.textColorPrimaryInverse,
+        popupView.setTextColor(Utils.getColorFromAttrRes(com.google.android.material.R.attr.colorSurface,
                 context));
         popupView.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimensionPixelSize(
                 R.dimen.afs_popup_text_size));
@@ -74,7 +74,7 @@ public class PopupStyles {
         popupView.setGravity(Gravity.CENTER);
         popupView.setIncludeFontPadding(false);
         popupView.setSingleLine(true);
-        popupView.setTextColor(Utils.getColorFromAttrRes(android.R.attr.textColorPrimaryInverse,
+        popupView.setTextColor(Utils.getColorFromAttrRes(com.google.android.material.R.attr.colorSurface,
                 context));
         popupView.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimensionPixelSize(
                 R.dimen.afs_md2_popup_text_size));

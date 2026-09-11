@@ -43,7 +43,7 @@ abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
         val inflater = mode.menuInflater
         inflater?.inflate(menuRes, menu)
         val params = recycler?.layoutParams as ViewGroup.MarginLayoutParams
-        params.topMargin = margin // Value in pixels
+        params.topMargin = margin
         recycler?.layoutParams = params
         return true
     }
@@ -67,7 +67,7 @@ abstract class AbsMultiSelectAdapter<VH : RecyclerView.ViewHolder, I>(
         clearChecked()
         actionMode = null
         val params = recycler?.layoutParams as ViewGroup.MarginLayoutParams
-        params.topMargin = 0 // Value in pixels
+        params.topMargin = 0
         recycler?.layoutParams = params
         onBackPressedCallback.remove()
     }

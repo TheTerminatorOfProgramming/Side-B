@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -78,11 +77,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -128,8 +125,6 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val songs by extraNotNull<List<Song>>(EXTRA_SONGS)
-
-    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
 
@@ -210,352 +205,334 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
             }
         }
 
-        BottomSheetDialogSurface(playerColorScheme = playerColorScheme, isPlayer) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .nestedScroll(rememberNestedScrollInteropConnection())
-                    .padding(16.dp)
-            ) {
-                Box {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            bottom = listBottomPadding
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                    ) {
-                        item {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.select_playlists_title),
-                                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                                        color = if (isPlayer) {
-                                            playerColorScheme.primary
-                                        } else {
-                                            Color(context.primaryColor())
-                                        },
-                                        maxLines = 1
-                                    )
+        BottomSheetDialogSurface(
+            playerColorScheme = playerColorScheme,
+            isPlayer,
+            title = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.select_playlists_title),
+                            style = MaterialTheme.typography.headlineSmallEmphasized,
+                            color = if (isPlayer) {
+                                playerColorScheme.primary
+                            } else {
+                                Color(context.primaryColor())
+                            },
+                            maxLines = 1
+                        )
 
-                                    Text(
-                                        text = songs.songCountStr(context),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = if (isPlayer) {
-                                            playerColorScheme.primary
-                                        } else {
-                                            Color(context.primaryColor())
-                                        },
-                                        maxLines = 1
-                                    )
-                                }
-
-                                Button(
-                                    onClick = onCreatePlaylistClick,
-                                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                                    enabled = uiState?.isLoading?.not() ?: false,
-                                    colors = if (isPlayer) {
-                                        ButtonDefaults.buttonColors(
-                                            containerColor = playerColorScheme.primary,
-                                            contentColor = playerColorScheme.surface
-                                        )
-                                    } else {
-                                        ButtonDefaults.buttonColors(
-                                            containerColor = Color(context.primaryColor()),
-                                            contentColor = Color(context.surfaceColor())
-                                        )
-                                    },
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_playlist_add_24dp),
-                                        contentDescription = null
-                                    )
-                                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                                    Text(
-                                        stringResource(R.string.new_playlist_action),
-                                        color = if (isPlayer) {
-                                            playerColorScheme.surface
-                                        } else {
-                                            Color(context.surfaceColor())
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        item { Spacer(Modifier.height(16.dp)) }
-
-                        item {
-                            TextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                singleLine = true,
-                                label = { Text(stringResource(R.string.search_playlists)) },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_search_24dp),
-                                        tint = if (isPlayer) {
-                                            playerColorScheme.surface
-                                        }else {
-                                            Color(context.surfaceColor())
-                                        },
-                                        contentDescription = null
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_cancel_24dp),
-                                                contentDescription = null
-                                            )
-                                        }
-                                    }
-                                },
-                                shape = CircleShape,
-                                colors = TextFieldDefaults.colors(
-                                    unfocusedContainerColor = if (isPlayer) {
-                                        playerColorScheme.primary
-                                    }else {
-                                        Color(context.primaryColor())
-                                    },
-                                    focusedContainerColor = if (isPlayer) {
-                                        playerColorScheme.primary
-                                    }else {
-                                        Color(context.primaryColor())
-                                    },
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                    errorIndicatorColor = Color.Transparent,
-                                    disabledIndicatorColor = Color.Transparent,
-                                    focusedLabelColor = if (isPlayer) {
-                                        playerColorScheme.surface
-                                    }else {
-                                        Color(context.surfaceColor())
-                                    },
-                                    unfocusedLabelColor = if (isPlayer) {
-                                        playerColorScheme.surface
-                                    }else {
-                                        Color(context.surfaceColor())
-                                    },
-                                    focusedTextColor = if (isPlayer) {
-                                        playerColorScheme.surface
-                                    }else {
-                                        Color(context.surfaceColor())
-                                    },
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        item { Spacer(Modifier.height(16.dp)) }
-
-                        when (val state = uiState) {
-                            is AddToPlaylistUiState.Loading -> {
-                                item {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 72.dp)
-                                    ) {
-                                        CircularWavyProgressIndicator()
-                                    }
-                                }
-                            }
-
-                            is AddToPlaylistUiState.Empty -> {
-                                item {
-                                    EmptyView(
-                                        icon = painterResource(R.drawable.ic_queue_music_24dp),
-                                        title = stringResource(R.string.no_playlists_label),
-                                        subtitle = if (state.searchQuery.isNullOrBlank()) {
-                                            stringResource(R.string.no_playlists_create_new)
-                                        } else {
-                                            stringResource(
-                                                R.string.no_playlists_that_match_x,
-                                                state.searchQuery
-                                            )
-                                        },
-                                        colors = EmptyViewColors(
-                                            iconColor = if (isPlayer) {
-                                                playerColorScheme.surface
-                                            } else {
-                                                Color(context.surfaceColor())
-                                            },
-                                            iconContainerColor = if (isPlayer) {
-                                                playerColorScheme.primary
-                                            } else {
-                                                Color(context.primaryColor())
-                                            },
-                                            titleColor = if (isPlayer) {
-                                                playerColorScheme.primary
-                                            } else {
-                                                Color(context.primaryColor())
-                                            },
-                                            textColor = if (isPlayer) {
-                                                playerColorScheme.primary
-                                            } else {
-                                                Color(context.primaryColor())
-                                            }
-                                        ),
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                            }
-
-                            is AddToPlaylistUiState.Ready -> {
-                                if (state.isLoading) {
-                                    item {
-                                        LinearWavyProgressIndicator(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(bottom = 16.dp)
-                                        )
-                                    }
-                                }
-
-                                itemsIndexed(
-                                    state.playlists,
-                                    { _, playlist -> playlist.playlistEntity.playListId }
-                                ) { index, playlist ->
-                                    val isSelected =
-                                        checkedPlaylists.contains(playlist.playlistEntity.playListId)
-                                    PlaylistItem(
-                                        onClick = {
-                                            if (isSelected) {
-                                                checkedPlaylists.remove(playlist.playlistEntity.playListId)
-                                            } else {
-                                                checkedPlaylists.add(playlist.playlistEntity.playListId)
-                                            }
-                                        },
-                                        index = index,
-                                        count = state.playlists.size,
-                                        selected = isSelected,
-                                        enabled = !state.isLoading,
-                                        playerColorScheme = playerColorScheme,
-                                        isPlayer = isPlayer,
-                                        playlist = playlist
-                                    )
-                                }
-                            }
-
-                            is AddToPlaylistUiState.Completed -> {
-                                if (state.isSuccess) {
-                                    context.showToast(R.string.songs_added_to_playlists)
-                                }
-                                onDismiss()
-                            }
-
-                            else -> {}
-                        }
+                        Text(
+                            text = songs.songCountStr(context),
+                            color = if (isPlayer) {
+                                playerColorScheme.primary
+                            } else {
+                                Color(context.primaryColor())
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1
+                        )
                     }
 
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = checkedPlaylists.isNotEmpty(),
-                        enter = fadeIn() + slideInVertically { it },
-                        exit = fadeOut() + slideOutVertically { it },
-                        modifier = Modifier
-                            .padding(bottom = 16.dp)
-                            .align(Alignment.BottomCenter)
+                    Button(
+                        onClick = onCreatePlaylistClick,
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                        colors = if (isPlayer) {
+                            ButtonDefaults.buttonColors(
+                                containerColor = playerColorScheme.primary,
+                                contentColor = playerColorScheme.surface
+                            )
+                        } else {
+                            ButtonDefaults.buttonColors(
+                                containerColor = Color(context.primaryColor()),
+                                contentColor = Color(context.surfaceColor())
+                            )
+                        }
                     ) {
-                        ElevatedCard(
+                        Icon(
+                            painter = painterResource(R.drawable.ic_playlist_add_24dp),
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.new_playlist_action))
+                    }
+                }
+            },
+        ) {
+            Box {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = listBottomPadding),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                ) {
+                    item {
+                        TextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.search_playlists)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_search_24dp),
+                                    tint = if (isPlayer) {
+                                        playerColorScheme.surface
+                                    }else {
+                                        Color(context.surfaceColor())
+                                    },
+                                    contentDescription = null
+                                )
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_cancel_24dp),
+                                            tint = if (isPlayer) {
+                                                playerColorScheme.surface
+                                            }else {
+                                                Color(context.surfaceColor())
+                                            },
+                                            contentDescription = null
+                                        )
+                                    }
+                                }
+                            },
                             shape = CircleShape,
-                            colors = CardColors(
-                                containerColor = if (isPlayer) {
+                            colors = TextFieldDefaults.colors(
+                                unfocusedContainerColor = if (isPlayer) {
                                     playerColorScheme.primary
-                                } else {
+                                }else {
                                     Color(context.primaryColor())
                                 },
-                                contentColor = if (isPlayer) {
+                                focusedContainerColor = if (isPlayer) {
+                                    playerColorScheme.primary
+                                }else {
+                                    Color(context.primaryColor())
+                                },
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                errorIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                                focusedLabelColor = if (isPlayer) {
                                     playerColorScheme.surface
-                                } else {
+                                }else {
                                     Color(context.surfaceColor())
                                 },
-                                disabledContainerColor = if (isPlayer) {
-                                    playerColorScheme.primary.copy(0.5f)
-                                } else {
-                                    Color(context.primaryColor()).copy(0.5f)
+                                unfocusedLabelColor = if (isPlayer) {
+                                    playerColorScheme.surface
+                                }else {
+                                    Color(context.surfaceColor())
                                 },
-                                disabledContentColor = if (isPlayer) {
-                                    playerColorScheme.surface.copy(0.5f)
-                                } else {
-                                    Color(context.surfaceColor()).copy(0.5f)
+                                focusedTextColor = if (isPlayer) {
+                                    playerColorScheme.surface
+                                }else {
+                                    Color(context.surfaceColor())
                                 }
-                            )
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(8.dp)
-                            ) {
-                                Text(
-                                    text = pluralStringResource(
-                                        R.plurals.x_playlists_selected,
-                                        checkedPlaylists.size,
-                                        checkedPlaylists.size
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 2,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
-                                Button(
-                                    onClick = {
-                                        libraryViewModel.addToPlaylists(checkedPlaylists, songs)
+                    item { Spacer(Modifier.height(16.dp)) }
+
+                    when (val state = uiState) {
+                        is AddToPlaylistUiState.Loading -> {
+                            item {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 72.dp)
+                                ) {
+                                    CircularWavyProgressIndicator()
+                                }
+                            }
+                        }
+
+                        is AddToPlaylistUiState.Empty -> {
+                            item {
+                                EmptyView(
+                                    icon = painterResource(R.drawable.ic_queue_music_24dp),
+                                    title = stringResource(R.string.no_playlists_label),
+                                    subtitle = if (state.searchQuery.isNullOrBlank()) {
+                                        stringResource(R.string.no_playlists_create_new)
+                                    } else {
+                                        stringResource(
+                                            R.string.no_playlists_that_match_x,
+                                            state.searchQuery
+                                        )
                                     },
-                                    colors = ButtonColors(
-                                        containerColor = if (isPlayer) {
+                                    colors = EmptyViewColors(
+                                        iconColor = if (isPlayer) {
                                             playerColorScheme.surface
                                         } else {
                                             Color(context.surfaceColor())
                                         },
-                                        contentColor = if (isPlayer) {
+                                        iconContainerColor = if (isPlayer) {
                                             playerColorScheme.primary
                                         } else {
                                             Color(context.primaryColor())
                                         },
-                                        disabledContainerColor = if (isPlayer) {
-                                            playerColorScheme.surface.copy(0.5f)
+                                        titleColor = if (isPlayer) {
+                                            playerColorScheme.primary
                                         } else {
-                                            Color(context.surfaceColor()).copy(0.5f)
+                                            Color(context.primaryColor())
                                         },
-                                        disabledContentColor = if (isPlayer) {
-                                            playerColorScheme.primary.copy(0.5f)
+                                        textColor = if (isPlayer) {
+                                            playerColorScheme.primary
                                         } else {
-                                            Color(context.primaryColor()).copy(0.5f)
+                                            Color(context.primaryColor())
                                         }
                                     ),
-                                    contentPadding = ButtonDefaults.MediumContentPadding
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_check_24dp),
-                                        tint = if (isPlayer) {
-                                            playerColorScheme.primary
-                                        } else {
-                                            Color(context.primaryColor())
-                                        },
-                                        contentDescription = null
-                                    )
-                                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                                    Text(
-                                        stringResource(R.string.add_action),
-                                        color = if (isPlayer) {
-                                            playerColorScheme.primary
-                                        } else {
-                                            Color(context.primaryColor())
-                                        }
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+
+                        is AddToPlaylistUiState.Ready -> {
+                            if (state.isLoading) {
+                                item {
+                                    LinearWavyProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 16.dp)
                                     )
                                 }
+                            }
+
+                            itemsIndexed(
+                                state.playlists,
+                                { _, playlist -> playlist.playlistEntity.playListId }
+                            ) { index, playlist ->
+                                val isSelected =
+                                    checkedPlaylists.contains(playlist.playlistEntity.playListId)
+                                PlaylistItem(
+                                    onClick = {
+                                        if (isSelected) {
+                                            checkedPlaylists.remove(playlist.playlistEntity.playListId)
+                                        } else {
+                                            checkedPlaylists.add(playlist.playlistEntity.playListId)
+                                        }
+                                    },
+                                    index = index,
+                                    count = state.playlists.size,
+                                    selected = isSelected,
+                                    enabled = !state.isLoading,
+                                    playlist = playlist,
+                                    playerColorScheme = playerColorScheme,
+                                    isPlayer = isPlayer
+                                )
+                            }
+                        }
+
+                        is AddToPlaylistUiState.Completed -> {
+                            if (state.isSuccess) {
+                                context.showToast(R.string.songs_added_to_playlists)
+                            }
+                            onDismiss()
+                        }
+
+                        else -> {}
+                    }
+                }
+
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = checkedPlaylists.isNotEmpty(),
+                    enter = fadeIn() + slideInVertically { it },
+                    exit = fadeOut() + slideOutVertically { it },
+                    modifier = Modifier
+                        .padding(bottom = 16.dp)
+                        .align(Alignment.BottomCenter)
+                ) {
+                    ElevatedCard(
+                        shape = CircleShape,
+                        colors = CardColors(
+                            containerColor = if (isPlayer) {
+                                playerColorScheme.primary
+                            } else {
+                                Color(context.primaryColor())
+                            },
+                            contentColor = if (isPlayer) {
+                                playerColorScheme.surface
+                            } else {
+                                Color(context.surfaceColor())
+                            },
+                            disabledContainerColor = if (isPlayer) {
+                                playerColorScheme.primary.copy(0.5f)
+                            } else {
+                                Color(context.primaryColor()).copy(0.5f)
+                            },
+                            disabledContentColor = if (isPlayer) {
+                                playerColorScheme.surface.copy(0.5f)
+                            } else {
+                                Color(context.surfaceColor()).copy(0.5f)
+                            }
+                        )
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(8.dp)
+                        ) {
+                            Text(
+                                text = pluralStringResource(
+                                    R.plurals.x_playlists_selected,
+                                    checkedPlaylists.size,
+                                    checkedPlaylists.size
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 2,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+
+                            Button(
+                                onClick = {
+                                    libraryViewModel.addToPlaylists(checkedPlaylists, songs)
+                                },
+                                colors = ButtonColors(
+                                    containerColor = if (isPlayer) {
+                                        playerColorScheme.surface
+                                    } else {
+                                        Color(context.surfaceColor())
+                                    },
+                                    contentColor = if (isPlayer) {
+                                        playerColorScheme.primary
+                                    } else {
+                                        Color(context.primaryColor())
+                                    },
+                                    disabledContainerColor = if (isPlayer) {
+                                        playerColorScheme.surface.copy(0.5f)
+                                    } else {
+                                        Color(context.surfaceColor()).copy(0.5f)
+                                    },
+                                    disabledContentColor = if (isPlayer) {
+                                        playerColorScheme.primary.copy(0.5f)
+                                    } else {
+                                        Color(context.primaryColor()).copy(0.5f)
+                                    }
+                                ),
+                                contentPadding = ButtonDefaults.MediumContentPadding
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check_24dp),
+                                    tint = if (isPlayer) {
+                                        playerColorScheme.primary
+                                    } else {
+                                        Color(context.primaryColor())
+                                    },
+                                    contentDescription = null
+                                )
+                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(
+                                    stringResource(R.string.add_action),
+                                    color = if (isPlayer) {
+                                        playerColorScheme.primary
+                                    } else {
+                                        Color(context.primaryColor())
+                                    })
                             }
                         }
                     }

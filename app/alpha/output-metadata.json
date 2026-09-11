@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "artifactType": {
+    "type": "APK",
+    "kind": "Directory"
+  },
+  "applicationId": "com.ttop.audiodeck.alpha",
+  "variantName": "alpha",
+  "elements": [
+    {
+      "type": "UNIVERSAL",
+      "filters": [],
+      "attributes": [],
+      "versionCode": 20260911,
+      "versionName": "2.5.0 DEBUG",
+      "outputFile": "AudioDeck-2.5.0 DEBUG-universal.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "x86_64"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260911,
+      "versionName": "2.5.0 DEBUG",
+      "outputFile": "AudioDeck-2.5.0 DEBUG-x86_64.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "armeabi-v7a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260911,
+      "versionName": "2.5.0 DEBUG",
+      "outputFile": "AudioDeck-2.5.0 DEBUG-armeabi-v7a.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "arm64-v8a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260911,
+      "versionName": "2.5.0 DEBUG",
+      "outputFile": "AudioDeck-2.5.0 DEBUG-arm64-v8a.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "x86"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260911,
+      "versionName": "2.5.0 DEBUG",
+      "outputFile": "AudioDeck-2.5.0 DEBUG-x86.apk"
+    }
+  ],
+  "elementType": "File",
+  "minSdkVersionForDexing": 34
+}

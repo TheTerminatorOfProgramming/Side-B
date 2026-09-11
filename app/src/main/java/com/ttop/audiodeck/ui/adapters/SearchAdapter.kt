@@ -169,7 +169,6 @@ open class SearchAdapter(
         init {
             itemView.setOnClickListener(this)
             itemView.setOnLongClickListener(this)
-            // Ensure long click is enabled
             itemView.isLongClickable = true
         }
 

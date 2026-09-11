@@ -16,8 +16,6 @@
   -->
 
 <resources>
-    <color name="md_theme_surface">#121212</color>
-
     <color name="m3_primary">@android:color/system_accent1_200</color>
     <color name="m3_secondary">@android:color/system_accent2_600</color>
     <color name="m3_background">@android:color/system_accent2_800</color>

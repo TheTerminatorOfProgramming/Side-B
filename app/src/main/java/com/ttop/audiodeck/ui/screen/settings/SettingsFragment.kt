@@ -75,8 +75,6 @@ import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
-import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
-import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
 import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
@@ -98,7 +96,6 @@ import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.RECURSIVE_FOLDER_ACTIONS
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ARTWORK
 import com.ttop.audiodeck.util.SCAN_MEDIA
@@ -204,7 +201,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             ENABLE_EXPERIMENTAL,
-            LYRIC_PROVIDERS_ENABLED-> requireActivity().recreate()
+            LYRIC_PROVIDERS_ENABLED -> requireActivity().recreate()
         }
     }
 }
@@ -285,14 +282,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             }
         }
 
-        findPreference<Preference>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
-            requireActivity().recreate()
-            true
-        }
-
-        findPreference<Preference>(ROUND_ARTWORK)?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<SwitchPreferenceCompat>(ROUND_ARTWORK)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
@@ -350,11 +340,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(RECURSIVE_FOLDER_ACTIONS)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchWithButtonPreference>(WHITELIST_ENABLED)?.apply {
             setButtonPressedListener(object : SwitchWithButtonPreference.OnButtonPressedListener {
                 override fun onButtonPressed() {
@@ -398,11 +383,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>(EXTRA_INFO)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
         //PLAYBACK
         findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
@@ -413,16 +393,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_COMPLETION)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
-            true
-        }
-
-        findPreference<Preference>(ALBUM_SHUFFLE_MODE)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
-        findPreference<Preference>(ARTIST_SHUFFLE_MODE)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
             true
         }
 
@@ -504,11 +474,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>("lastfm_login")?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>("lastfm_scrobbling_enabled")?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
@@ -527,12 +492,6 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<Preference>("listenbrainz_login")?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
-
         findPreference<SwitchPreferenceCompat>("listenbrainz_scrobbling_enabled")?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
@@ -546,22 +505,16 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         //ADVANCED
-        findPreference<Preference>(ROTATION_LOCK)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
             true
         }
 
-
-
-        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<SwitchPreferenceCompat>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, newValue ->
             val value = newValue as Boolean
             view?.performHapticFeedbackForSwitch(value)
+            requireActivity().recreate()
             true
         }
 

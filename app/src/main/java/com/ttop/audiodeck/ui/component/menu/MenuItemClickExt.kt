@@ -123,7 +123,8 @@ fun Song.onSongMenu(
                     args = SongDetailFragmentArgs.Builder(this)
                         .setFromPlayer(Preferences.isFromPlayer)
                         .build()
-                        .toBundle()
+                        .toBundle(),
+                    hidePlayer = false
                 )
             }
             true

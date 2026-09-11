@@ -4,7 +4,6 @@
     <color name="primary_text_light">#de000000</color>
     <color name="primary_text_disabled_dark">#4Dffffff</color>
     <color name="primary_text_disabled_light">#39000000</color>
-    <color name="md_theme_surface">@android:color/white</color>
 
     <color name="m3_primary">@android:color/system_accent1_600</color>
     <color name="m3_secondary">@android:color/system_accent2_100</color>
@@ -19,6 +18,22 @@
     <color name="radial_gradient_black_overlay">#B3000000</color>
 
     <color name="vibrant_shadow_black">#80000000</color>
+
+    <color name="green_light">#96C93C</color>
+    <color name="purple_light">#7554A3</color>
+    <color name="red_light">#E57373</color>
+    <color name="blue_light">#4287f5</color>
+    <color name="yellow_light">#cfbb59</color>
+
+    <color name="green_dark">#7AAE3D</color>
+    <color name="purple_dark">#301934</color>
+    <color name="red_dark">#940000</color>
+    <color name="blue_dark">#0e326b</color>
+    <color name="yellow_dark">#E4D00A</color>
+
+    <color name="purple_highlight">#53376C</color>
+    <color name="blue_highlight">#4287F5</color>
+    <color name="red_highlight">#E57373</color>
 
 <!--DO NOT REMOVE-->
     <color name="abc_decor_view_status_guard" tools:override="true">@android:color/transparent</color>

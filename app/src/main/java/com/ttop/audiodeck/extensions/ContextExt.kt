@@ -46,9 +46,27 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.extensions.files.readString
 import io.ktor.http.encodeURLParameter
+import kotlin.system.exitProcess
 
 val Context.fileProviderAuthority: String
     get() = "$packageName.provider"
+
+
+fun Context.restartApp() {
+    val packageManager = this.packageManager
+    // Get the root launch intent for your application
+    val intent = packageManager.getLaunchIntentForPackage(this.packageName)
+
+    if (intent != null) {
+        val componentName = intent.component
+        // Create an intent that creates a new task with the root activity
+        val restartIntent = Intent.makeRestartActivityTask(componentName)
+        this.startActivity(restartIntent)
+
+        // Kill the current process to ensure a complete and fresh state restart
+        exitProcess(0)
+    }
+}
 
 fun Float.dp(context: Context) = dp(context.resources)
 fun Int.dp(context: Context) = dp(context.resources)

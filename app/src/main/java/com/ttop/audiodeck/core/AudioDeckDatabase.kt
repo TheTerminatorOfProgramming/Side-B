@@ -30,6 +30,12 @@ abstract class AudioDeckDatabase : RoomDatabase() {
     abstract fun autoEqDao(): AutoEqDao
 
     companion object {
+        /**
+         * Indicates the current version of the database.
+         *
+         * When increasing this value, we must ensure we also make any necessary
+         * changes in [com.ttop.audiodeck.data.local.backup.BackupManager].
+         */
         const val VERSION = 5
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {

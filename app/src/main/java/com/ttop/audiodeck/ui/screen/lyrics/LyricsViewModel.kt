@@ -112,11 +112,9 @@ class LyricsViewModel(
             _saveEvent.send(event)
 
             if (event == LyricsEditorResult.Success) {
-                // Lyrics need to be updated to avoid unnecessary save operations
                 val newLyrics = getEditorLyricsBySources(song, newLyrics.keys.toList())
                 _lyricsEditorUiState.value = uiState.copy(isLoading = false, lyrics = newLyrics)
 
-                // Update current song lyrics if necessary
                 if (song.id == lyricsUiState.value.id) {
                     updateSong(song)
                 }

@@ -68,7 +68,8 @@ open class MultiCheckDialog : DialogFragment(), SimpleItemAdapter.Callback<Strin
         adapter = SimpleItemAdapter(
             R.layout.item_checkable,
             items = actualConfig.items,
-            callback = this
+            callback = this,
+            context = requireContext()
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = adapter

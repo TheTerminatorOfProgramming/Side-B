@@ -197,7 +197,7 @@ fun LyricsEditorScreen(
     }
 
     LaunchedEffect(Unit) {
-        delay(500.milliseconds) // Wait until the editor is fully visible
+        delay(500.milliseconds)
         viewModel.preparePermissionRequest(song)
     }
 

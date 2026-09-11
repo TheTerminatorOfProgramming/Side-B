@@ -114,9 +114,6 @@ open class YearAdapter(
         }
 
         init {
-            // We could create a new menu for this, but I prefer to reuse the
-            // Artist model menu, which includes the basic elements needed for
-            // this case. We just need to remove the action_tag_editor item.
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = R.menu.menu_item_artist

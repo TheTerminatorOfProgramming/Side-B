@@ -27,10 +27,8 @@ import android.os.Parcelable
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import com.ttop.audiodeck.App
 import com.ttop.audiodeck.extensions.files.asReadableFileSize
 import com.ttop.audiodeck.extensions.packageInfo
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.sanitize
 import io.github.g00fy2.versioncompare.Version
 import kotlinx.parcelize.Parcelize

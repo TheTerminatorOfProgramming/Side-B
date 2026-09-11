@@ -46,8 +46,8 @@ object Preferences : KoinComponent {
 
     val defaultCategories = listOf(
         CategoryInfo(CategoryInfo.Category.Songs, true),
-        CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Artists, true),
+        CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Playlists, true),
         CategoryInfo(CategoryInfo.Category.Genres, false),
         CategoryInfo(CategoryInfo.Category.Years, false),
@@ -111,7 +111,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
 
     var isQueueLocked: Boolean
-        get() = preferences.getBoolean(LOCKED_QUEUE, false)
+        get() = preferences.getBoolean(LOCKED_QUEUE, true)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
 
     var rotationLock: String?
@@ -331,6 +331,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(NAV_RAIL_GESTURES, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_GESTURES, value) }
 
+    var ThemeScrollX: Int
+        get() = preferences.getInt(THEME_SCROLL_X, 0)
+        set(value) = preferences.edit { putInt(THEME_SCROLL_X, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -344,6 +348,10 @@ interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
         const val MD3 = "md3"
+        const val YELLOWBLUE = "yellowblue"
+        const val GREENPURPLE = "greenpurple"
+        const val BLUERED = "bluered"
+        const val REDBLACK = "redblack"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
@@ -440,3 +448,4 @@ const val LAST_UPDATE_ID = "last_update_id"
 const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val NAV_RAIL_GESTURES = "nav_rail_gestures"
+const val THEME_SCROLL_X = "theme_scroll_x"

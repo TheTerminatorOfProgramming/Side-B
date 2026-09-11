@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,8 +87,8 @@ sealed class SleepTimerEvent {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SleepTimerBottomSheet(
-    viewModel: SleepTimerViewModel,
-    playerViewModel: PlayerViewModel = koinActivityViewModel()
+    playerViewModel: PlayerViewModel = koinActivityViewModel(),
+    viewModel: SleepTimerViewModel
 ) {
     val hapticFeedback = LocalHapticFeedback.current
 
@@ -104,14 +103,10 @@ fun SleepTimerBottomSheet(
         sleepTimerEvent?.let { event ->
             when (event) {
                 is SleepTimerEvent.Canceled -> {
-                    hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.ToggleOff
-                    )
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOff)
                 }
                 is SleepTimerEvent.Set -> {
-                    hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.ToggleOn
-                    )
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                 }
             }
         }
@@ -139,386 +134,376 @@ fun SleepTimerBottomSheet(
     var sliderPosition by remember(uiState.timerValue) { mutableFloatStateOf(uiState.timerValue) }
     var fadeOutDuration by remember(uiState.fadeOutDuration) { mutableFloatStateOf(uiState.fadeOutDuration) }
 
-    BottomSheetDialogSurface(playerColorScheme, true) {
+    BottomSheetDialogSurface(
+        playerColorScheme = playerColorScheme,
+        isFromPlayer = true,
+        title = { Text(
+            stringResource(R.string.action_sleep_timer),
+            color = playerColorScheme.primary)}
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .wrapContentHeight()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 16.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
-            Text(
-                text = stringResource(R.string.action_sleep_timer),
-                color = playerColorScheme.primary,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    SleepTimerText(
-                        text = when (val waitingFor = uiState.waitingFor) {
-                            is SleepTimerWaitingFor.Countdown -> {
-                                waitingFor.formattedTimeUntilFinish
-                            }
-                            is SleepTimerWaitingFor.PendingQuit -> {
-                                stringResource(R.string.sleep_timer_waiting_pending_quit)
-                            }
-                            else -> {
-                                stringResource(R.string.sleep_timer_x_mins, sliderPosition.toInt())
-                            }
-                        },
-                        color = playerColorScheme.primary,
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .align(Alignment.End)
-                    )
-
-                    Slider(
-                        value = sliderPosition,
-                        onValueChange = { sliderPosition = round(it) },
-                        onValueChangeFinished = {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.SegmentFrequentTick
-                            )
-                            viewModel.setTimerState(value = sliderPosition)
-                        },
-                        valueRange = 5f..180f,
-                        track = { sliderState ->
-                            SliderDefaults.Track(
-                                sliderState = sliderState,
-                                modifier = Modifier.height(SliderTokens.MediumTrackHeight),
-                                colors = SliderColors(
-                                    thumbColor = playerColorScheme.primary,
-                                    activeTrackColor = playerColorScheme.primary,
-                                    activeTickColor = playerColorScheme.surface,
-                                    inactiveTrackColor = playerColorScheme.surface,
-                                    inactiveTickColor = playerColorScheme.surface,
-                                    disabledThumbColor = playerColorScheme.primary.copy(0.5f),
-                                    disabledActiveTrackColor = playerColorScheme.primary.copy(0.5f),
-                                    disabledActiveTickColor = playerColorScheme.surface.copy(0.5f),
-                                    disabledInactiveTrackColor = playerColorScheme.surface.copy(0.5f),
-                                    disabledInactiveTickColor = playerColorScheme.surface.copy(0.5f)
-                                )
-                            )
-                        },
-                        colors = SliderColors(
-                            thumbColor = playerColorScheme.primary,
-                            activeTrackColor = playerColorScheme.primary,
-                            activeTickColor = playerColorScheme.surface,
-                            inactiveTrackColor = playerColorScheme.surface,
-                            inactiveTickColor = playerColorScheme.surface,
-                            disabledThumbColor = playerColorScheme.primary.copy(0.5f),
-                            disabledActiveTrackColor = playerColorScheme.primary.copy(0.5f),
-                            disabledActiveTickColor = playerColorScheme.surface.copy(0.5f),
-                            disabledInactiveTrackColor = playerColorScheme.surface.copy(0.5f),
-                            disabledInactiveTickColor = playerColorScheme.surface.copy(0.5f)
-                        ),
-                        enabled = uiState.isRunning.not(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(Modifier.height(4.dp))
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ContextClick
-                                )
-                                viewModel.setTimerState(value = 15f)
-                            },
-                            shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_15_mins),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SleepTimerText(
+                    text = when (val waitingFor = uiState.waitingFor) {
+                        is SleepTimerWaitingFor.Countdown -> {
+                            waitingFor.formattedTimeUntilFinish
                         }
 
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ContextClick
-                                )
-                                viewModel.setTimerState(value = 30f)
-                            },
-                            shape = ShapeDefaults.Small,
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_30_mins),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        is SleepTimerWaitingFor.PendingQuit -> {
+                            stringResource(R.string.sleep_timer_waiting_pending_quit)
                         }
 
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ContextClick
-                                )
-                                viewModel.setTimerState(value = 45f)
-                            },
-                            shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_45_mins),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ContextClick
-                                )
-                                viewModel.setTimerState(value = 60f)
-                            },
-                            shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_1_hour),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ContextClick
-                                )
-                                viewModel.setTimerState(value = 120f)
-                            },
-                            shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_2_hour),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp))
-                ) {
-                    SwitchButton(
-                        enabled = uiState.isRunning.not(),
-                        checked = uiState.isFinishMusic,
-                        text = stringResource(R.string.sleep_timer_finish_current_music),
-                        playerColorScheme = playerColorScheme,
-                        onValueChange = { isChecked ->
-                            if (isChecked) {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ToggleOn
-                                )
-                            } else {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ToggleOff
-                                )
-                            }
-                            viewModel.setTimerState(isFinishMusic = isChecked)
-                        }
-                    )
-
-                    SwitchButton(
-                        enabled = uiState.isRunning.not() && uiState.isFinishMusic.not(),
-                        checked = uiState.isFadeOut,
-                        text = stringResource(R.string.sleep_timer_music_fades_out),
-                        playerColorScheme = playerColorScheme,
-                        onValueChange = { isChecked ->
-                            if (isChecked) {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ToggleOn
-                                )
-                            } else {
-                                hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.ToggleOff
-                                )
-                            }
-                            viewModel.setTimerState(isFadeOut = isChecked)
-                        },
-                        expandableContent = {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp)
-                                    .padding(top = 8.dp, bottom = 16.dp)
-                            ) {
-                                Slider(
-                                    value = fadeOutDuration,
-                                    onValueChange = { fadeOutDuration = it },
-                                    onValueChangeFinished = {
-                                        hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.SegmentFrequentTick
-                                        )
-                                        viewModel.setTimerState(fadeOutDuration = fadeOutDuration)
-                                    },
-                                    valueRange = 1f..10f,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = playerColorScheme.surface,
-                                        activeTrackColor = playerColorScheme.surface,
-                                        activeTickColor = playerColorScheme.primary,
-                                        inactiveTrackColor = playerColorScheme.primary,
-                                        inactiveTickColor = playerColorScheme.primary,
-                                        disabledThumbColor = playerColorScheme.surface.copy(0.5f),
-                                        disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                            0.5f
-                                        ),
-                                        disabledActiveTickColor = playerColorScheme.primary.copy(
-                                            0.5f
-                                        ),
-                                        disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                            0.5f
-                                        ),
-                                        disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                            0.5f
-                                        )
-                                    ),
-                                    track = { sliderState ->
-                                        SliderDefaults.Track(
-                                            sliderState = sliderState,
-                                            colors = SliderDefaults.colors(
-                                                thumbColor = playerColorScheme.surface,
-                                                activeTrackColor = playerColorScheme.surface,
-                                                activeTickColor = playerColorScheme.primary,
-                                                inactiveTrackColor = playerColorScheme.primary,
-                                                inactiveTickColor = playerColorScheme.primary,
-                                                disabledThumbColor = playerColorScheme.surface.copy(
-                                                    0.5f
-                                                ),
-                                                disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                                    0.5f
-                                                ),
-                                                disabledActiveTickColor = playerColorScheme.primary.copy(
-                                                    0.5f
-                                                ),
-                                                disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                                    0.5f
-                                                ),
-                                                disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                                    0.5f
-                                                )
-                                            ),
-                                            modifier = Modifier.height(SliderTokens.MediumTrackHeight)
-                                        )
-                                    },
-                                    steps = 8,
-                                    enabled = uiState.isRunning.not(),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                SleepTimerText(
-                                    text = stringResource(R.string.sleep_timer_x_secs, fadeOutDuration.toInt()),
-                                    color = playerColorScheme.surface,
-                                    modifier = Modifier
-                                        .padding(end = 8.dp)
-                                        .align(Alignment.End)
-                                )
-                            }
-                        }
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        if (uiState.isRunning) {
-                            viewModel.cancelTimer()
-                        } else {
-                            viewModel.startTimer()
+                        else -> {
+                            stringResource(R.string.sleep_timer_x_mins, sliderPosition.toInt())
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = animatedButtonColor,
-                        contentColor = animatedButtonContentColor,
-                    ),
-                    contentPadding = PaddingValues(
-                        horizontal = animatedButtonPaddingHorizontal,
-                        vertical = animatedButtonPaddingVertical
-                    ),
-                    shape = RoundedCornerShape(animatedButtonRadius),
-                ) {
-                    if (uiState.isRunning) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_close_24dp),
-                            contentDescription = null
+                    color = playerColorScheme.primary,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .align(Alignment.End)
+                )
+
+                Slider(
+                    value = sliderPosition,
+                    onValueChange = { sliderPosition = round(it) },
+                    onValueChangeFinished = {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.SegmentFrequentTick
                         )
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    }
-                    Text(
-                        text = if (uiState.isRunning) {
-                            stringResource(R.string.sleep_timer_cancel_current_timer)
-                        } else {
-                            stringResource(R.string.sleep_timer_set_action)
+                        viewModel.setTimerState(value = sliderPosition)
+                    },
+                    valueRange = 5f..180f,
+                    track = { sliderState ->
+                        SliderDefaults.Track(
+                            sliderState = sliderState,
+                            modifier = Modifier.height(SliderTokens.MediumTrackHeight),
+                            colors = SliderColors(
+                                thumbColor = playerColorScheme.primary,
+                                activeTrackColor = playerColorScheme.primary,
+                                activeTickColor = playerColorScheme.surface,
+                                inactiveTrackColor = playerColorScheme.surface,
+                                inactiveTickColor = playerColorScheme.surface,
+                                disabledThumbColor = playerColorScheme.primary.copy(0.5f),
+                                disabledActiveTrackColor = playerColorScheme.primary.copy(0.5f),
+                                disabledActiveTickColor = playerColorScheme.surface.copy(0.5f),
+                                disabledInactiveTrackColor = playerColorScheme.surface.copy(0.5f),
+                                disabledInactiveTickColor = playerColorScheme.surface.copy(0.5f)
+                            )
+                        )
+                    },
+                    colors = SliderColors(
+                        thumbColor = playerColorScheme.primary,
+                        activeTrackColor = playerColorScheme.primary,
+                        activeTickColor = playerColorScheme.surface,
+                        inactiveTrackColor = playerColorScheme.surface,
+                        inactiveTickColor = playerColorScheme.surface,
+                        disabledThumbColor = playerColorScheme.primary.copy(0.5f),
+                        disabledActiveTrackColor = playerColorScheme.primary.copy(0.5f),
+                        disabledActiveTickColor = playerColorScheme.surface.copy(0.5f),
+                        disabledInactiveTrackColor = playerColorScheme.surface.copy(0.5f),
+                        disabledInactiveTickColor = playerColorScheme.surface.copy(0.5f)
+                    ),
+                    enabled = uiState.isRunning.not(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ContextClick
+                            )
+                            viewModel.setTimerState(value = 15f)
                         },
-                    )
+                        shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                        contentPadding = PaddingValues(8.dp),
+                        enabled = uiState.isRunning.not(),
+                        border = BorderStroke(0.dp, Color.Transparent),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = playerColorScheme.primary,
+                            contentColor = playerColorScheme.surface
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sleep_timer_15_mins),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ContextClick
+                            )
+                            viewModel.setTimerState(value = 30f)
+                        },
+                        shape = ShapeDefaults.Small,
+                        enabled = uiState.isRunning.not(),
+                        border = BorderStroke(0.dp, Color.Transparent),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = playerColorScheme.primary,
+                            contentColor = playerColorScheme.surface
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sleep_timer_30_mins),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ContextClick
+                            )
+                            viewModel.setTimerState(value = 45f)
+                        },
+                        shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                        contentPadding = PaddingValues(8.dp),
+                        enabled = uiState.isRunning.not(),
+                        border = BorderStroke(0.dp, Color.Transparent),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = playerColorScheme.primary,
+                            contentColor = playerColorScheme.surface
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sleep_timer_45_mins),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ContextClick
+                            )
+                            viewModel.setTimerState(value = 60f)
+                        },
+                        shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                        contentPadding = PaddingValues(8.dp),
+                        enabled = uiState.isRunning.not(),
+                        border = BorderStroke(0.dp, Color.Transparent),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = playerColorScheme.primary,
+                            contentColor = playerColorScheme.surface
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sleep_timer_1_hour),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ContextClick
+                            )
+                            viewModel.setTimerState(value = 120f)
+                        },
+                        shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                        contentPadding = PaddingValues(8.dp),
+                        enabled = uiState.isRunning.not(),
+                        border = BorderStroke(0.dp, Color.Transparent),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = playerColorScheme.primary,
+                            contentColor = playerColorScheme.surface
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sleep_timer_2_hour),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.clip(RoundedCornerShape(16.dp))
+            ) {
+                SwitchButton(
+                    enabled = uiState.isRunning.not(),
+                    checked = uiState.isFinishMusic,
+                    text = stringResource(R.string.sleep_timer_finish_current_music),
+                    playerColorScheme = playerColorScheme,
+                    onValueChange = { isChecked ->
+                        if (isChecked) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+                        viewModel.setTimerState(isFinishMusic = isChecked)
+                    }
+                )
+
+                SwitchButton(
+                    enabled = uiState.isRunning.not() && uiState.isFinishMusic.not(),
+                    checked = uiState.isFadeOut,
+                    text = stringResource(R.string.sleep_timer_music_fades_out),
+                    onValueChange = { isChecked ->
+                        if (isChecked) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+                        viewModel.setTimerState(isFadeOut = isChecked)
+                    },
+                    playerColorScheme = playerColorScheme,
+                    expandableContent = {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 8.dp, bottom = 16.dp)
+                        ) {
+                            Slider(
+                                value = fadeOutDuration,
+                                onValueChange = { fadeOutDuration = it },
+                                onValueChangeFinished = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.SegmentFrequentTick
+                                    )
+                                    viewModel.setTimerState(fadeOutDuration = fadeOutDuration)
+                                },
+                                valueRange = 1f..10f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = playerColorScheme.surface,
+                                    activeTrackColor = playerColorScheme.surface,
+                                    activeTickColor = playerColorScheme.primary,
+                                    inactiveTrackColor = playerColorScheme.primary,
+                                    inactiveTickColor = playerColorScheme.primary,
+                                    disabledThumbColor = playerColorScheme.surface.copy(0.5f),
+                                    disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                        0.5f
+                                    ),
+                                    disabledActiveTickColor = playerColorScheme.primary.copy(
+                                        0.5f
+                                    ),
+                                    disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                        0.5f
+                                    ),
+                                    disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                        0.5f
+                                    )
+                                ),
+                                track = { sliderState ->
+                                    SliderDefaults.Track(
+                                        sliderState = sliderState,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = playerColorScheme.surface,
+                                            activeTrackColor = playerColorScheme.surface,
+                                            activeTickColor = playerColorScheme.primary,
+                                            inactiveTrackColor = playerColorScheme.primary,
+                                            inactiveTickColor = playerColorScheme.primary,
+                                            disabledThumbColor = playerColorScheme.surface.copy(
+                                                0.5f
+                                            ),
+                                            disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                                0.5f
+                                            ),
+                                            disabledActiveTickColor = playerColorScheme.primary.copy(
+                                                0.5f
+                                            ),
+                                            disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                                0.5f
+                                            ),
+                                            disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                                0.5f
+                                            )
+                                        ),
+                                        modifier = Modifier.height(SliderTokens.MediumTrackHeight)
+                                    )
+                                },
+                                steps = 8,
+                                enabled = uiState.isRunning.not(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            SleepTimerText(
+                                text = stringResource(R.string.sleep_timer_x_secs, fadeOutDuration.toInt()),
+                                color = playerColorScheme.surface,
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .align(Alignment.End)
+                            )
+                        }
+                    }
+                )
+            }
+
+            Button(
+                onClick = {
+                    if (uiState.isRunning) {
+                        viewModel.cancelTimer()
+                    } else {
+                        viewModel.startTimer()
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = animatedButtonColor,
+                    contentColor = animatedButtonContentColor
+                ),
+                contentPadding = PaddingValues(
+                    horizontal = animatedButtonPaddingHorizontal,
+                    vertical = animatedButtonPaddingVertical
+                ),
+                shape = RoundedCornerShape(animatedButtonRadius),
+            ) {
+                if (uiState.isRunning) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close_24dp),
+                        contentDescription = null
+                    )
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                }
+                Text(
+                    text = if (uiState.isRunning) {
+                        stringResource(R.string.sleep_timer_cancel_current_timer)
+                    } else {
+                        stringResource(R.string.sleep_timer_set_action)
+                    }
+                )
             }
         }
     }

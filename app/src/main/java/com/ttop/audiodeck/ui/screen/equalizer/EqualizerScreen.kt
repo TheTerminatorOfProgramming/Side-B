@@ -34,6 +34,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -54,7 +55,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarDuration
@@ -66,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -129,7 +133,6 @@ import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.component.compose.menu.MenuColors
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
-import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -733,6 +736,7 @@ fun EqualizerScreen(
 
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
+                                        tint = playerColorScheme.primary,
                                         contentDescription = null,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -1539,13 +1543,24 @@ private fun ProfileSelectorDialog(
     playerColorScheme: PlayerColorScheme,
     onDismiss: () -> Unit
 ) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
+    )
+
     var profilesMode by remember { mutableStateOf(ProfilesMode.EQ) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = playerColorScheme.surface,
-        dragHandle = {}) {
-        Column(Modifier.padding(horizontal = 24.dp)) {
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = playerColorScheme.primary
+            )
+        }
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = stringResource(R.string.select_profile),
                 color = playerColorScheme.primary,
@@ -1602,8 +1617,27 @@ private fun ProfileSelectorDialog(
                                 searchQuery = it
                                 onSearchAutoEq(it)
                             },
-                            placeholder = { Text(stringResource(R.string.search_autoeq_placeholder)) },
-                            trailingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), null) },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = playerColorScheme.primary,
+                                focusedTextColor = playerColorScheme.primary,
+                                focusedLabelColor = playerColorScheme.primary,
+                                focusedPrefixColor = playerColorScheme.primary,
+                                focusedSuffixColor = playerColorScheme.primary,
+                                unfocusedBorderColor = playerColorScheme.primary,
+                                unfocusedTextColor = playerColorScheme.primary,
+                                unfocusedLabelColor = playerColorScheme.primary,
+                                unfocusedPrefixColor = playerColorScheme.primary,
+                                unfocusedSuffixColor = playerColorScheme.primary,
+                            ),
+                            placeholder = { Text(
+                                stringResource(R.string.search_autoeq_placeholder),
+                                color = playerColorScheme.primary) },
+                            trailingIcon = {
+                                Icon(
+                                    painterResource(R.drawable.ic_search_24dp),
+                                    tint = playerColorScheme.primary,
+                                    contentDescription = null
+                                ) },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1836,16 +1870,19 @@ private fun ProfileCheckDialog(
         icon = {
             Icon(
                 painter = icon,
+                tint = playerColorScheme.primary,
                 contentDescription = null
             )
         },
-        title = { Text(title) },
+        title = { Text(text = title,
+            color = playerColorScheme.primary) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text = message,
+                    color = playerColorScheme.primary,
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -1877,7 +1914,7 @@ private fun ProfileCheckDialog(
                 onClick = { onConfirm(selectedProfiles) },
                 enabled = selectedProfiles.isNotEmpty()
             ) {
-                Text(confirmButton)
+                Text(confirmButton, color = playerColorScheme.surface)
             }
         },
         dismissButton = {
@@ -2095,6 +2132,7 @@ private fun RemoteAutoEqProfileItem(
         leadingContent = {
             Icon(
                 painter = painterResource(R.drawable.ic_equalizer_24dp),
+                tint = playerColorScheme.surface,
                 contentDescription = null
             )
         },
@@ -2102,6 +2140,7 @@ private fun RemoteAutoEqProfileItem(
             Text(
                 text = "${entity.source} • ${entity.rig} • ${entity.form}",
                 style = MaterialTheme.typography.bodySmall,
+                color = playerColorScheme.surface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -2111,6 +2150,7 @@ private fun RemoteAutoEqProfileItem(
         Text(
             text = entity.label,
             style = MaterialTheme.typography.bodyLarge,
+            color = playerColorScheme.surface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

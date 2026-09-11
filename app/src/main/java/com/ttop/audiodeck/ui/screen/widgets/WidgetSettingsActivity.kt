@@ -69,7 +69,6 @@ class WidgetSettingsActivity : AbsThemeActivity() {
             return
         }
 
-        // Settings apply as they are changed
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
 
         val stored = WidgetConfigStore.read(this, appWidgetId, widget.settings)
@@ -102,7 +101,6 @@ class WidgetSettingsActivity : AbsThemeActivity() {
     private fun apply(widget: AudioDeckWidget, appWidgetId: Int, config: WidgetConfig) {
         WidgetConfigStore.write(this, appWidgetId, widget.settings, config)
         lifecycleScope.launch {
-            // What a widget collects depends on these settings, so the state is rebuilt first
             WidgetUpdater.refresh(this@WidgetSettingsActivity)
             val glanceId = GlanceAppWidgetManager(this@WidgetSettingsActivity).getGlanceIdBy(appWidgetId)
             WidgetUpdater.render(this@WidgetSettingsActivity, widget, glanceId)

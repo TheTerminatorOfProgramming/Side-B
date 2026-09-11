@@ -125,9 +125,6 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
 
         binding.appBar.setupStatusBarForeground()
-        binding.toolbar.setNavigationOnClickListener {
-            findNavController().navigateUp()
-        }
         binding.voiceSearch.setOnClickListener(this)
         binding.clearText.setOnClickListener(this)
         binding.chipGroup.setOnCheckedStateChangeListener(this)
@@ -144,16 +141,6 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             if (!searchAdapter.isInQuickSelectMode) {
                 view.performHapticFeedback()
                 binding.searchView.focusAndShowKeyboard()
-            }
-        }
-
-        libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it.getWithSpace(dip(R.dimen.fab_size_padding)))
-        }
-
-        libraryViewModel.getFabMargin().observe(viewLifecycleOwner) {
-            binding.keyboardPopup.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = it.getWithSpace()
             }
         }
 
@@ -186,6 +173,32 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
         if (Preferences.voiceSearchAsDefault) {
             startVoiceSearch()
+        }
+
+        launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect {
+                if (resources.isTablet) {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.mini_player_height)
+                        }
+                    } else {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = 0
+                        }
+                    }
+                }else {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
+                        }
+                    } else {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.bottom_nav_height)
+                        }
+                    }
+                }
+            }
         }
     }
 

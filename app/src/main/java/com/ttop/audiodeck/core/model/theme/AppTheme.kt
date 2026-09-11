@@ -42,6 +42,10 @@ class AppTheme private constructor(
             val themeRes = when (generalTheme) {
                 GeneralTheme.AUTO -> R.style.Theme_AudioDeck_FollowSystem
                 GeneralTheme.MD3 -> R.style.Theme_AudioDeck_MD3
+                GeneralTheme.YELLOWBLUE -> R.style.Theme_AudioDeck_Custom_YellowBlue
+                GeneralTheme.GREENPURPLE -> R.style.Theme_AudioDeck_Custom_GreenPurple
+                GeneralTheme.BLUERED -> R.style.Theme_AudioDeck_Custom_BlueRed
+                GeneralTheme.REDBLACK -> R.style.Theme_AudioDeck_Custom_RedBlack
                 else -> R.style.Theme_AudioDeck_FollowSystem
             }
             return AppTheme(generalTheme, themeRes)

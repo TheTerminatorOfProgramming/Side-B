@@ -34,13 +34,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
@@ -57,13 +57,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +88,6 @@ import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import org.koin.androidx.compose.koinViewModel
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 
@@ -158,151 +155,144 @@ class SongDetailFragment : BottomSheetDialogFragment() {
         isFromPlayer: Boolean,
         onTagEditorClick: () -> Unit,
         onLyricsEditorClick: () -> Unit,
-        viewModel: InfoViewModel = koinViewModel()
+        viewModel: InfoViewModel = org.koin.compose.viewmodel.koinViewModel()
     ) {
         val context = LocalContext.current
+        val haptics = LocalHapticFeedback.current
+        val uiState by viewModel.songInfoUiState.collectAsState()
+
         val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
             initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
         )
-
-        val haptics = LocalHapticFeedback.current
-
-        val uiState by viewModel.songInfoUiState.collectAsState()
 
         LaunchedEffect(Unit) {
             viewModel.refreshSongInfo(context, song)
         }
 
-        BottomSheetDialogSurface(playerColorScheme = playerColorScheme, isFromPlayer) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .nestedScroll(rememberNestedScrollInteropConnection())
+        BottomSheetDialogSurface(
+            playerColorScheme = playerColorScheme,
+            isFromPlayer = isFromPlayer
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
             ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                ) {
-                    item {
-                        // Header containing basic song's info
-                        SmallHeader(
-                            title = uiState.info.title.orEmpty(),
-                            subtitle = uiState.info.artist,
-                            trailingContent = {
-                                AnimatedVisibility(
-                                    visible = uiState.isLoading,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                ) {
-                                    CircularWavyProgressIndicator(
-                                        stroke = Stroke(
-                                            width = with(LocalDensity.current) { 3.dp.toPx() },
-                                            cap = StrokeCap.Round
-                                        ),
-                                        trackStroke = Stroke(
-                                            width = with(LocalDensity.current) { 3.dp.toPx() },
-                                            cap = StrokeCap.Round
-                                        ),
-                                        wavelength = 10.dp,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-                            },
-                            imageModel = song,
-                            playerColorScheme = playerColorScheme,
-                            isFromPlayer = isFromPlayer,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                item {
+                    // Header containing basic song's info
+                    SmallHeader(
+                        title = uiState.info.title.orEmpty(),
+                        subtitle = uiState.info.artist,
+                        trailingContent = {
+                            AnimatedVisibility(
+                                visible = uiState.isLoading,
+                                modifier = Modifier.padding(start = 8.dp)
+                            ) {
+                                CircularWavyProgressIndicator(
+                                    stroke = Stroke(
+                                        width = with(LocalDensity.current) { 3.dp.toPx() },
+                                        cap = StrokeCap.Round
+                                    ),
+                                    trackStroke = Stroke(
+                                        width = with(LocalDensity.current) { 3.dp.toPx() },
+                                        cap = StrokeCap.Round
+                                    ),
+                                    wavelength = 10.dp,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
+                        },
+                        imageModel = song,
+                        modifier = Modifier.fillMaxWidth(),
+                        playerColorScheme = playerColorScheme,
+                        isFromPlayer = isFromPlayer
+                    )
+                }
 
-                    item {
-                        // Related actions
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                item {
+                    // Related actions
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = onLyricsEditorClick,
+                            enabled = uiState.isLoading.not(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
+                                contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
+                            ),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Button(
-                                onClick = onLyricsEditorClick,
-                                enabled = uiState.isLoading.not(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
-                                    contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_lyrics_outline_24dp),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.action_lyrics_editor))
-                            }
+                            Icon(
+                                painter = painterResource(R.drawable.ic_lyrics_outline_24dp),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_lyrics_editor))
+                        }
 
-                            Button(
-                                onClick = onTagEditorClick,
-                                enabled = uiState.isLoading.not(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
-                                    contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_edit_24dp),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.action_tag_editor))
-                            }
+                        Button(
+                            onClick = onTagEditorClick,
+                            enabled = uiState.isLoading.not(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
+                                contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit_24dp),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_tag_editor))
                         }
                     }
+                }
 
-                    if (!uiState.isLoading || uiState.info != SongInfo.Empty) {
-                        if (uiState.isSuccess) {
-                            // Content sections
-                            if (!uiState.info.isMissingMetadata) {
-                                item {
-                                    MetadataInfoSection(
-                                        songInfo = uiState.info,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        playerColorScheme = playerColorScheme,
-                                        isFromPlayer = isFromPlayer
-                                    )
-                                }
-                            }
+                if (!uiState.isLoading || uiState.info != SongInfo.Empty) {
+                    if (uiState.isSuccess) {
+                        // Content sections
+                        if (!uiState.info.isMissingMetadata) {
                             item {
-                                PlayInfoSection(
-                                    songInfo = uiState.info,
-                                    onResetPlaybackStacks = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
-                                        viewModel.resetPlaybackStats(context, song)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    playerColorScheme = playerColorScheme,
-                                    isFromPlayer = isFromPlayer
-                                )
-                            }
-                            item {
-                                FileInfoSection(
+                                MetadataInfoSection(
                                     songInfo = uiState.info,
                                     modifier = Modifier.fillMaxWidth(),
                                     playerColorScheme = playerColorScheme,
                                     isFromPlayer = isFromPlayer
                                 )
                             }
-                        } else {
-                            item {
-                                ErrorView(
-                                    iconRes = R.drawable.ic_error_24dp,
-                                    text = stringResource(R.string.could_not_load_the_song_information),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
+                        }
+                        item {
+                            PlayInfoSection(
+                                songInfo = uiState.info,
+                                onResetPlaybackStacks = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+                                    viewModel.resetPlaybackStats(context, song)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                playerColorScheme = playerColorScheme,
+                                isFromPlayer = isFromPlayer
+                            )
+                        }
+                        item {
+                            FileInfoSection(
+                                songInfo = uiState.info,
+                                modifier = Modifier.fillMaxWidth(),
+                                playerColorScheme = playerColorScheme,
+                                isFromPlayer = isFromPlayer
+                            )
+                        }
+                    } else {
+                        item {
+                            ErrorView(
+                                iconRes = R.drawable.ic_error_24dp,
+                                text = stringResource(R.string.could_not_load_the_song_information),
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

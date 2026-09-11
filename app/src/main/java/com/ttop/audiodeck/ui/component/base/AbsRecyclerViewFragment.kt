@@ -48,8 +48,6 @@ import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
-import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
-import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
@@ -219,6 +217,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     private fun checkIsEmpty() {
         binding.emptyText.setText(emptyMessageRes)
+        binding.emptyText.setTextColor(primaryColor())
         binding.empty.isVisible = adapter!!.itemCount == 0
     }
 

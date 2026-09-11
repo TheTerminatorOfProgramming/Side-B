@@ -44,8 +44,7 @@ class ShuffleModeFragment : BottomSheetDialogFragment() {
                 AudioDeckTheme {
                     ShuffleModeBottomSheet(
                         libraryViewModel = libraryViewModel,
-                        playerViewModel = playerViewModel,
-                        context = context
+                        playerViewModel = playerViewModel
                     )
                 }
             }

@@ -40,8 +40,6 @@ class OnboardActivity : AbsBaseActivity() {
                         contentContainer.performHapticFeedback()
                         finishAffinity()
                     },
-                    // A restored backup replaces the preference file on disk, so the stale
-                    // in-memory values must never be flushed over it.
                     onRestartRequired = { App.restart(this) },
                     availableSteps = if (isPermissionRequest) {
                         listOf(OnboardStep.PERMISSIONS)

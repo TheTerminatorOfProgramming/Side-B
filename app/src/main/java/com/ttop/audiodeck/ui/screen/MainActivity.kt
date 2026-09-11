@@ -33,7 +33,6 @@ import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.data.model.ContentType
 import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.remote.github.model.GitHubRelease
 import com.ttop.audiodeck.extensions.navigation.detailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.toEnum
@@ -53,8 +52,6 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     private val updateViewModel: UpdateViewModel by viewModel()
-
-    private var release: GitHubRelease? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -197,10 +194,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_playlists,
                 R.id.nav_genres,
                 R.id.nav_years,
+                R.id.nav_search,
                 R.id.nav_settings -> {
-                    // Show Bottom Navigation Bar
                     setBottomNavVisibility(visible = true, animate = true)
-                    //binding.sheetView.visibility = View.VISIBLE
                 }
 
                 R.id.nav_lyrics_editor,
@@ -209,13 +205,12 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_licenses,
                 R.id.nav_equalizer -> {
                     setBottomNavVisibility(visible = false, hideBottomSheet = true)
-                    //binding.sheetView.visibility = View.GONE
                 }
 
                 else -> setBottomNavVisibility(
                     visible = false,
                     animate = true
-                ) // Hide Bottom Navigation Bar
+                )
             }
         }
     }

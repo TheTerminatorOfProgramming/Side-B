@@ -26,10 +26,10 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.getShareSongIntent
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.toChooser
@@ -54,8 +54,13 @@ class QueueFragment : BottomSheetDialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
-        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        dialog.behavior.skipCollapsed = true
+        dialog.behavior.apply {
+            isFitToContents = true
+            skipCollapsed = true
+            peekHeight = dip(R.dimen.sheet_height)
+            //isDraggable = false
+            maxHeight = peekHeight
+        }
         return dialog
     }
 
@@ -94,7 +99,8 @@ class QueueFragment : BottomSheetDialogFragment() {
                                 args = SongDetailFragmentArgs.Builder(song)
                                     .setFromPlayer(arguments.fromPlayer)
                                     .build()
-                                    .toBundle()
+                                    .toBundle(),
+                                hidePlayer = false
                             )
                         }
                     )

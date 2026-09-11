@@ -73,7 +73,8 @@ class FolderChooserDialog : DialogFragment(), SimpleItemAdapter.Callback<String>
         adapter = SimpleItemAdapter(
             R.layout.item_folder,
             items = getSelectionContents(),
-            callback = this
+            callback = this,
+            context = requireContext()
         )
         binding.recyclerView.useLinearLayout()
         binding.recyclerView.adapter = adapter

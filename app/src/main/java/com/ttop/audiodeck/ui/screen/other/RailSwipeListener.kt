@@ -24,18 +24,15 @@ class RailSwipeListener(
         val diffX = e2.x - e1.x
         val diffY = e2.y - e1.y
 
-        // Ensure the gesture is predominantly horizontal
         if (abs(diffX) > abs(diffY)) {
             if (abs(diffX) > swipeThreshold && abs(velocityX) > swipeVelocityThreshold) {
                 if (diffX > 0) {
                     Preferences.navRailExpanded = true
-                    // Swipe Right -> Expand the Rail
                     navRail.labelVisibilityMode =
                         NavigationRailView.LABEL_VISIBILITY_LABELED
                     navRail.expand()
                 } else {
                     Preferences.navRailExpanded = false
-                    // Swipe Left -> Collapse the Rail
                     navRail.labelVisibilityMode =
                         NavigationRailView.LABEL_VISIBILITY_SELECTED
                     navRail.collapse()
@@ -46,6 +43,5 @@ class RailSwipeListener(
         return false
     }
 
-    // Required to receive the subsequent fling gestures
     override fun onDown(e: MotionEvent): Boolean = true
 }

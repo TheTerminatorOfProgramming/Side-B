@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -48,11 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -114,105 +111,145 @@ fun SoundSettingsSheet(
     var tempoSpeed by remember(tempo.speed) { mutableFloatStateOf(tempo.speed) }
     var tempoPitch by remember(tempo.actualPitch) { mutableFloatStateOf(tempo.actualPitch) }
 
-    BottomSheetDialogSurface(playerColorScheme = playerColorScheme, true) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .nestedScroll(rememberNestedScrollInteropConnection())
+    BottomSheetDialogSurface(
+        playerColorScheme =  playerColorScheme,
+        isFromPlayer = true,
+        title = { Text(
+            text = stringResource(R.string.sound_settings),
+            color = playerColorScheme.primary) }
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
-            ) {
-                item {
-                    Text(
-                        text = stringResource(R.string.sound_settings),
-                        color = playerColorScheme.primary,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            item {
+                AudioDeviceInfo(
+                    outputDevice = outputDevice,
+                    bitPerfectState = bitPerfectState,
+                    playerColorScheme = playerColorScheme,
+                    onClick = { viewModel.showOutputDeviceSelector(context) }
+                )
+            }
 
-                item {
-                    AudioDeviceInfo(
-                        outputDevice = outputDevice,
-                        bitPerfectState = bitPerfectState,
-                        playerColorScheme = playerColorScheme,
-                        onClick = {}
-                    )
-                }
-
-                item {
-                    TitledCard(
-                        title = stringResource(R.string.volume_label),
-                        titleEndContent = {
-                            IconButton(
-                                onClick = {
-                                    hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.LongPress
-                                    )
-                                    viewModel.setVolume(1f)
-                                    viewModel.setBalance(0f)
-                                },
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_restart_alt_24dp),
-                                    tint = playerColorScheme.surface,
-                                    contentDescription = stringResource(R.string.reset_balance),
-                                    modifier = Modifier.size(16.dp)
+            item {
+                TitledCard(
+                    title = stringResource(R.string.volume_label),
+                    titleEndContent = {
+                        IconButton(
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.Confirm
                                 )
-                            }
-                        },
-                        color = playerColorScheme.primary,
-                        textColor = playerColorScheme.surface,
-                        fontSize = TextUnit.Unspecified,
-                        textAlign = null,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { cardContentPadding ->
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(cardContentPadding)
+                                viewModel.setVolume(1f)
+                                viewModel.setBalance(0f)
+                            },
+                            modifier = Modifier.size(30.dp)
                         ) {
-                            Slider(
-                                value = volume.currentVolume,
-                                valueRange = volume.volumeRange,
-                                onValueChange = {
-                                    viewModel.setVolume(it)
-                                },
-                                onValueChangeFinished = {
-                                    hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.SegmentFrequentTick
-                                    )
-                                },
-                                colors = SliderDefaults.colors(
-                                    thumbColor = playerColorScheme.surface,
-                                    activeTrackColor = playerColorScheme.surface,
-                                    activeTickColor = playerColorScheme.primary,
-                                    inactiveTrackColor = playerColorScheme.primary,
-                                    inactiveTickColor = playerColorScheme.primary,
-                                    disabledThumbColor = playerColorScheme.surface.copy(0.5f),
-                                    disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                        0.5f
-                                    ),
-                                    disabledActiveTickColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    )
+                            Icon(
+                                painter = painterResource(R.drawable.ic_restart_alt_24dp),
+                                tint = playerColorScheme.surface,
+                                contentDescription = stringResource(R.string.reset_balance),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    color = playerColorScheme.primary,
+                    textColor = playerColorScheme.surface,
+                    fontSize = TextUnit.Unspecified,
+                    textAlign = null,
+                    modifier = Modifier.fillMaxWidth()
+                ) { cardContentPadding ->
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(cardContentPadding)
+                    ) {
+                        Slider(
+                            value = volume.currentVolume,
+                            valueRange = volume.volumeRange,
+                            onValueChange = {
+                                viewModel.setVolume(it)
+                            },
+                            onValueChangeFinished = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.SegmentFrequentTick
+                                )
+                            },
+                            colors = SliderDefaults.colors(
+                                thumbColor = playerColorScheme.surface,
+                                activeTrackColor = playerColorScheme.surface,
+                                activeTickColor = playerColorScheme.primary,
+                                inactiveTrackColor = playerColorScheme.primary,
+                                inactiveTickColor = playerColorScheme.primary,
+                                disabledThumbColor = playerColorScheme.surface.copy(0.5f),
+                                disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                    0.5f
                                 ),
-                                track = { sliderState ->
-                                    IconifiedSliderTrack(
-                                        state = sliderState,
+                                disabledActiveTickColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                )
+                            ),
+                            track = { sliderState ->
+                                IconifiedSliderTrack(
+                                    state = sliderState,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = playerColorScheme.surface,
+                                        activeTrackColor = playerColorScheme.surface,
+                                        activeTickColor = playerColorScheme.primary,
+                                        inactiveTrackColor = playerColorScheme.primary,
+                                        inactiveTickColor = playerColorScheme.primary,
+                                        disabledThumbColor = playerColorScheme.surface.copy(
+                                            0.5f
+                                        ),
+                                        disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                            0.5f
+                                        ),
+                                        disabledActiveTickColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        )
+                                    ),
+                                    icon = when {
+                                        volume.volumePercent > 50 -> painterResource(R.drawable.ic_volume_up_24dp)
+                                        volume.volumePercent > 10 -> painterResource(R.drawable.ic_volume_down_24dp)
+                                        else -> painterResource(R.drawable.ic_volume_mute_24dp)
+                                    },
+                                    disabledIcon = painterResource(R.drawable.ic_volume_off_24dp),
+                                    modifier = Modifier.height(SliderTokens.LargeTrackHeight)
+                                )
+                            },
+                            enabled = !bitPerfectState.isActive || !bitPerfectState.isVolumeFixed,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        AnimatedVisibility(visible = enableAudioEffects) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Slider(
+                                        value = centerBalance,
+                                        valueRange = balance.range,
+                                        onValueChange = { centerBalance = it },
+                                        onValueChangeFinished = {
+                                            hapticFeedback.performHapticFeedback(
+                                                HapticFeedbackType.SegmentFrequentTick
+                                            )
+                                            viewModel.setBalance(center = centerBalance)
+                                        },
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
                                             activeTrackColor = playerColorScheme.surface,
@@ -235,36 +272,165 @@ fun SoundSettingsSheet(
                                                 0.5f
                                             )
                                         ),
-                                        icon = when {
-                                            volume.volumePercent > 50 -> painterResource(R.drawable.ic_volume_up_24dp)
-                                            volume.volumePercent > 10 -> painterResource(R.drawable.ic_volume_down_24dp)
-                                            else -> painterResource(R.drawable.ic_volume_mute_24dp)
+                                        track = {
+                                            SliderDefaults.CenteredTrack(
+                                                sliderState = it,
+                                                colors = SliderDefaults.colors(
+                                                    thumbColor = playerColorScheme.surface,
+                                                    activeTrackColor = playerColorScheme.surface,
+                                                    activeTickColor = playerColorScheme.primary,
+                                                    inactiveTrackColor = playerColorScheme.primary,
+                                                    inactiveTickColor = playerColorScheme.primary,
+                                                    disabledThumbColor = playerColorScheme.surface.copy(
+                                                        0.5f
+                                                    ),
+                                                    disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                                        0.5f
+                                                    ),
+                                                    disabledActiveTickColor = playerColorScheme.primary.copy(
+                                                        0.5f
+                                                    ),
+                                                    disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                                        0.5f
+                                                    ),
+                                                    disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                                        0.5f
+                                                    )
+                                                ),
+                                                trackCornerSize = SliderTokens.TrackCornerSize,
+                                                modifier = Modifier.height(SliderTokens.LargeTrackHeight)
+                                            )
                                         },
-                                        disabledIcon = painterResource(R.drawable.ic_volume_off_24dp),
-                                        modifier = Modifier.height(SliderTokens.LargeTrackHeight)
-                                    )
-                                },
-                                enabled = !bitPerfectState.isActive || !bitPerfectState.isVolumeFixed,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            AnimatedVisibility(visible = enableAudioEffects) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.fillMaxWidth()
+                                    )
+
+                                    Row(
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp)
+
                                     ) {
-                                        Slider(
-                                            value = centerBalance,
-                                            valueRange = balance.range,
-                                            onValueChange = { centerBalance = it },
-                                            onValueChangeFinished = {
-                                                hapticFeedback.performHapticFeedback(
-                                                    HapticFeedbackType.SegmentFrequentTick
-                                                )
-                                                viewModel.setBalance(center = centerBalance)
-                                            },
+                                        Text(
+                                            text = stringResource(R.string.balance_left),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = TextAlign.Start,
+                                            color = playerColorScheme.surface,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+
+                                        Text(
+                                            text = stringResource(R.string.balance_right),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = TextAlign.End,
+                                            color = playerColorScheme.surface,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                AnimatedVisibility(visible = isBitPerfectActuallyActive.not()) {
+                    TitledCard(
+                        title = stringResource(R.string.speed_and_pitch_label),
+                        titleEndContent = {
+                            IconButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.Confirm
+                                    )
+                                    viewModel.setTempo(isFixedPitch = tempo.isFixedPitch.not())
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    painter = if (tempo.isFixedPitch) {
+                                        painterResource(R.drawable.ic_lock_24dp)
+                                    } else {
+                                        painterResource(R.drawable.ic_lock_open_24dp)
+                                    },
+                                    tint = playerColorScheme.surface,
+                                    contentDescription = stringResource(R.string.unlock_pitch_adjustment),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            IconButton(
+                                onClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.Confirm
+                                    )
+                                    viewModel.setTempo(speed = 1f, pitch = 1f)
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_restart_alt_24dp),
+                                    tint = playerColorScheme.surface,
+                                    contentDescription = stringResource(R.string.reset_tempo),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        },
+                        color = playerColorScheme.primary,
+                        textColor = playerColorScheme.surface,
+                        fontSize = TextUnit.Unspecified,
+                        textAlign = null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { cardContentPadding ->
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(cardContentPadding)
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Slider(
+                                    value = tempoSpeed,
+                                    valueRange = tempo.speedRange,
+                                    onValueChange = { tempoSpeed = it },
+                                    onValueChangeFinished = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.SegmentFrequentTick
+                                        )
+                                        viewModel.setTempo(speed = tempoSpeed)
+                                    },
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = playerColorScheme.surface,
+                                        activeTrackColor = playerColorScheme.surface,
+                                        activeTickColor = playerColorScheme.primary,
+                                        inactiveTrackColor = playerColorScheme.primary,
+                                        inactiveTickColor = playerColorScheme.primary,
+                                        disabledThumbColor = playerColorScheme.surface.copy(
+                                            0.5f
+                                        ),
+                                        disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                            0.5f
+                                        ),
+                                        disabledActiveTickColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        )
+                                    ),
+                                    track = { sliderState ->
+                                        IconifiedSliderTrack(
+                                            state = sliderState,
                                             colors = SliderDefaults.colors(
                                                 thumbColor = playerColorScheme.surface,
                                                 activeTrackColor = playerColorScheme.surface,
@@ -287,547 +453,366 @@ fun SoundSettingsSheet(
                                                     0.5f
                                                 )
                                             ),
-                                            track = {
-                                                SliderDefaults.CenteredTrack(
-                                                    sliderState = it,
-                                                    colors = SliderDefaults.colors(
-                                                        thumbColor = playerColorScheme.surface,
-                                                        activeTrackColor = playerColorScheme.surface,
-                                                        activeTickColor = playerColorScheme.primary,
-                                                        inactiveTrackColor = playerColorScheme.primary,
-                                                        inactiveTickColor = playerColorScheme.primary,
-                                                        disabledThumbColor = playerColorScheme.surface.copy(
-                                                            0.5f
-                                                        ),
-                                                        disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                                            0.5f
-                                                        ),
-                                                        disabledActiveTickColor = playerColorScheme.primary.copy(
-                                                            0.5f
-                                                        ),
-                                                        disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                                            0.5f
-                                                        ),
-                                                        disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                                            0.5f
-                                                        )
-                                                    ),
-                                                    trackCornerSize = SliderTokens.TrackCornerSize,
-                                                    modifier = Modifier.height(SliderTokens.LargeTrackHeight)
-                                                )
-                                            },
-                                            modifier = Modifier.fillMaxWidth()
+                                            icon = painterResource(R.drawable.ic_speed_24dp),
+                                            modifier = Modifier.height(SliderTokens.LargeTrackHeight)
                                         )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
 
-                                        Row(
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 8.dp)
-
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.balance_left),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                fontWeight = FontWeight.SemiBold,
-                                                textAlign = TextAlign.Start,
-                                                color = playerColorScheme.surface,
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-
-                                            Text(
-                                                text = stringResource(R.string.balance_right),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                fontWeight = FontWeight.SemiBold,
-                                                textAlign = TextAlign.End,
-                                                color = playerColorScheme.surface,
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-                                        }
-                                    }
-                                }
+                                SoundSettingsValueText(
+                                    text = "%.2fx".format(Locale.US, tempoSpeed),
+                                    color = playerColorScheme.surface,
+                                    modifier = Modifier.widthIn(min = 48.dp)
+                                )
                             }
-                        }
-                    }
-                }
 
-                item {
-                    AnimatedVisibility(visible = isBitPerfectActuallyActive.not()) {
-                        TitledCard(
-                            title = stringResource(R.string.speed_and_pitch_label),
-                            titleEndContent = {
-                                IconButton(
-                                    onClick = {
-                                        hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.LongPress
-                                        )
-                                        viewModel.setTempo(isFixedPitch = tempo.isFixedPitch.not())
-                                    },
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Icon(
-                                        painter = if (tempo.isFixedPitch) {
-                                            painterResource(R.drawable.ic_lock_24dp)
-                                        } else {
-                                            painterResource(R.drawable.ic_lock_open_24dp)
-                                        },
-                                        tint = playerColorScheme.surface,
-                                        contentDescription = stringResource(R.string.unlock_pitch_adjustment),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                IconButton(
-                                    onClick = {
-                                        hapticFeedback.performHapticFeedback(
-                                            HapticFeedbackType.LongPress
-                                        )
-                                        viewModel.setTempo(speed = 1f, pitch = 1f)
-                                    },
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_restart_alt_24dp),
-                                        tint = playerColorScheme.surface,
-                                        contentDescription = stringResource(R.string.reset_tempo),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            },
-                            color = playerColorScheme.primary,
-                            textColor = playerColorScheme.surface,
-                            fontSize = TextUnit.Unspecified,
-                            textAlign = null,
-                            modifier = Modifier.fillMaxWidth()
-                        ) { cardContentPadding ->
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(cardContentPadding)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Slider(
-                                        value = tempoSpeed,
-                                        valueRange = tempo.speedRange,
-                                        onValueChange = { tempoSpeed = it },
-                                        onValueChangeFinished = {
-                                            hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.SegmentFrequentTick
-                                            )
-                                            viewModel.setTempo(speed = tempoSpeed)
-                                        },
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = playerColorScheme.surface,
-                                            activeTrackColor = playerColorScheme.surface,
-                                            activeTickColor = playerColorScheme.primary,
-                                            inactiveTrackColor = playerColorScheme.primary,
-                                            inactiveTickColor = playerColorScheme.primary,
-                                            disabledThumbColor = playerColorScheme.surface.copy(
-                                                0.5f
-                                            ),
-                                            disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                                0.5f
-                                            ),
-                                            disabledActiveTickColor = playerColorScheme.primary.copy(
-                                                0.5f
-                                            ),
-                                            disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                                0.5f
-                                            ),
-                                            disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                                0.5f
-                                            )
+                                val sliderValue = if (tempo.isFixedPitch) tempoSpeed else tempoPitch
+                                Slider(
+                                    enabled = tempo.isFixedPitch.not(),
+                                    value = sliderValue,
+                                    valueRange = tempo.pitchRange,
+                                    onValueChange = { tempoPitch = it },
+                                    onValueChangeFinished = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.SegmentFrequentTick
+                                        )
+                                        viewModel.setTempo(pitch = tempoPitch)
+                                    },
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = playerColorScheme.surface,
+                                        activeTrackColor = playerColorScheme.surface,
+                                        activeTickColor = playerColorScheme.primary,
+                                        inactiveTrackColor = playerColorScheme.primary,
+                                        inactiveTickColor = playerColorScheme.primary,
+                                        disabledThumbColor = playerColorScheme.surface.copy(
+                                            0.5f
                                         ),
-                                        track = { sliderState ->
-                                            IconifiedSliderTrack(
-                                                state = sliderState,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = playerColorScheme.surface,
-                                                    activeTrackColor = playerColorScheme.surface,
-                                                    activeTickColor = playerColorScheme.primary,
-                                                    inactiveTrackColor = playerColorScheme.primary,
-                                                    inactiveTickColor = playerColorScheme.primary,
-                                                    disabledThumbColor = playerColorScheme.surface.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledActiveTickColor = playerColorScheme.primary.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                                        0.5f
-                                                    )
+                                        disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                            0.5f
+                                        ),
+                                        disabledActiveTickColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        ),
+                                        disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                            0.5f
+                                        )
+                                    ),
+                                    track = { sliderState ->
+                                        IconifiedSliderTrack(
+                                            state = sliderState,
+                                            colors = SliderDefaults.colors(
+                                                thumbColor = playerColorScheme.surface,
+                                                activeTrackColor = playerColorScheme.surface,
+                                                activeTickColor = playerColorScheme.primary,
+                                                inactiveTrackColor = playerColorScheme.primary,
+                                                inactiveTickColor = playerColorScheme.primary,
+                                                disabledThumbColor = playerColorScheme.surface.copy(
+                                                    0.5f
                                                 ),
-                                                icon = painterResource(R.drawable.ic_speed_24dp),
-                                                modifier = Modifier.height(SliderTokens.LargeTrackHeight)
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                                disabledActiveTrackColor = playerColorScheme.surface.copy(
+                                                    0.5f
+                                                ),
+                                                disabledActiveTickColor = playerColorScheme.primary.copy(
+                                                    0.5f
+                                                ),
+                                                disabledInactiveTrackColor = playerColorScheme.primary.copy(
+                                                    0.5f
+                                                ),
+                                                disabledInactiveTickColor = playerColorScheme.primary.copy(
+                                                    0.5f
+                                                )
+                                            ),
+                                            icon = painterResource(R.drawable.ic_edit_audio_24dp),
+                                            modifier = Modifier.height(SliderTokens.LargeTrackHeight)
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
 
-                                    SoundSettingsValueText(
-                                        text = "%.2fx".format(Locale.US, tempoSpeed),
-                                        color = playerColorScheme.surface,
-                                        modifier = Modifier.widthIn(min = 48.dp)
+                                SoundSettingsValueText(
+                                    text = "%.2fx".format(Locale.US, sliderValue),
+                                    color = if (tempo.isFixedPitch) {
+                                        playerColorScheme.primary
+                                    } else {
+                                        playerColorScheme.surface
+                                    },
+                                    modifier = Modifier.widthIn(min = 48.dp)
+                                )
+                            }
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ContextClick
+                                        )
+                                        viewModel.setTempo(speed = 0.5f)
+                                    },
+                                    border = BorderStroke(0.dp, Color.Transparent),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = playerColorScheme.surface,
+                                        contentColor = playerColorScheme.primary
+                                    ),
+                                    shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                                    contentPadding = PaddingValues(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.speed_0_5x),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
+                                OutlinedButton(
+                                    onClick = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ContextClick
+                                        )
+                                        viewModel.setTempo(speed = 1.0f)
+                                    },
+                                    border = BorderStroke(0.dp, Color.Transparent),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = playerColorScheme.surface,
+                                        contentColor = playerColorScheme.primary
+                                    ),
+                                    shape = ShapeDefaults.Small,
+                                    contentPadding = PaddingValues(8.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    val sliderValue = if (tempo.isFixedPitch) tempoSpeed else tempoPitch
-                                    Slider(
-                                        enabled = tempo.isFixedPitch.not(),
-                                        value = sliderValue,
-                                        valueRange = tempo.pitchRange,
-                                        onValueChange = { tempoPitch = it },
-                                        onValueChangeFinished = {
-                                            hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.SegmentFrequentTick
-                                            )
-                                            viewModel.setTempo(pitch = tempoPitch)
-                                        },
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = playerColorScheme.surface,
-                                            activeTrackColor = playerColorScheme.surface,
-                                            activeTickColor = playerColorScheme.primary,
-                                            inactiveTrackColor = playerColorScheme.primary,
-                                            inactiveTickColor = playerColorScheme.primary,
-                                            disabledThumbColor = playerColorScheme.surface.copy(
-                                                0.5f
-                                            ),
-                                            disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                                0.5f
-                                            ),
-                                            disabledActiveTickColor = playerColorScheme.primary.copy(
-                                                0.5f
-                                            ),
-                                            disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                                0.5f
-                                            ),
-                                            disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                                0.5f
-                                            )
-                                        ),
-                                        track = { sliderState ->
-                                            IconifiedSliderTrack(
-                                                state = sliderState,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = playerColorScheme.surface,
-                                                    activeTrackColor = playerColorScheme.surface,
-                                                    activeTickColor = playerColorScheme.primary,
-                                                    inactiveTrackColor = playerColorScheme.primary,
-                                                    inactiveTickColor = playerColorScheme.primary,
-                                                    disabledThumbColor = playerColorScheme.surface.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledActiveTrackColor = playerColorScheme.surface.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledActiveTickColor = playerColorScheme.primary.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledInactiveTrackColor = playerColorScheme.primary.copy(
-                                                        0.5f
-                                                    ),
-                                                    disabledInactiveTickColor = playerColorScheme.primary.copy(
-                                                        0.5f
-                                                    )
-                                                ),
-                                                icon = painterResource(R.drawable.ic_edit_audio_24dp),
-                                                modifier = Modifier.height(SliderTokens.LargeTrackHeight)
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    SoundSettingsValueText(
-                                        text = "%.2fx".format(Locale.US, sliderValue),
-                                        color = if (tempo.isFixedPitch) {
-                                            playerColorScheme.primary
-                                        } else {
-                                            playerColorScheme.surface
-                                        },
-                                        modifier = Modifier.widthIn(min = 48.dp)
+                                    Text(
+                                        text = stringResource(R.string.speed_1_0x),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                                    modifier = Modifier.fillMaxWidth()
+                                OutlinedButton(
+                                    onClick = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ContextClick
+                                        )
+                                        viewModel.setTempo(speed = 1.5f)
+                                    },
+                                    border = BorderStroke(0.dp, Color.Transparent),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = playerColorScheme.surface,
+                                        contentColor = playerColorScheme.primary
+                                    ),
+                                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                                    contentPadding = PaddingValues(8.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.LongPress
-                                            )
-                                            viewModel.setTempo(speed = 0.5f)
-                                        },
-                                        border = BorderStroke(0.dp, Color.Transparent),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = playerColorScheme.surface,
-                                            contentColor = playerColorScheme.primary
-                                        ),
-                                        shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                                        contentPadding = PaddingValues(8.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.speed_0_5x),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    Text(
+                                        text = stringResource(R.string.speed_1_5x),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
 
-                                    OutlinedButton(
-                                        onClick = {
-                                            hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.LongPress
-                                            )
-                                            viewModel.setTempo(speed = 1.0f)
-                                        },
-                                        border = BorderStroke(0.dp, Color.Transparent),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = playerColorScheme.surface,
-                                            contentColor = playerColorScheme.primary
-                                        ),
-                                        shape = ShapeDefaults.Small,
-                                        contentPadding = PaddingValues(8.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.speed_1_0x),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                OutlinedButton(
+                                    onClick = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.ContextClick
                                         )
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.LongPress
-                                            )
-                                            viewModel.setTempo(speed = 1.5f)
-                                        },
-                                        border = BorderStroke(0.dp, Color.Transparent),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = playerColorScheme.surface,
-                                            contentColor = playerColorScheme.primary
-                                        ),
-                                        shape = ShapeDefaults.Small,
-                                        contentPadding = PaddingValues(8.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.speed_1_5x),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            hapticFeedback.performHapticFeedback(
-                                                HapticFeedbackType.LongPress
-                                            )
-                                            viewModel.setTempo(speed = 2.0f)
-                                        },
-                                        border = BorderStroke(0.dp, Color.Transparent),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = playerColorScheme.surface,
-                                            contentColor = playerColorScheme.primary
-                                        ),
-                                        shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                                        contentPadding = PaddingValues(8.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.speed_2_0x),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                        viewModel.setTempo(speed = 2f)
+                                    },
+                                    border = BorderStroke(0.dp, Color.Transparent),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = playerColorScheme.surface,
+                                        contentColor = playerColorScheme.primary
+                                    ),
+                                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                                    contentPadding = PaddingValues(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.speed_2_0x),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                item {
-                    TitledCard(
-                        title = stringResource(R.string.advanced_settings),
-                        color = playerColorScheme.primary,
-                        textColor = playerColorScheme.surface,
-                        fontSize = TextUnit.Unspecified,
-                        textAlign = null,
-                        modifier = Modifier.fillMaxWidth()
+            item {
+                TitledCard(
+                    title = stringResource(R.string.advanced_settings),
+                    color = playerColorScheme.primary,
+                    textColor = playerColorScheme.surface,
+                    fontSize = TextUnit.Unspecified,
+                    textAlign = null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                        ) {
-                            /*
-                         Bit-perfect is temporarily disabled due to incompatibilities
-                         experienced by some users. While the necessary fixes are being made,
-                         the feature will remain disabled for users.
-                             LabeledSwitch(
-                                 checked = bitPerfect,
-                                 title = stringResource(R.string.bit_perfect_title),
-                                 description = stringResource(R.string.bit_perfect_description),
-                                 playerColorScheme = playerColorScheme,
-                                 switchColors = SwitchDefaults.colors(
-                                     checkedIconColor = playerColorScheme.surface,
-                                     checkedThumbColor = playerColorScheme.primary,
-                                     checkedTrackColor = playerColorScheme.surface,
-                                     uncheckedIconColor = playerColorScheme.surface,
-                                     uncheckedThumbColor = playerColorScheme.primary,
-                                     uncheckedTrackColor = playerColorScheme.surface,
-                                     disabledCheckedIconColor = playerColorScheme.surface,
-                                     disabledCheckedThumbColor = playerColorScheme.primary.copy(
-                                         0.5f
-                                     ),
-                                     disabledCheckedTrackColor = playerColorScheme.surface.copy(
-                                         0.5f
-                                     ),
-                                     disabledUncheckedIconColor = playerColorScheme.surface,
-                                     disabledUncheckedThumbColor = playerColorScheme.primary.copy(
-                                         0.5f
-                                     ),
-                                     disabledUncheckedTrackColor = playerColorScheme.surface.copy(
-                                         0.5f
-                                     ),
-                                     checkedBorderColor = Color.Transparent,
-                                     uncheckedBorderColor = Color.Transparent,
-                                     disabledCheckedBorderColor = Color.Transparent,
-                                     disabledUncheckedBorderColor = Color.Transparent
-                                 )
-                             ) { checked ->
-                                 viewModel.setEnableBitPerfect(checked)
-                             }
-                         */
-                            LabeledSwitch(
-                                checked = audioOffload,
-                                title = stringResource(R.string.enable_audio_offload_title),
-                                description = stringResource(R.string.enable_audio_offload_description),
-                                enabled = bitPerfect.not(),
-                                playerColorScheme = playerColorScheme,
-                                switchColors = SwitchDefaults.colors(
-                                    checkedIconColor = playerColorScheme.surface,
-                                    checkedThumbColor = playerColorScheme.primary,
-                                    checkedTrackColor = playerColorScheme.surface,
-                                    uncheckedIconColor = playerColorScheme.surface,
-                                    uncheckedThumbColor = playerColorScheme.primary,
-                                    uncheckedTrackColor = playerColorScheme.surface,
-                                    disabledCheckedIconColor = playerColorScheme.surface,
-                                    disabledCheckedThumbColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledCheckedTrackColor = playerColorScheme.surface.copy(
-                                        0.5f
-                                    ),
-                                    disabledUncheckedIconColor = playerColorScheme.surface,
-                                    disabledUncheckedThumbColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledUncheckedTrackColor = playerColorScheme.surface.copy(
-                                        0.5f
-                                    ),
-                                    checkedBorderColor = Color.Transparent,
-                                    uncheckedBorderColor = Color.Transparent,
-                                    disabledCheckedBorderColor = Color.Transparent,
-                                    disabledUncheckedBorderColor = Color.Transparent
-                                )
-                            ) { checked ->
-                                viewModel.setEnableAudioOffload(checked)
-                            }
+                        /*
+                                                Bit-perfect is temporarily disabled due to incompatibilities
+                                                experienced by some users. While the necessary fixes are being made,
+                                                the feature will remain disabled for users.
+                                                    LabeledSwitch(
+                                                        checked = bitPerfect,
+                                                        title = stringResource(R.string.bit_perfect_title),
+                                                        description = stringResource(R.string.bit_perfect_description),
+                                                        playerColorScheme = playerColorScheme,
+                                                        switchColors = SwitchDefaults.colors(
+                                                            checkedIconColor = playerColorScheme.surface,
+                                                            checkedThumbColor = playerColorScheme.primary,
+                                                            checkedTrackColor = playerColorScheme.surface,
+                                                            uncheckedIconColor = playerColorScheme.surface,
+                                                            uncheckedThumbColor = playerColorScheme.primary,
+                                                            uncheckedTrackColor = playerColorScheme.surface,
+                                                            disabledCheckedIconColor = playerColorScheme.surface,
+                                                            disabledCheckedThumbColor = playerColorScheme.primary.copy(
+                                                                0.5f
+                                                            ),
+                                                            disabledCheckedTrackColor = playerColorScheme.surface.copy(
+                                                                0.5f
+                                                            ),
+                                                            disabledUncheckedIconColor = playerColorScheme.surface,
+                                                            disabledUncheckedThumbColor = playerColorScheme.primary.copy(
+                                                                0.5f
+                                                            ),
+                                                            disabledUncheckedTrackColor = playerColorScheme.surface.copy(
+                                                                0.5f
+                                                            ),
+                                                            checkedBorderColor = Color.Transparent,
+                                                            uncheckedBorderColor = Color.Transparent,
+                                                            disabledCheckedBorderColor = Color.Transparent,
+                                                            disabledUncheckedBorderColor = Color.Transparent
+                                                        )
+                                                    ) { checked ->
+                                                        viewModel.setEnableBitPerfect(checked)
+                                                    }
+                                                */
 
-                            LabeledSwitch(
-                                checked = audioFloatOutput,
-                                title = stringResource(R.string.enable_audio_float_output_title),
-                                description = stringResource(R.string.enable_audio_float_output_description),
-                                playerColorScheme = playerColorScheme,
-                                switchColors = SwitchDefaults.colors(
-                                    checkedIconColor = playerColorScheme.surface,
-                                    checkedThumbColor = playerColorScheme.primary,
-                                    checkedTrackColor = playerColorScheme.surface,
-                                    uncheckedIconColor = playerColorScheme.surface,
-                                    uncheckedThumbColor = playerColorScheme.primary,
-                                    uncheckedTrackColor = playerColorScheme.surface,
-                                    disabledCheckedIconColor = playerColorScheme.surface,
-                                    disabledCheckedThumbColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledCheckedTrackColor = playerColorScheme.surface.copy(
-                                        0.5f
-                                    ),
-                                    disabledUncheckedIconColor = playerColorScheme.surface,
-                                    disabledUncheckedThumbColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledUncheckedTrackColor = playerColorScheme.surface.copy(
-                                        0.5f
-                                    ),
-                                    checkedBorderColor = Color.Transparent,
-                                    uncheckedBorderColor = Color.Transparent,
-                                    disabledCheckedBorderColor = Color.Transparent,
-                                    disabledUncheckedBorderColor = Color.Transparent
-                                )
-                            ) { checked ->
-                                viewModel.setEnableAudioFloatOutput(checked)
-                            }
+                        LabeledSwitch(
+                            checked = audioOffload,
+                            title = stringResource(R.string.enable_audio_offload_title),
+                            description = stringResource(R.string.enable_audio_offload_description),
+                            enabled = bitPerfect.not(),
+                            playerColorScheme = playerColorScheme,
+                            switchColors = SwitchDefaults.colors(
+                                checkedIconColor = playerColorScheme.surface,
+                                checkedThumbColor = playerColorScheme.primary,
+                                checkedTrackColor = playerColorScheme.surface,
+                                uncheckedIconColor = playerColorScheme.surface,
+                                uncheckedThumbColor = playerColorScheme.primary,
+                                uncheckedTrackColor = playerColorScheme.surface,
+                                disabledCheckedIconColor = playerColorScheme.surface,
+                                disabledCheckedThumbColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledCheckedTrackColor = playerColorScheme.surface.copy(
+                                    0.5f
+                                ),
+                                disabledUncheckedIconColor = playerColorScheme.surface,
+                                disabledUncheckedThumbColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledUncheckedTrackColor = playerColorScheme.surface.copy(
+                                    0.5f
+                                ),
+                                checkedBorderColor = Color.Transparent,
+                                uncheckedBorderColor = Color.Transparent,
+                                disabledCheckedBorderColor = Color.Transparent,
+                                disabledUncheckedBorderColor = Color.Transparent
+                            )
+                        ) { checked ->
+                            viewModel.setEnableAudioOffload(checked)
+                        }
 
-                            LabeledSwitch(
-                                checked = skipSilence,
-                                enabled = enableAudioEffects,
-                                title = stringResource(R.string.skip_silence_title),
-                                description = stringResource(R.string.skip_silence_description),
-                                playerColorScheme = playerColorScheme,
-                                switchColors = SwitchDefaults.colors(
-                                    checkedIconColor = playerColorScheme.surface,
-                                    checkedThumbColor = playerColorScheme.primary,
-                                    checkedTrackColor = playerColorScheme.surface,
-                                    uncheckedIconColor = playerColorScheme.surface,
-                                    uncheckedThumbColor = playerColorScheme.primary,
-                                    uncheckedTrackColor = playerColorScheme.surface,
-                                    disabledCheckedIconColor = playerColorScheme.surface,
-                                    disabledCheckedThumbColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledCheckedTrackColor = playerColorScheme.surface.copy(
-                                        0.5f
-                                    ),
-                                    disabledUncheckedIconColor = playerColorScheme.surface,
-                                    disabledUncheckedThumbColor = playerColorScheme.primary.copy(
-                                        0.5f
-                                    ),
-                                    disabledUncheckedTrackColor = playerColorScheme.surface.copy(
-                                        0.5f
-                                    ),
-                                    checkedBorderColor = Color.Transparent,
-                                    uncheckedBorderColor = Color.Transparent,
-                                    disabledCheckedBorderColor = Color.Transparent,
-                                    disabledUncheckedBorderColor = Color.Transparent
-                                )
-                            ) { checked ->
-                                viewModel.setEnableSkipSilences(checked)
-                            }
+                        LabeledSwitch(
+                            checked = audioFloatOutput,
+                            title = stringResource(R.string.enable_audio_float_output_title),
+                            description = stringResource(R.string.enable_audio_float_output_description),
+                            playerColorScheme = playerColorScheme,
+                            switchColors = SwitchDefaults.colors(
+                                checkedIconColor = playerColorScheme.surface,
+                                checkedThumbColor = playerColorScheme.primary,
+                                checkedTrackColor = playerColorScheme.surface,
+                                uncheckedIconColor = playerColorScheme.surface,
+                                uncheckedThumbColor = playerColorScheme.primary,
+                                uncheckedTrackColor = playerColorScheme.surface,
+                                disabledCheckedIconColor = playerColorScheme.surface,
+                                disabledCheckedThumbColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledCheckedTrackColor = playerColorScheme.surface.copy(
+                                    0.5f
+                                ),
+                                disabledUncheckedIconColor = playerColorScheme.surface,
+                                disabledUncheckedThumbColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledUncheckedTrackColor = playerColorScheme.surface.copy(
+                                    0.5f
+                                ),
+                                checkedBorderColor = Color.Transparent,
+                                uncheckedBorderColor = Color.Transparent,
+                                disabledCheckedBorderColor = Color.Transparent,
+                                disabledUncheckedBorderColor = Color.Transparent
+                            )
+                        ) { checked ->
+                            viewModel.setEnableAudioFloatOutput(checked)
+                        }
+
+                        LabeledSwitch(
+                            checked = skipSilence,
+                            enabled = enableAudioEffects,
+                            title = stringResource(R.string.skip_silence_title),
+                            description = stringResource(R.string.skip_silence_description),
+                            playerColorScheme = playerColorScheme,
+                            switchColors = SwitchDefaults.colors(
+                                checkedIconColor = playerColorScheme.surface,
+                                checkedThumbColor = playerColorScheme.primary,
+                                checkedTrackColor = playerColorScheme.surface,
+                                uncheckedIconColor = playerColorScheme.surface,
+                                uncheckedThumbColor = playerColorScheme.primary,
+                                uncheckedTrackColor = playerColorScheme.surface,
+                                disabledCheckedIconColor = playerColorScheme.surface,
+                                disabledCheckedThumbColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledCheckedTrackColor = playerColorScheme.surface.copy(
+                                    0.5f
+                                ),
+                                disabledUncheckedIconColor = playerColorScheme.surface,
+                                disabledUncheckedThumbColor = playerColorScheme.primary.copy(
+                                    0.5f
+                                ),
+                                disabledUncheckedTrackColor = playerColorScheme.surface.copy(
+                                    0.5f
+                                ),
+                                checkedBorderColor = Color.Transparent,
+                                uncheckedBorderColor = Color.Transparent,
+                                disabledCheckedBorderColor = Color.Transparent,
+                                disabledUncheckedBorderColor = Color.Transparent
+                            )
+                        ) { checked ->
+                            viewModel.setEnableSkipSilences(checked)
                         }
                     }
                 }

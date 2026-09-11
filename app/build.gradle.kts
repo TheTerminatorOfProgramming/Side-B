@@ -80,6 +80,7 @@ android {
             versionNameSuffix = " BETA"
             signingConfig = releaseSigning
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

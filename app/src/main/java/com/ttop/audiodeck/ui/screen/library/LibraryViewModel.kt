@@ -443,7 +443,6 @@ class LibraryViewModel(
                 )
             )
         } else {
-            // Playlist already exists
             emit(AddToPlaylistResult(playlistName, playlistCreated = false))
         }
         forceReload(ReloadType.Playlists)

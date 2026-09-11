@@ -47,7 +47,6 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         set(newGridSize) {
             val oldLayoutRes = itemLayoutRes
             saveGridSize(newGridSize)
-            // only recreate the adapter and layout manager if the layout currentLayoutRes has changed
             if (oldLayoutRes != itemLayoutRes) {
                 invalidateLayoutManager()
                 invalidateAdapter()

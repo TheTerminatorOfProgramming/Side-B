@@ -21,8 +21,12 @@ import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
@@ -35,9 +39,12 @@ import com.ttop.audiodeck.databinding.DialogProgressRecyclerViewBinding
 import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.adapters.SimpleItemAdapter
 import com.ttop.audiodeck.ui.dialogs.library.FolderChooserDialog.FolderCallback
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.launch
@@ -67,7 +74,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
         val folderChooserDialog = childFragmentManager.findFragmentByTag("FOLDER_CHOOSER") as FolderChooserDialog?
         folderChooserDialog?.setCallback(this)
         _binding = DialogProgressRecyclerViewBinding.inflate(layoutInflater)
-        adapter = SimpleItemAdapter(R.layout.item_folder, callback = this)
+        adapter = SimpleItemAdapter(R.layout.item_folder, callback = this, context = requireContext())
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = adapter
         val titleRes = if (isBlacklist) {
@@ -75,8 +82,27 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
         } else {
             R.string.whitelist_title
         }
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(titleRes)
+
+        val title = SpannableString(ContextCompat.getString(requireContext(), titleRes))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        val theme = when (Preferences.generalTheme) {
+            GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
+            GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
+            GeneralTheme.YELLOWBLUE -> R.style.MaterialAlertDialogCenterYellowBlue
+            GeneralTheme.GREENPURPLE -> R.style.MaterialAlertDialogCenterGreenPurple
+            GeneralTheme.BLUERED -> R.style.MaterialAlertDialogCenterBlueRed
+            GeneralTheme.REDBLACK -> R.style.MaterialAlertDialogCenterRedBlack
+            else -> R.style.MaterialAlertDialogCenter
+        }
+
+        return MaterialAlertDialogBuilder(requireContext(), theme)
+            .setTitle(title)
             .setView(binding.root)
             .setNegativeButton(R.string.close_action, null)
             .setNeutralButton(R.string.clear_action, null)
@@ -92,6 +118,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
         if (position == 0) {
             val textView = itemView.findViewById<TextView>(android.R.id.text1)
             textView.text = item
+            textView.setTextColor(primaryColor())
             textView.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_add_24dp, 0, 0, 0)
             return true
         }
@@ -146,6 +173,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
             paths = inclExclDao.getPaths(listType).map { it.path }
             withContext(Main) {
                 _binding?.progressIndicator?.isVisible = false
+
                 adapter?.items = arrayListOf(getString(R.string.add_directory)).also {
                     it.addAll(paths)
                 }

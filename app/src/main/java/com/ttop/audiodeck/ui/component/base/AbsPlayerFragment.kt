@@ -687,13 +687,10 @@ fun goToDestination(
     if (activity !is MainActivity) return
     activity.apply {
         if (removeTransition) {
-            // Remove exit transition of current fragment, so
-            // it doesn't exit with a weird transition
             currentFragment(R.id.fragment_container)?.exitTransition = null
         }
 
         if (hidePlayer) {
-            //Hide Bottom Bar First, else Bottom Sheet doesn't collapse fully
             setBottomNavVisibility(false)
             if (getBottomSheetBehavior().state == BottomSheetBehavior.STATE_EXPANDED) {
                 collapsePanel()
