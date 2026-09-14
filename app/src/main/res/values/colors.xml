@@ -26,12 +26,12 @@
     <color name="yellow_light">#cfbb59</color>
 
     <color name="green_dark">#7AAE3D</color>
-    <color name="purple_dark">#301934</color>
+    <color name="purple_dark">#2A0D54</color>
     <color name="red_dark">#940000</color>
-    <color name="blue_dark">#0e326b</color>
-    <color name="yellow_dark">#E4D00A</color>
+    <color name="blue_dark">#003087</color>
+    <color name="yellow_dark">#F2A900</color>
 
-    <color name="purple_highlight">#53376C</color>
+    <color name="purple_highlight">#4C2D78</color>
     <color name="blue_highlight">#4287F5</color>
     <color name="red_highlight">#E57373</color>
 

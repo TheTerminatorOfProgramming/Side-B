@@ -573,7 +573,8 @@
     <string name="custom_theme_blue_red">Hero</string>
     <string name="custom_theme_green_purple">Joker</string>
     <string name="custom_theme_red_black">Widow</string>
-    <string name="custom_theme_yellow_blue">Eagles</string>
+    <string name="custom_theme_white_purple">Freo</string>
+    <string name="custom_theme_yellow_blue">WCE</string>
     <string name="data_restored_successfully">Data restored successfully</string>
     <string name="delete_action">Delete</string>
     <string name="delete_playlist_title">Delete playlist</string>

@@ -94,6 +94,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
         val theme = when (Preferences.generalTheme) {
             GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
             GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
+            GeneralTheme.WHITEPURPLE -> R.style.MaterialAlertDialogCenterWhitePurple
             GeneralTheme.YELLOWBLUE -> R.style.MaterialAlertDialogCenterYellowBlue
             GeneralTheme.GREENPURPLE -> R.style.MaterialAlertDialogCenterGreenPurple
             GeneralTheme.BLUERED -> R.style.MaterialAlertDialogCenterBlueRed

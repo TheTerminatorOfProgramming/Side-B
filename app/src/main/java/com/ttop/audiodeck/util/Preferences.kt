@@ -374,6 +374,7 @@ interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
         const val MD3 = "md3"
+        const val WHITEPURPLE = "whitepurple"
         const val YELLOWBLUE = "yellowblue"
         const val GREENPURPLE = "greenpurple"
         const val BLUERED = "bluered"

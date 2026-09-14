@@ -393,7 +393,9 @@ private fun PermissionsStepContent(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
+
     val storageItem = permissionItem(
         permissions = remember { getStoragePermissions().toList() },
         title = R.string.permission_external_storage_title,
@@ -428,6 +430,7 @@ private fun PermissionsStepContent(
     ) {
         itemsIndexed(permissionItems) { index, item ->
             val onAction = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                 if (item.isDeniedForever) context.openAppDetailsSettings() else item.onRequest()
             }
             OnboardPreference(
@@ -585,18 +588,20 @@ private fun ConfigurationStepContent(
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
-                            GeneralTheme.YELLOWBLUE,
+                            GeneralTheme.WHITEPURPLE,
                             GeneralTheme.BLUERED,
                             GeneralTheme.GREENPURPLE,
+                            GeneralTheme.YELLOWBLUE,
                             GeneralTheme.REDBLACK
                         ),
                         buttonStateResolver = { selectedTheme == it },
                         buttonTextResolver = { theme ->
                             when (theme) {
                                 GeneralTheme.MD3 -> stringResource(R.string.follow_system_md3)
-                                GeneralTheme.YELLOWBLUE -> stringResource(R.string.custom_theme_yellow_blue)
+                                GeneralTheme.WHITEPURPLE -> stringResource(R.string.custom_theme_white_purple)
                                 GeneralTheme.BLUERED -> stringResource(R.string.custom_theme_blue_red)
                                 GeneralTheme.GREENPURPLE -> stringResource(R.string.custom_theme_green_purple)
+                                GeneralTheme.YELLOWBLUE -> stringResource(R.string.custom_theme_yellow_blue)
                                 GeneralTheme.REDBLACK -> stringResource(R.string.custom_theme_red_black)
                                 else -> stringResource(R.string.follow_system)
                             }
@@ -1046,6 +1051,7 @@ private fun ContinueButton(
                 disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
                 disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
             ),
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
             shape = RoundedCornerShape(50),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
             modifier = modifier

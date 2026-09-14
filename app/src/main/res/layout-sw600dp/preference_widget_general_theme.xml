@@ -44,6 +44,17 @@
                     app:strokeColor="?colorPrimary" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/custom_white_purple"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="80dp"
+                    android:backgroundTint="@color/chip_selector_color"
+                    android:singleLine="true"
+                    android:text="@string/custom_theme_white_purple"
+                    android:textColor="@color/chip_selector_color_reversed"
+                    app:strokeColor="?colorPrimary" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/custom_yellow_blue"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"

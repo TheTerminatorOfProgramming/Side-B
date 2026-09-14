@@ -34,14 +34,15 @@ private val md3LightScheme = lightColorScheme(
     surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_50)),
 )
 
+private val whitePurpleDarkScheme = darkColorScheme(
+    primary = Color(0xFFFFFFFF),
+    surface = Color(0xFF2A0D54),
+)
+
+
 private val yellowBlueDarkScheme = darkColorScheme(
     primary = Color(0xFFcfbb59),
     surface = Color(0xFF0e326b),
-)
-
-private val yellowBlueScheme = lightColorScheme(
-    primary = Color(0xFFE4D00A),
-    surface = Color(0xFF4287f5),
 )
 
 private val greenPurpleDarkScheme = darkColorScheme(
@@ -91,13 +92,8 @@ fun AudioDeckTheme(
                     md3LightScheme
                 }
             }
-            GeneralTheme.YELLOWBLUE -> {
-                if (isSystemInDarkTheme()) {
-                    yellowBlueDarkScheme
-                }else {
-                    yellowBlueScheme
-                }
-            }
+            GeneralTheme.WHITEPURPLE -> whitePurpleDarkScheme
+            GeneralTheme.YELLOWBLUE -> yellowBlueDarkScheme
             GeneralTheme.GREENPURPLE -> {
                 if (isSystemInDarkTheme()) {
                     greenPurpleDarkScheme
