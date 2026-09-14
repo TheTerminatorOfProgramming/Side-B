@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -47,11 +48,11 @@ fun RadiusTestBottomSheet(
     )
 
     val animatedButtonContentColor by animateColorAsState(
-        targetValue = playerColorScheme.surface,
+        targetValue = Color(LocalContext.current.surfaceColor()),
         animationSpec = tween(300)
     )
     val animatedButtonColor by animateColorAsState(
-        targetValue = playerColorScheme.primary,
+        targetValue = Color(LocalContext.current.primaryColor()),
         animationSpec = tween(300)
     )
 

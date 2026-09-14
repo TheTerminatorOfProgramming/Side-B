@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme

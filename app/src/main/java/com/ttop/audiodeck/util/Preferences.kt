@@ -72,6 +72,16 @@ object Preferences : KoinComponent {
         get() = preferences.getStringSet("requested_permissions", emptySet()).orEmpty()
         set(value) = preferences.edit { putStringSet("requested_permissions", value) }
 
+    /**
+     * When ON (the default), only known callers may browse the media library
+     * (Android Auto, Assistant, etc.). When OFF, any caller is allowed - needed
+     * for unofficial Android-Auto clients or other free media client.
+     *
+     * See [PackageValidator.isAllowedCaller].
+     */
+    val isEnforceKnownCallers: Boolean
+        get() = preferences.getBoolean(ENFORCE_KNOWN_CALLERS, true)
+
     var generalTheme: String
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
@@ -178,7 +188,7 @@ object Preferences : KoinComponent {
         MetadataField.Content.entries.map { content ->
             MetadataField(
                 content,
-                content == MetadataField.Content.Format ||
+                content == MetadataField.Content.Extension ||
                         content == MetadataField.Content.Bitrate ||
                         content == MetadataField.Content.SampleRate
             )
@@ -266,6 +276,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INITIALIZED_BLACKLIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_BLACKLIST, value) }
 
+    var initializedWhitelist: Boolean
+        get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
+        set(value) = preferences.edit { putBoolean(INITIALIZED_WHITELIST, value) }
+
     var voiceSearchAsDefault: Boolean
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
@@ -331,9 +345,21 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(NAV_RAIL_GESTURES, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_GESTURES, value) }
 
-    var ThemeScrollX: Int
+    var themeScrollX: Int
         get() = preferences.getInt(THEME_SCROLL_X, 0)
         set(value) = preferences.edit { putInt(THEME_SCROLL_X, value) }
+
+    var lastAppVersion: Int
+        get() = preferences.getInt(LAST_UPDATE_VERSION, -1)
+        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION, value) }
+
+    var rerunOnboard: Boolean
+        get() = preferences.getBoolean(RERUN_ONBOARD_AFTER_UPDATE, false)
+        set(value) = preferences.edit { putBoolean(RERUN_ONBOARD_AFTER_UPDATE, value) }
+
+    var useAppBrowser: Boolean
+        get() = preferences.getBoolean(USE_APP_BROWSER, true)
+        set(value) = preferences.edit { putBoolean(USE_APP_BROWSER, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -449,3 +475,8 @@ const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val NAV_RAIL_GESTURES = "nav_rail_gestures"
 const val THEME_SCROLL_X = "theme_scroll_x"
+const val LAST_UPDATE_VERSION = "last_update_version"
+const val RERUN_ONBOARD_AFTER_UPDATE = "rerun_onboard_after_update"
+const val INITIALIZED_WHITELIST = "initialized_whitelist"
+const val USE_APP_BROWSER = "use_app_browser"
+const val ENFORCE_KNOWN_CALLERS = "enforce_known_callers"

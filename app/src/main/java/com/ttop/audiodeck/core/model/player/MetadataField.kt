@@ -18,10 +18,13 @@
 package com.ttop.audiodeck.core.model.player
 
 import android.os.Parcelable
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.toUpperCase
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.MetadataField.Content.Bitrate
 import com.ttop.audiodeck.core.model.player.MetadataField.Content.Format
 import com.ttop.audiodeck.core.model.player.MetadataField.Content.SampleRate
+import com.ttop.audiodeck.core.model.player.MetadataField.Content.Extension
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.toAudioFile
@@ -43,16 +46,17 @@ class MetadataField(
     enum class Content(val displayNameRes: Int, val key: String?) {
         Album(R.string.album, MetadataReader.ALBUM),
         AlbumArtist(R.string.album_artist, MetadataReader.ALBUM_ARTIST),
-        Genre(R.string.genre, MetadataReader.GENRE),
-        Year(R.string.year, MetadataReader.YEAR),
+        Arranger(R.string.arranger, MetadataReader.ARRANGER),
+        Bitrate(R.string.label_bit_rate, null),
         Composer(R.string.composer, MetadataReader.COMPOSER),
         Conductor(R.string.conductor, MetadataReader.PRODUCER),
-        Publisher(R.string.publisher, MetadataReader.COPYRIGHT),
-        Lyricist(R.string.lyricist, MetadataReader.LYRICIST),
-        Arranger(R.string.arranger, MetadataReader.ARRANGER),
+        Extension(R.string.label_file_extension, null),
         Format(R.string.label_file_format, null),
-        Bitrate(R.string.label_bit_rate, null),
-        SampleRate(R.string.label_sampling_rate, null);
+        Genre(R.string.genre, MetadataReader.GENRE),
+        Lyricist(R.string.lyricist, MetadataReader.LYRICIST),
+        Publisher(R.string.publisher, MetadataReader.COPYRIGHT),
+        SampleRate(R.string.label_sampling_rate, null),
+        Year(R.string.year, MetadataReader.YEAR);
     }
 
     companion object {
@@ -71,7 +75,7 @@ class MetadataField(
                                 Format -> File(song.data).toAudioFile()
                                     ?.audioHeader
                                     ?.format
-
+                                Extension -> File(song.data).extension.toUpperCase(Locale.current)
                                 else -> null
                             }
                             MetadataReader.GENRE -> metadataReader.genre()

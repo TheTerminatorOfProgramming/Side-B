@@ -49,6 +49,7 @@ import coil3.size.Scale
 import com.commit451.coiltransformations.BlurTransformation
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.MediaEventBus
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.NowPlayingAction
@@ -91,7 +92,9 @@ import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.getValue
 
 /**
  * @author Christians M. A. (mardous)
@@ -103,6 +106,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
+
+    protected val mediaEventBus: MediaEventBus by inject()
 
     private var gesturesController: PlayerGesturesController? = null
     private var coverFragment: CoverPagerFragment? = null
@@ -127,7 +132,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         onCreateChildFragments()
         onPrepareViewGestures(view)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.mediaEvent.filter { it == MediaEvent.FavoriteContentChanged }
+            mediaEventBus.eventFlow.filter { it == MediaEvent.FavoriteContentChanged }
                 .collect {
                     updateIsFavorite(withAnim = true)
                 }

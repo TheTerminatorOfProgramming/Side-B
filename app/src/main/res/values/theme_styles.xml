@@ -24,6 +24,8 @@
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="actionMenuTextColor">?colorPrimary</item>
         <item name="colorAccent">?colorPrimary</item>
+        <item name="alertDialogTheme">@style/CustomAlertDialogStyle</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
@@ -43,7 +45,7 @@
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.MD3</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
-        <item name="popupMenuBackground">@drawable/popupmenu_background</item>
+        <item name="popupMenuBackground">@drawable/popupmenu_background_md3</item>
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
         <item name="actionModeStyle">@style/ActionModeStyleMD3</item>
         <item name="actionBarTheme">@style/MyActionBarThemeMD3</item>
@@ -52,6 +54,8 @@
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="actionMenuTextColor">?colorPrimary</item>
         <item name="colorAccent">?colorPrimary</item>
+        <item name="alertDialogTheme">@style/CustomAlertDialogStyleMD3</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
@@ -70,7 +74,7 @@
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.YellowBlue</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
-        <item name="popupMenuBackground">@drawable/popupmenu_background</item>
+        <item name="popupMenuBackground">@drawable/popupmenu_background_yellowblue</item>
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
         <item name="actionModeStyle">@style/ActionModeStyleYellowBlue</item>
         <item name="actionBarTheme">@style/MyActionBarThemeYellowBlue</item>
@@ -79,6 +83,8 @@
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="actionMenuTextColor">?colorPrimary</item>
         <item name="colorAccent">?colorPrimary</item>
+        <item name="alertDialogTheme">@style/CustomAlertDialogStyleYellowBlue</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
@@ -96,7 +102,7 @@
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.GreenPurple</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
-        <item name="popupMenuBackground">@drawable/popupmenu_background</item>
+        <item name="popupMenuBackground">@drawable/popupmenu_background_greenpurple</item>
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
         <item name="actionModeStyle">@style/ActionModeStyleGreenPurple</item>
         <item name="actionBarTheme">@style/MyActionBarThemeGreenPurple</item>
@@ -105,6 +111,8 @@
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="actionMenuTextColor">?colorPrimary</item>
         <item name="colorAccent">?colorPrimary</item>
+        <item name="alertDialogTheme">@style/CustomAlertDialogStyleGreenPurple</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
@@ -122,7 +130,7 @@
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.BlueRed</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
-        <item name="popupMenuBackground">@drawable/popupmenu_background</item>
+        <item name="popupMenuBackground">@drawable/popupmenu_background_bluered</item>
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
         <item name="actionModeStyle">@style/ActionModeStyleBlueRed</item>
         <item name="actionBarTheme">@style/MyActionBarThemeBlueRed</item>
@@ -131,6 +139,8 @@
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="actionMenuTextColor">?colorPrimary</item>
         <item name="colorAccent">?colorPrimary</item>
+        <item name="alertDialogTheme">@style/CustomAlertDialogStyleBlueRed</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
@@ -148,7 +158,7 @@
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.RedBlack</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
-        <item name="popupMenuBackground">@drawable/popupmenu_background</item>
+        <item name="popupMenuBackground">@drawable/popupmenu_background_redblack</item>
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
         <item name="actionModeStyle">@style/ActionModeStyleRedBlack</item>
         <item name="actionBarTheme">@style/MyActionBarThemeRedBlack</item>
@@ -157,6 +167,8 @@
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="actionMenuTextColor">?colorPrimary</item>
         <item name="colorAccent">?colorPrimary</item>
+        <item name="alertDialogTheme">@style/CustomAlertDialogStyleRedBlack</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
@@ -331,6 +343,92 @@
         <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
         <item name="colorSurface">@android:color/white</item>
+    </style>
+
+    <!--ALERT-DIALOG-->
+    <style name="CustomAlertDialogStyle" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:background">@android:color/white</item>
+        <item name="android:textColorPrimary">@android:color/black</item>
+        <item name="colorControlNormal">@android:color/black</item>
+        <item name="textColorAlertDialogListItem">@android:color/black</item>
+        <item name="buttonBarPositiveButtonStyle">@style/CustomDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/CustomDialogButton</item>
+        <item name="colorAccent">@android:color/black</item>
+    </style>
+
+    <style name="CustomAlertDialogStyleMD3" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:background">@color/m3_background</item>
+        <item name="android:textColorPrimary">@color/m3_primary</item>
+        <item name="colorControlNormal">@color/m3_primary</item>
+        <item name="textColorAlertDialogListItem">@color/m3_primary</item>
+        <item name="buttonBarPositiveButtonStyle">@style/CustomDialogButtonMD3</item>
+        <item name="buttonBarNegativeButtonStyle">@style/CustomDialogButtonMD3</item>
+        <item name="colorAccent">@color/m3_primary</item>
+    </style>
+
+    <style name="CustomAlertDialogStyleYellowBlue" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:background">@color/blue_light</item>
+        <item name="android:textColorPrimary">@color/yellow_dark</item>
+        <item name="colorControlNormal">@color/yellow_dark</item>
+        <item name="textColorAlertDialogListItem">@color/yellow_dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/CustomDialogButtonYellowBlue</item>
+        <item name="buttonBarNegativeButtonStyle">@style/CustomDialogButtonYellowBlue</item>
+        <item name="colorAccent">@color/yellow_dark</item>
+    </style>
+
+    <style name="CustomAlertDialogStyleGreenPurple" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:background">@color/purple_light</item>
+        <item name="android:textColorPrimary">@color/green_dark</item>
+        <item name="colorControlNormal">@color/green_dark</item>
+        <item name="textColorAlertDialogListItem">@color/green_dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/CustomDialogButtonGreenPurple</item>
+        <item name="buttonBarNegativeButtonStyle">@style/CustomDialogButtonGreenPurple</item>
+        <item name="colorAccent">@color/green_dark</item>
+    </style>
+
+    <style name="CustomAlertDialogStyleBlueRed" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:background">@color/red_light</item>
+        <item name="android:textColorPrimary">@color/blue_dark</item>
+        <item name="colorControlNormal">@color/blue_dark</item>
+        <item name="textColorAlertDialogListItem">@color/blue_dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/CustomDialogButtonBlueRed</item>
+        <item name="buttonBarNegativeButtonStyle">@style/CustomDialogButtonBlueRed</item>
+        <item name="colorAccent">@color/blue_dark</item>
+    </style>
+
+    <style name="CustomAlertDialogStyleRedBlack" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:background">@android:color/white</item>
+        <item name="android:textColorPrimary">@color/red_dark</item>
+        <item name="colorControlNormal">@color/red_dark</item>
+        <item name="textColorAlertDialogListItem">@color/red_dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/CustomDialogButtonRedBlack</item>
+        <item name="buttonBarNegativeButtonStyle">@style/CustomDialogButtonRedBlack</item>
+        <item name="colorAccent">@color/red_dark</item>
+    </style>
+
+    <!--ALERT-DIALOG-BUTTONS-->
+    <style name="CustomDialogButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@android:color/black</item>
+    </style>
+
+    <style name="CustomDialogButtonMD3" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/m3_primary</item>
+    </style>
+
+    <style name="CustomDialogButtonYellowBlue" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/yellow_dark</item>
+    </style>
+
+    <style name="CustomDialogButtonGreenPurple" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/green_dark</item>
+    </style>
+
+    <style name="CustomDialogButtonBlueRed" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/blue_dark</item>
+    </style>
+
+    <style name="CustomDialogButtonRedBlack" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/red_dark</item>
     </style>
 
 </resources>

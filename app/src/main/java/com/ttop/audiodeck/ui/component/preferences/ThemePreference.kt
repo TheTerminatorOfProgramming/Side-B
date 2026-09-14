@@ -41,11 +41,13 @@ class ThemePreference @JvmOverloads constructor(
     defStyleAttr: Int = androidx.preference.R.attr.preferenceStyle
 ) : Preference(context, attrs, defStyleAttr), MaterialButtonToggleGroup.OnButtonCheckedListener {
 
+
+
     var customCallback: Callback? = null
 
     private var widgetView: View? = null
 
-    private var scrollView: HorizontalScrollView? = null
+    private var main: HorizontalScrollView? = null
 
     private val selectorIds = hashMapOf(
         GeneralTheme.MD3 to R.id.system_default_md3,
@@ -65,7 +67,9 @@ class ThemePreference @JvmOverloads constructor(
 
         widgetView = holder.findViewById(android.R.id.widget_frame)
 
-        scrollView = widgetView?.findViewById(R.id.scrollView)
+        if (!context.isTablet()) {
+            main = widgetView?.findViewById(R.id.main)
+        }
 
         val toggleGroup = widgetView?.findViewById<MaterialButtonToggleGroup>(R.id.buttonGroup)
 
@@ -85,12 +89,12 @@ class ThemePreference @JvmOverloads constructor(
         }
 
         if (!context.resources.isTablet) {
-            scrollView?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
-                Preferences.ThemeScrollX = scrollX
+            main?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
+                Preferences.themeScrollX = scrollX
             }
 
-            scrollView?.doOnLayout {
-                it.scrollTo(Preferences.ThemeScrollX, 0)
+            main?.doOnLayout {
+                it.scrollTo(Preferences.themeScrollX, 0)
             }
         }
     }

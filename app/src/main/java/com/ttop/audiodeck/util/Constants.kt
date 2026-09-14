@@ -22,4 +22,5 @@ import com.ttop.audiodeck.BuildConfig
 object Constants {
     const val APP_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming/AudioDeck"
     const val USER_AGENT = "AudioDeck/${BuildConfig.VERSION_NAME} ($APP_GITHUB_URL)"
+    const val SIMPLE_USER_AGENT = "AudioDeck/${BuildConfig.VERSION_NAME}"
 }

@@ -111,6 +111,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
+import com.ttop.audiodeck.extensions.getNotificationsPermission
 import com.ttop.audiodeck.extensions.getStoragePermissions
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.observeKeyAsState
@@ -402,6 +403,12 @@ private fun PermissionsStepContent(
 
     val permissionItems = listOfNotNull(
         storageItem,
+        permissionItem(
+            permissions = getNotificationsPermission().toList(),
+            title = R.string.permission_notifications_title,
+            description = R.string.permission_notifications_summary,
+            icon = R.drawable.ic_notifications_24dp
+        ),
         permissionItem(
             permissions = getImagesPermission().toList(),
             title = R.string.permission_read_images_title,

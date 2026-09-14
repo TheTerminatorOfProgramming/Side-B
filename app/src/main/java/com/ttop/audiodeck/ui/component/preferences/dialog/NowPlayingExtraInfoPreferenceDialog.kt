@@ -20,6 +20,10 @@ package com.ttop.audiodeck.ui.component.preferences.dialog
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import androidx.core.content.ContextCompat
 import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -28,7 +32,9 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.databinding.DialogRecyclerViewBinding
 import com.ttop.audiodeck.extensions.create
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.adapters.preference.ExtraInfoAdapter
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
 class NowPlayingExtraInfoPreferenceDialog : DialogFragment() {
@@ -49,8 +55,26 @@ class NowPlayingExtraInfoPreferenceDialog : DialogFragment() {
         binding.recyclerView.adapter = adapter
         adapter.attachToRecyclerView(binding.recyclerView)
 
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.select_extra_info_title)
+        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.select_extra_info_title))
+        title.setSpan(
+            ForegroundColorSpan(primaryColor()),
+            0,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        val theme = when (Preferences.generalTheme) {
+            GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
+            GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
+            GeneralTheme.YELLOWBLUE -> R.style.MaterialAlertDialogCenterYellowBlue
+            GeneralTheme.GREENPURPLE -> R.style.MaterialAlertDialogCenterGreenPurple
+            GeneralTheme.BLUERED -> R.style.MaterialAlertDialogCenterBlueRed
+            GeneralTheme.REDBLACK -> R.style.MaterialAlertDialogCenterRedBlack
+            else -> R.style.MaterialAlertDialogCenter
+        }
+
+        return MaterialAlertDialogBuilder(requireContext(), theme)
+            .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
                 Preferences.nowPlayingExtraInfoList = adapter.items

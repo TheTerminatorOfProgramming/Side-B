@@ -78,6 +78,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -174,6 +175,17 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
             )
             finish()
+        }else {
+            if (Preferences.rerunOnboard) {
+                if (checkPostUpdateStatus()) {
+                    Preferences.onboardShown = false
+                    startActivity(
+                        Intent(this, OnboardActivity::class.java)
+                            .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                    )
+                    finish()
+                }
+            }
         }
 
         binding = SlidingMusicPanelLayoutBinding.inflate(layoutInflater)
@@ -674,6 +686,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     }
                 }
             }
+            "onboard_shown" -> {
+                startActivity(
+                    Intent(this, OnboardActivity::class.java)
+                        .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                )
+
+                finish()
+            }
         }
     }
 
@@ -693,6 +713,23 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         supportFragmentManager.executePendingTransactions()
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
+    }
+
+    fun checkPostUpdateStatus(): Boolean {
+        val currentVersion = this.packageManager.getPackageInfo(this.packageName, 0).longVersionCode.toInt()
+        showToast(currentVersion.toString())
+        when {
+            Preferences.lastAppVersion == -1 -> {
+                Preferences.lastAppVersion = currentVersion
+                return true
+            }
+
+            currentVersion > Preferences.lastAppVersion -> {
+                Preferences.lastAppVersion = currentVersion
+                return true
+            }
+        }
+        return false
     }
 
     private val bottomSheetCallback = object : BottomSheetCallback() {

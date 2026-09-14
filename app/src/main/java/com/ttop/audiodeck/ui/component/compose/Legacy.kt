@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -63,6 +65,7 @@ fun BottomSheetDialogSurface(
     playerColorScheme: PlayerColorScheme,
     isFromPlayer: Boolean,
     modifier: Modifier = Modifier,
+    columnGap: Dp = 30.dp,
     dragHandle: @Composable ColumnScope.() -> Unit = {
         BottomSheetDefaults.DragHandle(
                 Modifier.align(Alignment.CenterHorizontally),
@@ -86,9 +89,9 @@ fun BottomSheetDialogSurface(
         color = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
         border = BorderStroke(4.dp, if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())),
         shape = if (context.isTablet()) {
-            RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
+            RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp, topStart = 20.dp, topEnd = 20.dp)
         }else {
-            RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp)
+            RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp, topStart = 20.dp, topEnd = 20.dp)
         },
     ) {
         val bottomSheetBehavior = rememberBottomSheetBehavior()
@@ -103,7 +106,7 @@ fun BottomSheetDialogSurface(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 30.dp)
+                            .padding(bottom = columnGap)
                             .bottomSheetScrollable(
                                 scope = rememberCoroutineScope(),
                                 nestedScrollConnection = nestedScrollInteropConnection
@@ -197,9 +200,9 @@ fun ShuffleBottomSheetDialogSurface(
         color = Color(context.surfaceColor()),
         border = BorderStroke(4.dp, Color(context.primaryColor())),
         shape = if (context.isTablet()) {
-            RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
+            RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp, topStart = 20.dp, topEnd = 20.dp)
         }else {
-            RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp)
+            RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp, topStart = 20.dp, topEnd = 20.dp)
         },
     ) {
         val bottomSheetBehavior = rememberBottomSheetBehavior()

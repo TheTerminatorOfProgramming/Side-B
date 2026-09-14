@@ -19,6 +19,8 @@ package com.ttop.audiodeck.ui.screen.about
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,80 +33,50 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.extensions.*
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
+private const val AUTHOR_WEB_ABOUT_URL = "https://theterminatorofprogramming.github.io/about.html"
 private const val GITHUB_URL = "$AUTHOR_GITHUB_URL/AudioDeck"
 const val ISSUE_TRACKER_LINK = "$GITHUB_URL/issues"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
-    viewModel: AboutViewModel = koinViewModel(),
-    onNavigateToId: (Int) -> Unit
-
+    viewModel: AboutViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
-    val composeColor = Color(context.surfaceColor())
-    val composeColor1 = Color(context.primaryColor())
 
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(
-                if (context.isTablet()) {
-                    RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
-                } else {
-                    RoundedCornerShape(
-                        bottomStart = Preferences.bottomSheetCornerRadius.dp,
-                        bottomEnd = Preferences.bottomSheetCornerRadius.dp
-                    )
-                }
-            )
-            .border(
-                4.dp, composeColor1, if (context.isTablet()) {
-                    RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
-                } else {
-                    RoundedCornerShape(
-                        bottomStart = Preferences.bottomSheetCornerRadius.dp,
-                        bottomEnd = Preferences.bottomSheetCornerRadius.dp
-                    )
-                }
-            ),
-        contentWindowInsets = WindowInsets.safeDrawing
-            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-        containerColor = composeColor,
-        contentColor = composeColor1
-
-    ) { contentPadding ->
-
+    ShuffleBottomSheetDialogSurface {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             AboutHeader(
                 version = viewModel.appVersion,
-                installDate = viewModel.getInstallDate(context),
+                installDate = viewModel.getInstallDate(LocalContext.current),
                 onGitHubClick = {
                     context.openUrl(AUTHOR_GITHUB_URL)
                 },
+                onAuthorClick = {
+                    context.openUrl(AUTHOR_WEB_ABOUT_URL)
+                },
                 onOnboardClick = {
                     context.startActivity(Intent(context, OnboardActivity::class.java))
-                },
-                onLicensesClick = {
-                    onNavigateToId(R.id.nav_licenses)
                 }
             )
         }
@@ -117,11 +89,11 @@ fun AboutHeader(
     version: String,
     installDate: String,
     onGitHubClick: () -> Unit = {},
+    onAuthorClick: () -> Unit = {},
     onOnboardClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {
-    val context = LocalContext.current
-    val composeColor1 = Color(context.primaryColor())
+    val composeColor1 = Color(LocalContext.current.primaryColor())
 
     Column(
         modifier = Modifier
@@ -136,13 +108,14 @@ fun AboutHeader(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.icon_web),
-                tint =  composeColor1,
+                tint = composeColor1,
                 contentDescription = null,
                 modifier = Modifier.size(80.dp),
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.app_name).take(9),
+                color = composeColor1,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -150,15 +123,16 @@ fun AboutHeader(
             when (BuildConfig.BUILD_TYPE) {
                 "beta" -> {
                     Text(
-                        text = stringResource(R.string.unofficial) ,
+                        text = stringResource(R.string.unofficial),
                         style = MaterialTheme.typography.bodySmall,
                         color = composeColor1,
                         maxLines = 1
                     )
                 }
+
                 "release" -> {
                     Text(
-                        text = stringResource(R.string.official) ,
+                        text = stringResource(R.string.official),
                         style = MaterialTheme.typography.bodySmall,
                         color = composeColor1,
                         maxLines = 1
@@ -185,27 +159,25 @@ fun AboutHeader(
                 label = stringResource(R.string.view_profile_on_github),
                 modifier = Modifier.weight(1f),
                 onClick = onGitHubClick,
-                context = context,
+                context = LocalContext.current,
                 enabled = true
             )
 
-            if (BuildConfig.BUILD_TYPE != "release") {
-                ActionButton(
-                    icon = R.drawable.ic_info_24dp,
-                    label = stringResource(R.string.onboard),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOnboardClick,
-                    context = context,
-                    enabled = true
-                )
-            }
+            ActionButton(
+                icon = R.drawable.ic_settings_applications_24dp,
+                label = stringResource(R.string.onboard),
+                modifier = Modifier.weight(1f),
+                onClick = onOnboardClick,
+                context = LocalContext.current,
+                enabled = true
+            )
 
             ActionButton(
-                icon = R.drawable.ic_description_24dp,
-                label = stringResource(R.string.licenses),
+                icon = R.drawable.ic_person_24dp,
+                label = stringResource(R.string.ttop),
                 modifier = Modifier.weight(1f),
-                onClick = onLicensesClick,
-                context = context,
+                onClick = onAuthorClick,
+                context = LocalContext.current,
                 enabled = true
             )
         }

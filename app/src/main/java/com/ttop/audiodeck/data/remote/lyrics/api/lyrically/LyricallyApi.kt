@@ -25,6 +25,7 @@ import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricText
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricsResponse
+import com.ttop.audiodeck.util.Constants.SIMPLE_USER_AGENT
 import com.ttop.audiodeck.util.Constants.USER_AGENT
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -182,7 +183,7 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
     ) = get(url) {
         header(HttpHeaders.Accept, "application/json")
         header(HttpHeaders.ContentType, "application/json")
-        userAgent(USER_AGENT)
+        userAgent(SIMPLE_USER_AGENT)
         timeout {
             connectTimeoutMillis = 5000
             socketTimeoutMillis = 10000

@@ -12,7 +12,6 @@ plugins {
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.aboutlibraries)
 }
 
 abstract class DateValueSourceCode : ValueSource<Int, ValueSourceParameters.None> {
@@ -32,7 +31,7 @@ android {
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = "2.5.0"
+        versionName = "2.6.0"
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -66,7 +65,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = " DEBUG"
+            versionNameSuffix = " ALPHA"
             signingConfig = releaseSigning
         }
         create("alpha") {
@@ -123,7 +122,6 @@ android {
 }
 
 androidComponents {
-    androidComponents {
         onVariants { variant ->
             val flavorProps = loadFlavorProperties(variant.flavorName)
             flavorProps.forEach { (key, value) ->
@@ -149,37 +147,13 @@ androidComponents {
             variant.outputs.forEach { output ->
                 val filter = output.filters.joinToString("-") { it.identifier }
                 val abi = filter.ifEmpty { "universal" }
-                output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
+                if (output.versionName.get().contains("DEBUG")) {
+                    output.outputFileName = "AudioDeck-${output.versionName.get().replace("DEBUG", "ALPHA")}-$abi.apk"
+                }else {
+                    output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
+                }
             }
         }
-    }
-
-
-
-    onVariants { variant ->
-        val localProperties = getProperties("local.properties")
-        val lastFmKey = localProperties?.getProperty("LASTFM_API_KEY") ?: System.getenv("LASTFM_API_KEY") ?: ""
-
-        val lastFmSecret = localProperties?.getProperty("LASTFM_SECRET") ?: System.getenv("LASTFM_SECRET") ?: ""
-
-        variant.buildConfigFields?.putAll(
-            mapOf(
-                "LASTFM_API_KEY" to BuildConfigField("String", "\"$lastFmKey\"", "LastFM API Key"),
-                "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret")
-            )
-        )
-
-        variant.resValues.put(
-            variant.makeResValueKey("bool", "enable_lastfm_integration"),
-            ResValue(lastFmKey.isNotEmpty().toString(), "Enable LastFM integration")
-        )
-
-        variant.outputs.forEach { output ->
-            val filter = output.filters.joinToString("-") { it.identifier }
-            val abi = filter.ifEmpty { "universal" }
-            output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
-        }
-    }
 
     beforeVariants(selector().withBuildType("debug")) { variantBuilder ->
         variantBuilder.enable = false
@@ -280,7 +254,6 @@ dependencies {
     implementation(libs.scrollbar)
     implementation(libs.reorderable)
     implementation(libs.compose.markdown)
-    implementation(libs.aboutlibraries)
 
     implementation(libs.fadingedgelayout)
     implementation(libs.advrecyclerview) {
@@ -296,6 +269,7 @@ dependencies {
 
     implementation(libs.versioncompare)
     implementation(libs.commons.text)
+    implementation(libs.browser)
     implementation(libs.juniversalchardet)
 
     implementation(libs.window)

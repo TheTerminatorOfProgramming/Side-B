@@ -210,6 +210,7 @@ fun QueueScreen(
     BottomSheetDialogSurface(
         isFromPlayer = isFromPlayer,
         playerColorScheme = playerColorScheme,
+        columnGap = 8.dp,
         title = {
             SmallHeader(
                 playerColorScheme = playerColorScheme,
@@ -217,7 +218,9 @@ fun QueueScreen(
                 title = currentSong.title,
                 subtitle = currentSong.displayArtistName(),
                 imageModel = currentSong,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             )
 
             Spacer(Modifier.height(16.dp))
@@ -225,7 +228,9 @@ fun QueueScreen(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             ) {
                 FilledTonalToggleButton(
                     checked = shuffleMode,
@@ -345,20 +350,22 @@ fun QueueScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(24.dp))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .clip(RoundedCornerShape(35.dp))
                     .background(
                         if (isFromPlayer) playerColorScheme.primary else Color(
                             context.primaryColor()
                         )
                     )
-                    .padding(vertical = 12.dp)
-                    .padding(start = 16.dp, end = 8.dp)
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+
             ) {
                 Icon(
                     painterResource(R.drawable.ic_queue_music_24dp),
@@ -462,18 +469,6 @@ fun QueueScreen(
                                 animationSpec = tween(400)
                             )
                             val contentColor by animateColorAsState(
-                                targetValue = if (isCurrentSong) {
-                                    if (isFromPlayer) playerColorScheme.surface else Color(
-                                        context.surfaceColor()
-                                    )
-                                } else {
-                                    if (isFromPlayer) playerColorScheme.primary else Color(
-                                        context.primaryColor()
-                                    )
-                                },
-                                animationSpec = tween(400)
-                            )
-                            val borderColor by animateColorAsState(
                                 targetValue = if (isCurrentSong) {
                                     if (isFromPlayer) playerColorScheme.surface else Color(
                                         context.surfaceColor()

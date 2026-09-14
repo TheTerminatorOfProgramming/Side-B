@@ -253,10 +253,10 @@ class RealSongRepository(
     }
 
     override suspend fun initializeWhitelist() {
-        val excludedPaths = listOf(
+        val includedPaths = listOf(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
         )
-        for (path in excludedPaths) {
+        for (path in includedPaths) {
             inclExclDao.insertWhitelistPath(InclExclEntity(path.getCanonicalPathSafe(), InclExclDao.WHITELIST))
         }
     }

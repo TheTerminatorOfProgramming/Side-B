@@ -7,6 +7,8 @@ import android.util.Log
 import androidx.lifecycle.*
 import com.kyant.taglib.Picture
 import com.ttop.audiodeck.coil.CustomArtistImageManager
+import com.ttop.audiodeck.core.MediaEventBus
+import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.MetadataWriter
@@ -25,6 +27,7 @@ import kotlinx.coroutines.withContext
  */
 class TagEditorViewModel(
     private val repository: Repository,
+    private val mediaEventBus: MediaEventBus,
     private val customArtistImageManager: CustomArtistImageManager,
     private val target: EditTarget
 ) : ViewModel() {
@@ -61,6 +64,7 @@ class TagEditorViewModel(
         if (result.isSuccess) {
             val writeResult = result.getOrThrow()
             if (writeResult.successIds.isNotEmpty()) {
+                mediaEventBus.postEvent(MediaEvent.MediaContentChanged)
                 repository.updatePlaylistsContainingIds(writeResult.successIds)
             }
             emit(

@@ -94,8 +94,6 @@ open class SongAdapter(
         holder.text?.setTextColor(activity.primaryColor())
         holder.text2?.setTextColor(activity.primaryColor())
 
-        holder.menu?.iconTint = activity.primaryColor().toColorStateList()
-
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = song.id.toString()
         } else {

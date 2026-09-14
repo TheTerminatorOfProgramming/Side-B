@@ -70,6 +70,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -963,13 +964,14 @@ fun EqualizerScreen(
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
                                     Slider(
-                                        steps = 10,
-                                        value = virtualizerStrength,
+                                        state = rememberSliderState(
+                                            value = virtualizerStrength,
+                                            trackRange = virtualizer.strengthRange
+                                        ),
                                         onValueChange = { virtualizerStrength = it },
                                         onValueChangeFinished = {
                                             eqViewModel.setVirtualizer(strength = virtualizerStrength)
                                         },
-                                        valueRange = virtualizer.strengthRange,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1045,13 +1047,14 @@ fun EqualizerScreen(
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
                                     Slider(
-                                        steps = 10,
-                                        value = bassBoostStrength,
+                                        state = rememberSliderState(
+                                            value = bassBoostStrength,
+                                            trackRange = bassBoost.strengthRange
+                                        ),
                                         onValueChange = { bassBoostStrength = it },
                                         onValueChangeFinished = {
                                             eqViewModel.setBassBoost(strength = bassBoostStrength)
                                         },
-                                        valueRange = bassBoost.strengthRange,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1127,14 +1130,16 @@ fun EqualizerScreen(
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
                                     Slider(
-                                        value = loudnessGainValue,
+                                        state = rememberSliderState(
+                                            value = loudnessGainValue,
+                                            trackRange = loudnessGain.gainRange
+                                        ),
                                         onValueChange = {
                                             loudnessGainValue = it
                                         },
                                         onValueChangeFinished = {
                                             eqViewModel.setLoudnessGain(gain = loudnessGainValue)
                                         },
-                                        valueRange = loudnessGain.gainRange,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1493,13 +1498,15 @@ private fun EQBandSlider(
         )
 
         Slider(
-            value = bandLevel,
+            state = rememberSliderState(
+                value = bandLevel,
+                trackRange = band.valueRange
+            ),
             onValueChange = {
                 bandLevel = it
                 onValueChange(it)
             },
             onValueChangeFinished = { onValueChangeFinished(bandLevel) },
-            valueRange = band.valueRange,
             enabled = enabled,
             colors = SliderDefaults.colors(
                 thumbColor = playerColorScheme.surface,
@@ -2300,10 +2307,12 @@ private fun ParameterSlider(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Slider(
-                value = paramLevel,
+                state = rememberSliderState(
+                    value = paramLevel,
+                    trackRange = range
+                ),
                 onValueChange = { paramLevel = it },
                 onValueChangeFinished = { onValueChangeFinished(paramLevel) },
-                valueRange = range,
                 enabled = enabled,
                 colors = SliderDefaults.colors(
                     thumbColor = playerColorScheme.surface,
