@@ -349,9 +349,17 @@ object Preferences : KoinComponent {
         get() = preferences.getInt(THEME_SCROLL_X, 0)
         set(value) = preferences.edit { putInt(THEME_SCROLL_X, value) }
 
-    var lastAppVersion: Int
-        get() = preferences.getInt(LAST_UPDATE_VERSION, -1)
-        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION, value) }
+    var lastAppVersionMajor: Int
+        get() = preferences.getInt(LAST_UPDATE_VERSION_MAJOR, -1)
+        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_MAJOR, value) }
+
+    var lastAppVersionMinor: Int
+        get() = preferences.getInt(LAST_UPDATE_VERSION_MINOR, -1)
+        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_MINOR, value) }
+
+    var lastAppVersionPatch: Int
+        get() = preferences.getInt(LAST_UPDATE_VERSION_PATCH, -1)
+        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_PATCH, value) }
 
     var rerunOnboard: Boolean
         get() = preferences.getBoolean(RERUN_ONBOARD_AFTER_UPDATE, false)
@@ -377,7 +385,7 @@ interface GeneralTheme {
         const val WHITEPURPLE = "whitepurple"
         const val YELLOWBLUE = "yellowblue"
         const val GREENPURPLE = "greenpurple"
-        const val BLUERED = "bluered"
+        const val REDBLUE = "redblue"
         const val REDBLACK = "redblack"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
@@ -476,7 +484,9 @@ const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val NAV_RAIL_GESTURES = "nav_rail_gestures"
 const val THEME_SCROLL_X = "theme_scroll_x"
-const val LAST_UPDATE_VERSION = "last_update_version"
+const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
+const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"
+const val LAST_UPDATE_VERSION_PATCH = "last_update_version_patch"
 const val RERUN_ONBOARD_AFTER_UPDATE = "rerun_onboard_after_update"
 const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"

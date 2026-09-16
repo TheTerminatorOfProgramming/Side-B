@@ -589,7 +589,7 @@ private fun ConfigurationStepContent(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
                             GeneralTheme.WHITEPURPLE,
-                            GeneralTheme.BLUERED,
+                            GeneralTheme.REDBLUE,
                             GeneralTheme.GREENPURPLE,
                             GeneralTheme.YELLOWBLUE,
                             GeneralTheme.REDBLACK
@@ -599,7 +599,7 @@ private fun ConfigurationStepContent(
                             when (theme) {
                                 GeneralTheme.MD3 -> stringResource(R.string.follow_system_md3)
                                 GeneralTheme.WHITEPURPLE -> stringResource(R.string.custom_theme_white_purple)
-                                GeneralTheme.BLUERED -> stringResource(R.string.custom_theme_blue_red)
+                                GeneralTheme.REDBLUE -> stringResource(R.string.custom_theme_red_blue)
                                 GeneralTheme.GREENPURPLE -> stringResource(R.string.custom_theme_green_purple)
                                 GeneralTheme.YELLOWBLUE -> stringResource(R.string.custom_theme_yellow_blue)
                                 GeneralTheme.REDBLACK -> stringResource(R.string.custom_theme_red_black)

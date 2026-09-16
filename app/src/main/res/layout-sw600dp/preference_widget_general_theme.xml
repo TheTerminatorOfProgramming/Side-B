@@ -67,14 +67,14 @@
                     app:strokeColor="?colorPrimary" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/custom_blue_red"
+                    android:id="@+id/custom_red_blue"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="80dp"
                     android:backgroundTint="@color/chip_selector_color"
                     android:singleLine="true"
                     android:layout_weight="1"
-                    android:text="@string/custom_theme_blue_red"
+                    android:text="@string/custom_theme_red_blue"
                     android:textColor="@color/chip_selector_color_reversed"
                     app:strokeColor="?colorPrimary" />
 

@@ -45,7 +45,7 @@ class AppTheme private constructor(
                 GeneralTheme.WHITEPURPLE -> R.style.Theme_AudioDeck_Custom_WhitePurple
                 GeneralTheme.YELLOWBLUE -> R.style.Theme_AudioDeck_Custom_YellowBlue
                 GeneralTheme.GREENPURPLE -> R.style.Theme_AudioDeck_Custom_GreenPurple
-                GeneralTheme.BLUERED -> R.style.Theme_AudioDeck_Custom_BlueRed
+                GeneralTheme.REDBLUE -> R.style.Theme_AudioDeck_Custom_RedBlue
                 GeneralTheme.REDBLACK -> R.style.Theme_AudioDeck_Custom_RedBlack
                 else -> R.style.Theme_AudioDeck_FollowSystem
             }

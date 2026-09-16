@@ -54,7 +54,7 @@ class ThemePreference @JvmOverloads constructor(
         GeneralTheme.AUTO to R.id.system_default,
         GeneralTheme.WHITEPURPLE to R.id.custom_white_purple,
         GeneralTheme.YELLOWBLUE to R.id.custom_yellow_blue,
-        GeneralTheme.BLUERED to R.id.custom_blue_red,
+        GeneralTheme.REDBLUE to R.id.custom_red_blue,
         GeneralTheme.GREENPURPLE to R.id.custom_green_purple,
         GeneralTheme.REDBLACK to R.id.custom_red_black
     )
@@ -113,7 +113,7 @@ class ThemePreference @JvmOverloads constructor(
                 R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
                 R.id.custom_white_purple -> customCallback?.onThemeSelected(GeneralTheme.WHITEPURPLE)
                 R.id.custom_yellow_blue -> customCallback?.onThemeSelected(GeneralTheme.YELLOWBLUE)
-                R.id.custom_blue_red -> customCallback?.onThemeSelected(GeneralTheme.BLUERED)
+                R.id.custom_red_blue -> customCallback?.onThemeSelected(GeneralTheme.REDBLUE)
                 R.id.custom_green_purple -> customCallback?.onThemeSelected(GeneralTheme.GREENPURPLE)
                 R.id.custom_red_black -> customCallback?.onThemeSelected(GeneralTheme.REDBLACK)
             }

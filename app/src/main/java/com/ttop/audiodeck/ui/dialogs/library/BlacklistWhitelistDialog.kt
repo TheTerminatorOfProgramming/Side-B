@@ -97,7 +97,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
             GeneralTheme.WHITEPURPLE -> R.style.MaterialAlertDialogCenterWhitePurple
             GeneralTheme.YELLOWBLUE -> R.style.MaterialAlertDialogCenterYellowBlue
             GeneralTheme.GREENPURPLE -> R.style.MaterialAlertDialogCenterGreenPurple
-            GeneralTheme.BLUERED -> R.style.MaterialAlertDialogCenterBlueRed
+            GeneralTheme.REDBLUE -> R.style.MaterialAlertDialogCenterRedBlue
             GeneralTheme.REDBLACK -> R.style.MaterialAlertDialogCenterRedBlack
             else -> R.style.MaterialAlertDialogCenter
         }

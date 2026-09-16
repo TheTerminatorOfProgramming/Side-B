@@ -36,8 +36,6 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.adapters.preference.CategoryInfoAdapter
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
-import androidx.core.graphics.drawable.toDrawable
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.GeneralTheme
 
 
@@ -75,7 +73,7 @@ class CategoriesPreferenceDialog : DialogFragment() {
             GeneralTheme.WHITEPURPLE -> R.style.Theme_AudioDeck_Custom_WhitePurple
             GeneralTheme.YELLOWBLUE -> R.style.MaterialAlertDialogCenterYellowBlue
             GeneralTheme.GREENPURPLE -> R.style.MaterialAlertDialogCenterGreenPurple
-            GeneralTheme.BLUERED -> R.style.MaterialAlertDialogCenterBlueRed
+            GeneralTheme.REDBLUE -> R.style.MaterialAlertDialogCenterRedBlue
             GeneralTheme.REDBLACK -> R.style.MaterialAlertDialogCenterRedBlack
             else -> R.style.MaterialAlertDialogCenter
         }

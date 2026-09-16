@@ -211,7 +211,7 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
             title = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(

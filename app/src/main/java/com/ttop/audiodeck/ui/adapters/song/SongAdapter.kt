@@ -40,7 +40,6 @@ import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.ISongCallback

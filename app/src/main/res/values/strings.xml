@@ -211,7 +211,6 @@
     <string name="app_shortcut_top_tracks_short">Top Tracks</string>
 
     <!-- About page -->
-    <string name="licenses">Licenses</string>
     <string name="onboard">Onboard</string>
     <string name="view_profile_on_github">Profile</string>
 
@@ -570,7 +569,7 @@
     <string name="create_action">Create</string>
     <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'</string>
-    <string name="custom_theme_blue_red">Hero</string>
+    <string name="custom_theme_red_blue">Hero</string>
     <string name="custom_theme_green_purple">Joker</string>
     <string name="custom_theme_red_black">Widow</string>
     <string name="custom_theme_white_purple">Freo</string>

@@ -81,7 +81,6 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.PackageValidator
-import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
 import com.ttop.audiodeck.util.SongPlayCountHelper
 import kotlinx.coroutines.CoroutineScope

@@ -26,7 +26,6 @@ import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricText
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricsResponse
 import com.ttop.audiodeck.util.Constants.SIMPLE_USER_AGENT
-import com.ttop.audiodeck.util.Constants.USER_AGENT
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout

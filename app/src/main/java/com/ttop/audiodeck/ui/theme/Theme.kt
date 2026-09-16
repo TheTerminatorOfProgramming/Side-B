@@ -13,15 +13,16 @@ import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.R
 
 private val lightScheme = lightColorScheme(
-    primary = Color.Black,
-    surface = Color.White
+    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
+    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
 )
 
 private val darkScheme = darkColorScheme(
-    primary = Color.White,
-    surface = Color.Black
+    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
+    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
 )
 
 private val md3DarkScheme = darkColorScheme(
@@ -35,44 +36,43 @@ private val md3LightScheme = lightColorScheme(
 )
 
 private val whitePurpleDarkScheme = darkColorScheme(
-    primary = Color(0xFFFFFFFF),
-    surface = Color(0xFF2A0D54),
-)
-
-
-private val yellowBlueDarkScheme = darkColorScheme(
-    primary = Color(0xFFcfbb59),
-    surface = Color(0xFF0e326b),
+    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
 )
 
 private val greenPurpleDarkScheme = darkColorScheme(
-    primary = Color(0xFF96C93C),
-    surface = Color(0xFF301934),
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.green_light)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
 )
 
 private val greenPurpleLightScheme = lightColorScheme(
-    primary = Color(0xFF7AAE3D),
-    surface = Color(0xFF7554A3),
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.green_dark)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_light)),
 )
 
-private val blueRedDarkScheme = darkColorScheme(
-    primary = Color(0xFF4287f5),
-    surface = Color(0xFF940000),
+private val redBlueDarkScheme = darkColorScheme(
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.blue_light)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.red_dark)),
 )
 
-private val blueRedLightScheme = lightColorScheme(
-    primary = Color(0xFF0e326b),
-    surface = Color(0xFFE57373),
+private val redBlueLightScheme = lightColorScheme(
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.blue_dark)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.red_light)),
+)
+
+private val yellowBlueDarkScheme = darkColorScheme(
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.yellow_dark)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.blue_dark)),
 )
 
 private val redBlackDarkScheme = darkColorScheme(
-    primary = Color(0xFFE57373),
-    surface = Color(0xFF000000),
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.red_light)),
+    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
 )
 
 private val redBlackLightScheme = lightColorScheme(
-    primary = Color(0xFF940000),
-    surface = Color(0xFFFFFFFF),
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.red_dark)),
+    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
 )
 
 @Composable
@@ -83,7 +83,7 @@ fun AudioDeckTheme(
     val generalTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
 
     MaterialTheme(
-        typography = defaultTypography, //if (googleFont) customTypography else defaultTypography,
+        typography = defaultTypography,
         colorScheme = when (generalTheme) {
             GeneralTheme.MD3 -> {
                 if (isSystemInDarkTheme()) {
@@ -101,11 +101,11 @@ fun AudioDeckTheme(
                     greenPurpleLightScheme
                 }
             }
-            GeneralTheme.BLUERED -> {
+            GeneralTheme.REDBLUE -> {
                 if (isSystemInDarkTheme()) {
-                    blueRedDarkScheme
+                    redBlueDarkScheme
                 }else {
-                    blueRedLightScheme
+                    redBlueLightScheme
                 }
             }
             GeneralTheme.REDBLACK -> {

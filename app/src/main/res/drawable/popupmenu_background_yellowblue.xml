@@ -4,7 +4,7 @@
         <shape>
             <solid android:color="@color/blue_dark" />
             <corners android:radius="@dimen/m3_popup_window_corner_size"/>
-            <stroke android:width="2dp" android:color="@color/yellow_light" />
+            <stroke android:width="2dp" android:color="@color/yellow_dark" />
         </shape>
     </item>
 </layer-list>

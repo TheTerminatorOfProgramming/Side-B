@@ -58,6 +58,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
@@ -716,19 +717,57 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     fun checkPostUpdateStatus(): Boolean {
-        val currentVersion = this.packageManager.getPackageInfo(this.packageName, 0).longVersionCode.toInt()
-        showToast(currentVersion.toString())
-        when {
-            Preferences.lastAppVersion == -1 -> {
-                Preferences.lastAppVersion = currentVersion
-                return true
+        val currentVersion =
+            this.packageManager.getPackageInfo(this.packageName, 0).versionName?.filter { it == '.' || it.isDigit() }
+
+        // Split by the dot and convert each part to an Int
+        val versionNumbers: List<Int>? = currentVersion?.split(".")?.map { it.toInt() }
+        val major = versionNumbers?.get(0) ?: -1
+        val minor = versionNumbers?.get(1) ?: -1
+        val patch = versionNumbers?.get(2) ?: -1
+        val prefsMajor = Preferences.lastAppVersionMajor
+        val prefsMinor = Preferences.lastAppVersionMinor
+        val prefsPatch = Preferences.lastAppVersionPatch
+
+
+        if (BuildConfig.BUILD_TYPE == "alpha") {
+            showToast("$major.$minor.$patch")
+            showToast("$prefsMajor.$prefsMinor.$prefsPatch")
+        }
+
+        if (Preferences.lastAppVersionMajor == -1 && Preferences.lastAppVersionMinor == -1 && Preferences.lastAppVersionPatch == -1){
+            Preferences.lastAppVersionMajor = major
+            Preferences.lastAppVersionMinor = minor
+            Preferences.lastAppVersionPatch = patch
+            return true
+        }
+
+        if (major > prefsMajor) {
+            versionNumbers?.get(0)?.let {
+                if (it > Preferences.lastAppVersionMajor) {
+                    Preferences.lastAppVersionMajor = major
+                }
             }
 
-            currentVersion > Preferences.lastAppVersion -> {
-                Preferences.lastAppVersion = currentVersion
-                return true
+            return true
+        }else if (major > prefsMinor) {
+            versionNumbers?.get(1)?.let {
+                if (it > Preferences.lastAppVersionMajor) {
+                    Preferences.lastAppVersionMinor = minor
+                }
             }
+
+            return true
+        } else if (patch > prefsPatch) {
+            versionNumbers?.get(2)?.let {
+                if (it > Preferences.lastAppVersionMajor) {
+                    Preferences.lastAppVersionPatch = patch
+                }
+            }
+
+            return true
         }
+
         return false
     }
 
