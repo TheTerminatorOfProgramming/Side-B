@@ -133,7 +133,7 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
                         binding.sleepTimer.rippleColor = scheme.surfaceColor.toColorStateList()
                     }
                     Mode.AppTheme -> {
-                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
 
                         binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
                         binding.playPauseButton.rippleColor = scheme.surfaceColor.toColorStateList()

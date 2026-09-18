@@ -92,26 +92,6 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
             }
         }
 
-
-        launchAndRepeatWithViewLifecycle {
-            playerViewModel.colorSchemeFlow.collect { scheme ->
-                binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
-                binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
-
-                when (scheme.mode) {
-                    Mode.VibrantColor -> {
-                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
-                    }
-                    Mode.AppTheme -> {
-                        setPlaybackControlsColors(scheme.toolbarColor, scheme.toolbarColor.withAlpha(0.5f))
-                    }
-                    Mode.VibrantGradient -> {
-                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
-                    }
-                }
-            }
-        }
-
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
                 when (scheme.mode) {
@@ -122,12 +102,12 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
                         binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
                     }
                     Mode.AppTheme -> {
-                        setPlaybackControlsColors(scheme.surfaceColor, scheme.toolbarColor.withAlpha(0.5f))
+                        setPlaybackControlsColors(scheme.surfaceColor, scheme.surfaceColor.withAlpha(0.5f))
 
                         binding.shuffleButton.rippleColor = scheme.surfaceColor.toColorStateList()
                         binding.repeatButton.rippleColor = scheme.surfaceColor.toColorStateList()
                     }
-                    Mode.VibrantGradient -> {
+                    Mode.VibrantGradient -> { //CHANGE TO surface color if needed
                         setPlaybackControlsColors(scheme.primaryColor, scheme.primaryColor.withAlpha(0.5f))
 
                         binding.shuffleButton.rippleColor = scheme.primaryColor.toColorStateList()

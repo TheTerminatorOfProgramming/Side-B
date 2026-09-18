@@ -40,14 +40,6 @@
             app:summary="@string/custom_font_summary"
             app:title="@string/custom_font_title" />
 
-        <SwitchPreferenceCompat
-            app:icon="@drawable/ic_security_24dp"
-            app:title="@string/enforce_known_callers_title"
-            app:summary="@string/enforce_known_callers_summary"
-            app:defaultValue="true"
-            app:layout="@layout/list_item_view_switch"
-            app:key="enforce_known_callers"/>
-
     </PreferenceCategory>
 
     <PreferenceCategory

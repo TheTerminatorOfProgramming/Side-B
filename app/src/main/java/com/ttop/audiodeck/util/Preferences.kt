@@ -72,16 +72,6 @@ object Preferences : KoinComponent {
         get() = preferences.getStringSet("requested_permissions", emptySet()).orEmpty()
         set(value) = preferences.edit { putStringSet("requested_permissions", value) }
 
-    /**
-     * When ON (the default), only known callers may browse the media library
-     * (Android Auto, Assistant, etc.). When OFF, any caller is allowed - needed
-     * for unofficial Android-Auto clients or other free media client.
-     *
-     * See [PackageValidator.isAllowedCaller].
-     */
-    val isEnforceKnownCallers: Boolean
-        get() = preferences.getBoolean(ENFORCE_KNOWN_CALLERS, true)
-
     var generalTheme: String
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
@@ -490,4 +480,3 @@ const val LAST_UPDATE_VERSION_PATCH = "last_update_version_patch"
 const val RERUN_ONBOARD_AFTER_UPDATE = "rerun_onboard_after_update"
 const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
-const val ENFORCE_KNOWN_CALLERS = "enforce_known_callers"
