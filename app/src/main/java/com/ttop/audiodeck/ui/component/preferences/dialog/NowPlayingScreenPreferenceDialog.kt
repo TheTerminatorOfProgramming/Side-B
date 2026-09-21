@@ -114,15 +114,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         }
         updateTransition()
 
-        binding.carouselEffect.setTextColor(primaryColor())
-        binding.carouselEffect.textSize = 16f
-        binding.carouselEffect.isChecked = Preferences.isCarouselEffect
-        binding.carouselEffect.setOnClickListener {
-            Preferences.isCarouselEffect = !Preferences.isCarouselEffect
-            binding.carouselEffect.performHapticFeedback()
-        }
-        updateCarousel()
-
         return MaterialAlertDialogBuilder(requireContext(), theme)
             .setTitle(title)
             .setView(binding.root)
@@ -139,7 +130,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         binding.nowPlayingScreenViewPager.performHapticFeedback()
         updateColorScheme()
         updateTransition()
-        updateCarousel()
     }
 
     override fun onPageScrollStateChanged(state: Int) {}
@@ -180,13 +170,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             transitionAdapter?.submitList(supportedTransitions)
             binding.transition.isEnabled = supportedTransitions.size > 1
             binding.transition.setSelection(supportedTransitions.indexOf(selectedTransition))
-        }
-    }
-
-    private fun updateCarousel() {
-        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
-        if (currentItem != null) {
-            binding.carouselEffect.isEnabled = currentItem.supportsCarouselEffect
         }
     }
 

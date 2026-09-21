@@ -14,18 +14,18 @@
 
 package com.ttop.audiodeck.ui.component.transform
 
-import android.content.Context
 import android.view.View
 import androidx.viewpager.widget.ViewPager
+import com.ttop.audiodeck.App
 import kotlin.math.abs
 
-class CarouselPagerTransformer(context: Context) : ViewPager.PageTransformer {
+class CarouselPagerTransformer : ViewPager.PageTransformer {
 
     private val maxTranslateOffsetX: Int
     private var viewPager: ViewPager? = null
 
     init {
-        this.maxTranslateOffsetX = dp2px(context, 180f)
+        this.maxTranslateOffsetX = dp2px()
     }
 
     override fun transformPage(view: View, position: Float) {
@@ -45,8 +45,8 @@ class CarouselPagerTransformer(context: Context) : ViewPager.PageTransformer {
         }
     }
 
-    private fun dp2px(context: Context, dipValue: Float): Int {
-        val m = context.resources.displayMetrics.density
-        return (dipValue * m + 0.5f).toInt()
+    private fun dp2px(): Int {
+        val m = App.appContext.resources.displayMetrics.density
+        return (180f * m + 0.5f).toInt()
     }
 }

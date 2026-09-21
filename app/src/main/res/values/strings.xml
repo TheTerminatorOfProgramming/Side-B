@@ -527,7 +527,7 @@
     <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck</string>
     <string name="cannot_share_this_backup">Cannot share this backup</string>
-    <string name="carousel_effect_title">Carousel Effect</string>
+    <string name="carousel">Carousel</string>
     <string name="cascading">Cascading</string>
     <string name="changes_saved_successfully">Changes saved successfully</string>
     <string name="channel_mono">Mono</string>
@@ -561,6 +561,7 @@
     <string name="could_not_load_the_song_information">Couldn\'t load the track information</string>
     <string name="could_not_restore_data">Couldn\'t not restore data. Verify backup file &amp; retry</string>
     <string name="could_not_save_some_changes">Couldn\'t save some changes</string>
+    <string name="cover_flow">Cover Flow</string>
     <string name="create_a_playlist">An empty playlist will be created. You can add tracks later</string>
     <string name="create_a_playlist_with_one_song">A playlist will be created &amp; one track will be added to it</string>
     <string name="create_a_playlist_with_x_songs">A playlist will be created &amp; %d tracks will be added automatically</string>
@@ -599,6 +600,7 @@
     <string name="follow_system">Auto</string>
     <string name="follow_system_md3">MD3</string>
     <string name="full">Full</string>
+    <string name="gate">Gate</string>
     <string name="genre">Genre</string>
     <string name="genres_label">Genres</string>
     <string name="get_started">Get Started</string>
@@ -720,6 +722,7 @@
     <string name="playlist_updated">Playlist updated</string>
     <string name="playlist_x_not_imported">Playlist %s not imported</string>
     <string name="playlists_label">Playlists</string>
+    <string name="pop">Pop</string>
     <string name="publisher">Publisher</string>
     <string name="put_after_current_track">Put after current track</string>
     <string name="release_years_label">Years</string>

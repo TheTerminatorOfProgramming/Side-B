@@ -278,10 +278,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
 
-    var isCarouselEffect: Boolean
-        get() = preferences.getBoolean(CAROUSEL_EFFECT, false)
-        set(value) = preferences.edit { putBoolean(CAROUSEL_EFFECT, value) }
-
     var isScrollbarCompact: Boolean
         get() = preferences.getBoolean(COMPACT_SCROLLBAR, false)
         set(value) = preferences.edit { putBoolean(COMPACT_SCROLLBAR, value) }
@@ -457,7 +453,6 @@ const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
-const val CAROUSEL_EFFECT = "carousel_effect"
 const val SCAN_MEDIA = "scan_media"
 const val COMPACT_SCROLLBAR = "compact_scrollbar"
 const val COMPACT_SCROLLBAR_TOP_PADDING = "compact_scrollbar_top_padding"

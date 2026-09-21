@@ -543,8 +543,7 @@ private fun ConfigurationStepContent(
     val hapticFeedback = LocalHapticFeedback.current
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
-    val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.AUTO)
-    //val googleFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
+    val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
     val roundArtwork by preferences.observeKeyAsState(ROUND_ARTWORK, false)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
     val navRailGestures by preferences.observeKeyAsState(NAV_RAIL_GESTURES, false)

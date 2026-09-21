@@ -48,7 +48,9 @@ import com.ttop.audiodeck.extensions.resources.AUDIODECK_ANIM_TIME
 import com.ttop.audiodeck.ui.adapters.pager.CustomFragmentStatePagerAdapter
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.component.transform.CarouselPagerTransformer
+import com.ttop.audiodeck.ui.component.transform.CoverFlowPagerTransformer
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
+import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment.ColorReceiver
@@ -56,7 +58,7 @@ import com.ttop.audiodeck.util.LYRICS_ON_COVER
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.FlowPreview
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
+
 
 @SuppressLint("ClickableViewAccessibility")
 class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
@@ -116,20 +118,30 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     }
 
     private fun applyCurrentTransition() {
-        if (nps.supportsCarouselEffect && Preferences.isCarouselEffect) {
-            val metrics = resources.displayMetrics
-            val ratio = metrics.heightPixels.toFloat() / metrics.widthPixels.toFloat()
-            val padding = if (ratio >= 1.777f) 40 else 100
-            viewPager.clipToPadding = false
-            viewPager.setPadding(padding, 0, padding, 0)
-            viewPager.pageMargin = 0
-            viewPager.offscreenPageLimit = 1
-            viewPager.setPageTransformer(false, CarouselPagerTransformer(requireContext()))
-        } else {
-            val (transformer, reverse) = Preferences.getNowPlayingTransition(nps)
-                .transformerFactory(R.id.player_image)
-            viewPager.offscreenPageLimit = 2
-            viewPager.setPageTransformer(reverse, transformer)
+        when (Preferences.nowPlayingScreen.albumCoverLayoutRes) {
+            R.layout.fragment_album_cover_carousel -> {
+                val metrics = resources.displayMetrics
+                val ratio = metrics.heightPixels.toFloat() / metrics.widthPixels.toFloat()
+                val padding = if (ratio >= 1.777f) 40 else 100
+                viewPager.clipToPadding = false
+                viewPager.setPadding(padding, 0, padding, 0)
+                viewPager.pageMargin = 0
+                viewPager.offscreenPageLimit = 1
+                viewPager.setPageTransformer(false, CarouselPagerTransformer())
+            }
+
+            R.layout.fragment_album_cover_cover_flow -> {
+                viewPager.setOffscreenPageLimit(3)
+                viewPager.setPageMargin(20)
+                viewPager.setPageTransformer(false, CoverFlowPagerTransformer())
+            }
+
+            else -> {
+                val (transformer, reverse) = Preferences.getNowPlayingTransition(nps)
+                    .transformerFactory(R.id.player_image)
+                viewPager.offscreenPageLimit = 2
+                viewPager.setPageTransformer(reverse, transformer)
+            }
         }
     }
 
