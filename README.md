@@ -17,7 +17,6 @@
 
 - [Key Features](#key-features)
 - [Screenshots](#screenshots)
-- [Tech Stack](#tech-stack)
 - [Roadmap](#roadmap)
   
 ## Key Features
@@ -41,23 +40,20 @@
 
 ## Screenshots
 
+### Phone
 |<img src="images\3.converted\phone\classic.webp" width="200"/>|<img src="images\3.converted\phone\compact.webp" width="200"/>|<img src="images\3.converted\phone\full.webp" width="200"/>|<img src="images\3.converted\phone\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-## Tech Stack
+### Tablet/Foldable Portrait
+|<img src="images\3.converted\tablet\portrait\classic.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\compact.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\full.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\simple.webp" width="200"/>|
+|:-----:	|:-----:	|:-----:	|:-----:	|
+| Classic 	| Compact 	| Full 	| Simple 	|
 
-| Layer                   | Technology                                                     |
-|:------------------------|:---------------------------------------------------------------|
-| Audio Engine         | [Media3 ExoPlayer](https://developer.android.com/media/media3) |
-| Architecture         | MVVM + Repository Pattern                                      |
-| Persistence          | Room Database                                                  |
-| Dependency Injection | [Koin](https://insert-koin.io/)                                |
-| Async                | Kotlin Coroutines & Flow                                       |
-| UI                   | Android Views + Jetpack Compose (hybrid)                       |
-| Image Loading        | [Coil](https://coil-kt.github.io/coil/)                        |
-| Design               | Material 3 / Material You                                      |
-| Language            | Kotlin                                                          |
+### Tablet/Foldable Landscape
+|<img src="images\3.converted\tablet\landscape\classic.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\compact.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\full.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\simple.webp" width="200"/>|
+|:-----:	|:-----:	|:-----:	|:-----:	|
+| Classic 	| Compact 	| Full 	| Simple 	|
 
 ## Roadmap
 
@@ -68,12 +64,23 @@
 - [ ] Enhanced artist pages (separate albums and singles visually)
 - [ ] Jellyfin & Navidrome integration
 
+## 🙌 Credits
+
+Build upon the work of: [Booming Music](https://github.com/mardous/BoomingMusic). Also thanks to:
+
+- [Gramophone](https://github.com/FoedusProgramme/Gramophone)
+- [AutoEq](https://github.com/jaakkopasanen/AutoEq)
+- [AMLV](https://github.com/dokar3/amlv)
+- [LRCLib](https://lrclib.net/)
+- [Better Lyrics](https://better-lyrics.boidu.dev/)
+- [Lyrically API](https://lyrics.paxsenix.org/) (by [Alex](https://github.com/Paxsenix0))
+
 ## License
 
 ```
 GNU General Public License - Version 3
 
-Copyright (C) 2025 Christians Martínez Alvarado
+Copyright (C) 2025 TheTerminatorOfProgramming
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
