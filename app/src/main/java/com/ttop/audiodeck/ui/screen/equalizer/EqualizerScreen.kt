@@ -41,6 +41,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -115,6 +116,8 @@ import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.MIME_TYPE_PLAIN_TEXT
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
@@ -613,8 +616,8 @@ fun EqualizerScreen(
                         enabled = eqState.isUsable
                     )
                 ),
-                isFromPlayer = false,
-                playerColorScheme = playerColorScheme,
+                surfaceColor = Color(LocalContext.current.surfaceColor()),
+                primaryColor = Color(LocalContext.current.primaryColor()),
                 colors = MenuColors(
                     containerColor = playerColorScheme.primary,
                     actionContainerColor = playerColorScheme.surface,
@@ -1898,7 +1901,6 @@ private fun ProfileCheckDialog(
                         if (profile.isCustom.not()) {
                             val isChecked = selectedProfiles.contains(profile)
                             DialogListItemWithCheckBox(
-                                playerColorScheme = playerColorScheme,
                                 title = profile.name,
                                 onClick = {
                                     if (isChecked) {
@@ -1907,6 +1909,22 @@ private fun ProfileCheckDialog(
                                         selectedProfiles.add(profile)
                                     }
                                 },
+                                textColor = playerColorScheme.primary,
+                                colors = CheckboxColors(
+                                    checkedCheckmarkColor = playerColorScheme.surface,
+                                    uncheckedCheckmarkColor = Color.Transparent,
+                                    disabledCheckmarkColor = playerColorScheme.surface.copy(0.5f),
+                                    checkedBoxColor = playerColorScheme.primary,
+                                    uncheckedBoxColor = Color.Transparent,
+                                    disabledCheckedBoxColor = playerColorScheme.surface.copy(0.5f),
+                                    disabledUncheckedBoxColor = Color.Transparent,
+                                    disabledIndeterminateBoxColor = playerColorScheme.primary,
+                                    checkedBorderColor = playerColorScheme.primary,
+                                    uncheckedBorderColor = playerColorScheme.primary,
+                                    disabledBorderColor = playerColorScheme.primary,
+                                    disabledUncheckedBorderColor = playerColorScheme.primary,
+                                    disabledIndeterminateBorderColor = playerColorScheme.primary,
+                                ),
                                 isSelected = isChecked,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                                 modifier = Modifier.clip(RoundedCornerShape(8.dp))

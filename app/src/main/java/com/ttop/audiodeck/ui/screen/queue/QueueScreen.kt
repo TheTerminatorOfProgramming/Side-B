@@ -421,8 +421,8 @@ fun QueueScreen(
                             LocalContext.current.primaryColor()
                         )
                     ),
-                    isFromPlayer = isFromPlayer,
-                    playerColorScheme = playerColorScheme
+                    surfaceColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor()),
+                    primaryColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor())
                 )
             }
         }
@@ -721,7 +721,7 @@ private fun QueueItemMenu(
                 LocalContext.current.primaryColor()
             )
         ),
-        isFromPlayer = isFromPlayer,
-        playerColorScheme = playerColorScheme
+        surfaceColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor()),
+        primaryColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor())
     )
 }

@@ -25,12 +25,14 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.isGone
-import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
+import coil3.load
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
 import com.ttop.audiodeck.coil.albumImage
 import com.ttop.audiodeck.coil.artistImage
+import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
@@ -38,7 +40,12 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.media.*
+import com.ttop.audiodeck.extensions.media.albumInfo
+import com.ttop.audiodeck.extensions.media.artistInfo
+import com.ttop.audiodeck.extensions.media.asNumberOfSongs
+import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.ISearchCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
@@ -147,6 +154,9 @@ open class SearchAdapter(
                 holder.text2?.visibility = View.GONE
                 holder.title?.setTextColor(activity.primaryColor())
                 holder.text?.setTextColor(activity.primaryColor())
+                holder.image?.load(genre) {
+                    placeholderDrawableRes(holder.image.context, DEFAULT_GENRE_IMAGE)
+                }
             }
 
             else -> holder.title?.text = dataSet[position].toString()
@@ -242,10 +252,6 @@ open class SearchAdapter(
                 } else {
                     View.GONE
                 }
-            }
-
-            if (itemViewType == GENRE) {
-                image?.isVisible = false
             }
         }
     }

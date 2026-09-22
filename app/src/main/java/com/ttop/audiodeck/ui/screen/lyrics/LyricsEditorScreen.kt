@@ -52,6 +52,8 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -91,6 +93,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -114,6 +117,8 @@ import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.openUrl
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
@@ -475,8 +480,8 @@ fun LyricsEditorScreen(
                                     onClick = { undoChanges() }
                                 )
                             ),
-                            isFromPlayer = true,
-                            playerColorScheme = playerColorScheme
+                            surfaceColor = playerColorScheme.surface,
+                            primaryColor = playerColorScheme.primary
                         )
                     }
                 }
@@ -695,8 +700,12 @@ private fun LyricsSearchDialog(
     }
 
     AlertDialog(
+        containerColor = playerColorScheme.surface,
         onDismissRequest = onDismissRequest,
-        title = { Text(title) },
+        title = {
+            Text(text = title,
+                color = playerColorScheme.primary
+            )},
         text = {
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
                 item {
@@ -704,7 +713,21 @@ private fun LyricsSearchDialog(
                         value = searchTitle,
                         onValueChange = { searchTitle = it },
                         label = { Text(stringResource(R.string.title)) },
-                        placeholder = { Text(song.title) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = playerColorScheme.primary,
+                            focusedTextColor = playerColorScheme.primary,
+                            focusedLabelColor = playerColorScheme.primary,
+                            focusedPrefixColor = playerColorScheme.primary,
+                            focusedSuffixColor = playerColorScheme.primary,
+                            unfocusedBorderColor = playerColorScheme.primary,
+                            unfocusedTextColor = playerColorScheme.primary,
+                            unfocusedLabelColor = playerColorScheme.primary,
+                            unfocusedPrefixColor = playerColorScheme.primary,
+                            unfocusedSuffixColor = playerColorScheme.primary,
+                        ),
+                        placeholder = { Text(
+                            song.title,
+                            color = playerColorScheme.primary) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -717,7 +740,21 @@ private fun LyricsSearchDialog(
                         value = searchArtist,
                         onValueChange = { searchArtist = it },
                         label = { Text(stringResource(R.string.artist)) },
-                        placeholder = { Text(song.artistName) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = playerColorScheme.primary,
+                            focusedTextColor = playerColorScheme.primary,
+                            focusedLabelColor = playerColorScheme.primary,
+                            focusedPrefixColor = playerColorScheme.primary,
+                            focusedSuffixColor = playerColorScheme.primary,
+                            unfocusedBorderColor = playerColorScheme.primary,
+                            unfocusedTextColor = playerColorScheme.primary,
+                            unfocusedLabelColor = playerColorScheme.primary,
+                            unfocusedPrefixColor = playerColorScheme.primary,
+                            unfocusedSuffixColor = playerColorScheme.primary,
+                        ),
+                        placeholder = { Text(
+                            song.artistName,
+                            color = playerColorScheme.surface) },
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words
                         ),
@@ -732,6 +769,7 @@ private fun LyricsSearchDialog(
                     item {
                         Text(
                             text = stringResource(R.string.allow_lyrics_download_from),
+                            color = playerColorScheme.primary,
                             style = MaterialTheme.typography.labelMedium,
                             overflow = TextOverflow.Ellipsis,
                             maxLines = 1,
@@ -745,6 +783,22 @@ private fun LyricsSearchDialog(
                         DialogListItemWithCheckBox(
                             title = it.displayName,
                             isSelected = it in selectedProviders,
+                            textColor = playerColorScheme.primary,
+                            colors = CheckboxColors(
+                                checkedCheckmarkColor = playerColorScheme.surface,
+                                uncheckedCheckmarkColor = Color.Transparent,
+                                disabledCheckmarkColor = playerColorScheme.surface.copy(0.5f),
+                                checkedBoxColor = playerColorScheme.primary,
+                                uncheckedBoxColor = Color.Transparent,
+                                disabledCheckedBoxColor = playerColorScheme.surface.copy(0.5f),
+                                disabledUncheckedBoxColor = Color.Transparent,
+                                disabledIndeterminateBoxColor = playerColorScheme.primary,
+                                checkedBorderColor = playerColorScheme.primary,
+                                uncheckedBorderColor = playerColorScheme.primary,
+                                disabledBorderColor = playerColorScheme.primary,
+                                disabledUncheckedBorderColor = playerColorScheme.primary,
+                                disabledIndeterminateBorderColor = playerColorScheme.primary,
+                            ),
                             onClick = {
                                 if (it in selectedProviders) {
                                     selectedProviders.remove(it)
@@ -752,7 +806,6 @@ private fun LyricsSearchDialog(
                                     selectedProviders.add(it)
                                 }
                             },
-                            playerColorScheme = playerColorScheme,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                             modifier = Modifier.clip(RoundedCornerShape(8.dp))
                         )
@@ -769,6 +822,12 @@ private fun LyricsSearchDialog(
                         selectedProviders
                     )
                 },
+                colors = ButtonColors(
+                    containerColor = playerColorScheme.primary,
+                    contentColor = playerColorScheme.surface,
+                    disabledContainerColor = playerColorScheme.primary.copy(0.5f),
+                    disabledContentColor =playerColorScheme.surface.copy(0.5f),
+                ),
                 enabled = !showProviders || selectedProviders.isNotEmpty()
             ) {
                 Text(stringResource(R.string.continue_action))
@@ -988,8 +1047,8 @@ private fun LyricsEditorBottomBar(
                 overflowIconColor = playerColorScheme.surface,
                 overflowContainerColor = playerColorScheme.primary
             ),
-            isFromPlayer = true,
-            playerColorScheme = playerColorScheme
+            surfaceColor = playerColorScheme.surface,
+            primaryColor = playerColorScheme.primary
         )
     }
 }

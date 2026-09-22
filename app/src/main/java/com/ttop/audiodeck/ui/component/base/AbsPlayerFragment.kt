@@ -312,7 +312,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
                     GestureType.Fling.DIRECTION_UP -> {
                         when (Preferences.nowPlayingScreen) {
-                            NowPlayingScreen.Default -> {
+                            NowPlayingScreen.Classic -> {
                                 if (requireContext().resources.isTablet) {
                                     if (!requireContext().resources.isLandscape) {
                                         goToDestination(

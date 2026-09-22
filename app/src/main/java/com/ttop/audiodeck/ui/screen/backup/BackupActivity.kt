@@ -55,6 +55,7 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,6 +66,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -167,7 +169,6 @@ class BackupActivity : AbsThemeActivity() {
         onBack: () -> Unit,
         context: Context,
         viewModel: BackupViewModel = koinActivityViewModel(),
-        playerViewModel: PlayerViewModel = koinActivityViewModel()
     ) {
         val context = LocalContext.current
         val activity = LocalActivity.current
@@ -177,10 +178,6 @@ class BackupActivity : AbsThemeActivity() {
         var showRestartDialog by rememberSaveable { mutableStateOf(false) }
         var backupToDelete by remember { mutableStateOf<BackupFile?>(null) }
         var backupToRestore by remember { mutableStateOf<BackupFileWithMetadata?>(null) }
-
-        val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
-        )
 
         val folderPickerLauncher = rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
             viewModel.setBackupDirectory(uri)
@@ -251,7 +248,6 @@ class BackupActivity : AbsThemeActivity() {
 
         if (showCreateBackupDialog) {
             CreateBackupDialog(
-                playerColorScheme = playerColorScheme,
                 onDismiss = { showCreateBackupDialog = false },
                 onConfirm = { name, contents ->
                     showCreateBackupDialog = false
@@ -301,7 +297,6 @@ class BackupActivity : AbsThemeActivity() {
                     viewModel.restoreBackup(backupFileWithMetadata.uri, selectedContent)
                     backupToRestore = null
                 },
-                playerColorScheme = playerColorScheme,
                 backupFileWithMetadata = backupFileWithMetadata
             )
         }
@@ -327,7 +322,6 @@ class BackupActivity : AbsThemeActivity() {
                             onClick = { folderPickerLauncher.launch(null) }
                         )
                     ),
-                    playerColorScheme = playerColorScheme,
                     colors = MenuColors(
                         containerColor = Color(LocalContext.current.primaryColor()),
                         actionContainerColor = Color(LocalContext.current.surfaceColor()),
@@ -335,7 +329,8 @@ class BackupActivity : AbsThemeActivity() {
                         overflowContainerColor = Color(LocalContext.current.surfaceColor()),
                         overflowIconColor = Color(LocalContext.current.primaryColor()),
                     ),
-                    isFromPlayer = false
+                    surfaceColor = Color(LocalContext.current.surfaceColor()),
+                    primaryColor = Color(LocalContext.current.primaryColor())
                 )
             }
         ) { paddingValues ->
@@ -489,12 +484,14 @@ class BackupActivity : AbsThemeActivity() {
                     IconButton(onClick = onShareClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_share_24dp),
+                            tint = Color(LocalContext.current.surfaceColor()),
                             contentDescription = stringResource(R.string.share_backup)
                         )
                     }
                     IconButton(onClick = onDeleteClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_24dp),
+                            tint = Color(LocalContext.current.surfaceColor()),
                             contentDescription = stringResource(R.string.delete_action)
                         )
                     }
@@ -507,6 +504,7 @@ class BackupActivity : AbsThemeActivity() {
         ) {
             Text(
                 text = backup.name,
+                color = Color(LocalContext.current.surfaceColor()),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1
             )
@@ -595,7 +593,6 @@ class BackupActivity : AbsThemeActivity() {
 
     @Composable
     private fun CreateBackupDialog(
-        playerColorScheme: PlayerColorScheme,
         onDismiss: () -> Unit,
         onConfirm: (String, List<BackupContent>) -> Unit
     ) {
@@ -605,11 +602,22 @@ class BackupActivity : AbsThemeActivity() {
             onDismiss = onDismiss,
             onConfirm = { onConfirm(name, it) },
             title = stringResource(R.string.select_content_to_backup),
-            playerColorScheme = playerColorScheme,
             message = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(LocalContext.current.primaryColor()),
+                        focusedTextColor = Color(LocalContext.current.primaryColor()),
+                        focusedLabelColor = Color(LocalContext.current.primaryColor()),
+                        focusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                        focusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                        unfocusedBorderColor = Color(LocalContext.current.primaryColor()),
+                        unfocusedTextColor = Color(LocalContext.current.primaryColor()),
+                        unfocusedLabelColor = Color(LocalContext.current.primaryColor()),
+                        unfocusedPrefixColor = Color(LocalContext.current.primaryColor()),
+                        unfocusedSuffixColor = Color(LocalContext.current.primaryColor()),
+                    ),
                     label = { Text(stringResource(R.string.backup_file_name)) },
                     isError = name.length > maxLength,
                     suffix = { Text("${name.length}/$maxLength") },
@@ -626,7 +634,6 @@ class BackupActivity : AbsThemeActivity() {
     private fun RestoreContentDialog(
         onDismiss: () -> Unit,
         onConfirm: (List<BackupContent>) -> Unit,
-        playerColorScheme: PlayerColorScheme,
         backupFileWithMetadata: BackupFileWithMetadata,
     ) {
         val availableContents = backupFileWithMetadata.metadata.contents
@@ -637,7 +644,6 @@ class BackupActivity : AbsThemeActivity() {
             onDismiss = onDismiss,
             title = stringResource(R.string.select_content_to_restore),
             contents = availableContents,
-            playerColorScheme = playerColorScheme,
             message = {
                 BackupMetadataInfo(backupFileWithMetadata.metadata)
             }
@@ -650,7 +656,6 @@ class BackupActivity : AbsThemeActivity() {
         onDismiss: () -> Unit,
         title: String,
         contents: List<BackupContent> = BackupContent.entries.toList(),
-        playerColorScheme: PlayerColorScheme,
         message: @Composable (() -> Unit)? = null
     ) {
         val selectedContent = remember {
@@ -659,7 +664,11 @@ class BackupActivity : AbsThemeActivity() {
         }
 
         AlertDialog(
-            title = { Text(title) },
+            containerColor = Color(LocalContext.current.surfaceColor()),
+            title = {
+                Text(text = title,
+                    color = Color(LocalContext.current.primaryColor())
+                )},
             text = {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -672,6 +681,21 @@ class BackupActivity : AbsThemeActivity() {
                         val isChecked = selectedContent.contains(content)
                         DialogListItemWithCheckBox(
                             title = stringResource(content.titleRes()),
+                            colors = CheckboxColors(
+                                checkedCheckmarkColor = Color(LocalContext.current.surfaceColor()),
+                                uncheckedCheckmarkColor = Color.Transparent,
+                                disabledCheckmarkColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
+                                checkedBoxColor = Color(LocalContext.current.primaryColor()),
+                                uncheckedBoxColor = Color.Transparent,
+                                disabledCheckedBoxColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
+                                disabledUncheckedBoxColor = Color.Transparent,
+                                disabledIndeterminateBoxColor = Color(LocalContext.current.primaryColor()),
+                                checkedBorderColor = Color(LocalContext.current.primaryColor()),
+                                uncheckedBorderColor = Color(LocalContext.current.primaryColor()),
+                                disabledBorderColor = Color(LocalContext.current.primaryColor()),
+                                disabledUncheckedBorderColor = Color(LocalContext.current.primaryColor()),
+                                disabledIndeterminateBorderColor = Color(LocalContext.current.primaryColor()),
+                            ),
                             onClick = {
                                 if (isChecked) {
                                     selectedContent.remove(content)
@@ -684,7 +708,6 @@ class BackupActivity : AbsThemeActivity() {
                                 horizontal = 8.dp,
                                 vertical = 12.dp
                             ),
-                            playerColorScheme = playerColorScheme,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp))
                         )
                     }
@@ -695,12 +718,14 @@ class BackupActivity : AbsThemeActivity() {
                     onClick = { onConfirm(selectedContent) },
                     enabled = selectedContent.isNotEmpty()
                 ) {
-                    Text(stringResource(android.R.string.ok))
+                    Text(text = stringResource(android.R.string.ok),
+                        color = Color(LocalContext.current.surfaceColor()))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel))
+                    Text(text = stringResource(android.R.string.cancel),
+                        color = Color(LocalContext.current.primaryColor()))
                 }
             },
             onDismissRequest = onDismiss
@@ -752,32 +777,32 @@ class BackupActivity : AbsThemeActivity() {
             if (isLegacy) {
                 MetadataWarning(
                     text = stringResource(R.string.backup_warning_legacy_format),
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    containerColor = Color(LocalContext.current.primaryColor()),
+                    contentColor = Color(LocalContext.current.surfaceColor())
                 )
             }
 
             if (isIncompatibleSchema) {
                 MetadataWarning(
                     text = stringResource(R.string.backup_warning_database_ver),
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    containerColor = Color(LocalContext.current.primaryColor()),
+                    contentColor = Color(LocalContext.current.surfaceColor())
                 )
             }
 
             if (metadata.isNewerFormat) {
                 MetadataWarning(
                     text = stringResource(R.string.backup_warning_ver_newer),
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    containerColor = Color(LocalContext.current.primaryColor()),
+                    contentColor = Color(LocalContext.current.surfaceColor())
                 )
             }
 
             if (isNewerApp) {
                 MetadataWarning(
                     text = stringResource(R.string.backup_warning_app_ver_newer),
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    containerColor = Color(LocalContext.current.primaryColor()),
+                    contentColor = Color(LocalContext.current.surfaceColor())
                 )
             }
         }

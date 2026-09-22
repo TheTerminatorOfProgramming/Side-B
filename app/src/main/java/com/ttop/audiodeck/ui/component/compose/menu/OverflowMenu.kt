@@ -85,8 +85,8 @@ class MenuColors(
 
 @Composable
 fun TopAppBarMenu(
-    isFromPlayer: Boolean,
-    playerColorScheme: PlayerColorScheme,
+    surfaceColor: Color,
+    primaryColor: Color,
     items: Collection<MenuItem>,
     modifier: Modifier = Modifier,
     showItemIcons: Boolean = false,
@@ -140,8 +140,8 @@ fun TopAppBarMenu(
 
         if (dropDownItems.isNotEmpty()) {
             OverflowMenu(
-                isFromPlayer = isFromPlayer,
-                playerColorScheme = playerColorScheme,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
                 items = dropDownItems,
                 showItemIcons = showItemIcons,
                 colors = colors,
@@ -155,8 +155,8 @@ fun TopAppBarMenu(
 
 @Composable
 fun OverflowMenu(
-    isFromPlayer: Boolean,
-    playerColorScheme: PlayerColorScheme,
+    surfaceColor: Color,
+    primaryColor: Color,
     items: Collection<MenuItem>,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -199,8 +199,8 @@ fun OverflowMenu(
         }
 
         DropDownMenuInternal(
-            isFromPlayer = isFromPlayer,
-            playerColorScheme = playerColorScheme,
+            surfaceColor = surfaceColor,
+            primaryColor = primaryColor,
             items = items,
             expanded = expanded,
             showIcons = showItemIcons,
@@ -212,9 +212,8 @@ fun OverflowMenu(
 
 @Composable
 private fun DropDownMenuInternal(
-    isFromPlayer: Boolean,
-    playerColorScheme: PlayerColorScheme,
-    context: Context = LocalContext.current,
+    surfaceColor: Color,
+    primaryColor: Color,
     items: Collection<MenuItem>,
     expanded: Boolean,
     showIcons: Boolean,
@@ -234,7 +233,7 @@ private fun DropDownMenuInternal(
                         text = {
                             Text(
                                 text = it.text,
-                                color = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
+                                color = surfaceColor,
                             )
                         },
                         leadingIcon = if (showIcons) {
@@ -243,7 +242,7 @@ private fun DropDownMenuInternal(
                                     Icon(
                                         painter = it.icon,
                                         contentDescription = null,
-                                        tint = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
+                                        tint = surfaceColor,
                                     )
                                 }
                             }
@@ -257,10 +256,10 @@ private fun DropDownMenuInternal(
                                         selected = it.isChecked,
                                         enabled = it.enabled,
                                         colors =  RadioButtonColors(
-                                            selectedColor = playerColorScheme.surface,
-                                            unselectedColor = playerColorScheme.surface,
-                                            disabledSelectedColor = playerColorScheme.surface.copy(0.5f),
-                                            disabledUnselectedColor = playerColorScheme.surface.copy(0.5f)
+                                            selectedColor = surfaceColor,
+                                            unselectedColor = surfaceColor,
+                                            disabledSelectedColor = surfaceColor.copy(0.5f),
+                                            disabledUnselectedColor = surfaceColor.copy(0.5f)
                                         ),
                                         onClick = null
                                     )
@@ -269,9 +268,9 @@ private fun DropDownMenuInternal(
                                         checked = it.isChecked,
                                         enabled = it.enabled,
                                         colors = CheckboxDefaults.colors(
-                                            checkedColor = playerColorScheme.surface,
-                                            uncheckedColor = playerColorScheme.surface,
-                                            checkmarkColor = playerColorScheme.primary,
+                                            checkedColor = surfaceColor,
+                                            uncheckedColor = surfaceColor,
+                                            checkmarkColor = primaryColor,
                                         ),
                                         onCheckedChange = null
                                     )

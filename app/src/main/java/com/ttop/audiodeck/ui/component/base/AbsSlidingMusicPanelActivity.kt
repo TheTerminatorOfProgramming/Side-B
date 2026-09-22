@@ -556,7 +556,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         if (panelState == STATE_EXPANDED) {
             val isColorLight = paletteColor.isColorLight
             when (nowPlayingScreen) {
-                NowPlayingScreen.Default -> {
+                NowPlayingScreen.Classic -> {
                     setLightStatusBar(isColorLight)
                     setLightNavigationBar(isColorLight)
                 }

@@ -103,7 +103,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
 
     var nowPlayingScreen: NowPlayingScreen
-        get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Default)
+        get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Classic)
         set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
 
     var showLyricsOnCover: Boolean

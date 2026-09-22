@@ -63,7 +63,7 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
         get() = controlsFragment
 
     override val colorSchemeMode: PlayerColorSchemeMode
-        get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Default)
+        get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Classic)
 
     override val playerToolbar: Toolbar
         get() = binding.toolbar

@@ -36,7 +36,7 @@ enum class NowPlayingScreen(
     val supportsCoverLyrics: Boolean,
     val supportsCustomCornerRadius: Boolean
 ) {
-    Default(
+    Classic(
         R.string.classic,
         R.drawable.classic,
         R.layout.fragment_album_cover_default,
@@ -75,7 +75,7 @@ enum class NowPlayingScreen(
                 PlayerColorSchemeMode.VibrantColor
             )
 
-            Default,
+            Classic,
             Compact,
             Simple -> listOf(
                 PlayerColorSchemeMode.AppTheme,
@@ -92,7 +92,7 @@ enum class NowPlayingScreen(
 
     val supportedTransitions: List<PlayerTransition>
         get() = when (this) {
-            Default,
+            Classic,
             Full,
             Compact,
             Simple -> listOf(

@@ -17,6 +17,7 @@
 package com.ttop.audiodeck.data.model
 
 import android.net.Uri
+import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import java.util.Objects
@@ -41,6 +42,9 @@ data class Album(
 
     val duration: Long
         get() = songs.sumOf { it.duration }
+
+    val sortedSongs: List<Song>
+        get() = with(SongSortMode.AlbumSongs) { songs.sorted() }
 
     val isSingle: Boolean
         get() = songCount == 1
