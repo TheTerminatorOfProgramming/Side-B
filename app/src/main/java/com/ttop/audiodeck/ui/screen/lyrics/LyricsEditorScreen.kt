@@ -117,8 +117,6 @@ import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.openUrl
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup

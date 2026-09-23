@@ -15,7 +15,6 @@
             style="?navigationRailStyle"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            app:headerLayout="@layout/header"
             app:itemHorizontalTranslationEnabled="false"
             app:menu="@menu/menu_bottom_navigation"
             app:expandedMaxWidth="160dp"

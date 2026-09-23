@@ -92,7 +92,6 @@ import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
 import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
-import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
@@ -247,7 +246,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible =
                 true
 
-            findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.isVisible = true
         } else {
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible =
                 true
@@ -260,8 +258,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
             findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible =
                 false
-
-            findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.isVisible = false
         }
     }
 
@@ -303,11 +299,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(COMPACT_SCROLLBAR)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }

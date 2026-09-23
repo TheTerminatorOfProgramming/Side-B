@@ -94,7 +94,6 @@ import androidx.core.app.ShareCompat
 import androidx.core.content.pm.PackageInfoCompat
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.local.backup.BackupComponent
 import com.ttop.audiodeck.data.local.backup.BackupContent
 import com.ttop.audiodeck.data.local.backup.BackupFile
@@ -116,7 +115,6 @@ import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.component.compose.menu.MenuColors
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel

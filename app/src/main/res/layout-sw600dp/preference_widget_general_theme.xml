@@ -44,61 +44,50 @@
                     app:strokeColor="?colorPrimary" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/custom_white_purple"
+                    android:id="@+id/custom_dockers"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="80dp"
                     android:backgroundTint="@color/chip_selector_color"
+                    android:layout_weight="1"
                     android:singleLine="true"
-                    android:text="@string/custom_theme_white_purple"
+                    android:text="@string/custom_theme_dockers"
                     android:textColor="@color/chip_selector_color_reversed"
                     app:strokeColor="?colorPrimary" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/custom_yellow_blue"
+                    android:id="@+id/custom_wce"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="80dp"
                     android:backgroundTint="@color/chip_selector_color"
                     android:singleLine="true"
                     android:layout_weight="1"
-                    android:text="@string/custom_theme_yellow_blue"
+                    android:text="@string/custom_theme_wce"
                     android:textColor="@color/chip_selector_color_reversed"
                     app:strokeColor="?colorPrimary" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/custom_red_blue"
+                    android:id="@+id/custom_hero"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="80dp"
                     android:backgroundTint="@color/chip_selector_color"
                     android:singleLine="true"
                     android:layout_weight="1"
-                    android:text="@string/custom_theme_red_blue"
+                    android:text="@string/custom_theme_hero"
                     android:textColor="@color/chip_selector_color_reversed"
                     app:strokeColor="?colorPrimary" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/custom_green_purple"
+                    android:id="@+id/custom_villain"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="80dp"
                     android:backgroundTint="@color/chip_selector_color"
                     android:singleLine="true"
                     android:layout_weight="1"
-                    android:text="@string/custom_theme_green_purple"
-                    android:textColor="@color/chip_selector_color_reversed"
-                    app:strokeColor="?colorPrimary" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/custom_red_black"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="80dp"
-                    android:backgroundTint="@color/chip_selector_color"
-                    android:singleLine="true"
-                    android:layout_weight="1"
-                    android:text="@string/custom_theme_red_black"
+                    android:text="@string/custom_theme_villain"
                     android:textColor="@color/chip_selector_color_reversed"
                     app:strokeColor="?colorPrimary" />
 

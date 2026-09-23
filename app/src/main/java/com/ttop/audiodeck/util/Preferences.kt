@@ -179,8 +179,7 @@ object Preferences : KoinComponent {
             MetadataField(
                 content,
                 content == MetadataField.Content.Extension ||
-                        content == MetadataField.Content.Bitrate ||
-                        content == MetadataField.Content.SampleRate
+                        content == MetadataField.Content.Bitrate
             )
         }
 
@@ -327,10 +326,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
 
-    var navRailExpandGestures: Boolean
-        get() = preferences.getBoolean(NAV_RAIL_GESTURES, false)
-        set(value) = preferences.edit { putBoolean(NAV_RAIL_GESTURES, value) }
-
     var themeScrollX: Int
         get() = preferences.getInt(THEME_SCROLL_X, 0)
         set(value) = preferences.edit { putInt(THEME_SCROLL_X, value) }
@@ -368,11 +363,10 @@ interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
         const val MD3 = "md3"
-        const val WHITEPURPLE = "whitepurple"
-        const val YELLOWBLUE = "yellowblue"
-        const val GREENPURPLE = "greenpurple"
-        const val REDBLUE = "redblue"
-        const val REDBLACK = "redblack"
+        const val DOCKERS = "dockers"
+        const val WCE = "wce"
+        const val VILLAIN = "villain"
+        const val HERO = "hero"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
@@ -467,7 +461,6 @@ const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
 const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
-const val NAV_RAIL_GESTURES = "nav_rail_gestures"
 const val THEME_SCROLL_X = "theme_scroll_x"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"

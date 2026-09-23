@@ -254,8 +254,6 @@
     <string name="blacklist_title">Blacklist</string>
     <string name="compact_scrollbar_summary">Have the scrollbar only use half the screen size for the height for easy access</string>
     <string name="compact_scrollbar_title">Compact Scrollbar</string>
-    <string name="nav_rail_expand_gestures_summary">Use gestures to expand/compact the navigation rail instead of the button</string>
-    <string name="nav_rail_expand_gestures_title">Navigation Rail Gestures</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder</string>
     <string name="recursive_folder_actions_title">Actions Affecting Subfolders</string>
     <string name="trash_music_summary">Send deleted files to trash</string>
@@ -546,7 +544,6 @@
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>
     <string name="close_action">Close</string>
-    <string name="collapse">Collapse</string>
     <string name="comment">Comment</string>
     <string name="compact">Compact</string>
     <string name="compact_song_view">Compact track view</string>
@@ -568,11 +565,10 @@
     <string name="create_action">Create</string>
     <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'</string>
-    <string name="custom_theme_red_blue">Hero</string>
-    <string name="custom_theme_green_purple">Joker</string>
-    <string name="custom_theme_red_black">Widow</string>
-    <string name="custom_theme_white_purple">Freo</string>
-    <string name="custom_theme_yellow_blue">WCE</string>
+    <string name="custom_theme_dockers">Freo</string>
+    <string name="custom_theme_hero">Hero</string>
+    <string name="custom_theme_villain">Villain</string>
+    <string name="custom_theme_wce">WCE</string>
     <string name="data_restored_successfully">Data restored successfully</string>
     <string name="delete_action">Delete</string>
     <string name="delete_playlist_title">Delete playlist</string>

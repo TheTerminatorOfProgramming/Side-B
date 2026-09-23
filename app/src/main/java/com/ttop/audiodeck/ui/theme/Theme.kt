@@ -35,44 +35,25 @@ private val md3LightScheme = lightColorScheme(
     surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_50)),
 )
 
-private val whitePurpleDarkScheme = darkColorScheme(
+private val dockersScheme = darkColorScheme(
     primary = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
     surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
 )
 
-private val greenPurpleDarkScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.green_light)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
-)
-
-private val greenPurpleLightScheme = lightColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.green_dark)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_light)),
-)
-
-private val redBlueDarkScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.blue_light)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.red_dark)),
-)
-
-private val redBlueLightScheme = lightColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.blue_dark)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.red_light)),
-)
-
-private val yellowBlueDarkScheme = darkColorScheme(
+private val wceScheme = darkColorScheme(
     primary = Color(ContextCompat.getColor(App.appContext, R.color.yellow_dark)),
     surface = Color(ContextCompat.getColor(App.appContext, R.color.blue_dark)),
 )
 
-private val redBlackDarkScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.red_light)),
-    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
+
+private val villainScheme = darkColorScheme(
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.green_light)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
 )
 
-private val redBlackLightScheme = lightColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.red_dark)),
-    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
+private val heroScheme = darkColorScheme(
+    primary = Color(ContextCompat.getColor(App.appContext, R.color.yellow_dark)),
+    surface = Color(ContextCompat.getColor(App.appContext, R.color.red_dark)),
 )
 
 @Composable
@@ -92,29 +73,10 @@ fun AudioDeckTheme(
                     md3LightScheme
                 }
             }
-            GeneralTheme.WHITEPURPLE -> whitePurpleDarkScheme
-            GeneralTheme.YELLOWBLUE -> yellowBlueDarkScheme
-            GeneralTheme.GREENPURPLE -> {
-                if (isSystemInDarkTheme()) {
-                    greenPurpleDarkScheme
-                }else {
-                    greenPurpleLightScheme
-                }
-            }
-            GeneralTheme.REDBLUE -> {
-                if (isSystemInDarkTheme()) {
-                    redBlueDarkScheme
-                }else {
-                    redBlueLightScheme
-                }
-            }
-            GeneralTheme.REDBLACK -> {
-                if (isSystemInDarkTheme()) {
-                    redBlackDarkScheme
-                }else {
-                    redBlackLightScheme
-                }
-            }
+            GeneralTheme.DOCKERS -> dockersScheme
+            GeneralTheme.WCE -> wceScheme
+            GeneralTheme.VILLAIN -> villainScheme
+            GeneralTheme.HERO -> heroScheme
             else -> {
                 if (isSystemInDarkTheme()) {
                     darkScheme

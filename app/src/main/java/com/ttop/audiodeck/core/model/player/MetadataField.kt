@@ -44,13 +44,13 @@ class MetadataField(
 
     @Serializable
     enum class Content(val displayNameRes: Int, val key: String?) {
+        Extension(R.string.label_file_extension, null),
+        Bitrate(R.string.label_bit_rate, null),
         Album(R.string.album, MetadataReader.ALBUM),
         AlbumArtist(R.string.album_artist, MetadataReader.ALBUM_ARTIST),
         Arranger(R.string.arranger, MetadataReader.ARRANGER),
-        Bitrate(R.string.label_bit_rate, null),
         Composer(R.string.composer, MetadataReader.COMPOSER),
         Conductor(R.string.conductor, MetadataReader.PRODUCER),
-        Extension(R.string.label_file_extension, null),
         Format(R.string.label_file_format, null),
         Genre(R.string.genre, MetadataReader.GENRE),
         Lyricist(R.string.lyricist, MetadataReader.LYRICIST),

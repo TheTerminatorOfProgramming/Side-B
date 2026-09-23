@@ -123,7 +123,6 @@ import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
-import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROUND_ARTWORK
 import org.koin.androidx.compose.koinViewModel
@@ -546,7 +545,6 @@ private fun ConfigurationStepContent(
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
     val roundArtwork by preferences.observeKeyAsState(ROUND_ARTWORK, false)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
-    val navRailGestures by preferences.observeKeyAsState(NAV_RAIL_GESTURES, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
 
     val backupSelectorLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -587,21 +585,19 @@ private fun ConfigurationStepContent(
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
-                            GeneralTheme.WHITEPURPLE,
-                            GeneralTheme.REDBLUE,
-                            GeneralTheme.GREENPURPLE,
-                            GeneralTheme.YELLOWBLUE,
-                            GeneralTheme.REDBLACK
+                            GeneralTheme.DOCKERS,
+                            GeneralTheme.WCE,
+                            GeneralTheme.VILLAIN,
+                            GeneralTheme.HERO
                         ),
                         buttonStateResolver = { selectedTheme == it },
                         buttonTextResolver = { theme ->
                             when (theme) {
                                 GeneralTheme.MD3 -> stringResource(R.string.follow_system_md3)
-                                GeneralTheme.WHITEPURPLE -> stringResource(R.string.custom_theme_white_purple)
-                                GeneralTheme.REDBLUE -> stringResource(R.string.custom_theme_red_blue)
-                                GeneralTheme.GREENPURPLE -> stringResource(R.string.custom_theme_green_purple)
-                                GeneralTheme.YELLOWBLUE -> stringResource(R.string.custom_theme_yellow_blue)
-                                GeneralTheme.REDBLACK -> stringResource(R.string.custom_theme_red_black)
+                                GeneralTheme.DOCKERS -> stringResource(R.string.custom_theme_dockers)
+                                GeneralTheme.HERO -> stringResource(R.string.custom_theme_hero)
+                                GeneralTheme.VILLAIN -> stringResource(R.string.custom_theme_villain)
+                                GeneralTheme.WCE -> stringResource(R.string.custom_theme_wce)
                                 else -> stringResource(R.string.follow_system)
                             }
                         },
@@ -635,198 +631,86 @@ private fun ConfigurationStepContent(
 
         sectionHeader(R.string.advanced_title)
 
-        if (config.smallestScreenWidthDp >= 600) {
-            item {
-                OnboardPreference(
-                    title = stringResource(R.string.round_artwork_title),
-                    checked = roundArtwork,
-                    onCheckedChange = { newValue ->
-                        if (newValue) {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                        }else {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOff
-                            )
-                        }
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.round_artwork_title),
+                checked = roundArtwork,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
 
-                        preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
-                    shapes = ListItemDefaults.segmentedShapes(0, 4).copy(
-                        shape = ListItemDefaults.segmentedShapes(0, 4).shape,
-                        selectedShape = ListItemDefaults.segmentedShapes(0, 4).shape,
-                        pressedShape = ListItemDefaults.segmentedShapes(0, 4).shape,
-                        focusedShape= ListItemDefaults.segmentedShapes(0, 4).shape,
-                        hoveredShape = ListItemDefaults.segmentedShapes(0, 4).shape,
-                        draggedShape = ListItemDefaults.segmentedShapes(0, 4).shape
-                    )
+                    preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
+                shapes = ListItemDefaults.segmentedShapes(0, 3).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(0, 3).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 3).shape
                 )
-            }
-
-            item {
-                OnboardPreference(
-                    title = stringResource(R.string.compact_scrollbar_title),
-                    checked = compactScrollbar,
-                    onCheckedChange = { newValue ->
-                        if (newValue) {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                        }else {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOff
-                            )
-                        }
-
-                        preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
-                    shapes = ListItemDefaults.segmentedShapes(1, 4).copy(
-                        shape = ListItemDefaults.segmentedShapes(1, 4).shape,
-                        selectedShape = ListItemDefaults.segmentedShapes(1, 4).shape,
-                        pressedShape = ListItemDefaults.segmentedShapes(1, 4).shape,
-                        focusedShape= ListItemDefaults.segmentedShapes(1, 4).shape,
-                        hoveredShape = ListItemDefaults.segmentedShapes(1, 4).shape,
-                        draggedShape = ListItemDefaults.segmentedShapes(1, 4).shape
-                    )
-                )
-            }
-
-            item {
-                OnboardPreference(
-                    title = stringResource(R.string.nav_rail_expand_gestures_title),
-                    checked = navRailGestures,
-                    onCheckedChange = { newValue ->
-                        if (newValue) {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                        }else {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOff
-                            )
-                        }
-
-                        preferences.edit { putBoolean(NAV_RAIL_GESTURES, newValue) } },
-                    shapes = ListItemDefaults.segmentedShapes(2, 4).copy(
-                        shape = ListItemDefaults.segmentedShapes(2, 4).shape,
-                        selectedShape = ListItemDefaults.segmentedShapes(2, 4).shape,
-                        pressedShape = ListItemDefaults.segmentedShapes(2, 4).shape,
-                        focusedShape= ListItemDefaults.segmentedShapes(2, 4).shape,
-                        hoveredShape = ListItemDefaults.segmentedShapes(2, 4).shape,
-                        draggedShape = ListItemDefaults.segmentedShapes(2, 4).shape
-                    )
-                )
-            }
-
-            item {
-                OnboardPreference(
-                    title = stringResource(R.string.ignore_articles_when_sorting_title),
-                    checked = ignoreArticles,
-                    onCheckedChange = { newValue ->
-                        if (newValue) {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                        }else {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOff
-                            )
-                        }
-
-                        preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
-                    shapes = ListItemDefaults.segmentedShapes(3, 4).copy(
-                        shape = ListItemDefaults.segmentedShapes(3, 4).shape,
-                        selectedShape = ListItemDefaults.segmentedShapes(3, 4).shape,
-                        pressedShape = ListItemDefaults.segmentedShapes(3, 4).shape,
-                        focusedShape= ListItemDefaults.segmentedShapes(3, 4).shape,
-                        hoveredShape = ListItemDefaults.segmentedShapes(3, 4).shape,
-                        draggedShape = ListItemDefaults.segmentedShapes(3, 4).shape
-                    )
-                )
-            }
-
-        }else{
-            item {
-                OnboardPreference(
-                    title = stringResource(R.string.round_artwork_title),
-                    checked = roundArtwork,
-                    onCheckedChange = { newValue ->
-                        if (newValue) {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                        }else {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOff
-                            )
-                        }
-
-                        preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
-                    shapes = ListItemDefaults.segmentedShapes(0, 3).copy(
-                        shape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                        selectedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                        pressedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                        focusedShape= ListItemDefaults.segmentedShapes(0, 3).shape,
-                        hoveredShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                        draggedShape = ListItemDefaults.segmentedShapes(0, 3).shape
-                    )
-                )
-            }
-
-            item {
-                OnboardPreference(
-                    title = stringResource(R.string.compact_scrollbar_title),
-                    checked = compactScrollbar,
-                    onCheckedChange = { newValue ->
-                        if (newValue) {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                        }else {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOff
-                            )
-                        }
-
-                        preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
-                    shapes = ListItemDefaults.segmentedShapes(1, 3).copy(
-                        shape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                        selectedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                        pressedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                        focusedShape= ListItemDefaults.segmentedShapes(1, 3).shape,
-                        hoveredShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                        draggedShape = ListItemDefaults.segmentedShapes(1, 3).shape
-                    )
-                )
-            }
-
-            item {
-                OnboardPreference(
-                    title = stringResource(R.string.ignore_articles_when_sorting_title),
-                    checked = ignoreArticles,
-                    onCheckedChange = { newValue ->
-                        if (newValue) {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOn
-                            )
-                        }else {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.ToggleOff
-                            )
-                        }
-
-                        preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
-                    shapes = ListItemDefaults.segmentedShapes(2, 3).copy(
-                        shape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                        selectedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                        pressedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                        focusedShape= ListItemDefaults.segmentedShapes(2, 3).shape,
-                        hoveredShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                        draggedShape = ListItemDefaults.segmentedShapes(2, 3).shape
-                    )
-                )
-            }
+            )
         }
 
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.compact_scrollbar_title),
+                checked = compactScrollbar,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
+                shapes = ListItemDefaults.segmentedShapes(1, 3).copy(
+                    shape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(1, 3).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(1, 3).shape
+                )
+            )
+        }
+
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.ignore_articles_when_sorting_title),
+                checked = ignoreArticles,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    }else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
+                shapes = ListItemDefaults.segmentedShapes(2, 3).copy(
+                    shape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                    focusedShape= ListItemDefaults.segmentedShapes(2, 3).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(2, 3).shape
+                )
+            )
+        }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
 

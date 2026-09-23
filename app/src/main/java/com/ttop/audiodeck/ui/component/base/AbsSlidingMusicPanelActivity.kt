@@ -34,7 +34,6 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
@@ -55,7 +54,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDE
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.BuildConfig
@@ -75,7 +73,6 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
@@ -93,7 +90,6 @@ import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
-import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
@@ -237,57 +233,17 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
         if (navigationView is NavigationRailView) {
             val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
-            val headerView = navigationRail.headerView
-            val toggleButton = headerView?.findViewById<MaterialButton>(R.id.btnToggleRail)
 
-            if (Preferences.navRailExpandGestures) {
-                headerView?.visibility = View.GONE
+            gestureDetector = GestureDetector(this, RailSwipeListener(navigationRail))
 
-                gestureDetector = GestureDetector(this, RailSwipeListener(navigationRail))
-
-                navigationRail.setOnTouchListener { _, event ->
-                    gestureDetector!!.onTouchEvent(event)
-                }
-            } else {
-                toggleButton?.setOnClickListener { view ->
-                    view.performHapticFeedback()
-
-                    Preferences.navRailExpanded = !Preferences.navRailExpanded
-                    if (Preferences.navRailExpanded) {
-                        toggleButton.icon =
-                            ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                        navigationRail.labelVisibilityMode =
-                            NavigationRailView.LABEL_VISIBILITY_LABELED
-                        toggleButton.text = ContextCompat.getString(this, R.string.collapse)
-                        navigationRail.expand()
-                    } else {
-                        toggleButton.icon =
-                            ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                        navigationRail.labelVisibilityMode =
-                            NavigationRailView.LABEL_VISIBILITY_SELECTED
-                        toggleButton.text = ""
-                        navigationRail.collapse()
-                    }
-                }
+            navigationRail.setOnTouchListener { _, event ->
+                gestureDetector!!.onTouchEvent(event)
             }
 
             if (Preferences.navRailExpanded) {
                 navigationRail.expand()
-                if (!Preferences.navRailExpandGestures) {
-                    toggleButton?.icon =
-                        ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                    navigationRail.labelVisibilityMode =
-                        NavigationRailView.LABEL_VISIBILITY_LABELED
-                    toggleButton?.text = ContextCompat.getString(this, R.string.collapse)
-                }
             }else {
                 navigationRail.collapse()
-                if (!Preferences.navRailExpandGestures) {
-                    toggleButton?.icon =
-                        ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                    navigationRail.labelVisibilityMode =
-                        NavigationRailView.LABEL_VISIBILITY_SELECTED
-                }
             }
         }
 
@@ -628,62 +584,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             ROUND_ARTWORK -> recreate()
 
-            NAV_RAIL_GESTURES -> {
-                if (navigationView is NavigationRailView) {
-                    val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
-                    val headerView = navigationRail.headerView
-                    val toggleButton = headerView?.findViewById<MaterialButton>(R.id.btnToggleRail)
-
-                    if (Preferences.navRailExpandGestures) {
-                        headerView?.visibility = View.GONE
-
-                        val gestureDetector =
-                            GestureDetector(this, RailSwipeListener(navigationRail))
-
-                        navigationRail.setOnTouchListener { _, event ->
-                            gestureDetector.onTouchEvent(event)
-                        }
-                    }else {
-                        headerView?.visibility = View.VISIBLE
-                        navigationRail.setOnTouchListener(null)
-
-                        toggleButton?.setOnClickListener { view ->
-                            view.performHapticFeedback()
-
-                            Preferences.navRailExpanded = !Preferences.navRailExpanded
-                            if (Preferences.navRailExpanded) {
-                                toggleButton.icon =
-                                    ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                                navigationRail.labelVisibilityMode =
-                                    NavigationRailView.LABEL_VISIBILITY_LABELED
-                                toggleButton.text = ContextCompat.getString(this, R.string.collapse)
-                                navigationRail.expand()
-                            } else {
-                                toggleButton.icon =
-                                    ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                                navigationRail.labelVisibilityMode =
-                                    NavigationRailView.LABEL_VISIBILITY_SELECTED
-                                toggleButton.text = ""
-                                navigationRail.collapse()
-                            }
-                        }
-
-                        if (Preferences.navRailExpanded) {
-                            toggleButton?.icon =
-                                ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                            navigationRail.labelVisibilityMode =
-                                NavigationRailView.LABEL_VISIBILITY_LABELED
-                            toggleButton?.text = ContextCompat.getString(this, R.string.collapse)
-                        }else {
-                            toggleButton?.icon =
-                                ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                            navigationRail.labelVisibilityMode =
-                                NavigationRailView.LABEL_VISIBILITY_SELECTED
-                            toggleButton?.text = ""
-                        }
-                    }
-                }
-            }
             "onboard_shown" -> {
                 startActivity(
                     Intent(this, OnboardActivity::class.java)

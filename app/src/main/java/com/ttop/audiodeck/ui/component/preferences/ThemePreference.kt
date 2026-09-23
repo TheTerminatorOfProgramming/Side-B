@@ -52,11 +52,10 @@ class ThemePreference @JvmOverloads constructor(
     private val selectorIds = hashMapOf(
         GeneralTheme.MD3 to R.id.system_default_md3,
         GeneralTheme.AUTO to R.id.system_default,
-        GeneralTheme.WHITEPURPLE to R.id.custom_white_purple,
-        GeneralTheme.YELLOWBLUE to R.id.custom_yellow_blue,
-        GeneralTheme.REDBLUE to R.id.custom_red_blue,
-        GeneralTheme.GREENPURPLE to R.id.custom_green_purple,
-        GeneralTheme.REDBLACK to R.id.custom_red_black
+        GeneralTheme.DOCKERS to R.id.custom_dockers,
+        GeneralTheme.WCE to R.id.custom_wce,
+        GeneralTheme.HERO to R.id.custom_hero,
+        GeneralTheme.VILLAIN to R.id.custom_villain
     )
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -111,11 +110,10 @@ class ThemePreference @JvmOverloads constructor(
             when (checkedId) {
                 R.id.system_default -> customCallback?.onThemeSelected(GeneralTheme.AUTO)
                 R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
-                R.id.custom_white_purple -> customCallback?.onThemeSelected(GeneralTheme.WHITEPURPLE)
-                R.id.custom_yellow_blue -> customCallback?.onThemeSelected(GeneralTheme.YELLOWBLUE)
-                R.id.custom_red_blue -> customCallback?.onThemeSelected(GeneralTheme.REDBLUE)
-                R.id.custom_green_purple -> customCallback?.onThemeSelected(GeneralTheme.GREENPURPLE)
-                R.id.custom_red_black -> customCallback?.onThemeSelected(GeneralTheme.REDBLACK)
+                R.id.custom_dockers -> customCallback?.onThemeSelected(GeneralTheme.DOCKERS)
+                R.id.custom_wce -> customCallback?.onThemeSelected(GeneralTheme.WCE)
+                R.id.custom_hero -> customCallback?.onThemeSelected(GeneralTheme.HERO)
+                R.id.custom_villain -> customCallback?.onThemeSelected(GeneralTheme.VILLAIN)
             }
         }
     }
