@@ -21,6 +21,7 @@ import androidx.navigation.ui.setupWithNavController
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.MediaEventBus
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.currentFragment
@@ -44,7 +45,9 @@ import com.ttop.audiodeck.ui.screen.update.UpdateDialog
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.util.Preferences
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import kotlin.getValue
 
 /**
  * @author Christians M. A. (mardous)
@@ -52,6 +55,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     private val updateViewModel: UpdateViewModel by viewModel()
+    private val mediaEventBus: MediaEventBus by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,22 +124,22 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     ): ListenableFuture<SessionResult> {
         val sessionResult = when (command.customAction) {
             Playback.EVENT_MEDIA_CONTENT_CHANGED -> {
-                playerViewModel.submitEvent(MediaEvent.MediaContentChanged)
+                mediaEventBus.postEvent(MediaEvent.MediaContentChanged)
                 SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
             Playback.EVENT_FAVORITE_CONTENT_CHANGED -> {
-                playerViewModel.submitEvent(MediaEvent.FavoriteContentChanged)
+                mediaEventBus.postEvent(MediaEvent.FavoriteContentChanged)
                 SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
             Playback.EVENT_PLAYBACK_STARTED -> {
-                playerViewModel.submitEvent(MediaEvent.PlaybackStarted)
+                mediaEventBus.postEvent(MediaEvent.PlaybackStarted)
                 SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
             Playback.EVENT_PLAYBACK_RESTORED -> {
-                playerViewModel.submitEvent(MediaEvent.PlaybackRestored)
+                mediaEventBus.postEvent(MediaEvent.PlaybackRestored)
                 SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
@@ -202,7 +206,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_lyrics_editor,
                 R.id.nav_play_info,
                 R.id.nav_about,
-                R.id.nav_licenses,
                 R.id.nav_equalizer -> {
                     setBottomNavVisibility(visible = false, hideBottomSheet = true)
                 }

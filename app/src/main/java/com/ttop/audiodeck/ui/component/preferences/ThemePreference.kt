@@ -41,19 +41,21 @@ class ThemePreference @JvmOverloads constructor(
     defStyleAttr: Int = androidx.preference.R.attr.preferenceStyle
 ) : Preference(context, attrs, defStyleAttr), MaterialButtonToggleGroup.OnButtonCheckedListener {
 
+
+
     var customCallback: Callback? = null
 
     private var widgetView: View? = null
 
-    private var scrollView: HorizontalScrollView? = null
+    private var main: HorizontalScrollView? = null
 
     private val selectorIds = hashMapOf(
         GeneralTheme.MD3 to R.id.system_default_md3,
         GeneralTheme.AUTO to R.id.system_default,
-        GeneralTheme.YELLOWBLUE to R.id.custom_yellow_blue,
-        GeneralTheme.BLUERED to R.id.custom_blue_red,
-        GeneralTheme.GREENPURPLE to R.id.custom_green_purple,
-        GeneralTheme.REDBLACK to R.id.custom_red_black
+        GeneralTheme.DOCKERS to R.id.custom_dockers,
+        GeneralTheme.WCE to R.id.custom_wce,
+        GeneralTheme.HERO to R.id.custom_hero,
+        GeneralTheme.VILLAIN to R.id.custom_villain
     )
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -65,7 +67,9 @@ class ThemePreference @JvmOverloads constructor(
 
         widgetView = holder.findViewById(android.R.id.widget_frame)
 
-        scrollView = widgetView?.findViewById(R.id.scrollView)
+        if (!context.isTablet()) {
+            main = widgetView?.findViewById(R.id.main)
+        }
 
         val toggleGroup = widgetView?.findViewById<MaterialButtonToggleGroup>(R.id.buttonGroup)
 
@@ -85,12 +89,12 @@ class ThemePreference @JvmOverloads constructor(
         }
 
         if (!context.resources.isTablet) {
-            scrollView?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
-                Preferences.ThemeScrollX = scrollX
+            main?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
+                Preferences.themeScrollX = scrollX
             }
 
-            scrollView?.doOnLayout {
-                it.scrollTo(Preferences.ThemeScrollX, 0)
+            main?.doOnLayout {
+                it.scrollTo(Preferences.themeScrollX, 0)
             }
         }
     }
@@ -106,10 +110,10 @@ class ThemePreference @JvmOverloads constructor(
             when (checkedId) {
                 R.id.system_default -> customCallback?.onThemeSelected(GeneralTheme.AUTO)
                 R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
-                R.id.custom_yellow_blue -> customCallback?.onThemeSelected(GeneralTheme.YELLOWBLUE)
-                R.id.custom_blue_red -> customCallback?.onThemeSelected(GeneralTheme.BLUERED)
-                R.id.custom_green_purple -> customCallback?.onThemeSelected(GeneralTheme.GREENPURPLE)
-                R.id.custom_red_black -> customCallback?.onThemeSelected(GeneralTheme.REDBLACK)
+                R.id.custom_dockers -> customCallback?.onThemeSelected(GeneralTheme.DOCKERS)
+                R.id.custom_wce -> customCallback?.onThemeSelected(GeneralTheme.WCE)
+                R.id.custom_hero -> customCallback?.onThemeSelected(GeneralTheme.HERO)
+                R.id.custom_villain -> customCallback?.onThemeSelected(GeneralTheme.VILLAIN)
             }
         }
     }

@@ -220,9 +220,4 @@
         android:name="com.ttop.audiodeck.ui.screen.about.AboutFragment"
         android:label="AboutFragment"/>
 
-    <fragment
-        android:id="@+id/nav_licenses"
-        android:name="com.ttop.audiodeck.ui.screen.about.LicensesFragment"
-        android:label="LicensesFragment"/>
-
 </navigation>

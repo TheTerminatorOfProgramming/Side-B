@@ -34,7 +34,6 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
@@ -55,9 +54,9 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDE
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
@@ -74,10 +73,10 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
@@ -90,9 +89,7 @@ import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
-import com.ttop.audiodeck.util.CAROUSEL_EFFECT
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
-import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
@@ -174,6 +171,17 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
             )
             finish()
+        }else {
+            if (Preferences.rerunOnboard) {
+                if (checkPostUpdateStatus()) {
+                    Preferences.onboardShown = false
+                    startActivity(
+                        Intent(this, OnboardActivity::class.java)
+                            .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                    )
+                    finish()
+                }
+            }
         }
 
         binding = SlidingMusicPanelLayoutBinding.inflate(layoutInflater)
@@ -225,57 +233,17 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
         if (navigationView is NavigationRailView) {
             val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
-            val headerView = navigationRail.headerView
-            val toggleButton = headerView?.findViewById<MaterialButton>(R.id.btnToggleRail)
 
-            if (Preferences.navRailExpandGestures) {
-                headerView?.visibility = View.GONE
+            gestureDetector = GestureDetector(this, RailSwipeListener(navigationRail))
 
-                gestureDetector = GestureDetector(this, RailSwipeListener(navigationRail))
-
-                navigationRail.setOnTouchListener { _, event ->
-                    gestureDetector!!.onTouchEvent(event)
-                }
-            } else {
-                toggleButton?.setOnClickListener { view ->
-                    view.performHapticFeedback()
-
-                    Preferences.navRailExpanded = !Preferences.navRailExpanded
-                    if (Preferences.navRailExpanded) {
-                        toggleButton.icon =
-                            ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                        navigationRail.labelVisibilityMode =
-                            NavigationRailView.LABEL_VISIBILITY_LABELED
-                        toggleButton.text = ContextCompat.getString(this, R.string.collapse)
-                        navigationRail.expand()
-                    } else {
-                        toggleButton.icon =
-                            ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                        navigationRail.labelVisibilityMode =
-                            NavigationRailView.LABEL_VISIBILITY_SELECTED
-                        toggleButton.text = ""
-                        navigationRail.collapse()
-                    }
-                }
+            navigationRail.setOnTouchListener { _, event ->
+                gestureDetector!!.onTouchEvent(event)
             }
 
             if (Preferences.navRailExpanded) {
                 navigationRail.expand()
-                if (!Preferences.navRailExpandGestures) {
-                    toggleButton?.icon =
-                        ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                    navigationRail.labelVisibilityMode =
-                        NavigationRailView.LABEL_VISIBILITY_LABELED
-                    toggleButton?.text = ContextCompat.getString(this, R.string.collapse)
-                }
             }else {
                 navigationRail.collapse()
-                if (!Preferences.navRailExpandGestures) {
-                    toggleButton?.icon =
-                        ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                    navigationRail.labelVisibilityMode =
-                        NavigationRailView.LABEL_VISIBILITY_SELECTED
-                }
             }
         }
 
@@ -544,7 +512,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         if (panelState == STATE_EXPANDED) {
             val isColorLight = paletteColor.isColorLight
             when (nowPlayingScreen) {
-                NowPlayingScreen.Default -> {
+                NowPlayingScreen.Classic -> {
                     setLightStatusBar(isColorLight)
                     setLightNavigationBar(isColorLight)
                 }
@@ -583,8 +551,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 miniPlayerFragment?.setUpProgressStyle()
             }
 
-            CAROUSEL_EFFECT -> chooseFragmentForTheme()
-
             ROTATION_LOCK -> {
                 requestedOrientation = when (Preferences.rotationLock) {
                     "disabled" -> {
@@ -618,61 +584,13 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             ROUND_ARTWORK -> recreate()
 
-            NAV_RAIL_GESTURES -> {
-                if (navigationView is NavigationRailView) {
-                    val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
-                    val headerView = navigationRail.headerView
-                    val toggleButton = headerView?.findViewById<MaterialButton>(R.id.btnToggleRail)
+            "onboard_shown" -> {
+                startActivity(
+                    Intent(this, OnboardActivity::class.java)
+                        .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                )
 
-                    if (Preferences.navRailExpandGestures) {
-                        headerView?.visibility = View.GONE
-
-                        val gestureDetector =
-                            GestureDetector(this, RailSwipeListener(navigationRail))
-
-                        navigationRail.setOnTouchListener { _, event ->
-                            gestureDetector.onTouchEvent(event)
-                        }
-                    }else {
-                        headerView?.visibility = View.VISIBLE
-                        navigationRail.setOnTouchListener(null)
-
-                        toggleButton?.setOnClickListener { view ->
-                            view.performHapticFeedback()
-
-                            Preferences.navRailExpanded = !Preferences.navRailExpanded
-                            if (Preferences.navRailExpanded) {
-                                toggleButton.icon =
-                                    ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                                navigationRail.labelVisibilityMode =
-                                    NavigationRailView.LABEL_VISIBILITY_LABELED
-                                toggleButton.text = ContextCompat.getString(this, R.string.collapse)
-                                navigationRail.expand()
-                            } else {
-                                toggleButton.icon =
-                                    ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                                navigationRail.labelVisibilityMode =
-                                    NavigationRailView.LABEL_VISIBILITY_SELECTED
-                                toggleButton.text = ""
-                                navigationRail.collapse()
-                            }
-                        }
-
-                        if (Preferences.navRailExpanded) {
-                            toggleButton?.icon =
-                                ContextCompat.getDrawable(this, R.drawable.ic_chevron_left_24dp)
-                            navigationRail.labelVisibilityMode =
-                                NavigationRailView.LABEL_VISIBILITY_LABELED
-                            toggleButton?.text = ContextCompat.getString(this, R.string.collapse)
-                        }else {
-                            toggleButton?.icon =
-                                ContextCompat.getDrawable(this, R.drawable.ic_chevron_right_24dp)
-                            navigationRail.labelVisibilityMode =
-                                NavigationRailView.LABEL_VISIBILITY_SELECTED
-                            toggleButton?.text = ""
-                        }
-                    }
-                }
+                finish()
             }
         }
     }
@@ -693,6 +611,61 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         supportFragmentManager.executePendingTransactions()
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
+    }
+
+    fun checkPostUpdateStatus(): Boolean {
+        val currentVersion =
+            this.packageManager.getPackageInfo(this.packageName, 0).versionName?.filter { it == '.' || it.isDigit() }
+
+        // Split by the dot and convert each part to an Int
+        val versionNumbers: List<Int>? = currentVersion?.split(".")?.map { it.toInt() }
+        val major = versionNumbers?.get(0) ?: -1
+        val minor = versionNumbers?.get(1) ?: -1
+        val patch = versionNumbers?.get(2) ?: -1
+        val prefsMajor = Preferences.lastAppVersionMajor
+        val prefsMinor = Preferences.lastAppVersionMinor
+        val prefsPatch = Preferences.lastAppVersionPatch
+
+
+        if (BuildConfig.BUILD_TYPE == "alpha") {
+            showToast("$major.$minor.$patch")
+            showToast("$prefsMajor.$prefsMinor.$prefsPatch")
+        }
+
+        if (Preferences.lastAppVersionMajor == -1 && Preferences.lastAppVersionMinor == -1 && Preferences.lastAppVersionPatch == -1){
+            Preferences.lastAppVersionMajor = major
+            Preferences.lastAppVersionMinor = minor
+            Preferences.lastAppVersionPatch = patch
+            return true
+        }
+
+        if (major > prefsMajor) {
+            versionNumbers?.get(0)?.let {
+                if (it > Preferences.lastAppVersionMajor) {
+                    Preferences.lastAppVersionMajor = major
+                }
+            }
+
+            return true
+        }else if (major > prefsMinor) {
+            versionNumbers?.get(1)?.let {
+                if (it > Preferences.lastAppVersionMajor) {
+                    Preferences.lastAppVersionMinor = minor
+                }
+            }
+
+            return true
+        } else if (patch > prefsPatch) {
+            versionNumbers?.get(2)?.let {
+                if (it > Preferences.lastAppVersionMajor) {
+                    Preferences.lastAppVersionPatch = patch
+                }
+            }
+
+            return true
+        }
+
+        return false
     }
 
     private val bottomSheetCallback = object : BottomSheetCallback() {

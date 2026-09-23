@@ -40,7 +40,6 @@ import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.ISongCallback
@@ -93,8 +92,6 @@ open class SongAdapter(
         holder.title?.setTextColor(activity.primaryColor())
         holder.text?.setTextColor(activity.primaryColor())
         holder.text2?.setTextColor(activity.primaryColor())
-
-        holder.menu?.iconTint = activity.primaryColor().toColorStateList()
 
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = song.id.toString()

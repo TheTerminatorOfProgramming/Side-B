@@ -211,9 +211,8 @@
     <string name="app_shortcut_top_tracks_short">Top Tracks</string>
 
     <!-- About page -->
-    <string name="licenses">Licenses</string>
-    <string name="onboard">Open onboard</string>
-    <string name="view_profile_on_github">View profile</string>
+    <string name="onboard">Onboard</string>
+    <string name="view_profile_on_github">Profile</string>
 
     <!-- SAF -->
     <string name="saf_access_required_message">AudioDeck requires permission to access these files. Please select the root folder where your music files are stored</string>
@@ -231,6 +230,7 @@
     <string name="now_playing_title">Now Playing</string>
     <string name="playback_title">Playback</string>
     <string name="settings_title">Settings</string>
+    <string name="update_title">Updates</string>
 
     <!-- Preference headers -->
     <string name="danger_zone_header">Danger zone</string>
@@ -254,8 +254,6 @@
     <string name="blacklist_title">Blacklist</string>
     <string name="compact_scrollbar_summary">Have the scrollbar only use half the screen size for the height for easy access</string>
     <string name="compact_scrollbar_title">Compact Scrollbar</string>
-    <string name="nav_rail_expand_gestures_summary">Use gestures to expand/compact the navigation rail instead of the button</string>
-    <string name="nav_rail_expand_gestures_title">Navigation Rail Gestures</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder</string>
     <string name="recursive_folder_actions_title">Actions Affecting Subfolders</string>
     <string name="trash_music_summary">Send deleted files to trash</string>
@@ -346,23 +344,24 @@
     <string name="use_folder_album_cover_title">Use Folder Images</string>
 
     <!-- Advanced preferences -->
-    <string name="auto_update_title">Auto Update Search</string>
     <string name="custom_font_summary">Use Google Flex as the font</string>
     <string name="custom_font_title">Custom Font</string>
     <string name="enable_experimental_summary">Enables the experimental settings</string>
     <string name="enable_experimental_title">Enable Experimental</string>
-    <string name="every_day">Every Day</string>
-    <string name="every_fifteen_days">Every Fifteen Days</string>
-    <string name="monthly">Monthly</string>
-    <string name="never">Never</string>
     <string name="rotation_lock_title">Rotation Lock</string>
     <string name="round_artwork_summary">Use round artwork instead of square</string>
     <string name="round_artwork_title">Round Artwork</string>
+    <string name="use_app_browser_summary">Open any browser links in the app instead of opening them in the default browser</string>
+    <string name="use_app_browser_title">In-App Browser</string>
     <string name="voice_search_summary">Use voice search as default search method</string>
     <string name="voice_search_title">Voice Search As Default</string>
-    <string name="weekly">Weekly</string>
 
     <!-- Experimental preferences -->
+
+    <!-- Update preferences -->
+    <string name="auto_update_title">Auto Update Search</string>
+    <string name="rerun_onboard_summary">Re-run the onboard after updates to quickly reconfigure AudioDeck</string>
+    <string name="rerun_onboard_title">Re-run Onboard</string>
 
     <!--About preferences -->
     <string name="about_summary">AudioDeck %s, touch for details</string>
@@ -433,6 +432,8 @@
     <string name="widget_source_recent">Recent</string>
     <string name="widget_source_title">Show</string>
     <string name="widget_trailing_action_title">Right button</string>
+
+
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -524,7 +525,7 @@
     <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck</string>
     <string name="cannot_share_this_backup">Cannot share this backup</string>
-    <string name="carousel_effect_title">Carousel Effect</string>
+    <string name="carousel">Carousel</string>
     <string name="cascading">Cascading</string>
     <string name="changes_saved_successfully">Changes saved successfully</string>
     <string name="channel_mono">Mono</string>
@@ -543,7 +544,6 @@
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>
     <string name="close_action">Close</string>
-    <string name="collapse">Collapse</string>
     <string name="comment">Comment</string>
     <string name="compact">Compact</string>
     <string name="compact_song_view">Compact track view</string>
@@ -558,16 +558,17 @@
     <string name="could_not_load_the_song_information">Couldn\'t load the track information</string>
     <string name="could_not_restore_data">Couldn\'t not restore data. Verify backup file &amp; retry</string>
     <string name="could_not_save_some_changes">Couldn\'t save some changes</string>
+    <string name="cover_flow">Cover Flow</string>
     <string name="create_a_playlist">An empty playlist will be created. You can add tracks later</string>
     <string name="create_a_playlist_with_one_song">A playlist will be created &amp; one track will be added to it</string>
     <string name="create_a_playlist_with_x_songs">A playlist will be created &amp; %d tracks will be added automatically</string>
     <string name="create_action">Create</string>
     <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'</string>
-    <string name="custom_theme_blue_red">Hero</string>
-    <string name="custom_theme_green_purple">Joker</string>
-    <string name="custom_theme_red_black">Widow</string>
-    <string name="custom_theme_yellow_blue">Eagles</string>
+    <string name="custom_theme_dockers">Freo</string>
+    <string name="custom_theme_hero">Hero</string>
+    <string name="custom_theme_villain">Villain</string>
+    <string name="custom_theme_wce">WCE</string>
     <string name="data_restored_successfully">Data restored successfully</string>
     <string name="delete_action">Delete</string>
     <string name="delete_playlist_title">Delete playlist</string>
@@ -585,6 +586,8 @@
     <string name="do_you_want_to_clear_the_whitelist">Do you want to clear the whitelist?</string>
     <string name="download_image">Download image</string>
     <string name="empty_label">Empty</string>
+    <string name="every_day">Every Day</string>
+    <string name="every_fifteen_days">Every Fifteen Days</string>
     <string name="failed_to_save_playlist">Failed to save playlist</string>
     <string name="favorites_label">Favorites</string>
     <string name="file_label">File</string>
@@ -593,6 +596,7 @@
     <string name="follow_system">Auto</string>
     <string name="follow_system_md3">MD3</string>
     <string name="full">Full</string>
+    <string name="gate">Gate</string>
     <string name="genre">Genre</string>
     <string name="genres_label">Genres</string>
     <string name="get_started">Get Started</string>
@@ -627,6 +631,7 @@
     <string name="keyboard">Keyboard</string>
     <string name="label_bit_rate">Bitrate</string>
     <string name="label_channels">Channels</string>
+    <string name="label_file_extension">Extension</string>
     <string name="label_file_format">Format</string>
     <string name="label_file_path">File path</string>
     <string name="label_last_modified">Last modified</string>
@@ -645,6 +650,7 @@
     <string name="lyrics">Lyrics</string>
     <string name="menu_label">Menu</string>
     <string name="metadata_label">Metadata</string>
+    <string name="monthly">Monthly</string>
     <string name="musicbrainz_no_results">No results found on MusicBrainz</string>
     <string name="musicbrainz_search_message">Search for song metadata on MusicBrainz using the title &amp; artist</string>
     <string name="musicbrainz_search_title">MusicBrainz search</string>
@@ -654,6 +660,7 @@
     <string name="next_song_x">Next • %1$s</string>
     <string name="next_song_x_by_artist_x">Next • %1$s by %2$s</string>
     <string name="next_song_x_by_artist_x_simple">%1$s by %2$s</string>
+    <string name="never">Never</string>
     <string name="next_song_x_simple">%1$s</string>
     <string name="no">No</string>
     <string name="no_albums_label">No albums</string>
@@ -679,6 +686,8 @@
     <string name="permission_external_storage_denied">You must grant permission to access external storage</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_title">Storage Access</string>
+    <string name="permission_notifications_summary">This permission lets AudioDeck show playback controls in your notification shade and on the lock screen.</string>
+    <string name="permission_notifications_title">Notifications (optional)</string>
     <string name="permission_read_images_denied">You must grant permission to read images from this device</string>
     <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it</string>
     <string name="permission_read_images_title">Read images (optional)</string>
@@ -709,6 +718,7 @@
     <string name="playlist_updated">Playlist updated</string>
     <string name="playlist_x_not_imported">Playlist %s not imported</string>
     <string name="playlists_label">Playlists</string>
+    <string name="pop">Pop</string>
     <string name="publisher">Publisher</string>
     <string name="put_after_current_track">Put after current track</string>
     <string name="release_years_label">Years</string>
@@ -812,6 +822,7 @@
     <string name="view_type_colored_card">Colored card</string>
     <string name="view_type_normal">Normal</string>
     <string name="web_search">Web Search</string>
+    <string name="weekly">Weekly</string>
     <string name="welcome_to_x">Welcome to %s</string>
     <string name="x_selected">%d selected</string>
     <string name="year">Year</string>

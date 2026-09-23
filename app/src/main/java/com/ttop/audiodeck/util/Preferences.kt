@@ -103,7 +103,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
 
     var nowPlayingScreen: NowPlayingScreen
-        get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Default)
+        get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Classic)
         set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
 
     var showLyricsOnCover: Boolean
@@ -178,9 +178,8 @@ object Preferences : KoinComponent {
         MetadataField.Content.entries.map { content ->
             MetadataField(
                 content,
-                content == MetadataField.Content.Format ||
-                        content == MetadataField.Content.Bitrate ||
-                        content == MetadataField.Content.SampleRate
+                content == MetadataField.Content.Extension ||
+                        content == MetadataField.Content.Bitrate
             )
         }
 
@@ -266,6 +265,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INITIALIZED_BLACKLIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_BLACKLIST, value) }
 
+    var initializedWhitelist: Boolean
+        get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
+        set(value) = preferences.edit { putBoolean(INITIALIZED_WHITELIST, value) }
+
     var voiceSearchAsDefault: Boolean
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
@@ -273,10 +276,6 @@ object Preferences : KoinComponent {
     var enableExperimentalSettings: Boolean
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
-
-    var isCarouselEffect: Boolean
-        get() = preferences.getBoolean(CAROUSEL_EFFECT, false)
-        set(value) = preferences.edit { putBoolean(CAROUSEL_EFFECT, value) }
 
     var isScrollbarCompact: Boolean
         get() = preferences.getBoolean(COMPACT_SCROLLBAR, false)
@@ -327,13 +326,29 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
 
-    var navRailExpandGestures: Boolean
-        get() = preferences.getBoolean(NAV_RAIL_GESTURES, false)
-        set(value) = preferences.edit { putBoolean(NAV_RAIL_GESTURES, value) }
-
-    var ThemeScrollX: Int
+    var themeScrollX: Int
         get() = preferences.getInt(THEME_SCROLL_X, 0)
         set(value) = preferences.edit { putInt(THEME_SCROLL_X, value) }
+
+    var lastAppVersionMajor: Int
+        get() = preferences.getInt(LAST_UPDATE_VERSION_MAJOR, -1)
+        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_MAJOR, value) }
+
+    var lastAppVersionMinor: Int
+        get() = preferences.getInt(LAST_UPDATE_VERSION_MINOR, -1)
+        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_MINOR, value) }
+
+    var lastAppVersionPatch: Int
+        get() = preferences.getInt(LAST_UPDATE_VERSION_PATCH, -1)
+        set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_PATCH, value) }
+
+    var rerunOnboard: Boolean
+        get() = preferences.getBoolean(RERUN_ONBOARD_AFTER_UPDATE, false)
+        set(value) = preferences.edit { putBoolean(RERUN_ONBOARD_AFTER_UPDATE, value) }
+
+    var useAppBrowser: Boolean
+        get() = preferences.getBoolean(USE_APP_BROWSER, true)
+        set(value) = preferences.edit { putBoolean(USE_APP_BROWSER, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -348,10 +363,10 @@ interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
         const val MD3 = "md3"
-        const val YELLOWBLUE = "yellowblue"
-        const val GREENPURPLE = "greenpurple"
-        const val BLUERED = "bluered"
-        const val REDBLACK = "redblack"
+        const val DOCKERS = "dockers"
+        const val WCE = "wce"
+        const val VILLAIN = "villain"
+        const val HERO = "hero"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
@@ -432,7 +447,6 @@ const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
-const val CAROUSEL_EFFECT = "carousel_effect"
 const val SCAN_MEDIA = "scan_media"
 const val COMPACT_SCROLLBAR = "compact_scrollbar"
 const val COMPACT_SCROLLBAR_TOP_PADDING = "compact_scrollbar_top_padding"
@@ -447,5 +461,10 @@ const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
 const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
-const val NAV_RAIL_GESTURES = "nav_rail_gestures"
 const val THEME_SCROLL_X = "theme_scroll_x"
+const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
+const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"
+const val LAST_UPDATE_VERSION_PATCH = "last_update_version_patch"
+const val RERUN_ONBOARD_AFTER_UPDATE = "rerun_onboard_after_update"
+const val INITIALIZED_WHITELIST = "initialized_whitelist"
+const val USE_APP_BROWSER = "use_app_browser"

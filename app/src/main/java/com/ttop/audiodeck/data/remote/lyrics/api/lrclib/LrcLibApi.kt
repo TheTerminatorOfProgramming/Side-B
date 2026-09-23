@@ -1,25 +1,27 @@
 package com.ttop.audiodeck.data.remote.lyrics.api.lrclib
 
-import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.LRCLibResponse
+import com.ttop.audiodeck.util.Constants.SIMPLE_USER_AGENT
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.userAgent
+import org.apache.commons.text.similarity.JaroWinklerSimilarity
+import kotlin.math.abs
 
 class LrcLibApi(private val client: HttpClient) : LyricsApi {
 
     override val provider = LyricsProvider.LRCLib
 
     override suspend fun downloadLyrics(song: Song, title: String, artist: String): RawLyrics.Remote? {
-        val lyrics = client.get("https://lrclib.net/api/search") {
-            userAgent("AudioDeck v${BuildConfig.VERSION_NAME} (https://github.com/TheTerminatorOfProgramming/AudioDeck)")
+        val lyrics = client.get(LRCLIB_API_URL) {
+            userAgent(SIMPLE_USER_AGENT)
             timeout {
                 connectTimeoutMillis = 5000
                 socketTimeoutMillis = 10000
@@ -32,10 +34,22 @@ class LrcLibApi(private val client: HttpClient) : LyricsApi {
             return null
         } else {
             val songDurationInSeconds = (song.duration / 1000).toDouble()
-            var matchingLyrics = lyrics.firstOrNull {
-                val maxValue = maxOf(songDurationInSeconds, it.durationInSeconds)
-                val minValue = minOf(songDurationInSeconds, it.durationInSeconds)
-                ((maxValue - minValue) < 2)
+            var matchingLyrics = lyrics.maxByOrNull {
+                val titleScore = JW_SIMILARITY.apply(title, it.title)
+                val artistScore = JW_SIMILARITY.apply(artist, it.artist)
+
+                val durationScore = it.durationInSeconds
+                    ?.let { resultDurationInSeconds ->
+                        val durationDiff = abs(resultDurationInSeconds - songDurationInSeconds)
+                        when {
+                            durationDiff <= 2000 -> 1.0 // Excellent match
+                            durationDiff <= 5000 -> 0.6 // Good match
+                            durationDiff <= 10000 -> 0.2 // Acceptable match
+                            else -> -1.0 // Likely wrong version
+                        }
+                    } ?: 0.0
+
+                (artistScore + titleScore + durationScore)
             }
             if (matchingLyrics == null) {
                 matchingLyrics = lyrics.first { !it.plainLyrics.isNullOrEmpty() }
@@ -46,5 +60,10 @@ class LrcLibApi(private val client: HttpClient) : LyricsApi {
                 instrumental = matchingLyrics.instrumental
             )
         }
+    }
+
+    companion object {
+        private const val LRCLIB_API_URL = "https://lrclib.net/api/search"
+        private val JW_SIMILARITY = JaroWinklerSimilarity()
     }
 }

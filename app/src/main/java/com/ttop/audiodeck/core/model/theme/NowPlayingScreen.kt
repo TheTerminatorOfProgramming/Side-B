@@ -34,15 +34,13 @@ enum class NowPlayingScreen(
     @param:LayoutRes
     val albumCoverLayoutRes: Int,
     val supportsCoverLyrics: Boolean,
-    val supportsCarouselEffect: Boolean,
     val supportsCustomCornerRadius: Boolean
 ) {
-    Default(
+    Classic(
         R.string.classic,
         R.drawable.classic,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
     ),
     Compact(
@@ -50,7 +48,6 @@ enum class NowPlayingScreen(
         R.drawable.compact,
         R.layout.fragment_album_cover_compact,
         supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
     ),
     Full(
@@ -58,7 +55,6 @@ enum class NowPlayingScreen(
         R.drawable.full,
         R.layout.fragment_album_cover,
         supportsCoverLyrics = true,
-        supportsCarouselEffect = false,
         supportsCustomCornerRadius = false
     ),
     Simple(
@@ -66,7 +62,6 @@ enum class NowPlayingScreen(
         R.drawable.simple,
         R.layout.fragment_album_cover_compact,
         supportsCoverLyrics = true,
-        supportsCarouselEffect = true,
         supportsCustomCornerRadius = true
     );
 
@@ -80,7 +75,7 @@ enum class NowPlayingScreen(
                 PlayerColorSchemeMode.VibrantColor
             )
 
-            Default,
+            Classic,
             Compact,
             Simple -> listOf(
                 PlayerColorSchemeMode.AppTheme,
@@ -97,19 +92,23 @@ enum class NowPlayingScreen(
 
     val supportedTransitions: List<PlayerTransition>
         get() = when (this) {
-            Default,
+            Classic,
             Full,
             Compact,
             Simple -> listOf(
-                PlayerTransition.Simple,
+                PlayerTransition.Carousel,
                 PlayerTransition.Cascading,
+                PlayerTransition.CoverFlow,
                 PlayerTransition.Depth,
-                PlayerTransition.ZoomOut,
-                PlayerTransition.Stack,
-                PlayerTransition.HorizontalFlip,
-                PlayerTransition.VerticalFlip,
+                PlayerTransition.Gate,
                 PlayerTransition.Hinge,
-                PlayerTransition.Parallax
+                PlayerTransition.HorizontalFlip,
+                PlayerTransition.Parallax,
+                PlayerTransition.Pop,
+                PlayerTransition.Simple,
+                PlayerTransition.Stack,
+                PlayerTransition.VerticalFlip,
+                PlayerTransition.ZoomOut,
             )
         }
 }

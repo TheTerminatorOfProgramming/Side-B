@@ -227,13 +227,13 @@ fun Album.onAlbumMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
             true
         }
 
-        else -> songs.onSongsMenu(fragment, menuItem)
+        else -> sortedSongs.onSongsMenu(fragment, menuItem)
     }
 }
 
 fun List<Album>.onAlbumsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     fragment.lifecycleScope.launch(Dispatchers.IO) {
-        val songs = flatMap { it.songs }
+        val songs = flatMap { it.sortedSongs }
         withContext(Dispatchers.Main) {
             songs.onSongsMenu(fragment, menuItem)
         }
@@ -250,13 +250,13 @@ fun Artist.onArtistMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
             true
         }
 
-        else -> songs.onSongsMenu(fragment, menuItem)
+        else -> sortedSongs.onSongsMenu(fragment, menuItem)
     }
 }
 
 fun List<Artist>.onArtistsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     fragment.lifecycleScope.launch(Dispatchers.IO) {
-        val songs = flatMap { it.songs }
+        val songs = flatMap { it.sortedSongs }
         withContext(Dispatchers.Main) {
             songs.onSongsMenu(fragment, menuItem)
         }

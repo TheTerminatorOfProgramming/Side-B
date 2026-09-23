@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
         app:title="@string/advanced_title">
 
         <ListPreference
+            android:dialogTitle="@string/rotation_lock_title"
             app:defaultValue="sensor"
             app:entries="@array/pref_rotation_lock_entries"
             app:entryValues="@array/pref_rotation_lock_values"
@@ -13,6 +15,14 @@
             app:layout="@layout/list_item_view"
             app:title="@string/rotation_lock_title"
             app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="true"
+            app:key="use_app_browser"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/use_app_browser_summary"
+            app:title="@string/use_app_browser_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="false"
@@ -29,15 +39,6 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/custom_font_summary"
             app:title="@string/custom_font_title" />
-
-        <ListPreference
-            app:layout="@layout/list_item_view"
-            app:title="@string/auto_update_title"
-            app:entries="@array/pref_update_mode_titles"
-            app:entryValues="@array/pref_update_mode_values"
-            app:useSimpleSummaryProvider="true"
-            app:defaultValue="never"
-            app:key="update_search_mode"/>
 
     </PreferenceCategory>
 

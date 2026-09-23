@@ -39,12 +39,14 @@ import android.widget.Toast
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.annotation.PluralsRes
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.extensions.files.readString
+import com.ttop.audiodeck.util.Preferences
 import io.ktor.http.encodeURLParameter
 import kotlin.system.exitProcess
 
@@ -106,14 +108,24 @@ fun Context.dip(id: Int) = resources.getDimensionPixelSize(id)
 fun Context.intRes(id: Int) = resources.getInteger(id)
 
 fun Context.openUrl(url: String) =
-    tryStartActivity(
-        intent = Intent(Intent.ACTION_VIEW, url.toUri())
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    ) {
-        if (it is ActivityNotFoundException) {
-            showToast("No browser installed.")
+    if (Preferences.useAppBrowser) {
+        val customTabsIntent = CustomTabsIntent.Builder()
+            .setShowTitle(true) // Shows the website title in the toolbar
+            .setInstantAppsEnabled(true)
+            .build()
+
+        customTabsIntent.launchUrl(this, Uri.parse(url))
+    }else {
+        tryStartActivity(
+            intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ) {
+            if (it is ActivityNotFoundException) {
+                showToast("No browser installed.")
+            }
         }
     }
+
 
 fun Context.openAppDetailsSettings() =
     tryStartActivity(
@@ -159,9 +171,9 @@ fun Context.showToast(text: String?, duration: Int = Toast.LENGTH_SHORT) {
         return
 
     if (Looper.myLooper() != Looper.getMainLooper()) {
-        onUI { Toast.makeText(applicationContext, text, duration).show() }
+        onUI { Toast.makeText(this, text, duration).show() }
     } else {
-        Toast.makeText(applicationContext, text, duration).show()
+        Toast.makeText(this, text, duration).show()
     }
 }
 

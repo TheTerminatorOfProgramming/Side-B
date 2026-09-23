@@ -133,6 +133,7 @@ interface Repository {
     suspend fun historySongIds(limit: Int): List<Long>
     suspend fun notRecentlyPlayedSongs(): List<Song>
     suspend fun initializeBlacklist()
+    suspend fun initializeWhitelist()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
     suspend fun searchSongs(query: String): List<Song>
     fun getLoginState(service: ScrobblingService): Flow<LoginState>
@@ -438,6 +439,10 @@ class RealRepository(
 
     override suspend fun initializeBlacklist() {
         songRepository.initializeBlacklist()
+    }
+
+    override suspend fun initializeWhitelist() {
+        songRepository.initializeWhitelist()
     }
 
     override suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any> =

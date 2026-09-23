@@ -49,11 +49,6 @@ class ImageFragment : Fragment() {
         get() = Preferences.nowPlayingScreen
 
     private fun getLayoutWithPlayerTheme(): Int {
-        if (nowPlayingScreen.supportsCarouselEffect) {
-            if (Preferences.isCarouselEffect) {
-                return R.layout.fragment_album_cover_carousel
-            }
-        }
         return nowPlayingScreen.albumCoverLayoutRes
     }
 
@@ -69,7 +64,7 @@ class ImageFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         albumCover = view.findViewById(R.id.player_image)
-        if (Preferences.isCarouselEffect) {
+        if (nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_carousel || nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_cover_flow) {
             carouselImage = view.findViewById(R.id.player_image_card)
         }
         setupImageStyle()
@@ -94,7 +89,7 @@ class ImageFragment : Fragment() {
                 .build()
         } ?: return
 
-        if (Preferences.isCarouselEffect) {
+        if (nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_carousel || nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_cover_flow) {
             val carouselImage = carouselImage as MaterialCardView
             carouselImage.shapeAppearanceModel = shapeModel
         }else {

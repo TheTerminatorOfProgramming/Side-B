@@ -24,6 +24,14 @@ class OnboardActivity : AbsBaseActivity() {
 
         val contentContainer = findViewById<ViewGroup>(android.R.id.content)
 
+        val currentVersion =
+            this.packageManager.getPackageInfo(this.packageName, 0).versionName?.filter { it == '.' || it.isDigit() }
+
+        val versionNumbers: List<Int>? = currentVersion?.split(".")?.map { it.toInt() }
+        val major = versionNumbers?.get(0) ?: -1
+        val minor = versionNumbers?.get(1) ?: -1
+        val patch = versionNumbers?.get(2) ?: -1
+
         setContent {
             AudioDeckTheme {
                 OnboardScreen(
@@ -34,6 +42,11 @@ class OnboardActivity : AbsBaseActivity() {
                                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                         )
                         contentContainer.performHapticFeedback()
+
+                        Preferences.lastAppVersionMajor = major
+                        Preferences.lastAppVersionMinor = minor
+                        Preferences.lastAppVersionPatch = patch
+
                         finish()
                     },
                     onBackToExit = {

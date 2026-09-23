@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.preference.PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+<androidx.preference.PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
         app:title="@string/network_title">
@@ -21,6 +22,7 @@
             app:title="@string/online_album_covers_title" />
 
         <ListPreference
+            android:dialogTitle="@string/preferred_image_size_title"
             app:defaultValue="medium"
             app:entries="@array/pref_image_size_entries"
             app:entryValues="@array/pref_image_size_values"

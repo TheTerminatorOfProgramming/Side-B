@@ -22,6 +22,7 @@ import androidx.room.Room
 import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.coil.CustomPlaylistImageManager
 import com.ttop.audiodeck.core.AudioDeckDatabase
+import com.ttop.audiodeck.core.MediaEventBus
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MediaStoreWriter
@@ -113,6 +114,9 @@ private val mainModule = module {
     }
     single {
         AudioOutputObserver(context = androidContext())
+    }
+    single {
+        MediaEventBus()
     }
     factory {
         BackupManager(
@@ -320,6 +324,7 @@ private val viewModule = module {
     viewModel { (target: EditTarget) ->
         TagEditorViewModel(
             repository = get(),
+            mediaEventBus = get(),
             customArtistImageManager = get(),
             target = target
         )

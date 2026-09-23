@@ -85,7 +85,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         setUpRecyclerView()
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.mediaEvent.collect {
+            mediaEventBus.eventFlow.collect {
                 if (it == MediaEvent.PlaybackStarted) {
                     whichFragment<DialogFragment>("SHUFFLE_MODE")
                         ?.dismissAllowingStateLoss()

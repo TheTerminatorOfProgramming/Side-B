@@ -36,8 +36,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.adapters.preference.CategoryInfoAdapter
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
-import androidx.core.graphics.drawable.toDrawable
-import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.util.GeneralTheme
 
 
 class CategoriesPreferenceDialog : DialogFragment() {
@@ -68,7 +67,17 @@ class CategoriesPreferenceDialog : DialogFragment() {
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
 
-        return MaterialAlertDialogBuilder(requireContext())
+        val theme = when (Preferences.generalTheme) {
+            GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
+            GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
+            GeneralTheme.DOCKERS -> R.style.MaterialAlertDialogCenterDockers
+            GeneralTheme.WCE -> R.style.MaterialAlertDialogCenterWCE
+            GeneralTheme.VILLAIN -> R.style.MaterialAlertDialogCenterVillain
+            GeneralTheme.HERO -> R.style.MaterialAlertDialogCenterHero
+            else -> R.style.MaterialAlertDialogCenter
+        }
+
+        return MaterialAlertDialogBuilder(requireContext(), theme)
             .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
@@ -80,7 +89,6 @@ class CategoriesPreferenceDialog : DialogFragment() {
                     adapter.items = Preferences.defaultCategories
                         .toMutableList()
                 }
-                dialog.window?.setBackgroundDrawable(surfaceColor().toDrawable())
             }
     }
 

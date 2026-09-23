@@ -92,14 +92,15 @@ import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
 import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
-import com.ttop.audiodeck.util.NAV_RAIL_GESTURES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ARTWORK
 import com.ttop.audiodeck.util.SCAN_MEDIA
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
+import com.ttop.audiodeck.util.USE_APP_BROWSER
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
@@ -138,7 +139,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
                             bottomMargin = 0
                         }
                     }
-                }else {
+                } else {
                     if (playerViewModel.queue.isNotEmpty()) {
                         view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                             bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
@@ -173,7 +174,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
                             bottomMargin = 0
                         }
                     }
-                }else {
+                } else {
                     if (playerViewModel.queue.isNotEmpty()) {
                         requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
                             bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
@@ -206,7 +207,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
     }
 }
 
-open class PreferenceScreenFragment: PreferenceFragmentCompat(),
+open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
@@ -225,33 +226,38 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         addPreferencesFromResource(R.xml.preferences_screen_network)
         addPreferencesFromResource(R.xml.preferences_screen_advanced)
         addPreferencesFromResource(R.xml.preferences_screen_experimental)
+        addPreferencesFromResource(R.xml.preferences_screen_update)
         addPreferencesFromResource(R.xml.preferences_screen_about)
 
-        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+        findPreference<Preference>("experimental")?.isVisible =
+            Preferences.enableExperimentalSettings
         findPreference<Preference>("lyric_providers")?.isVisible = Preferences.enableLyricProviders
 
         if (resources.isTablet) {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible =
+                false
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible =
+                true
 
             findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = false
             findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = true
 
             findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = false
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = true
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible =
+                true
 
-            findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.isVisible = true
-        }else {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = true
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = false
+        } else {
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible =
+                true
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible =
+                false
 
             findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = true
             findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = false
 
             findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = false
-
-            findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.isVisible = false
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible =
+                false
         }
     }
 
@@ -283,26 +289,17 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(ROUND_ARTWORK)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>(IGNORE_ARTICLES_WHEN_SORTING)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>(COMPACT_SCROLLBAR)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(NAV_RAIL_GESTURES)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
@@ -335,8 +332,7 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(TRASH_MUSIC_FILES)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
@@ -359,77 +355,65 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(WHITELIST_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>(BLACKLIST_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         //NOW PLAYING
         findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         //PLAYBACK
         findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_COMPLETION)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         //LYRICS
         findPreference<SwitchPreferenceCompat>("mark_instrumental_tracks_by_title")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>(LYRIC_PROVIDERS_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("lrclib_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("betterlyrics_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("lyrically_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
@@ -442,29 +426,25 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
 
         //METADATA
         findPreference<SwitchPreferenceCompat>(IGNORE_MEDIA_STORE)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             clearImageLoaderCache()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(USE_FOLDER_ART)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             clearImageLoaderCache()
             true
         }
 
         //NETWORK
         findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("allow_online_album_covers")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
@@ -475,56 +455,59 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("lastfm_scrobbling_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("lastfm_now_playing_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("lastfm_info_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("listenbrainz_scrobbling_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>("listenbrainz_now_playing_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         //ADVANCED
+        findPreference<SwitchPreferenceCompat>(USE_APP_BROWSER)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
         findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         findPreference<SwitchPreferenceCompat>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             requireActivity().recreate()
             true
         }
 
         findPreference<SwitchPreferenceCompat>(ENABLE_EXPERIMENTAL)?.setOnPreferenceChangeListener { _, newValue ->
-            val value = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(value)
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
         //EXPERIMENTAL
+
+        //UPDATE
+        findPreference<SwitchPreferenceCompat>(RERUN_ONBOARD_AFTER_UPDATE)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
 
         //ABOUT
         findPreference<Preference>("backup_and_restore")?.setOnPreferenceClickListener {
@@ -532,12 +515,14 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
             true
         }
 
-        val updateSearchPreference = findPreference<ProgressIndicatorPreference>("search_for_update")
+        val updateSearchPreference =
+            findPreference<ProgressIndicatorPreference>("search_for_update")
         if (updateSearchPreference != null) {
-            updateSearchPreference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
-                updateViewModel.searchForUpdate(true)
-                true
-            }
+            updateSearchPreference.onPreferenceClickListener =
+                Preference.OnPreferenceClickListener {
+                    updateViewModel.searchForUpdate(true)
+                    true
+                }
 
             updateViewModel.updateEventObservable.observe(viewLifecycleOwner) {
                 val result = it.peekContent()
@@ -567,12 +552,14 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
                 true
             }
 
-            summary = getString(R.string.about_summary,
+            summary = getString(
+                R.string.about_summary,
                 if (BuildConfig.BUILD_TYPE == "alpha") {
-                BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
-            }else {
-                BuildConfig.VERSION_NAME
-            })
+                    BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
+                } else {
+                    BuildConfig.VERSION_NAME
+                }
+            )
         }
     }
 
@@ -581,7 +568,10 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         if (preference is ListPreference) {
             val dialogFragment = SingleSelectionDialog.newInstance(preference.key)
             dialogFragment.setTargetFragment(this, 0)
-            dialogFragment.show(parentFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+            dialogFragment.show(
+                parentFragmentManager,
+                "androidx.preference.PreferenceFragment.DIALOG"
+            )
         } else {
             val dialogFragment: DialogFragment? = when (preference.key) {
                 LIBRARY_CATEGORIES -> CategoriesPreferenceDialog()
@@ -592,7 +582,10 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
                 else -> null
             }
             if (dialogFragment != null) {
-                dialogFragment.show(childFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+                dialogFragment.show(
+                    childFragmentManager,
+                    "androidx.preference.PreferenceFragment.DIALOG"
+                )
             } else {
                 super.onDisplayPreferenceDialog(preference)
             }
@@ -619,11 +612,15 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
         }
     }
 
-    private fun updateSearchState(preference: ProgressIndicatorPreference?, lastUpdateSearch: Long) {
+    private fun updateSearchState(
+        preference: ProgressIndicatorPreference?,
+        lastUpdateSearch: Long
+    ) {
         requestContext {
             preference?.hideProgressIndicator()
             preference?.isEnabled = true
-            preference?.summary = getString(R.string.last_update_search_x, it.dateStr(lastUpdateSearch))
+            preference?.summary =
+                getString(R.string.last_update_search_x, it.dateStr(lastUpdateSearch))
         }
     }
 
@@ -632,20 +629,21 @@ open class PreferenceScreenFragment: PreferenceFragmentCompat(),
     }
 
     fun autoRotate() {
-        activity?.requestedOrientation = when(Preferences.rotationLock) {
+        activity?.requestedOrientation = when (Preferences.rotationLock) {
             "disabled" -> {
                 if (resources.isTablet) {
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                }else {
+                } else {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }
+
             "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
             else -> {
                 if (resources.isTablet) {
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                }else {
+                } else {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }

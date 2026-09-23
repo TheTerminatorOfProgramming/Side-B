@@ -60,6 +60,7 @@ fun ActionButton(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
+            color = composeColor1,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center

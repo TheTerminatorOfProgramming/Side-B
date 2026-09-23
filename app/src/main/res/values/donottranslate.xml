@@ -2,6 +2,8 @@
 <resources>
 	<string name="app_name" translatable="false">AudioDeck</string>
 
+    <string name="ttop" translatable="false">TTOP</string>
+
 	<string name="google" translatable="false">Google</string>
 	<string name="lastfm" translatable="false">Last.fm</string>
 	<string name="wikipedia" translatable="false">Wikipedia</string>

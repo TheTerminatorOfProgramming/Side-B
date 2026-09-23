@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxColors
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonColors
@@ -16,8 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.extensions.resources.primaryColor
 
 @Composable
 fun DialogListItemWithRadio(
@@ -53,19 +56,21 @@ fun DialogListItemWithRadio(
 
 @Composable
 fun DialogListItemWithCheckBox(
-    playerColorScheme: PlayerColorScheme,
+    textColor: Color = Color(LocalContext.current.primaryColor()),
     title: String,
     onClick: () -> Unit,
+    colors: CheckboxColors = CheckboxDefaults.colors(),
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     subtitle: String? = null,
     contentPadding: PaddingValues? = null
 ) {
     DialogListItem(
-        playerColorScheme.primary,
+        textColor,
         title = title,
         leadingComposable = {
             Checkbox(
+                colors = colors,
                 checked = isSelected,
                 onCheckedChange = null
             )
