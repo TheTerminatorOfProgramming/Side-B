@@ -11,48 +11,9 @@
       "type": "UNIVERSAL",
       "filters": [],
       "attributes": [],
-      "versionCode": 20260923,
-      "versionName": "2.6.0 ALPHA",
-      "outputFile": "AudioDeck-2.6.0 ALPHA-universal.apk"
-    },
-    {
-      "type": "ONE_OF_MANY",
-      "filters": [
-        {
-          "filterType": "ABI",
-          "value": "x86_64"
-        }
-      ],
-      "attributes": [],
-      "versionCode": 20260923,
-      "versionName": "2.6.0 ALPHA",
-      "outputFile": "AudioDeck-2.6.0 ALPHA-x86_64.apk"
-    },
-    {
-      "type": "ONE_OF_MANY",
-      "filters": [
-        {
-          "filterType": "ABI",
-          "value": "arm64-v8a"
-        }
-      ],
-      "attributes": [],
-      "versionCode": 20260923,
-      "versionName": "2.6.0 ALPHA",
-      "outputFile": "AudioDeck-2.6.0 ALPHA-arm64-v8a.apk"
-    },
-    {
-      "type": "ONE_OF_MANY",
-      "filters": [
-        {
-          "filterType": "ABI",
-          "value": "armeabi-v7a"
-        }
-      ],
-      "attributes": [],
-      "versionCode": 20260923,
-      "versionName": "2.6.0 ALPHA",
-      "outputFile": "AudioDeck-2.6.0 ALPHA-armeabi-v7a.apk"
+      "versionCode": 20260924,
+      "versionName": "2.6.5 ALPHA",
+      "outputFile": "AudioDeck-2.6.5 ALPHA-universal.apk"
     },
     {
       "type": "ONE_OF_MANY",
@@ -63,9 +24,48 @@
         }
       ],
       "attributes": [],
-      "versionCode": 20260923,
-      "versionName": "2.6.0 ALPHA",
-      "outputFile": "AudioDeck-2.6.0 ALPHA-x86.apk"
+      "versionCode": 20260924,
+      "versionName": "2.6.5 ALPHA",
+      "outputFile": "AudioDeck-2.6.5 ALPHA-x86.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "arm64-v8a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260924,
+      "versionName": "2.6.5 ALPHA",
+      "outputFile": "AudioDeck-2.6.5 ALPHA-arm64-v8a.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "x86_64"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260924,
+      "versionName": "2.6.5 ALPHA",
+      "outputFile": "AudioDeck-2.6.5 ALPHA-x86_64.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "armeabi-v7a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 20260924,
+      "versionName": "2.6.5 ALPHA",
+      "outputFile": "AudioDeck-2.6.5 ALPHA-armeabi-v7a.apk"
     }
   ],
   "elementType": "File",
