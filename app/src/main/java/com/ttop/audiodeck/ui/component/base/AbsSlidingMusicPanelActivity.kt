@@ -68,6 +68,7 @@ import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.getBottomInsets
+import com.ttop.audiodeck.extensions.hideSoftKeyboard
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.hide
@@ -450,6 +451,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         setLightStatusBar()
         setLightNavigationBar()
         playerFragment?.onHide()
+        releaseExpandedPanelFocus()
     }
 
     protected open fun onPanelExpanded() {
@@ -457,6 +459,24 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         setMiniPlayerAlphaProgress(1f)
         onPaletteColorChanged()
         playerFragment?.onShow()
+        hideSoftKeyboard()
+        takeFocusToExpandedPanel()
+    }
+
+    private fun takeFocusToExpandedPanel() {
+        val player = binding.playerContainer
+        player.isFocusable = true
+        player.isFocusableInTouchMode = true
+        player.requestFocus()
+    }
+
+    private fun releaseExpandedPanelFocus() {
+        val player = binding.playerContainer
+        if (player.hasFocus()) {
+            currentFocus?.clearFocus()
+        }
+        player.isFocusable = false
+        player.isFocusableInTouchMode = false
     }
 
     protected fun updateTabs() {
@@ -680,6 +700,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 STATE_COLLAPSED -> onPanelCollapsed()
                 STATE_HIDDEN -> {
                     Preferences.isFromPlayer = false
+                    releaseExpandedPanelFocus()
                     playerViewModel.clearQueue()
                 }
             }
