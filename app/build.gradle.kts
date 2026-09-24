@@ -20,7 +20,6 @@ abstract class DateValueSourceCode : ValueSource<Int, ValueSourceParameters.None
     }
 }
 
-
 android {
     compileSdk = 37
     namespace = "com.ttop.audiodeck"
@@ -31,7 +30,7 @@ android {
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = "2.6.0"
+        versionName = "2.6.5"
     }
 
     val signingProperties = getProperties("keystore.properties")
