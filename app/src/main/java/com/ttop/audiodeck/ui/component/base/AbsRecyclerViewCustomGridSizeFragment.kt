@@ -26,6 +26,7 @@ import androidx.annotation.LayoutRes
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
@@ -81,10 +82,9 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
         get() = if (isGridMode) {
             viewType.layoutRes
         } else {
-            if (Preferences.roundArtwork) {
-                R.layout.item_list_round
-            }else {
-                R.layout.item_list
+            when (Preferences.artworkShape) {
+                ShapeTheme.Round -> R.layout.item_list_round
+                ShapeTheme.Square -> R.layout.item_list
             }
         }
 

@@ -30,6 +30,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.isActivated
@@ -58,7 +59,10 @@ open class SongAdapter(
     dataSet: List<Song>,
     recyclerView: RecyclerView?,
     margin: Int,
-    @LayoutRes protected val itemLayoutRes: Int = if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list,
+    @LayoutRes protected val itemLayoutRes: Int = when (Preferences.artworkShape) {
+        ShapeTheme.Round -> R.layout.item_list_round
+        ShapeTheme.Square -> R.layout.item_list
+    },
     protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection, recyclerView, margin),

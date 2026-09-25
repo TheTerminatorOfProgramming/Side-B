@@ -33,6 +33,7 @@ import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.extensions.isTablet
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -350,6 +351,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(USE_APP_BROWSER, true)
         set(value) = preferences.edit { putBoolean(USE_APP_BROWSER, value) }
 
+    var artworkShape: ShapeTheme
+        get() = preferences.enumValue(ARTWORK_SHAPE, ShapeTheme.Square)
+        set(value) = preferences.edit { putString(ARTWORK_SHAPE, value.name) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -468,3 +473,4 @@ const val LAST_UPDATE_VERSION_PATCH = "last_update_version_patch"
 const val RERUN_ONBOARD_AFTER_UPDATE = "rerun_onboard_after_update"
 const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
+const val ARTWORK_SHAPE = "artwork_shape"

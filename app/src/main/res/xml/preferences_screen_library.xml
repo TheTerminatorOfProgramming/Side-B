@@ -24,13 +24,8 @@
             app:summary="@string/library_categories_summary"
             app:title="@string/library_categories_title" />
 
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="round_artwork"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/round_artwork_summary"
-            app:title="@string/round_artwork_title" />
+        <com.ttop.audiodeck.ui.component.preferences.ShapePreference
+            android:key="view_pager_pref" />
 
         <SwitchPreferenceCompat
             app:defaultValue="false"

@@ -62,6 +62,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.applyWindowInsets
@@ -90,6 +91,7 @@ import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
+import com.ttop.audiodeck.util.ARTWORK_SHAPE
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
@@ -602,7 +604,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
             }
 
-            ROUND_ARTWORK -> recreate()
+            ARTWORK_SHAPE -> recreate()
+
+            ROUND_ARTWORK -> showToast("TRIGGERED")//if (Preferences.roundArtwork) Preferences.artworkShape = ShapeTheme.Round else Preferences.artworkShape = ShapeTheme.Square
 
             "onboard_shown" -> {
                 startActivity(

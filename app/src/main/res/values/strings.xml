@@ -241,11 +241,13 @@
     <string name="shuffle_mode_header">Shuffle mode</string>
 
     <!-- Interface preferences -->
+    <string name="artwork_shape_title">Artwork Shape</string>
     <string name="general_theme_title">Theme</string>
     <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items</string>
     <string name="ignore_articles_when_sorting_title">Ignore Articles When Sorting</string>
     <string name="library_categories_summary">Configure visibility &amp; order of library categories</string>
     <string name="library_categories_title">Library Categories</string>
+    <string name="round_artwork_title">Round Artwork</string>
     <string name="scan_media_summary">Scan for new songs</string>
     <string name="scan_media_title">Scan Media</string>
 
@@ -349,8 +351,7 @@
     <string name="enable_experimental_summary">Enables the experimental settings</string>
     <string name="enable_experimental_title">Enable Experimental</string>
     <string name="rotation_lock_title">Rotation Lock</string>
-    <string name="round_artwork_summary">Use round artwork instead of square</string>
-    <string name="round_artwork_title">Round Artwork</string>
+
     <string name="use_app_browser_summary">Open any browser links in the app instead of opening them in the default browser</string>
     <string name="use_app_browser_title">In-App Browser</string>
     <string name="voice_search_summary">Use voice search as default search method</string>
@@ -501,6 +502,7 @@
     <string name="artist">Artist</string>
     <string name="artists_label">Artists</string>
     <string name="artists_shuffle">Artists shuffle</string>
+    <string name="artwork_shape_saved">Selected Artwork Shape Saved</string>
     <string name="back_action">Back</string>
     <string name="backup_app_version">Created in</string>
     <string name="backup_content_artist_images">Artist images</string>
@@ -739,6 +741,7 @@
     <string name="restore_default">Restore default</string>
     <string name="restore_from_backup">Restore from backup</string>
     <string name="restoring_data">Restoring your data…</string>
+    <string name="round">Round</string>
     <string name="saved_playlist_x">Saved playlist %s</string>
     <string name="saved_x_playlists">Saved %1$d playlists</string>
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d</string>
@@ -791,6 +794,7 @@
     <string name="sort_order_track_list">Track list</string>
     <string name="sort_order_year">Year</string>
     <string name="speech_not_supported">Your device doesn\'t support speech input</string>
+    <string name="square">Square</string>
     <string name="stack">Stack</string>
     <string name="start_directory_set">Start directory set to %s</string>
     <string name="there_are_no_importable_playlists">There are no importable playlists</string>

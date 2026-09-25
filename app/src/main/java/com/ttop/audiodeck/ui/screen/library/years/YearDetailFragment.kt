@@ -46,6 +46,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
@@ -101,7 +102,10 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     }
 
     private fun setupRecyclerView() {
-        songAdapter = SongAdapter(requireActivity(), ArrayList(), recyclerView = binding.recyclerView, 0, if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, callback = this)
+        songAdapter = SongAdapter(requireActivity(), ArrayList(), recyclerView = binding.recyclerView, 0, when (Preferences.artworkShape) {
+            ShapeTheme.Round -> R.layout.item_list_round
+            ShapeTheme.Square -> R.layout.item_list
+        }, callback = this)
         binding.recyclerView.apply {
             itemAnimator = DefaultItemAnimator()
             layoutManager = LinearLayoutManager(requireContext())

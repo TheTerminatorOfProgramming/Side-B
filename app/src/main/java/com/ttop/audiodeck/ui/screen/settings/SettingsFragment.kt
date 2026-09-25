@@ -59,9 +59,11 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackForSwitch
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.dateStr
+import com.ttop.audiodeck.ui.adapters.ShapeAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
 import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
+import com.ttop.audiodeck.ui.component.preferences.ShapePreference
 import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
@@ -97,7 +99,6 @@ import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.util.ROTATION_LOCK
-import com.ttop.audiodeck.util.ROUND_ARTWORK
 import com.ttop.audiodeck.util.SCAN_MEDIA
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
 import com.ttop.audiodeck.util.USE_APP_BROWSER
@@ -286,11 +287,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                     restartActivity()
                 }
             }
-        }
-
-        findPreference<SwitchPreferenceCompat>(ROUND_ARTWORK)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
         }
 
         findPreference<SwitchPreferenceCompat>(IGNORE_ARTICLES_WHEN_SORTING)?.setOnPreferenceChangeListener { _, newValue ->

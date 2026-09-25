@@ -35,6 +35,7 @@ import com.ttop.audiodeck.coil.artistImage
 import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.coil.songImage
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
@@ -93,7 +94,10 @@ open class SearchAdapter(
                 LayoutInflater.from(parent.context).inflate(R.layout.sub_header, parent, false), viewType
             )
         }
-        return ViewHolder(LayoutInflater.from(parent.context).inflate(if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, parent, false), viewType)
+        return ViewHolder(LayoutInflater.from(parent.context).inflate(when (Preferences.artworkShape) {
+            ShapeTheme.Round -> R.layout.item_list_round
+            ShapeTheme.Square -> R.layout.item_list
+        }, parent, false), viewType)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

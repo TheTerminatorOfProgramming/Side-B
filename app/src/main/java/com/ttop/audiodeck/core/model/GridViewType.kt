@@ -21,12 +21,22 @@ import androidx.annotation.IdRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.Px
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.util.Preferences
 
 enum class GridViewType(@IdRes val itemId: Int, @LayoutRes val layoutRes: Int, val margin: Int = 4) {
-    Normal(R.id.action_view_type_normal,  if (Preferences.roundArtwork) R.layout.item_grid_round else R.layout.item_grid),
-    Card(R.id.action_view_type_card, if (Preferences.roundArtwork) R.layout.item_card_round else R.layout.item_card),
-    ColoredCard(R.id.action_view_type_colored_card, if (Preferences.roundArtwork) R.layout.item_card_color_round else R.layout.item_card_color);
+    Normal(R.id.action_view_type_normal,  when (Preferences.artworkShape) {
+        ShapeTheme.Round -> R.layout.item_grid_round
+        ShapeTheme.Square -> R.layout.item_grid
+    }),
+    Card(R.id.action_view_type_card, when (Preferences.artworkShape) {
+        ShapeTheme.Round -> R.layout.item_card_round
+        ShapeTheme.Square -> R.layout.item_card
+    }),
+    ColoredCard(R.id.action_view_type_colored_card, when (Preferences.artworkShape) {
+        ShapeTheme.Round -> R.layout.item_card_color_round
+        ShapeTheme.Square -> R.layout.item_card_color
+    });
 
     companion object {
         @Px

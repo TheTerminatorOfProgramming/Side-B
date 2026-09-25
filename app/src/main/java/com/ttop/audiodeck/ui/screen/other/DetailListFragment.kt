@@ -48,6 +48,7 @@ import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.ISongCallback
@@ -259,7 +260,15 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     }
 
     private fun songAdapter(songs: List<Song> = listOf()): SongAdapter =
-        SongAdapter(requireActivity(), songs, recyclerView = null, if (Preferences.roundArtwork) R.layout.item_list_round else R.layout.item_list, callback = this)
+        SongAdapter(
+            activity = requireActivity(),
+            dataSet = songs, recyclerView = null,
+            itemLayoutRes = when (Preferences.artworkShape) {
+            ShapeTheme.Round -> R.layout.item_list_round
+            ShapeTheme.Square -> R.layout.item_list
+        },
+            callback = this,
+            margin = 0)
 
     private fun artistAdapter(artists: List<Artist> = listOf()): ArtistAdapter =
         ArtistAdapter(
