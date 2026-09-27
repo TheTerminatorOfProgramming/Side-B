@@ -109,6 +109,7 @@ import androidx.preference.PreferenceManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.ShapeTheme
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getNotificationsPermission
@@ -119,12 +120,12 @@ import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
+import com.ttop.audiodeck.util.ARTWORK_SHAPE
 import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.ROUND_ARTWORK
 import org.koin.androidx.compose.koinViewModel
 
 private const val PLACEHOLDER = "%s"
@@ -175,10 +176,18 @@ fun OnboardScreen(
                 transitionSpec = {
                     if (targetState.ordinal > initialState.ordinal) {
                         (slideInHorizontally { width -> width } + fadeIn(tween(400)))
-                            .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(tween(400)))
+                            .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(
+                                tween(
+                                    400
+                                )
+                            ))
                     } else {
                         (slideInHorizontally { width -> -width } + fadeIn(tween(400)))
-                            .togetherWith(slideOutHorizontally { width -> width } + fadeOut(tween(400)))
+                            .togetherWith(slideOutHorizontally { width -> width } + fadeOut(
+                                tween(
+                                    400
+                                )
+                            ))
                     }
                 },
                 label = "welcome_step_transition",
@@ -204,7 +213,7 @@ fun OnboardScreen(
                                     HapticFeedbackType.LongPress
                                 )
                                 goToStep(OnboardStep.CONFIGURATION)
-                                          },
+                            },
                             onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
                         )
                     }
@@ -217,7 +226,7 @@ fun OnboardScreen(
                                     HapticFeedbackType.LongPress
                                 )
                                 goToStep(OnboardStep.PERMISSIONS, onBackToExit)
-                                          },
+                            },
                             onRestartRequired = onRestartRequired
                         )
                     }
@@ -538,18 +547,18 @@ private fun ConfigurationStepContent(
     viewModel: OnboardViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
-    val config = LocalConfiguration.current
     val hapticFeedback = LocalHapticFeedback.current
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
-    val roundArtwork by preferences.observeKeyAsState(ROUND_ARTWORK, false)
+    val selectedArtwork by preferences.observeKeyAsState(ARTWORK_SHAPE, ShapeTheme.Square)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
 
-    val backupSelectorLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let(viewModel::restoreBackup)
-    }
+    val backupSelectorLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            uri?.let(viewModel::restoreBackup)
+        }
 
     ObserveAsEvent(viewModel.restoreFailedEvent) {
         context.showToast(R.string.could_not_restore_data)
@@ -616,13 +625,13 @@ private fun ConfigurationStepContent(
                             .padding(bottom = 8.dp)
                     )
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(0, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
+                shapes = ListItemDefaults.segmentedShapes(0, 1).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 1).shape
                 )
             )
         }
@@ -633,25 +642,47 @@ private fun ConfigurationStepContent(
 
         item {
             OnboardPreference(
-                title = stringResource(R.string.round_artwork_title),
-                checked = roundArtwork,
-                onCheckedChange = { newValue ->
-                    if (newValue) {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOn
-                        )
-                    }else {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOff
-                        )
-                    }
-
-                    preferences.edit { putBoolean(ROUND_ARTWORK, newValue) } },
+                title = stringResource(R.string.artwork_shape_title),
+                supportingContent = {
+                    ButtonGroup(
+                        onSelected = {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.LongPress
+                            )
+                            Preferences.artworkShape = it
+                        },
+                        buttonItems = listOf(
+                            ShapeTheme.Square,
+                            ShapeTheme.Round
+                        ),
+                        buttonStateResolver = {
+                            selectedArtwork == it },
+                        buttonTextResolver = { theme ->
+                            when (theme) {
+                                ShapeTheme.Round -> stringResource(R.string.round)
+                                else -> stringResource(R.string.square)
+                            }
+                        },
+                        buttonContentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
+                        borderColor = MaterialTheme.colorScheme.surface,
+                        buttonColors = ToggleButtonDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.primary,
+                            disabledContentColor = MaterialTheme.colorScheme.primary,
+                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                            checkedContentColor = MaterialTheme.colorScheme.surface
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                    )
+                },
                 shapes = ListItemDefaults.segmentedShapes(0, 3).copy(
                     shape = ListItemDefaults.segmentedShapes(0, 3).shape,
                     selectedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
                     pressedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(0, 3).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
                     hoveredShape = ListItemDefaults.segmentedShapes(0, 3).shape,
                     draggedShape = ListItemDefaults.segmentedShapes(0, 3).shape
                 )
@@ -667,18 +698,19 @@ private fun ConfigurationStepContent(
                         hapticFeedback.performHapticFeedback(
                             HapticFeedbackType.ToggleOn
                         )
-                    }else {
+                    } else {
                         hapticFeedback.performHapticFeedback(
                             HapticFeedbackType.ToggleOff
                         )
                     }
 
-                    preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) } },
+                    preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) }
+                },
                 shapes = ListItemDefaults.segmentedShapes(1, 3).copy(
                     shape = ListItemDefaults.segmentedShapes(1, 3).shape,
                     selectedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
                     pressedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(1, 3).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
                     hoveredShape = ListItemDefaults.segmentedShapes(1, 3).shape,
                     draggedShape = ListItemDefaults.segmentedShapes(1, 3).shape
                 )
@@ -694,18 +726,19 @@ private fun ConfigurationStepContent(
                         hapticFeedback.performHapticFeedback(
                             HapticFeedbackType.ToggleOn
                         )
-                    }else {
+                    } else {
                         hapticFeedback.performHapticFeedback(
                             HapticFeedbackType.ToggleOff
                         )
                     }
 
-                    preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) } },
+                    preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) }
+                },
                 shapes = ListItemDefaults.segmentedShapes(2, 3).copy(
                     shape = ListItemDefaults.segmentedShapes(2, 3).shape,
                     selectedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
                     pressedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    focusedShape= ListItemDefaults.segmentedShapes(2, 3).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
                     hoveredShape = ListItemDefaults.segmentedShapes(2, 3).shape,
                     draggedShape = ListItemDefaults.segmentedShapes(2, 3).shape
                 )
@@ -763,7 +796,8 @@ private fun RestoreBackupButton(onClick: () -> Unit) {
                 contentColor = MaterialTheme.colorScheme.surface,
                 disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
                 disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
-            )) {
+            )
+        ) {
             Text(stringResource(R.string.restore_from_backup))
         }
     }
@@ -979,27 +1013,30 @@ private fun OnboardPreference(
     leadingIconTint: Color = LocalContentColor.current,
     supportingContent: @Composable (() -> Unit)? = null,
     trailingContent: @Composable (() -> Unit)? = checked?.let {
-        { Switch(
-            checked = it,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedIconColor = MaterialTheme.colorScheme.surface,
-                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                checkedTrackColor = MaterialTheme.colorScheme.surface,
-                uncheckedIconColor = MaterialTheme.colorScheme.surface,
-                uncheckedThumbColor = MaterialTheme.colorScheme.primary,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surface,
-                disabledCheckedIconColor = MaterialTheme.colorScheme.surface,
-                disabledCheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledCheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
-                disabledUncheckedIconColor = MaterialTheme.colorScheme.surface,
-                disabledUncheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledUncheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
-                checkedBorderColor = Color.Transparent,
-                uncheckedBorderColor = Color.Transparent,
-                disabledCheckedBorderColor = Color.Transparent,
-                disabledUncheckedBorderColor = Color.Transparent
-            )) }
+        {
+            Switch(
+                checked = it,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedIconColor = MaterialTheme.colorScheme.surface,
+                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                    checkedTrackColor = MaterialTheme.colorScheme.surface,
+                    uncheckedIconColor = MaterialTheme.colorScheme.surface,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.primary,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+                    disabledCheckedIconColor = MaterialTheme.colorScheme.surface,
+                    disabledCheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                    disabledCheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                    disabledUncheckedIconColor = MaterialTheme.colorScheme.surface,
+                    disabledUncheckedThumbColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                    disabledUncheckedTrackColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                    checkedBorderColor = Color.Transparent,
+                    uncheckedBorderColor = Color.Transparent,
+                    disabledCheckedBorderColor = Color.Transparent,
+                    disabledUncheckedBorderColor = Color.Transparent
+                )
+            )
+        }
     },
     summary: String? = null
 ) {

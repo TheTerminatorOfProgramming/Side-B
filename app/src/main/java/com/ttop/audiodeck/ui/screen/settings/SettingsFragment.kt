@@ -93,6 +93,7 @@ import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
 import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
+import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
@@ -383,7 +384,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         //LYRICS
-        findPreference<SwitchPreferenceCompat>("mark_instrumental_tracks_by_title")?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<SwitchPreferenceCompat>(MARK_INSTRUMENTAL_TRACKS_BY_TITLE)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }

@@ -247,7 +247,6 @@
     <string name="ignore_articles_when_sorting_title">Ignore Articles When Sorting</string>
     <string name="library_categories_summary">Configure visibility &amp; order of library categories</string>
     <string name="library_categories_title">Library Categories</string>
-    <string name="round_artwork_title">Round Artwork</string>
     <string name="scan_media_summary">Scan for new songs</string>
     <string name="scan_media_title">Scan Media</string>
 
@@ -328,14 +327,12 @@
     <string name="queue_next_mode_title">\"Queue Next\" Mode</string>
 
     <!-- Lyrics/Metadata preferences -->
+    <string name="detect_instrumental_tracks_summary">Automatically identify instrumental tracks based on their title.</string>
+    <string name="detect_instrumental_tracks_title">Detect instrumental tracks from title</string>
     <string name="dialog_bottom_radius_summary">Set the bottom corner radius for the bottom sheets</string>
     <string name="dialog_bottom_radius_title">Bottom Sheet Corner Radius</string>
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory</string>
     <string name="ignore_media_store_album_covers_title">Ignore Media Store Covers</string>
-    <string name="instrumental_tracks_identifiers_summary">If a track\'s lyrics consist of only one or more of these indicators, it will be marked as an instrumental track (separated by comma)</string>
-    <string name="instrumental_tracks_identifiers_title">Instrumental Track Identifiers</string>
-    <string name="instrumental_tracks_mark_by_title_summary">The track title will also be taken into account when searching for identifiers</string>
-    <string name="instrumental_tracks_mark_by_title_title">Mark By Title</string>
     <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover</string>
     <string name="synced_font_size_title">Synced Lyrics Font Size</string>
     <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding. This optimizes the file parsing process but in some cases could result in unusual characters in track lyrics. It might require an app restart</string>

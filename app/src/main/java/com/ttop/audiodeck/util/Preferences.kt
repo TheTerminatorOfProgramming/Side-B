@@ -293,10 +293,6 @@ object Preferences : KoinComponent {
     val isCustomFont: Boolean
         get() = preferences.getBoolean(USE_CUSTOM_FONT, false)
 
-    var roundArtwork: Boolean
-        get() = preferences.getBoolean(ROUND_ARTWORK, false)
-        set(value) = preferences.edit { putBoolean(ROUND_ARTWORK, value) }
-
     val ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
 
@@ -457,7 +453,6 @@ const val COMPACT_SCROLLBAR = "compact_scrollbar"
 const val COMPACT_SCROLLBAR_TOP_PADDING = "compact_scrollbar_top_padding"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
-const val ROUND_ARTWORK = "round_artwork"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
 const val IS_FROM_PLAYER = "is_from_player"
 const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
@@ -474,3 +469,4 @@ const val RERUN_ONBOARD_AFTER_UPDATE = "rerun_onboard_after_update"
 const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
 const val ARTWORK_SHAPE = "artwork_shape"
+const val MARK_INSTRUMENTAL_TRACKS_BY_TITLE = "mark_instrumental_tracks_by_title"

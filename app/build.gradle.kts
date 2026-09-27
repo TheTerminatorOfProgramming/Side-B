@@ -30,7 +30,7 @@ android {
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = "2.6.5"
+        versionName = "2.7.0"
     }
 
     val signingProperties = getProperties("keystore.properties")

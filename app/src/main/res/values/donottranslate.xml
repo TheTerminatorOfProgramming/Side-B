@@ -8,7 +8,6 @@
 	<string name="lastfm" translatable="false">Last.fm</string>
 	<string name="wikipedia" translatable="false">Wikipedia</string>
 	<string name="youtube" translatable="false">YouTube</string>
-    <string name="instrumental_identifiers" translatable="false">(Instrumental)</string>
 
     <string name="speed_0_5x" translatable="false">0.5x</string>
     <string name="speed_1_0x" translatable="false">1.0x</string>

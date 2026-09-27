@@ -60,21 +60,13 @@
         app:layout="@layout/preference_category_title"
         app:title="@string/advanced_lyrics_title">
 
-        <EditTextPreference
-            app:defaultValue="@string/instrumental_identifiers"
-            app:iconSpaceReserved="true"
-            app:key="instrumental_track_identifiers"
-            app:layout="@layout/list_item_view"
-            app:summary="@string/instrumental_tracks_identifiers_summary"
-            app:title="@string/instrumental_tracks_identifiers_title" />
-
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
             app:key="mark_instrumental_tracks_by_title"
             app:layout="@layout/list_item_view_switch"
-            app:summary="@string/instrumental_tracks_mark_by_title_summary"
-            app:title="@string/instrumental_tracks_mark_by_title_title" />
+            app:title="@string/detect_instrumental_tracks_title"
+            app:summary="@string/detect_instrumental_tracks_summary" />
 
         <SwitchPreferenceCompat
             app:defaultValue="true"

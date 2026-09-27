@@ -28,29 +28,34 @@ fun <T> SharedPreferences.observeKeyAsState(
     defaultValue: T
 ): State<T> {
     return produceState(initialValue = defaultValue, key1 = key) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
-            if (changedKey == key) {
-                @Suppress("UNCHECKED_CAST")
-                value = when (defaultValue) {
-                    is Boolean -> getBoolean(key, defaultValue) as T
-                    is String -> getString(key, defaultValue) as T
-                    is Int -> getInt(key, defaultValue) as T
-                    is Float -> getFloat(key, defaultValue) as T
-                    is Long -> getLong(key, defaultValue) as T
-                    else -> defaultValue
+        val readValue: () -> T = {
+            @Suppress("UNCHECKED_CAST")
+            when (defaultValue) {
+                is Boolean -> getBoolean(key, defaultValue) as T
+                is String -> getString(key, defaultValue) as T
+                is Int -> getInt(key, defaultValue) as T
+                is Float -> getFloat(key, defaultValue) as T
+                is Long -> getLong(key, defaultValue) as T
+                is Enum<*> -> {
+                    val stringVal = getString(key, null)
+                    if (stringVal != null) {
+                        val enumClass = defaultValue::class.java as Class<Enum<*>>
+                        enumClass.enumConstants?.firstOrNull { it.name.equals(stringVal, ignoreCase = true) } as? T ?: defaultValue
+                    } else {
+                        defaultValue
+                    }
                 }
+                else -> defaultValue
             }
         }
 
-        @Suppress("UNCHECKED_CAST")
-        value = when (defaultValue) {
-            is Boolean -> getBoolean(key, defaultValue) as T
-            is String -> getString(key, defaultValue) as T
-            is Int -> getInt(key, defaultValue) as T
-            is Float -> getFloat(key, defaultValue) as T
-            is Long -> getLong(key, defaultValue) as T
-            else -> defaultValue
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+            if (changedKey == key) {
+                value = readValue()
+            }
         }
+
+        value = readValue()
 
         registerOnSharedPreferenceChangeListener(listener)
 
