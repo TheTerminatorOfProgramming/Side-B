@@ -231,35 +231,28 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         addPreferencesFromResource(R.xml.preferences_screen_update)
         addPreferencesFromResource(R.xml.preferences_screen_about)
 
-        findPreference<Preference>("experimental")?.isVisible =
-            Preferences.enableExperimentalSettings
+        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
         findPreference<Preference>("lyric_providers")?.isVisible = Preferences.enableLyricProviders
 
         if (resources.isTablet) {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible =
-                false
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible =
-                true
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
 
             findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = false
             findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = true
 
             findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = false
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible =
-                true
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = true
 
         } else {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible =
-                true
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible =
-                false
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = true
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = false
 
             findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = true
             findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = false
 
             findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible =
-                false
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = false
         }
     }
 
@@ -457,11 +450,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("lastfm_now_playing_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("lastfm_info_enabled")?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }

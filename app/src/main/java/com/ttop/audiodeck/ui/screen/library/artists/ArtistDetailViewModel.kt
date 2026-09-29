@@ -49,8 +49,6 @@ class ArtistDetailViewModel(
         lang: String?,
         cache: String?
     ): LiveData<LastFmArtist?> = liveData(Dispatchers.IO) {
-        if (NetworkFeature.Lastfm.Biographies.isAvailable) {
-            emit(repository.artistInfo(name, lang, cache))
-        }
+        emit(repository.artistInfo(name, lang, cache))
     }
 }

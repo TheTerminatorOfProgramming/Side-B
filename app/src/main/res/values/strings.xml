@@ -265,8 +265,6 @@
     <!-- Network preferences -->
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files</string>
     <string name="delete_downloaded_lyrics_title">Delete Downloaded Lyrics</string>
-    <string name="lastfm_biography_summary">Fetch artist &amp; album biographies from Last.fm</string>
-    <string name="lastfm_biography_title">Download Biographies</string>
     <string name="lastfm_login_summary">Authenticate with your Last.fm account to enable scrobbling &amp; now playing updates</string>
     <string name="lastfm_login_title">Sign In To Last.fm</string>
     <string name="lastfm_now_playing_summary">Show the currently playing track on your Last.fm profile in real time</string>
@@ -328,7 +326,7 @@
 
     <!-- Lyrics/Metadata preferences -->
     <string name="detect_instrumental_tracks_summary">Automatically identify instrumental tracks based on their title.</string>
-    <string name="detect_instrumental_tracks_title">Detect instrumental tracks from title</string>
+    <string name="detect_instrumental_tracks_title">Detect Instrumental Tracks From Title</string>
     <string name="dialog_bottom_radius_summary">Set the bottom corner radius for the bottom sheets</string>
     <string name="dialog_bottom_radius_title">Bottom Sheet Corner Radius</string>
     <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory</string>

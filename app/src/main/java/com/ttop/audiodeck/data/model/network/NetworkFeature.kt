@@ -55,7 +55,6 @@ sealed class NetworkFeature(
         NetworkFeature(preferenceKey, isOnByDefault) {
         object Scrobbling : Lastfm(LASTFM_SCROBBLING_ENABLED_KEY, false)
         object NowPlaying : Lastfm(LASTFM_NOW_PLAYING_ENABLED_KEY, false)
-        object Biographies : Lastfm(LASTFM_INFO_ENABLED_KEY, true)
 
         override val isAvailableForCurrentPolicy: Boolean
             get() = boolResource(R.bool.enable_lastfm_integration)
@@ -94,7 +93,6 @@ sealed class NetworkFeature(
         const val LRCLIB_ENABLED_KEY = "lrclib_enabled"
         const val LASTFM_SCROBBLING_ENABLED_KEY = "lastfm_scrobbling_enabled"
         const val LASTFM_NOW_PLAYING_ENABLED_KEY = "lastfm_now_playing_enabled"
-        const val LASTFM_INFO_ENABLED_KEY = "lastfm_info_enabled"
         const val LISTENBRAINZ_SCROBBLING_ENABLED_KEY = "listenbrainz_scrobbling_enabled"
         const val LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY = "listenbrainz_now_playing_enabled"
         const val UPDATE_SEARCH_MODE_KEY = "update_search_mode"
