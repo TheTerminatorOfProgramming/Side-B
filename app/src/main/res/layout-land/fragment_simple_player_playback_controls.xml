@@ -80,10 +80,11 @@
         style="@style/SquigglySlider"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginVertical="20dp"
         app:layout_constraintEnd_toStartOf="@id/songTotalTime"
         app:layout_constraintStart_toEndOf="@id/songCurrentProgress"
         app:layout_constraintTop_toBottomOf="@id/songInfo"
+        app:layout_constraintBottom_toTopOf="@id/shuffleButton"
         tools:progress="50" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -105,24 +106,20 @@
         style="@style/PlayerIconButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginVertical="20dp"
         android:layout_marginEnd="25dp"
         app:icon="@drawable/ic_repeat_24dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/guideline"
-        app:layout_constraintTop_toBottomOf="@+id/progressSlider" />
+        app:layout_constraintEnd_toStartOf="@+id/guideline" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/shuffleButton"
         style="@style/PlayerIconButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginVertical="20dp"
         android:layout_marginStart="25dp"
         app:icon="@drawable/ic_shuffle_24dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/guideline"
-        app:layout_constraintTop_toBottomOf="@+id/progressSlider" />
+        app:layout_constraintStart_toEndOf="@+id/guideline" />
 
 
     <androidx.constraintlayout.widget.Guideline

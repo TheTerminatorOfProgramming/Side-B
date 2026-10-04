@@ -30,7 +30,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.sort.SortKey
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.isActivated
@@ -60,8 +60,11 @@ open class SongAdapter(
     recyclerView: RecyclerView?,
     margin: Int,
     @LayoutRes protected val itemLayoutRes: Int = when (Preferences.artworkShape) {
-        ShapeTheme.Round -> R.layout.item_list_round
-        ShapeTheme.Square -> R.layout.item_list
+        ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
+        ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
+        ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
+        ArtworkShapeTheme.Round -> R.layout.item_list_round
+        ArtworkShapeTheme.Square -> R.layout.item_list
     },
     protected val sortMode: SongSortMode? = null,
     protected val callback: ISongCallback? = null,

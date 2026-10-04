@@ -13,7 +13,7 @@
         android:id="@+id/titleContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginVertical="16dp"
+        android:layout_marginVertical="8dp"
         android:orientation="vertical"
         app:layout_constraintBottom_toTopOf="@+id/progressSlider"
         app:layout_constraintEnd_toStartOf="@+id/sleepTimer"
@@ -65,22 +65,24 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/favorite"
         style="@style/PlayerIconButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:layout_marginStart="8dp"
         app:icon="@drawable/ic_favorite_outline_24dp"
         app:layout_constraintBottom_toBottomOf="@+id/titleContainer"
+        app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/titleContainer" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/menu"
         style="@style/PlayerIconButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:layout_marginEnd="8dp"
         app:icon="@drawable/ic_more_vert_24dp"
         app:layout_constraintBottom_toBottomOf="@+id/titleContainer"
+        app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/titleContainer" />
 
@@ -122,6 +124,7 @@
         style="@style/SquigglySlider"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
         app:layout_constraintBottom_toTopOf="@+id/playPauseButton"
         app:layout_constraintEnd_toStartOf="@+id/durationGuideline"
         app:layout_constraintStart_toEndOf="@+id/progressGuideline"
@@ -205,8 +208,7 @@
         app:layout_constraintBottom_toTopOf="@+id/songInfo"
         app:layout_constraintEnd_toStartOf="@+id/nextButton"
         app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toEndOf="@+id/previousButton"
-        app:layout_constraintTop_toBottomOf="@+id/progressSlider" />
+        app:layout_constraintStart_toEndOf="@+id/previousButton" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/songInfo"
@@ -231,7 +233,6 @@
         app:layout_constraintBottom_toTopOf="@id/queueInfoContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/playPauseButton"
         tools:ignore="SmallSp"
         tools:text="Info" />
 

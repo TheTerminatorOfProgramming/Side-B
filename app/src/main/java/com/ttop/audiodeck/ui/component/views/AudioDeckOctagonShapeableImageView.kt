@@ -19,28 +19,24 @@ package com.ttop.audiodeck.ui.component.views
 
 import android.content.Context
 import android.util.AttributeSet
-import androidx.core.content.withStyledAttributes
 import com.google.android.material.imageview.ShapeableImageView
-import com.google.android.material.shape.ShapeAppearanceModel
-import com.ttop.audiodeck.R
+import com.google.android.material.shape.CornerFamily
+import com.google.android.material.shape.RelativeCornerSize
 
-class AudioDeckShapeableImageView @JvmOverloads constructor(
+class AudioDeckOctagonShapeableImageView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyle: Int = -1
-) : ShapeableImageView(context, attrs, defStyle) {
+    defStyleAttr: Int = 0
+) : ShapeableImageView(context, attrs, defStyleAttr) {
 
     init {
-        context.withStyledAttributes(attrs, R.styleable.AudioDeckShapeableImageView, defStyle, -1) {
-            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                val radius = width / 2f
-                shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
-            }
-        }
-    }
-
-    //For square
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(widthMeasureSpec, widthMeasureSpec)
+        // Build the ShapeAppearanceModel for a regular octagon
+        // An octagon requires corner cuts equal to roughly ~29.3% (0.293f) of the side length.
+        shapeAppearanceModel = shapeAppearanceModel.toBuilder()
+            .setTopLeftCorner(CornerFamily.CUT, RelativeCornerSize(0.293f))
+            .setTopRightCorner(CornerFamily.CUT, RelativeCornerSize(0.293f))
+            .setBottomLeftCorner(CornerFamily.CUT, RelativeCornerSize(0.293f))
+            .setBottomRightCorner(CornerFamily.CUT, RelativeCornerSize(0.293f))
+            .build()
     }
 }

@@ -19,7 +19,6 @@ import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
-import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown

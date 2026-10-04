@@ -24,7 +24,7 @@
             app:summary="@string/library_categories_summary"
             app:title="@string/library_categories_title" />
 
-        <com.ttop.audiodeck.ui.component.preferences.ShapePreference
+        <com.ttop.audiodeck.ui.component.preferences.ArtworkShapePreference
             android:key="view_pager_pref" />
 
         <SwitchPreferenceCompat

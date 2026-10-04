@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.*
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.model.network.NetworkFeature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 

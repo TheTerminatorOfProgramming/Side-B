@@ -46,7 +46,7 @@ enum class NowPlayingScreen(
     Compact(
         R.string.compact,
         R.drawable.compact,
-        R.layout.fragment_album_cover_compact,
+        R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
@@ -60,7 +60,7 @@ enum class NowPlayingScreen(
     Simple(
         R.string.simple,
         R.drawable.simple,
-        R.layout.fragment_album_cover_compact,
+        R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     );

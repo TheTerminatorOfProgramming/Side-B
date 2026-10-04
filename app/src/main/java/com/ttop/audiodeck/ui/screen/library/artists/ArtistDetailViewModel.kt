@@ -5,7 +5,6 @@ import androidx.lifecycle.*
 import com.ttop.audiodeck.core.sort.sortedByMediaName
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

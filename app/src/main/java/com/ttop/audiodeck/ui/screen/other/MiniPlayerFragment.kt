@@ -32,7 +32,7 @@ import com.google.android.material.shape.CornerFamily
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
@@ -65,8 +65,11 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
 open class MiniPlayerFragment: Fragment(when (Preferences.artworkShape) {
-    ShapeTheme.Round -> R.layout.fragment_mini_player_round
-    ShapeTheme.Square -> R.layout.fragment_mini_player
+    ArtworkShapeTheme.Hexagon -> R.layout.fragment_mini_player_hex
+    ArtworkShapeTheme.Octagon -> R.layout.fragment_mini_player_oct
+    ArtworkShapeTheme.Pentagon -> R.layout.fragment_mini_player_pent
+    ArtworkShapeTheme.Round -> R.layout.fragment_mini_player_round
+    ArtworkShapeTheme.Square -> R.layout.fragment_mini_player
 })
     , SkipButtonTouchHandler.Callback, SharedPreferences.OnSharedPreferenceChangeListener {
 

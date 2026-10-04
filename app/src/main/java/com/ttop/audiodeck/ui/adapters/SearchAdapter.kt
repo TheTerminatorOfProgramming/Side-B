@@ -35,7 +35,7 @@ import com.ttop.audiodeck.coil.artistImage
 import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.coil.songImage
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
@@ -95,8 +95,11 @@ open class SearchAdapter(
             )
         }
         return ViewHolder(LayoutInflater.from(parent.context).inflate(when (Preferences.artworkShape) {
-            ShapeTheme.Round -> R.layout.item_list_round
-            ShapeTheme.Square -> R.layout.item_list
+            ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
+            ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
+            ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
+            ArtworkShapeTheme.Round -> R.layout.item_list_round
+            ArtworkShapeTheme.Square -> R.layout.item_list
         }, parent, false), viewType)
     }
 

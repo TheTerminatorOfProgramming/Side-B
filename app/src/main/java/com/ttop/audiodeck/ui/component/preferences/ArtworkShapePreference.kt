@@ -18,31 +18,23 @@
 package com.ttop.audiodeck.ui.component.preferences
 
 import android.content.Context
-import android.text.TextUtils
 import android.util.AttributeSet
-import android.view.View
-import android.widget.HorizontalScrollView
 import androidx.core.content.ContextCompat
-import androidx.core.view.doOnLayout
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
-import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
-import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.ui.adapters.ShapeAdapter
-import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.ui.adapters.ArtworkShapeAdapter
 import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
  */
-class ShapePreference @JvmOverloads constructor(
+class ArtworkShapePreference @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = androidx.preference.R.attr.preferenceStyle
@@ -63,7 +55,7 @@ class ShapePreference @JvmOverloads constructor(
 
         saveButton?.setOnClickListener {
             saveButton.performHapticFeedback()
-            Preferences.artworkShape = ShapeTheme.entries[viewPager?.currentItem!!]
+            Preferences.artworkShape = ArtworkShapeTheme.entries[viewPager?.currentItem!!]
             context.showToast(ContextCompat.getString(context, R.string.artwork_shape_saved))
         }
 
@@ -72,13 +64,13 @@ class ShapePreference @JvmOverloads constructor(
             clearOnPageChangeListeners()
 
             // 2. Set the adapter
-            adapter = ShapeAdapter(context)
+            adapter = ArtworkShapeAdapter(context)
 
             // 3. Read the saved page index from SharedPreferences (Default to 0 if not found)
             val savedPage = Preferences.artworkShape.ordinal
 
             // 4. Restore the position if the index is valid
-            if (savedPage in ShapeTheme.entries.indices) {
+            if (savedPage in ArtworkShapeTheme.entries.indices) {
                 currentItem = savedPage
             }
 

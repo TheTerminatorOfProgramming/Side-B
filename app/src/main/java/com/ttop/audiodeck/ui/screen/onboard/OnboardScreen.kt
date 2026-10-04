@@ -109,7 +109,7 @@ import androidx.preference.PreferenceManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getNotificationsPermission
@@ -551,7 +551,7 @@ private fun ConfigurationStepContent(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
-    val selectedArtwork by preferences.observeKeyAsState(ARTWORK_SHAPE, ShapeTheme.Square)
+    val selectedArtwork by preferences.observeKeyAsState(ARTWORK_SHAPE, ArtworkShapeTheme.Square)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
 
@@ -652,14 +652,20 @@ private fun ConfigurationStepContent(
                             Preferences.artworkShape = it
                         },
                         buttonItems = listOf(
-                            ShapeTheme.Square,
-                            ShapeTheme.Round
+                            ArtworkShapeTheme.Hexagon,
+                            ArtworkShapeTheme.Octagon,
+                            ArtworkShapeTheme.Pentagon,
+                            ArtworkShapeTheme.Round,
+                            ArtworkShapeTheme.Square
                         ),
                         buttonStateResolver = {
                             selectedArtwork == it },
                         buttonTextResolver = { theme ->
                             when (theme) {
-                                ShapeTheme.Round -> stringResource(R.string.round)
+                                ArtworkShapeTheme.Hexagon -> stringResource(R.string.hexagon)
+                                ArtworkShapeTheme.Octagon -> stringResource(R.string.octagon)
+                                ArtworkShapeTheme.Pentagon -> stringResource(R.string.pentagon)
+                                ArtworkShapeTheme.Round -> stringResource(R.string.round)
                                 else -> stringResource(R.string.square)
                             }
                         },

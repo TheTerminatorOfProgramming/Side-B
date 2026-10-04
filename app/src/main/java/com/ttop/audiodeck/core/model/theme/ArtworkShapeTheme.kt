@@ -21,18 +21,30 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
 
-enum class ShapeTheme(
+enum class ArtworkShapeTheme(
     @param:StringRes
     val titleRes: Int,
     @param:DrawableRes
     val drawableResId: Int
 ) {
-    Square(
-        R.string.square,
-        R.drawable.classic
+    Hexagon(
+        R.string.hexagon,
+        R.drawable.artwork_shape_hexagon
+    ),
+    Octagon(
+        R.string.octagon,
+        R.drawable.artwork_shape_octagon
+    ),
+    Pentagon(
+        R.string.pentagon,
+        R.drawable.artwork_shape_pentagon
     ),
     Round(
         R.string.round,
-        R.drawable.compact
+        R.drawable.artwork_shape_round
+    ),
+    Square(
+        R.string.square,
+        R.drawable.artwork_shape_square
     )
 }

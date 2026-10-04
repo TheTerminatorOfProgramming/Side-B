@@ -33,7 +33,7 @@ import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.extensions.isTablet
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -166,7 +166,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, true)
+        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
 
     var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -347,9 +347,13 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(USE_APP_BROWSER, true)
         set(value) = preferences.edit { putBoolean(USE_APP_BROWSER, value) }
 
-    var artworkShape: ShapeTheme
-        get() = preferences.enumValue(ARTWORK_SHAPE, ShapeTheme.Square)
+    var artworkShape: ArtworkShapeTheme
+        get() = preferences.enumValue(ARTWORK_SHAPE, ArtworkShapeTheme.Square)
         set(value) = preferences.edit { putString(ARTWORK_SHAPE, value.name) }
+
+    var nowPlayingImageCornerRadius: Int
+        get() = preferences.getInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, 24)
+        set(value) = preferences.edit { putInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -470,3 +474,4 @@ const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
 const val ARTWORK_SHAPE = "artwork_shape"
 const val MARK_INSTRUMENTAL_TRACKS_BY_TITLE = "mark_instrumental_tracks_by_title"
+const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"

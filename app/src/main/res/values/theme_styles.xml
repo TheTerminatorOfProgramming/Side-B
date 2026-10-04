@@ -237,12 +237,12 @@
         <item name="colorSurface">@color/m3_background</item>
     </style>
 
-    <style name="MyActionBarThemeDockers" parent="ThemeOverlay.AppCompat.Dark.ActionBar">34tqtq
+    <style name="MyActionBarThemeDockers" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
         <item name="colorControlNormal">@android:color/white</item>
         <item name="colorSurface">@color/purple_dark</item>
     </style>
 
-    <style name="MyActionBarThemeWCE" parent="ThemeOverlay.AppCompat.Dark.ActionBar">34tqtq
+    <style name="MyActionBarThemeWCE" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
         <item name="colorControlNormal">@color/yellow_dark</item>
         <item name="colorSurface">@color/red_dark</item>
     </style>

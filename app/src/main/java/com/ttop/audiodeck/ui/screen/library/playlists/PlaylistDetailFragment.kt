@@ -50,7 +50,7 @@ import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.PlaylistSongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
@@ -164,8 +164,11 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
             recyclerView = binding.recyclerView,
             margin = 0,
             itemLayoutRes = when (Preferences.artworkShape) {
-                ShapeTheme.Round -> R.layout.item_list_round
-                ShapeTheme.Square -> R.layout.item_list
+                ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
+                ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
+                ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
+                ArtworkShapeTheme.Round -> R.layout.item_list_round
+                ArtworkShapeTheme.Square -> R.layout.item_list
             },
             isLockDrag = Preferences.lockedPlaylists,
             callback = this

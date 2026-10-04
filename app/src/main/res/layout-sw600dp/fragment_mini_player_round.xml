@@ -46,7 +46,7 @@
             android:visibility="gone"
             tools:src="@tools:sample/backgrounds/scenic" />
 
-        <com.ttop.audiodeck.ui.component.views.AudioDeckShapeableImageView
+        <com.ttop.audiodeck.ui.component.views.AudioDeckRoundShapeableImageView
             android:id="@+id/image"
             android:layout_width="0dp"
             android:layout_height="40dp"

@@ -83,7 +83,8 @@ class ImageFragment : Fragment() {
 
 
         val shapeModel = requestContext {
-            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 0f, resources.displayMetrics)
+            val cornerRadius = Preferences.nowPlayingImageCornerRadius
+            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, cornerRadius.toFloat(), resources.displayMetrics)
             ShapeAppearanceModel.builder()
                 .setAllCorners(CornerFamily.ROUNDED, cornerRadiusPx)
                 .build()

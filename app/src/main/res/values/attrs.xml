@@ -30,7 +30,7 @@
         <attr name="android:fontFamily" />
     </declare-styleable>
 
-    <declare-styleable name="AudioDeckShapeableImageView">
+    <declare-styleable name="AudioDeckRoundShapeableImageView">
         <attr name="audioDeckCornerSize" format="dimension" />
         <attr name="circleShape" format="boolean" />
     </declare-styleable>

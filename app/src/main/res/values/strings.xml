@@ -296,6 +296,8 @@
     <!-- Now playing preferences -->
     <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc</string>
     <string name="display_extra_info_title">Display Extra Info</string>
+    <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
+    <string name="now_playing_corner_radius_title">Image Corner Radius</string>
     <string name="scrolling_text_summary">Scrolls track titles when too long to fit. May use slightly more battery</string>
     <string name="scrolling_text_title">Enable Scrolling Text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel</string>
@@ -429,8 +431,6 @@
     <string name="widget_source_title">Show</string>
     <string name="widget_trailing_action_title">Right button</string>
 
-
-
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
     <string name="action_add_to_favorites">Add to Favorites</string>
@@ -562,7 +562,7 @@
     <string name="create_action">Create</string>
     <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'</string>
-    <string name="custom_theme_dockers">Freo</string>
+    <string name="custom_theme_dockers">Wharfie</string>
     <string name="custom_theme_hero">Hero</string>
     <string name="custom_theme_villain">Villain</string>
     <string name="custom_theme_wce">WCE</string>
@@ -609,6 +609,7 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
+    <string name="hexagon">Hexagon</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
     <string name="history_label">History</string>
@@ -675,11 +676,13 @@
     <string name="no_songs_label">No tracks</string>
     <string name="not_recently_played">Not Recently Played</string>
     <string name="now_playing_screen_title">Style</string>
+    <string name="octagon">Octagon</string>
     <string name="official">Official</string>
     <string name="open_backup">Open backup</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle tracks</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle tracks</string>
     <string name="parallax">Parallax</string>
+    <string name="pentagon">Pentagon</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_title">Storage Access</string>

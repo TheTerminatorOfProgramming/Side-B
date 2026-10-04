@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
         app:title="@string/now_playing_title">
+
+        <SeekBarPreference
+            app:title="@string/now_playing_corner_radius_title"
+            app:summary="@string/now_playing_corner_radius_summary"
+            android:max="48"
+            app:min="0"
+            app:defaultValue="24"
+            app:showSeekBarValue="true"
+            app:layout="@layout/list_item_view_seekbar"
+            app:key="now_playing_corner_radius"/>
 
         <SwitchPreferenceCompat
             app:defaultValue="false"
@@ -15,7 +25,7 @@
             app:title="@string/scrolling_text_title" />
 
         <SwitchPreferenceCompat
-            app:defaultValue="true"
+            app:defaultValue="false"
             app:iconSpaceReserved="true"
             app:key="display_extra_info"
             app:layout="@layout/list_item_view_switch"

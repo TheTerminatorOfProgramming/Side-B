@@ -48,7 +48,7 @@ import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.ISongCallback
@@ -264,8 +264,11 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             activity = requireActivity(),
             dataSet = songs, recyclerView = null,
             itemLayoutRes = when (Preferences.artworkShape) {
-            ShapeTheme.Round -> R.layout.item_list_round
-            ShapeTheme.Square -> R.layout.item_list
+                ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
+                ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
+                ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
+                ArtworkShapeTheme.Round -> R.layout.item_list_round
+                ArtworkShapeTheme.Square -> R.layout.item_list
         },
             callback = this,
             margin = 0)

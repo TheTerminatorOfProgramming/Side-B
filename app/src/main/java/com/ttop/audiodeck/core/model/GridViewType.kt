@@ -21,21 +21,30 @@ import androidx.annotation.IdRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.Px
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.theme.ShapeTheme
+import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.util.Preferences
 
 enum class GridViewType(@IdRes val itemId: Int, @LayoutRes val layoutRes: Int, val margin: Int = 4) {
     Normal(R.id.action_view_type_normal,  when (Preferences.artworkShape) {
-        ShapeTheme.Round -> R.layout.item_grid_round
-        ShapeTheme.Square -> R.layout.item_grid
+        ArtworkShapeTheme.Hexagon -> R.layout.item_grid_hex
+        ArtworkShapeTheme.Octagon -> R.layout.item_grid_oct
+        ArtworkShapeTheme.Pentagon -> R.layout.item_grid_pent
+        ArtworkShapeTheme.Round -> R.layout.item_grid_round
+        ArtworkShapeTheme.Square -> R.layout.item_grid
     }),
     Card(R.id.action_view_type_card, when (Preferences.artworkShape) {
-        ShapeTheme.Round -> R.layout.item_card_round
-        ShapeTheme.Square -> R.layout.item_card
+        ArtworkShapeTheme.Hexagon -> R.layout.item_card_hex
+        ArtworkShapeTheme.Octagon -> R.layout.item_card_oct
+        ArtworkShapeTheme.Pentagon -> R.layout.item_card_pent
+        ArtworkShapeTheme.Round -> R.layout.item_card_round
+        ArtworkShapeTheme.Square -> R.layout.item_card
     }),
     ColoredCard(R.id.action_view_type_colored_card, when (Preferences.artworkShape) {
-        ShapeTheme.Round -> R.layout.item_card_color_round
-        ShapeTheme.Square -> R.layout.item_card_color
+        ArtworkShapeTheme.Hexagon -> R.layout.item_card_color_hex
+        ArtworkShapeTheme.Octagon -> R.layout.item_card_color_oct
+        ArtworkShapeTheme.Pentagon -> R.layout.item_card_color_pent
+        ArtworkShapeTheme.Round -> R.layout.item_card_color_round
+        ArtworkShapeTheme.Square -> R.layout.item_card_color
     });
 
     companion object {

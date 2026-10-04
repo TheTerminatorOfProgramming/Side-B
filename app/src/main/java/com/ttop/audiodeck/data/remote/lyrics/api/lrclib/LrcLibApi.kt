@@ -6,7 +6,6 @@ import com.ttop.audiodeck.data.remote.RateLimiter
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsApi
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.data.remote.lyrics.model.LRCLibResponse
-import com.ttop.audiodeck.util.Constants.SIMPLE_USER_AGENT
 import com.ttop.audiodeck.util.Constants.USER_AGENT
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
