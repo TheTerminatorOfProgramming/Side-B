@@ -351,9 +351,9 @@ object Preferences : KoinComponent {
         get() = preferences.enumValue(ARTWORK_SHAPE, ArtworkShapeTheme.Square)
         set(value) = preferences.edit { putString(ARTWORK_SHAPE, value.name) }
 
-    var nowPlayingImageCornerRadius: Int
-        get() = preferences.getInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, 24)
-        set(value) = preferences.edit { putInt(NOW_PLAYING_IMAGE_CORNER_RADIUS, value) }
+    var roundedPlayerCover: Boolean
+        get() = preferences.getBoolean(ROUNDED_PLAYER_COVER, true)
+        set(value) = preferences.edit { putBoolean(ROUNDED_PLAYER_COVER, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -474,4 +474,4 @@ const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
 const val ARTWORK_SHAPE = "artwork_shape"
 const val MARK_INSTRUMENTAL_TRACKS_BY_TITLE = "mark_instrumental_tracks_by_title"
-const val NOW_PLAYING_IMAGE_CORNER_RADIUS = "now_playing_corner_radius"
+const val ROUNDED_PLAYER_COVER = "rounded_player_cover"

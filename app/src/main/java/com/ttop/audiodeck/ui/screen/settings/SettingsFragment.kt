@@ -98,6 +98,7 @@ import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.ROUNDED_PLAYER_COVER
 import com.ttop.audiodeck.util.SCAN_MEDIA
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
 import com.ttop.audiodeck.util.USE_APP_BROWSER
@@ -353,6 +354,11 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         //NOW PLAYING
+        findPreference<SwitchPreferenceCompat>(ROUNDED_PLAYER_COVER)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
         findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true

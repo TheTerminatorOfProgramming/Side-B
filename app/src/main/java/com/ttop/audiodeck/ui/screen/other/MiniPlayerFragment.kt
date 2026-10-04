@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
@@ -29,15 +30,16 @@ import androidx.fragment.app.Fragment
 import coil3.request.Disposable
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.google.android.material.shape.CornerFamily
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
 import com.ttop.audiodeck.core.model.player.ProgressState
-import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
+import com.ttop.audiodeck.extensions.requestContext
 import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
@@ -58,19 +60,14 @@ import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.ROUNDED_PLAYER_COVER
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
-open class MiniPlayerFragment: Fragment(when (Preferences.artworkShape) {
-    ArtworkShapeTheme.Hexagon -> R.layout.fragment_mini_player_hex
-    ArtworkShapeTheme.Octagon -> R.layout.fragment_mini_player_oct
-    ArtworkShapeTheme.Pentagon -> R.layout.fragment_mini_player_pent
-    ArtworkShapeTheme.Round -> R.layout.fragment_mini_player_round
-    ArtworkShapeTheme.Square -> R.layout.fragment_mini_player
-})
+open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
     , SkipButtonTouchHandler.Callback, SharedPreferences.OnSharedPreferenceChangeListener {
 
     private val playerViewModel: PlayerViewModel by activityViewModel()
@@ -198,6 +195,8 @@ open class MiniPlayerFragment: Fragment(when (Preferences.artworkShape) {
             gestureDetector.onTouchEvent(event)
             true
         }
+
+        setupImageStyle()
     }
 
     fun setUpProgressStyle() {
@@ -270,6 +269,17 @@ open class MiniPlayerFragment: Fragment(when (Preferences.artworkShape) {
         }
     }
 
+    private fun setupImageStyle() {
+        val shapeModel = requestContext {
+            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, if (Preferences.roundedPlayerCover) 4f else 0f, resources.displayMetrics)
+            ShapeAppearanceModel.builder()
+                .setAllCorners(CornerFamily.ROUNDED, cornerRadiusPx)
+                .build()
+        } ?: return
+
+        binding.image.shapeAppearanceModel = shapeModel
+    }
+
     fun getSkipButtonTouchHandler(direction: Int): SkipButtonTouchHandler {
         return SkipButtonTouchHandler(direction, this)
     }
@@ -284,6 +294,8 @@ open class MiniPlayerFragment: Fragment(when (Preferences.artworkShape) {
         when (key) {
             BOTTOM_SHEET_CORNER_RADIUS,
             BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> checkRounded()
+
+            ROUNDED_PLAYER_COVER -> setupImageStyle()
         }
     }
 }

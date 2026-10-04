@@ -92,7 +92,6 @@ import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.ARTWORK_SHAPE
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
-import com.ttop.audiodeck.util.NOW_PLAYING_IMAGE_CORNER_RADIUS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
@@ -604,10 +603,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
 
             ARTWORK_SHAPE -> recreate()
-
-            NOW_PLAYING_IMAGE_CORNER_RADIUS -> {
-                chooseFragmentForTheme()
-            }
 
             "onboard_shown" -> {
                 startActivity(

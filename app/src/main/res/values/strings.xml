@@ -296,12 +296,12 @@
     <!-- Now playing preferences -->
     <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc</string>
     <string name="display_extra_info_title">Display Extra Info</string>
-    <string name="now_playing_corner_radius_summary">Defines how rounded the corners of the album art should appear.</string>
-    <string name="now_playing_corner_radius_title">Image Corner Radius</string>
     <string name="scrolling_text_summary">Scrolls track titles when too long to fit. May use slightly more battery</string>
     <string name="scrolling_text_title">Enable Scrolling Text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel</string>
     <string name="select_extra_info_title">Extra Info</string>
+    <string name="rounded_player_cover_summary">The player cover art gets rounded corners when enabled</string>
+    <string name="rounded_player_cover_title">Rounded Player Cover</string>
 
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album Shuffle Mode</string>
