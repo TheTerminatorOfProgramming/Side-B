@@ -12,7 +12,10 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.remote.github.model.GitHubRelease
 import com.ttop.audiodeck.databinding.DialogUpdateInfoBinding
 import com.ttop.audiodeck.extensions.openUrl
+import com.ttop.audiodeck.extensions.resources.lighten
 import com.ttop.audiodeck.extensions.resources.setMarkdownText
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -27,6 +30,7 @@ class UpdateDialog : BottomSheetDialogFragment(), View.OnClickListener {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         release = viewModel.latestRelease
         _binding = DialogUpdateInfoBinding.inflate(layoutInflater)
+        binding.updateDialog.backgroundTintList = surfaceColor().lighten(0.05f).toColorStateList()
         binding.infoAction.setOnClickListener(this)
         binding.downloadAction.setOnClickListener(this)
         binding.versionName.text = release!!.name
