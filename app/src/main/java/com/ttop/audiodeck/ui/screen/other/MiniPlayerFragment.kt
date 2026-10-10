@@ -60,7 +60,6 @@ import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.ROUNDED_PLAYER_COVER
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
@@ -271,7 +270,7 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
 
     private fun setupImageStyle() {
         val shapeModel = requestContext {
-            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, if (Preferences.roundedPlayerCover) 4f else 0f, resources.displayMetrics)
+            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 9f, resources.displayMetrics)
             ShapeAppearanceModel.builder()
                 .setAllCorners(CornerFamily.ROUNDED, cornerRadiusPx)
                 .build()
@@ -294,8 +293,6 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
         when (key) {
             BOTTOM_SHEET_CORNER_RADIUS,
             BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> checkRounded()
-
-            ROUNDED_PLAYER_COVER -> setupImageStyle()
         }
     }
 }

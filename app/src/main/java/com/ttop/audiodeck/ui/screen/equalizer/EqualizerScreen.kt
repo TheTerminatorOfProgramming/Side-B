@@ -619,8 +619,8 @@ fun EqualizerScreen(
                         enabled = eqState.isUsable
                     )
                 ),
-                surfaceColor = Color(LocalContext.current.surfaceColor()),
-                primaryColor = Color(LocalContext.current.primaryColor()),
+                surfaceColor = playerColorScheme.surface,
+                primaryColor = playerColorScheme.primary,
                 colors = MenuColors(
                     containerColor = playerColorScheme.primary,
                     actionContainerColor = playerColorScheme.surface,

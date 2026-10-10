@@ -46,7 +46,6 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
-import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
@@ -105,13 +104,7 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
             dataSet = ArrayList(),
             recyclerView = binding.recyclerView,
             margin = 0,
-            itemLayoutRes = when (Preferences.artworkShape) {
-                ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
-                ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
-                ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
-                ArtworkShapeTheme.Round -> R.layout.item_list_round
-                ArtworkShapeTheme.Square -> R.layout.item_list
-            },
+            itemLayoutRes = R.layout.item_list,
             sortMode = SongSortMode.GenreSongs,
             callback = this
         )

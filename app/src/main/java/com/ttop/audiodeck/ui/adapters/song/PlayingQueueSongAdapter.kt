@@ -29,7 +29,6 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemViewHold
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
-import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.resources.hitTest
 import com.ttop.audiodeck.extensions.resources.toColorStateList
@@ -47,13 +46,7 @@ class PlayingQueueSongAdapter(
     current: Int,
     callback: ISongCallback? = null,
     val playerViewModel: PlayerViewModel
-) : SongAdapter(activity, playlist, null, 0,when (Preferences.artworkShape) {
-    ArtworkShapeTheme.Hexagon -> R.layout.item_queue_hex
-    ArtworkShapeTheme.Octagon -> R.layout.item_queue_oct
-    ArtworkShapeTheme.Pentagon -> R.layout.item_queue_pent
-    ArtworkShapeTheme.Round -> R.layout.item_queue_round
-    ArtworkShapeTheme.Square -> R.layout.item_queue
-}, callback = callback),
+) : SongAdapter(activity, playlist, null, 0,R.layout.item_queue, callback = callback),
     DraggableItemAdapter<PlayingQueueSongAdapter.ViewHolder> {
 
     private var needsUpdate = false

@@ -39,7 +39,6 @@ import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.StorageDevice
 import com.ttop.audiodeck.core.model.sort.SortKey
-import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.core.sort.FileSortMode
 import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Song
@@ -79,13 +78,7 @@ open class FileAdapter(
         val itemView = if (viewType == VIEW_TYPE_FOLDER || viewType == VIEW_TYPE_SONG) {
             LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
         } else {
-            LayoutInflater.from(parent.context).inflate(when (Preferences.artworkShape) {
-                ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
-                ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
-                ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
-                ArtworkShapeTheme.Round -> R.layout.item_list_round
-                ArtworkShapeTheme.Square -> R.layout.item_list
-            }, parent, false)
+            LayoutInflater.from(parent.context).inflate(R.layout.item_list, parent, false)
         }
         return ViewHolder(itemView, viewType)
     }

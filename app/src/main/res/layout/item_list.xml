@@ -18,6 +18,7 @@
         android:layout_height="73dp"
         android:layout_gravity="center_vertical"
         android:scaleType="centerCrop"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.Rounded.Small"
         tools:src="@tools:sample/avatars" />
 
     <LinearLayout

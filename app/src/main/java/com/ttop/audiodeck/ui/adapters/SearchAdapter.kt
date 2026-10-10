@@ -35,7 +35,6 @@ import com.ttop.audiodeck.coil.artistImage
 import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.coil.songImage
-import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
@@ -51,7 +50,6 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.ISearchCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.util.Preferences
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
 
@@ -94,13 +92,7 @@ open class SearchAdapter(
                 LayoutInflater.from(parent.context).inflate(R.layout.sub_header, parent, false), viewType
             )
         }
-        return ViewHolder(LayoutInflater.from(parent.context).inflate(when (Preferences.artworkShape) {
-            ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
-            ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
-            ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
-            ArtworkShapeTheme.Round -> R.layout.item_list_round
-            ArtworkShapeTheme.Square -> R.layout.item_list
-        }, parent, false), viewType)
+        return ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_list, parent, false), viewType)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

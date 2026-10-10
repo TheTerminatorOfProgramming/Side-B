@@ -28,13 +28,12 @@ import com.ttop.audiodeck.extensions.EXTRA_SONG
 import com.ttop.audiodeck.extensions.requestContext
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.ROUNDED_PLAYER_COVER
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ImageFragment : Fragment(), SharedPreferences.OnSharedPreferenceChangeListener {
+class ImageFragment : Fragment() {
 
     private var isColorReady = false
     private lateinit var color: PaletteColor
@@ -65,7 +64,6 @@ class ImageFragment : Fragment(), SharedPreferences.OnSharedPreferenceChangeList
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Preferences.registerOnSharedPreferenceChangeListener(this)
         albumCover = view.findViewById(R.id.player_image)
         if (nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_carousel || nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_cover_flow) {
             carouselImage = view.findViewById(R.id.player_image_card)
@@ -76,7 +74,6 @@ class ImageFragment : Fragment(), SharedPreferences.OnSharedPreferenceChangeList
 
     override fun onDestroyView() {
         super.onDestroyView()
-        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         albumCover?.dispose()
         colorReceiver = null
     }
@@ -86,7 +83,7 @@ class ImageFragment : Fragment(), SharedPreferences.OnSharedPreferenceChangeList
             return
 
         val shapeModel = requestContext {
-            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, if (Preferences.roundedPlayerCover) 48f else 0f, resources.displayMetrics)
+            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 18f, resources.displayMetrics)
             ShapeAppearanceModel.builder()
                 .setAllCorners(CornerFamily.ROUNDED, cornerRadiusPx)
                 .build()
@@ -144,12 +141,6 @@ class ImageFragment : Fragment(), SharedPreferences.OnSharedPreferenceChangeList
         } else {
             this.colorReceiver = paletteReceiver
             this.request = request
-        }
-    }
-
-    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
-        when (key) {
-            ROUNDED_PLAYER_COVER -> setupImageStyle()
         }
     }
 

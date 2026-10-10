@@ -28,7 +28,6 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
-import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.isDeviceFoldable
@@ -60,13 +59,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
 
     override val itemLayoutRes: Int
         get() = if (isGridMode) R.layout.item_playlist
-        else when (Preferences.artworkShape) {
-            ArtworkShapeTheme.Hexagon -> R.layout.item_list_hex
-            ArtworkShapeTheme.Octagon -> R.layout.item_list_oct
-            ArtworkShapeTheme.Pentagon -> R.layout.item_list_pent
-            ArtworkShapeTheme.Round -> R.layout.item_list_round
-            ArtworkShapeTheme.Square -> R.layout.item_list
-        }
+        else R.layout.item_list
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

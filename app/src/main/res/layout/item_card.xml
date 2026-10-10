@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
-    app:cardCornerRadius="0dp"
+    app:cardCornerRadius="18dp"
     app:strokeColor="?colorPrimary"
     tools:ignore="PrivateResource">
 
@@ -22,11 +22,12 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <ImageView
+            <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/image"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.Rounded.Small"
                 tools:ignore="ContentDescription"
                 tools:src="@drawable/default_audio_art" />
 

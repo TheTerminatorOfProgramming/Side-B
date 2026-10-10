@@ -20,6 +20,7 @@
         android:layout_height="@dimen/list_item_image_size_large"
         android:layout_gravity="center_vertical"
         android:scaleType="centerCrop"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.Rounded.Small"
         tools:src="@tools:sample/avatars" />
 
     <LinearLayout

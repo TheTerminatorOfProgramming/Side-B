@@ -82,7 +82,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private var _binding: FragmentArtistDetailBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var headerAdapter: HeaderAdapter
+    private var headerAdapter: HeaderAdapter? = null
     private lateinit var albumHeaderAdapter: SectionHeaderAdapter
     private lateinit var albumGridAdapter: SimpleAlbumAdapter
     private lateinit var albumHorizontalAdapter: HorizontalListAdapter
@@ -156,26 +156,54 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         )
     }
 
+    private fun imageandText() {
+        binding.image?.transitionName = if (isAlbumArtist) {
+            arguments.artistName
+        } else {
+            arguments.artistId.toString()
+        }
+        binding.image?.artistImage(getArtist()) { crossfade(false) }
+
+        binding.title?.text = getArtist().artistInfo(requireContext())
+
+        binding.subtitle?.text = getArtist().artistInfo(requireContext())
+        binding.playAction?.setOnClickListener {
+            playerViewModel.openQueue(
+                getArtist().sortedSongs,
+                shuffleMode = OpenShuffleMode.Off
+            )
+        }
+        binding.shuffleAction?.setOnClickListener {
+            playerViewModel.openAndShuffleQueue(getArtist().sortedSongs)
+        }
+        binding.searchAction?.setOnClickListener { goToSearch() }
+    }
+
     private fun setupRecyclerView() {
         // Header
-        headerAdapter = HeaderAdapter { headerBinding ->
-            headerBinding.image.transitionName = if (isAlbumArtist) {
-                arguments.artistName
-            } else {
-                arguments.artistId.toString()
-            }
-            headerBinding.image.artistImage(getArtist()) { crossfade(false) }
+        if (!resources.isTablet) {
+            headerAdapter = HeaderAdapter { headerBinding ->
+                headerBinding.image.transitionName = if (isAlbumArtist) {
+                    arguments.artistName
+                } else {
+                    arguments.artistId.toString()
+                }
+                headerBinding.image.artistImage(getArtist()) { crossfade(false) }
 
-            headerBinding.title.text = getArtist().displayName()
-            headerBinding.subtitle.text = getArtist().artistInfo(requireContext())
+                headerBinding.title.text = getArtist().displayName()
+                headerBinding.subtitle.text = getArtist().artistInfo(requireContext())
 
-            headerBinding.playAction.setOnClickListener {
-                playerViewModel.openQueue(getArtist().sortedSongs, shuffleMode = OpenShuffleMode.Off)
+                headerBinding.playAction.setOnClickListener {
+                    playerViewModel.openQueue(
+                        getArtist().sortedSongs,
+                        shuffleMode = OpenShuffleMode.Off
+                    )
+                }
+                headerBinding.shuffleAction.setOnClickListener {
+                    playerViewModel.openAndShuffleQueue(getArtist().sortedSongs)
+                }
+                headerBinding.searchAction.setOnClickListener { goToSearch() }
             }
-            headerBinding.shuffleAction.setOnClickListener {
-                playerViewModel.openAndShuffleQueue(getArtist().sortedSongs)
-            }
-            headerBinding.searchAction?.setOnClickListener { goToSearch() }
         }
 
         // Grid albums
@@ -239,7 +267,10 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             .build()
 
         val adapters = mutableListOf<RecyclerView.Adapter<*>>()
-        adapters.add(headerAdapter)
+
+        if (!resources.isTablet) {
+            adapters.add(headerAdapter!!)
+        }
 
         if (Preferences.horizontalArtistAlbums) {
             adapters.add(albumHorizontalAdapter)
@@ -278,10 +309,12 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             return
         }
 
+        imageandText()
+
         val songText = plurals(R.plurals.tracks, artist.songCount)
         val albumText = plurals(R.plurals.albums, artist.albumCount)
 
-        headerAdapter.notifyItemChanged(0)
+        headerAdapter?.notifyItemChanged(0)
         loadBiography(artist.name)
 
         songHeaderAdapter.updateTitle(songText)

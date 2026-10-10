@@ -6,14 +6,6 @@
         app:title="@string/now_playing_title">
 
         <SwitchPreferenceCompat
-            app:defaultValue="true"
-            app:iconSpaceReserved="true"
-            app:key="rounded_player_cover"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/rounded_player_cover_summary"
-            app:title="@string/rounded_player_cover_title" />
-
-        <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
             app:key="enable_scrolling_text"

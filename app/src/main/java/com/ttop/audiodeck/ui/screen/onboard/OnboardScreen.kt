@@ -109,7 +109,6 @@ import androidx.preference.PreferenceManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.theme.ArtworkShapeTheme
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getNotificationsPermission
@@ -120,7 +119,6 @@ import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.util.ARTWORK_SHAPE
 import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
@@ -551,7 +549,6 @@ private fun ConfigurationStepContent(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
-    val selectedArtwork by preferences.observeKeyAsState(ARTWORK_SHAPE, ArtworkShapeTheme.Square)
     val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
 
@@ -642,61 +639,6 @@ private fun ConfigurationStepContent(
 
         item {
             OnboardPreference(
-                title = stringResource(R.string.artwork_shape_title),
-                supportingContent = {
-                    ButtonGroup(
-                        onSelected = {
-                            hapticFeedback.performHapticFeedback(
-                                HapticFeedbackType.LongPress
-                            )
-                            Preferences.artworkShape = it
-                        },
-                        buttonItems = listOf(
-                            ArtworkShapeTheme.Hexagon,
-                            ArtworkShapeTheme.Octagon,
-                            ArtworkShapeTheme.Pentagon,
-                            ArtworkShapeTheme.Round,
-                            ArtworkShapeTheme.Square
-                        ),
-                        buttonStateResolver = {
-                            selectedArtwork == it },
-                        buttonTextResolver = { theme ->
-                            when (theme) {
-                                ArtworkShapeTheme.Hexagon -> stringResource(R.string.hexagon)
-                                ArtworkShapeTheme.Octagon -> stringResource(R.string.octagon)
-                                ArtworkShapeTheme.Pentagon -> stringResource(R.string.pentagon)
-                                ArtworkShapeTheme.Round -> stringResource(R.string.round)
-                                else -> stringResource(R.string.square)
-                            }
-                        },
-                        buttonContentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
-                        borderColor = MaterialTheme.colorScheme.surface,
-                        buttonColors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.primary,
-                            disabledContainerColor = MaterialTheme.colorScheme.primary,
-                            disabledContentColor = MaterialTheme.colorScheme.primary,
-                            checkedContainerColor = MaterialTheme.colorScheme.primary,
-                            checkedContentColor = MaterialTheme.colorScheme.surface
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp)
-                    )
-                },
-                shapes = ListItemDefaults.segmentedShapes(0, 3).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 3).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 3).shape
-                )
-            )
-        }
-
-        item {
-            OnboardPreference(
                 title = stringResource(R.string.compact_scrollbar_title),
                 checked = compactScrollbar,
                 onCheckedChange = { newValue ->
@@ -712,13 +654,13 @@ private fun ConfigurationStepContent(
 
                     preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) }
                 },
-                shapes = ListItemDefaults.segmentedShapes(1, 3).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 3).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 3).shape
+                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
                 )
             )
         }
@@ -740,13 +682,13 @@ private fun ConfigurationStepContent(
 
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) }
                 },
-                shapes = ListItemDefaults.segmentedShapes(2, 3).copy(
-                    shape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(2, 3).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(2, 3).shape
+                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
                 )
             )
         }
