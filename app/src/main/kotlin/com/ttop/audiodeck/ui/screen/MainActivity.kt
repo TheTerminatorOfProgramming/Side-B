@@ -1,0 +1,371 @@
+package com.ttop.audiodeck.ui.screen
+
+import android.app.SearchManager
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ShortcutManager
+import android.os.Bundle
+import android.provider.MediaStore
+import androidx.annotation.OptIn
+import androidx.core.content.getSystemService
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.ui.NavigationUI
+import androidx.navigation.ui.setupWithNavController
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.MediaEventBus
+import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.core.model.MediaEvent
+import com.ttop.audiodeck.extensions.currentFragment
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.navigation.isValidCategory
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.whichFragment
+import com.ttop.audiodeck.playback.Playback
+import com.ttop.audiodeck.playback.library.MediaIDs
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.data.model.ContentType
+import com.ttop.audiodeck.data.model.network.NetworkFeature
+import com.ttop.audiodeck.extensions.navigation.detailArgs
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.utilities.toEnum
+import com.ttop.audiodeck.playback.library.SearchQueryProvider
+import com.ttop.audiodeck.ui.IScrollHelper
+import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
+import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
+import com.ttop.audiodeck.ui.screen.update.UpdateDialog
+import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
+import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
+import com.ttop.audiodeck.util.Preferences
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
+import kotlin.getValue
+
+/**
+ * @author Christians M. A. (mardous)
+ */
+class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
+
+    private val updateViewModel: UpdateViewModel by viewModel()
+    private val mediaEventBus: MediaEventBus by inject()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        title = null
+
+        updateTabs()
+        setupNavigationController()
+
+        val shortcutManager = getSystemService<ShortcutManager>()
+        shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
+
+        prepareUpdateViewModel()
+
+        requestedOrientation = when(Preferences.rotationLock) {
+            "disabled" -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            else -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        requestedOrientation = when(Preferences.rotationLock) {
+            "disabled" -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            else -> {
+                if (resources.isTablet) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+        }
+    }
+
+    override fun onConnected(controller: MediaController) {
+        super.onConnected(controller)
+        intent?.let { handlePlaybackIntent(it, true) }
+    }
+
+    @OptIn(UnstableApi::class)
+    override fun onCustomCommand(
+        controller: MediaController,
+        command: SessionCommand,
+        args: Bundle
+    ): ListenableFuture<SessionResult> {
+        val sessionResult = when (command.customAction) {
+            Playback.EVENT_MEDIA_CONTENT_CHANGED -> {
+                mediaEventBus.postEvent(MediaEvent.MediaContentChanged)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            Playback.EVENT_FAVORITE_CONTENT_CHANGED -> {
+                mediaEventBus.postEvent(MediaEvent.FavoriteContentChanged)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            Playback.EVENT_PLAYBACK_STARTED -> {
+                mediaEventBus.postEvent(MediaEvent.PlaybackStarted)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            Playback.EVENT_PLAYBACK_RESTORED -> {
+                mediaEventBus.postEvent(MediaEvent.PlaybackRestored)
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }
+
+            else -> SessionResult(SessionError.ERROR_NOT_SUPPORTED)
+        }
+        return Futures.immediateFuture(sessionResult)
+    }
+
+    private fun setupNavigationController() {
+        val navController = whichFragment<NavHostFragment>(R.id.fragment_container).navController
+        val navInflater = navController.navInflater
+        val navGraph = navInflater.inflate(R.navigation.graph_main)
+
+        val categoryInfo: CategoryInfo = Preferences.libraryCategories.first { it.visible }
+        if (categoryInfo.visible) {
+            val lastPage = Preferences.lastPage
+            if (!navGraph.isValidCategory(lastPage)) {
+                Preferences.lastPage = categoryInfo.category.id
+                navGraph.setStartDestination(categoryInfo.category.id)
+            } else {
+                navGraph.setStartDestination(
+                    categoryInfo.category.id
+                )
+            }
+        }
+
+        navController.graph = navGraph
+        navigationView.setupWithNavController(navController)
+
+        navigationView.setOnItemSelectedListener { item ->
+            navigationView.performHapticFeedback()
+            NavigationUI.onNavDestinationSelected(item, navController)
+        }
+
+        navigationView.setOnItemReselectedListener {
+            navigationView.performHapticFeedback()
+            currentFragment(R.id.fragment_container).apply {
+                if (this is IScrollHelper) {
+                    scrollToTop()
+                }
+            }
+        }
+
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            if (destination.id == navGraph.startDestinationId) {
+                currentFragment(R.id.fragment_container)?.enterTransition = null
+            }
+            if (destination.navigatorName == "dialog") {
+                return@addOnDestinationChangedListener
+            }
+            when (destination.id) {
+                R.id.nav_songs,
+                R.id.nav_albums,
+                R.id.nav_artists,
+                R.id.nav_folders,
+                R.id.nav_playlists,
+                R.id.nav_genres,
+                R.id.nav_years,
+                R.id.nav_search,
+                R.id.nav_settings -> {
+                    setBottomNavVisibility(visible = true, animate = true)
+                }
+
+                R.id.nav_lyrics_editor,
+                R.id.nav_play_info,
+                R.id.nav_about,
+                R.id.nav_equalizer -> {
+                    setBottomNavVisibility(visible = false, hideBottomSheet = true)
+                }
+
+                else -> setBottomNavVisibility(
+                    visible = false,
+                    animate = true
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handlePlaybackIntent(intent, false)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
+        when (intent.action) {
+            ACTION_SHOW_CONTENT -> {
+                intent.getStringExtra(EXTRA_CONTENT_TYPE)?.toEnum<ContentType>()?.let { type ->
+                    whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                        .navigate(R.id.nav_detail_list, detailArgs(type))
+                }
+                setIntent(Intent())
+            }
+
+            APP_SHORTCUT_LAST_ADDED -> {
+                playerViewModel.playMediaId(MediaIDs.LAST_ADDED)
+                ShortcutManagerCompat.reportShortcutUsed(this, "last_added")
+                setIntent(Intent())
+            }
+            APP_SHORTCUT_TOP_TRACKS -> {
+                playerViewModel.playMediaId(MediaIDs.TOP_TRACKS)
+                ShortcutManagerCompat.reportShortcutUsed(this, "top_tracks")
+                setIntent(Intent())
+            }
+            APP_SHORTCUT_SHUFFLE -> {
+                playerViewModel.playMediaId(MediaIDs.SONGS, true)
+                ShortcutManagerCompat.reportShortcutUsed(this, "shuffle_all")
+                setIntent(Intent())
+            }
+            APP_SHORTCUT_FAVORITES -> {
+                playerViewModel.playMediaId(MediaIDs.FAVORITES, true)
+                ShortcutManagerCompat.reportShortcutUsed(this, "favorites")
+                setIntent(Intent())
+            }
+
+            Intent.ACTION_SEARCH -> {
+                val query = intent.getStringExtra(SearchManager.QUERY)
+                whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                    .navigate(
+                        R.id.nav_search,
+                        Bundle().apply { putString(SearchFragment.QUERY, query) }
+                    )
+                setIntent(Intent())
+            }
+
+            MediaStore.INTENT_ACTION_MEDIA_SEARCH,
+            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                SearchQueryProvider.handleSearchIntent(intent) { mainQuery, subQueries ->
+                    if (mainQuery == null) {
+                        showToast(R.string.invalid_search_params)
+                    } else {
+                        if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+                            playerViewModel.playMediaItem(
+                                MediaItem.Builder()
+                                    .setRequestMetadata(
+                                        MediaItem.RequestMetadata.Builder()
+                                            .setSearchQuery(mainQuery)
+                                            .setExtras(subQueries)
+                                            .build()
+                                    )
+                                    .build()
+                            )
+                        } else {
+                            whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                                .navigate(
+                                    R.id.nav_search,
+                                    Bundle().apply { putString(SearchFragment.QUERY, mainQuery) }
+                                )
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                libraryViewModel.handleIntent(intent).observe(this) { result ->
+                    if (result.handled) {
+                        if (result.songs.isNotEmpty()) {
+                            playerViewModel.openQueue(
+                                queue = result.songs,
+                                position = result.position,
+                                shuffleMode = OpenShuffleMode.Off
+                            )
+                        }
+                        setIntent(Intent())
+                    } else if (canRestorePlayback) {
+                        playerViewModel.restorePlayback()
+                    }
+                    if (result.failed) {
+                        showToast(R.string.unplayable_file)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun prepareUpdateViewModel() {
+        updateViewModel.run {
+            updateEventObservable.observe(this@MainActivity) { event ->
+                event.getContentIfNotConsumed()?.let { result ->
+                    when (result.state) {
+                        UpdateSearchResult.State.Completed -> {
+                            val release = result.data ?: return@let
+                            if (result.wasFromUser || release.isDownloadable(this@MainActivity)) {
+                                val existingDialog = supportFragmentManager.findFragmentByTag("UPDATE_FOUND")
+                                if (existingDialog == null) {
+                                    if (release.isNewer(this@MainActivity)) {
+                                        UpdateDialog().show(supportFragmentManager, "UPDATE_FOUND")
+                                    }else {
+                                        showToast(R.string.the_app_is_up_to_date)
+                                    }
+
+                                }
+                            }
+                        }
+                        UpdateSearchResult.State.Failed -> {
+                            if (result.wasFromUser) {
+                                showToast(R.string.could_not_check_for_updates)
+                            }
+                        }
+                        else -> {}
+                    }
+                }
+            }
+            updateEvent?.peekContent().let { updateState ->
+                if (updateState == null || updateState.state == UpdateSearchResult.State.Idle) {
+                    if (NetworkFeature.Updater.isAvailable) {
+                        searchForUpdate(false)
+                    }
+                }
+            }
+        }
+    }
+
+    companion object {
+
+        const val ACTION_SHOW_CONTENT = "com.ttop.audiodeck.action.SHOW_CONTENT"
+        const val EXTRA_CONTENT_TYPE = "com.ttop.audiodeck.extra.CONTENT_TYPE"
+        private const val APP_SHORTCUT_LAST_ADDED = "com.ttop.audiodeck.shortcut.LAST_ADDED"
+        private const val APP_SHORTCUT_TOP_TRACKS = "com.ttop.audiodeck.shortcut.TOP_TRACKS"
+        private const val APP_SHORTCUT_SHUFFLE = "com.ttop.audiodeck.shortcut.SHUFFLE"
+        private const val APP_SHORTCUT_FAVORITES = "com.ttop.audiodeck.shortcut.FAVORITES"
+
+        private val OLD_SHORTCUT_IDS = listOf(
+            "com.ttop.audiodeck.appshortcuts.id.last_added",
+            "com.ttop.audiodeck.appshortcuts.id.top_tracks",
+            "com.ttop.audiodeck.appshortcuts.id.shuffle_all",
+        )
+    }
+}
