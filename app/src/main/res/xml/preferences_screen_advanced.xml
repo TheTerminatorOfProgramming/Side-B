@@ -8,7 +8,7 @@
 
         <ListPreference
             android:dialogTitle="@string/rotation_lock_title"
-            app:defaultValue="unspecified"
+            app:defaultValue="sensor"
             app:entries="@array/pref_rotation_lock_entries"
             app:entryValues="@array/pref_rotation_lock_values"
             app:key="rotation_lock"

@@ -67,8 +67,8 @@
 
     <string-array name="pref_rotation_lock_entries">
         <item>@string/disabled</item>
-        <item>@string/use_device_rotation</item>
         <item>@string/ignore_device_rotation</item>
+        <item>@string/use_device_rotation</item>
     </string-array>
 
     <string-array name="pref_rotation_lock_values">

@@ -299,8 +299,6 @@
     <string name="scrolling_text_title">Enable Scrolling Text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel</string>
     <string name="select_extra_info_title">Extra Info</string>
-    <string name="unified_nps_summary">Use the same now playing screen for both screens</string>
-    <string name="unified_nps_title">Unified Now Playing Screen</string>
 
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album Shuffle Mode</string>
@@ -613,7 +611,7 @@
     <string name="history_label">History</string>
     <string name="horizontal_albums">Horizontal albums</string>
     <string name="horizontal_flip">Horizontal Flip</string>
-    <string name="ignore_device_rotation">Force rotation using the sensor, ignoring the system rotation</string>
+    <string name="ignore_device_rotation">Ignore device rotation setting</string>
     <string name="ignore_singles">Ignore singles</string>
     <string name="image_size_large">Large (slower)</string>
     <string name="image_size_medium">Medium (default, recommended)</string>

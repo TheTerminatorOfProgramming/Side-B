@@ -39,16 +39,19 @@
         android:title="@string/action_view_type"
         app:showAsAction="never">
         <menu>
-            <group android:checkableBehavior="single">
+            <group>
                 <item
                     android:id="@+id/action_view_type_normal"
-                    android:title="@string/view_type_normal" />
+                    android:title="@string/view_type_normal"
+                    app:showAsAction="never"/>
                 <item
                     android:id="@+id/action_view_type_card"
-                    android:title="@string/view_type_card" />
+                    android:title="@string/view_type_card"
+                    app:showAsAction="never"/>
                 <item
                     android:id="@+id/action_view_type_colored_card"
-                    android:title="@string/view_type_colored_card" />
+                    android:title="@string/view_type_colored_card"
+                    app:showAsAction="never"/>
             </group>
         </menu>
     </item>

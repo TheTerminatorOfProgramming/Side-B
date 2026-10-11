@@ -8,14 +8,6 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:key="unified_nps"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/unified_nps_summary"
-            app:title="@string/unified_nps_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
             app:key="enable_scrolling_text"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/scrolling_text_summary"
