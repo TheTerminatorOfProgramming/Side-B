@@ -92,8 +92,10 @@ import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -557,7 +559,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             LIBRARY_CATEGORIES -> updateTabs()
-            NOW_PLAYING_SCREEN -> {
+
+            NOW_PLAYING_SCREEN,
+            NOW_PLAYING_SCREEN_FOLDABLE,
+            UNIFIED_NPS -> {
                 chooseFragmentForTheme()
                 slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
                     height =
@@ -580,8 +585,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         }
                     }
 
-                    "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                     else -> {
                         if (resources.isTablet) {
                             ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

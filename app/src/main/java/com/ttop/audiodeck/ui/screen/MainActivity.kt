@@ -77,8 +77,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }
-            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             else -> {
                 if (resources.isTablet) {
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -99,8 +99,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }
-            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             else -> {
                 if (resources.isTablet) {
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

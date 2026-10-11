@@ -103,8 +103,26 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
 
     var nowPlayingScreen: NowPlayingScreen
-        get() = preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Classic)
-        set(value) = preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
+        get() = if (unifiedNps) {
+            preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Classic)
+        }else {
+            if (isTablet()) {
+                preferences.enumValue(NOW_PLAYING_SCREEN_FOLDABLE, NowPlayingScreen.Classic)
+            } else {
+                preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Classic)
+            }
+        }
+        set(value) {
+            if (unifiedNps) {
+                preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
+            }else {
+                if (isTablet()) {
+                    preferences.edit { putString(NOW_PLAYING_SCREEN_FOLDABLE, value.name) }
+                } else {
+                    preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
+                }
+            }
+        }
 
     var showLyricsOnCover: Boolean
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
@@ -115,7 +133,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
 
     var rotationLock: String?
-        get() = preferences.getString(ROTATION_LOCK, "sensor")
+        get() = preferences.getString(ROTATION_LOCK, "unspecified")
         set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
 
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen) =
@@ -346,6 +364,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(USE_APP_BROWSER, true)
         set(value) = preferences.edit { putBoolean(USE_APP_BROWSER, value) }
 
+    var unifiedNps: Boolean
+        get() = preferences.getBoolean(UNIFIED_NPS, false)
+        set(value) = preferences.edit { putBoolean(UNIFIED_NPS, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -412,6 +434,7 @@ const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
+const val NOW_PLAYING_SCREEN_FOLDABLE = "now_playing_screen_foldable"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
@@ -464,3 +487,4 @@ const val RERUN_ONBOARD_AFTER_UPDATE = "rerun_onboard_after_update"
 const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
 const val MARK_INSTRUMENTAL_TRACKS_BY_TITLE = "mark_instrumental_tracks_by_title"
+const val UNIFIED_NPS = "unified_nps"

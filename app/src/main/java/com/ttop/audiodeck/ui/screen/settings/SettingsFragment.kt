@@ -50,6 +50,7 @@ import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.materialSharedAxis
@@ -100,6 +101,7 @@ import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.SCAN_MEDIA
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
+import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_APP_BROWSER
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
@@ -232,6 +234,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
         findPreference<Preference>("lyric_providers")?.isVisible = Preferences.enableLyricProviders
 
+        findPreference<Preference>(UNIFIED_NPS)?.isVisible = isDeviceFoldable()
+
         if (resources.isTablet) {
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
@@ -353,6 +357,11 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         //NOW PLAYING
+        findPreference<SwitchPreferenceCompat>(UNIFIED_NPS)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
         findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
@@ -621,8 +630,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                 }
             }
 
-            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            "unspecified" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             else -> {
                 if (resources.isTablet) {
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
