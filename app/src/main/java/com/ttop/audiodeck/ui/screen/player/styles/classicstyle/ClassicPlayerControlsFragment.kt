@@ -54,29 +54,29 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
     private var _binding: FragmentClassicPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
 
-    override val repeatButton: MaterialButton
-        get() = binding.repeatButton
+    override val repeatButton: MaterialButton?
+        get() = _binding?.repeatButton
 
-    override val shuffleButton: MaterialButton
-        get() = binding.shuffleButton
+    override val shuffleButton: MaterialButton?
+        get() = _binding?.shuffleButton
 
-    override val seekBar: SeekBar
-        get() = binding.progressSlider
+    override val seekBar: SeekBar?
+        get() = _binding?.progressSlider
 
-    override val songCurrentProgress: TextView
-        get() = binding.songCurrentProgress
+    override val songCurrentProgress: TextView?
+        get() = _binding?.songCurrentProgress
 
-    override val songTotalTime: TextView
-        get() = binding.songTotalTime
+    override val songTotalTime: TextView?
+        get() = _binding?.songTotalTime
 
-    override val songTitleView: TextView
-        get() = binding.title
+    override val songTitleView: TextView?
+        get() = _binding?.title
 
-    override val songArtistView: TextView
-        get() = binding.text
+    override val songArtistView: TextView?
+        get() = _binding?.text
 
-    override val songInfoView: TextView
-        get() = binding.songInfo
+    override val songInfoView: TextView?
+        get() = _binding?.songInfo
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

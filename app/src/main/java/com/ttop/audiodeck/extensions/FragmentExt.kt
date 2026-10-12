@@ -41,7 +41,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.createAudioDeckBalloon
 import com.skydoves.balloon.Balloon
 import com.ttop.audiodeck.App.Companion.appContext
-import com.ttop.audiodeck.App.Companion.packageManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -68,14 +67,14 @@ fun Context.isLandscape() = resources.isLandscape
 fun Context.isTablet() = resources.isTablet
 
 fun isDeviceFoldable(): Boolean {
-    return packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+    return runCatching {
+        appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+    }.getOrDefault(false)
 }
 
 fun isTablet(): Boolean {
     return appContext.resources.isTablet
 }
-
-
 
 fun Context.isLandscapeTablet() = resources.isTablet && resources.isLandscape
 
