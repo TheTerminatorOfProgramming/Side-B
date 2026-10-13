@@ -30,6 +30,9 @@ import android.util.Log
 import cat.ereza.customactivityoncrash.config.CaocConfig
 import coil3.ImageLoader
 import coil3.PlatformContext
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import okio.Path.Companion.toOkioPath
 import coil3.SingletonImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.allowHardware
@@ -80,6 +83,17 @@ class App : Application(), SingletonImageLoader.Factory {
         return ImageLoader.Builder(context)
             .crossfade(true)
             .allowHardware(false)
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(context.cacheDir.resolve("image_cache").toOkioPath())
+                    .maxSizeBytes(512L * 1024 * 1024) // 512 MB
+                    .build()
+            }
             .components {
                 // Song/album
                 add(SongMapper(preferences = get()))

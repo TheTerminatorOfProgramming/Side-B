@@ -42,6 +42,7 @@ import com.ttop.audiodeck.ui.screen.library.ReloadType
  */
 class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, GridLayoutManager>(), ISongCallback {
 
+    override val useAlphabetIndexBar: Boolean = true
     override val titleRes: Int = R.string.songs_label
     override val isShuffleVisible: Boolean = true
     override val emptyMessageRes: Int

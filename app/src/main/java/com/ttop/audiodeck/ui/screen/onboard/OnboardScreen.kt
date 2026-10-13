@@ -119,7 +119,6 @@ import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
@@ -549,7 +548,6 @@ private fun ConfigurationStepContent(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
-    val compactScrollbar by preferences.observeKeyAsState(COMPACT_SCROLLBAR, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
 
     val backupSelectorLauncher =
@@ -639,34 +637,6 @@ private fun ConfigurationStepContent(
 
         item {
             OnboardPreference(
-                title = stringResource(R.string.compact_scrollbar_title),
-                checked = compactScrollbar,
-                onCheckedChange = { newValue ->
-                    if (newValue) {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOn
-                        )
-                    } else {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOff
-                        )
-                    }
-
-                    preferences.edit { putBoolean(COMPACT_SCROLLBAR, newValue) }
-                },
-                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
-                )
-            )
-        }
-
-        item {
-            OnboardPreference(
                 title = stringResource(R.string.ignore_articles_when_sorting_title),
                 checked = ignoreArticles,
                 onCheckedChange = { newValue ->
@@ -682,13 +652,13 @@ private fun ConfigurationStepContent(
 
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) }
                 },
-                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
+                shapes = ListItemDefaults.segmentedShapes(0, 1).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 1).shape
                 )
             )
         }

@@ -80,7 +80,6 @@ import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
-import com.ttop.audiodeck.util.COMPACT_SCROLLBAR
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
@@ -236,6 +235,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<Preference>(UNIFIED_NPS)?.isVisible = isDeviceFoldable()
 
+        findPreference<Preference>(EXTRA_INFO)?.isVisible = Preferences.displayExtraInfo
+
         if (resources.isTablet) {
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
@@ -286,11 +287,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(IGNORE_ARTICLES_WHEN_SORTING)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(COMPACT_SCROLLBAR)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
@@ -369,6 +365,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
+
+            findPreference<Preference>(EXTRA_INFO)?.isVisible = newValue as Boolean
             true
         }
 

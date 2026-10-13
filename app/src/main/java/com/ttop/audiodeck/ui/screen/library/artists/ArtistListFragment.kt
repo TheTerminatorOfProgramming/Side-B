@@ -47,6 +47,7 @@ import com.ttop.audiodeck.util.Preferences
 class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, GridLayoutManager>(),
     IArtistCallback {
 
+    override val useAlphabetIndexBar: Boolean = true
     override val titleRes: Int = R.string.artists_label
     override val isShuffleVisible: Boolean = true
     override val emptyMessageRes: Int

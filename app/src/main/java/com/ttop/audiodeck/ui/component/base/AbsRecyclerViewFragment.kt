@@ -39,7 +39,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.databinding.FragmentMainRecyclerBinding
 import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.resources.createFastScroller
+
 import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
@@ -47,7 +47,10 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
@@ -56,11 +59,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     AbsMainActivityFragment(R.layout.fragment_main_recycler), IScrollHelper, MenuProvider
     , SharedPreferences.OnSharedPreferenceChangeListener {
 
+    open val useAlphabetIndexBar: Boolean = false
+
     private var _binding: FragmentMainRecyclerBinding? = null
     private val binding get() = _binding!!
 
     protected var adapter: A? = null
     protected var layoutManager: LM? = null
+    private var fastScroller: FastScroller? = null
 
     lateinit var popup: PopupMenu
 
@@ -94,6 +100,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         }
 
         checkForMargins(binding.recyclerView)
+        checkForMargins(binding.alphabetIndexBar)
 
         popup = PopupMenu(view.context, binding.menuFab)
         onCreateMenu(popup.menu, popup.menuInflater)
@@ -158,13 +165,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             }
         })
 
-        recyclerView.doOnLayout { view ->
-            val targetHeight = (view.height * 0.5).toInt()
-            if (Preferences.compactScrollbarTopPadding != targetHeight) {
-                Preferences.compactScrollbarTopPadding = targetHeight
-            }
-        }
-
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
             v.updatePadding(top = insets.top)
@@ -172,9 +172,17 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         }
     }
 
+    override fun checkForMargins(view: View) {
+        super.checkForMargins(view)
+        if (view == binding.recyclerView) {
+            super.checkForMargins(binding.alphabetIndexBar)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         checkForMargins(binding.recyclerView)
+        checkForMargins(binding.alphabetIndexBar)
     }
 
     open fun onShuffleClicked() {}
@@ -193,13 +201,93 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         binding.recyclerView.apply {
             layoutManager = this@AbsRecyclerViewFragment.layoutManager
             adapter = this@AbsRecyclerViewFragment.adapter
+        }
 
-            createFastScroller(this)
+        if (useAlphabetIndexBar) {
+            binding.alphabetIndexBar.isVisible = true
+            updateAlphabetIndex()
+
+            binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    super.onScrolled(recyclerView, dx, dy)
+                    updateAlphabetIndexSelection()
+                }
+            })
+
+            binding.alphabetIndexBar.onTouchInteractionListener = { isInteracting ->
+                if (isInteracting) {
+                    binding.menuFab.hide()
+                } else {
+                    binding.menuFab.show()
+                }
+            }
+
+            binding.alphabetIndexBar.onIndexChangedListener = { letter, _ ->
+                val adapter = binding.recyclerView.adapter
+                val popupProvider = adapter as? PopupTextProvider
+                var targetPosition = -1
+                if (adapter != null) {
+                    for (i in 0 until adapter.itemCount) {
+                        val text = popupProvider?.getPopupText(binding.recyclerView, i)?.toString()
+                            ?.uppercase() ?: ""
+                        val firstChar = if (text.isNotEmpty()) text[0].toString() else "#"
+                        if (letter == "#") {
+                            if (!firstChar[0].isLetter()) {
+                                targetPosition = i
+                                break
+                            }
+                        } else {
+                            if (firstChar.startsWith(letter, ignoreCase = true)) {
+                                targetPosition = i
+                                break
+                            }
+                        }
+                    }
+                }
+                if (targetPosition != -1) {
+                    (binding.recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(targetPosition, 0)
+                        ?: binding.recyclerView.scrollToPosition(targetPosition)
+                }
+            }
+        } else {
+            binding.alphabetIndexBar.isVisible = false
+            fastScroller = binding.recyclerView.createFastScroller()
         }
     }
 
-    protected open fun createFastScroller(recyclerView: RecyclerView): FastScroller {
-        return recyclerView.createFastScroller()
+    private fun updateAlphabetIndexSelection() {
+        val recyclerView = binding.recyclerView
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+        val firstPos = layoutManager.findFirstVisibleItemPosition()
+        if (firstPos == RecyclerView.NO_POSITION) return
+
+        val adapter = recyclerView.adapter
+        val popupProvider = adapter as? PopupTextProvider
+        val text = popupProvider?.getPopupText(recyclerView, firstPos)?.toString()?.uppercase() ?: ""
+        val firstChar = if (text.isNotEmpty()) text[0].toString() else "#"
+        val letter = if (firstChar[0].isLetter()) firstChar[0].uppercaseChar().toString() else "#"
+
+        binding.alphabetIndexBar.setSelectedLetter(letter)
+    }
+
+    private fun updateAlphabetIndex() {
+        val adapter = binding.recyclerView.adapter
+        val popupProvider = adapter as? PopupTextProvider
+        val availableLetters = mutableSetOf<String>()
+        if (adapter != null) {
+            for (i in 0 until adapter.itemCount) {
+                val text =
+                    popupProvider?.getPopupText(binding.recyclerView, i)?.toString()?.uppercase()
+                        ?: ""
+                val firstChar = if (text.isNotEmpty()) text[0].toString() else "#"
+                if (firstChar[0].isLetter()) {
+                    availableLetters.add(firstChar[0].uppercaseChar().toString())
+                } else {
+                    availableLetters.add("#")
+                }
+            }
+        }
+        binding.alphabetIndexBar.setAvailableLetters(availableLetters)
     }
 
     private fun initAdapter() {
@@ -208,6 +296,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             override fun onChanged() {
                 super.onChanged()
                 checkIsEmpty()
+                updateAlphabetIndex()
             }
         })
     }
@@ -218,7 +307,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     private fun checkIsEmpty() {
         binding.emptyText.setText(emptyMessageRes)
         binding.emptyText.setTextColor(primaryColor())
-        binding.empty.isVisible = adapter!!.itemCount == 0
+        val isEmpty = adapter!!.itemCount == 0
+        binding.empty.isVisible = isEmpty
+        if (useAlphabetIndexBar) {
+            binding.alphabetIndexBar.isVisible = !isEmpty
+            updateAlphabetIndex()
+        } else {
+            binding.alphabetIndexBar.isVisible = false
+        }
     }
 
     private fun initLayoutManager() {

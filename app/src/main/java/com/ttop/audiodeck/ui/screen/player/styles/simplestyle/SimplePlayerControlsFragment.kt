@@ -187,10 +187,18 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
         }
     }
 
-    override fun onExtraInfoChanged(extraInfo: String?) {}
-
-    override fun onUpdatePlayPause(isPlaying: Boolean) {
+    override fun onExtraInfoChanged(extraInfo: String?) {
+        _binding?.let { nonNullBinding ->
+            if (isExtraInfoEnabled()) {
+                nonNullBinding.songInfo.text = extraInfo
+                nonNullBinding.songInfo.isVisible = true
+            } else {
+                nonNullBinding.songInfo.isVisible = false
+            }
+        }
     }
+
+    override fun onUpdatePlayPause(isPlaying: Boolean) {}
 
     override fun onClick(view: View) {
         when (view) {

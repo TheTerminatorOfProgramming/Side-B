@@ -295,14 +295,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
 
-    var isScrollbarCompact: Boolean
-        get() = preferences.getBoolean(COMPACT_SCROLLBAR, false)
-        set(value) = preferences.edit { putBoolean(COMPACT_SCROLLBAR, value) }
-
-    var compactScrollbarTopPadding: Int
-        get() = preferences.getInt(COMPACT_SCROLLBAR_TOP_PADDING, 0)
-        set(value) = preferences.edit { putInt(COMPACT_SCROLLBAR_TOP_PADDING, value) }
-
     var panelState: Int
         get() = preferences.getInt(PANEL_STATE, STATE_COLLAPSED)
         set(value) = preferences.edit { putInt(PANEL_STATE, value) }
@@ -467,8 +459,6 @@ const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val SCAN_MEDIA = "scan_media"
-const val COMPACT_SCROLLBAR = "compact_scrollbar"
-const val COMPACT_SCROLLBAR_TOP_PADDING = "compact_scrollbar_top_padding"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"

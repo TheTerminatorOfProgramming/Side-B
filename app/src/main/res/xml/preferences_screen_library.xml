@@ -32,14 +32,6 @@
             app:summary="@string/ignore_articles_when_sorting_summary"
             app:title="@string/ignore_articles_when_sorting_title" />
 
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="compact_scrollbar"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/compact_scrollbar_summary"
-            app:title="@string/compact_scrollbar_title" />
-
         <com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
             android:max="30"
             app:defaultValue="0"

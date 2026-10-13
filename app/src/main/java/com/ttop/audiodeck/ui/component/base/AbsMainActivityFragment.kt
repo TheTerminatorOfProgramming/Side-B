@@ -89,7 +89,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         )
     }
 
-    protected fun checkForMargins(view: View) {
+    protected open fun checkForMargins(view: View) {
         if (mainActivity.isBottomNavVisible) {
             launchAndRepeatWithViewLifecycle {
                 playerViewModel.queueFlow.collect {

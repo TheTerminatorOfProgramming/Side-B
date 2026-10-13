@@ -353,7 +353,7 @@ fun ViewGroup.createFastScroller(disablePopup: Boolean = false): FastScroller {
     if (disablePopup) {
         fastScrollerBuilder.setPopupTextProvider { _, _ -> "" }
     }
-    fastScrollerBuilder.setPadding(0, if (Preferences.isScrollbarCompact) Preferences.compactScrollbarTopPadding else 10,0,10)
+    fastScrollerBuilder.setPadding(0, 10,0,10)
     fastScrollerBuilder.disableScrollbarAutoHide()
     return fastScrollerBuilder.build()
 }
