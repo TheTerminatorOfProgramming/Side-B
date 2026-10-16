@@ -136,8 +136,14 @@ object Preferences : KoinComponent {
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
         set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
 
-    fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen) =
-        "player_${nps.name.lowercase()}_color_scheme"
+    fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen): String {
+        val baseKey = "player_${nps.name.lowercase()}_color_scheme"
+        return if (!unifiedNps && isTablet()) {
+            "${baseKey}_foldable"
+        } else {
+            baseKey
+        }
+    }
 
     fun getNowPlayingColorSchemeMode(nps: NowPlayingScreen): PlayerColorSchemeMode {
         val defaultScheme = nps.defaultColorScheme
@@ -158,8 +164,14 @@ object Preferences : KoinComponent {
         }
     }
 
-    fun getNowPlayingTransitionKey(nps: NowPlayingScreen) =
-        "player_${nps.name.lowercase()}_transition"
+    fun getNowPlayingTransitionKey(nps: NowPlayingScreen): String {
+        val baseKey = "player_${nps.name.lowercase()}_transition"
+        return if (!unifiedNps && isTablet()) {
+            "${baseKey}_foldable"
+        } else {
+            baseKey
+        }
+    }
 
     fun getNowPlayingTransition(nps: NowPlayingScreen): PlayerTransition {
         val defaultTransition = nps.defaultTransition
@@ -349,7 +361,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_PATCH, value) }
 
     var rerunOnboard: Boolean
-        get() = preferences.getBoolean(RERUN_ONBOARD_AFTER_UPDATE, false)
+        get() = preferences.getBoolean(RERUN_ONBOARD_AFTER_UPDATE, true)
         set(value) = preferences.edit { putBoolean(RERUN_ONBOARD_AFTER_UPDATE, value) }
 
     var useAppBrowser: Boolean
