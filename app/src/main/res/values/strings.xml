@@ -557,6 +557,7 @@
     <string name="create_action">Create</string>
     <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'</string>
+    <string name="custom_theme">Custom</string>
     <string name="custom_theme_dockers">Wharfie</string>
     <string name="custom_theme_hero">Hero</string>
     <string name="custom_theme_villain">Villain</string>
@@ -604,7 +605,6 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
-    <string name="hexagon">Hexagon</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
     <string name="history_label">History</string>
@@ -671,13 +671,11 @@
     <string name="no_songs_label">No tracks</string>
     <string name="not_recently_played">Not Recently Played</string>
     <string name="now_playing_screen_title">Style</string>
-    <string name="octagon">Octagon</string>
     <string name="official">Official</string>
     <string name="open_backup">Open backup</string>
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle tracks</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle tracks</string>
     <string name="parallax">Parallax</string>
-    <string name="pentagon">Pentagon</string>
     <string name="permission_external_storage_denied">You must grant permission to access external storage</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_title">Storage Access</string>
@@ -734,8 +732,6 @@
     <string name="restore_default">Restore default</string>
     <string name="restore_from_backup">Restore from backup</string>
     <string name="restoring_data">Restoring your data…</string>
-    <string name="round">Round</string>
-    <string name="rounded_square">Rounded Square</string>
     <string name="saved_playlist_x">Saved playlist %s</string>
     <string name="saved_x_playlists">Saved %1$d playlists</string>
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d</string>
@@ -788,7 +784,6 @@
     <string name="sort_order_track_list">Track list</string>
     <string name="sort_order_year">Year</string>
     <string name="speech_not_supported">Your device doesn\'t support speech input</string>
-    <string name="square">Square</string>
     <string name="stack">Stack</string>
     <string name="start_directory_set">Start directory set to %s</string>
     <string name="there_are_no_importable_playlists">There are no importable playlists</string>

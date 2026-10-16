@@ -88,16 +88,6 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
 
-        val theme = when (Preferences.generalTheme) {
-            GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
-            GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
-            GeneralTheme.DOCKERS -> R.style.MaterialAlertDialogCenterDockers
-            GeneralTheme.WCE -> R.style.MaterialAlertDialogCenterWCE
-            GeneralTheme.VILLAIN -> R.style.MaterialAlertDialogCenterVillain
-            GeneralTheme.HERO -> R.style.MaterialAlertDialogCenterHero
-            else -> R.style.MaterialAlertDialogCenter
-        }
-
         transitionAdapter = TransitionAdapter(requireContext(), mutableListOf())
         binding.transition.adapter = transitionAdapter
         binding.transition.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -113,7 +103,7 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         }
         updateTransition()
 
-        return MaterialAlertDialogBuilder(requireContext(), theme)
+        return MaterialAlertDialogBuilder(requireContext(), R.style.MaterialAlertDialogCenter)
             .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->

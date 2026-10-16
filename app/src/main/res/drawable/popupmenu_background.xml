@@ -2,9 +2,9 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <solid android:color="@android:color/white" />
+            <solid android:color="?colorSurface" />
             <corners android:radius="@dimen/m3_popup_window_corner_size" />
-            <stroke android:width="2dp" android:color="@android:color/black" />
+            <stroke android:width="2dp" android:color="?colorPrimary" />
         </shape>
     </item>
 </layer-list>

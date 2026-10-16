@@ -385,10 +385,7 @@ interface GeneralTheme {
     companion object {
         const val AUTO = "auto"
         const val MD3 = "md3"
-        const val DOCKERS = "dockers"
-        const val WCE = "wce"
-        const val VILLAIN = "villain"
-        const val HERO = "hero"
+        const val CUSTOM = "custom"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }

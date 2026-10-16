@@ -6,8 +6,4 @@
         <item name="shapeAppearance">?shapeAppearanceCornerLarge</item>
     </style>
 
-    <style name="BottomSheetDialogTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <item name="bottomSheetStyle">@style/ModalBottomSheetStyle</item>
-    </style>
-
 </resources>

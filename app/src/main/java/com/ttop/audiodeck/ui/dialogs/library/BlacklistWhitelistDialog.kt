@@ -91,17 +91,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
 
-        val theme = when (Preferences.generalTheme) {
-            GeneralTheme.AUTO -> R.style.MaterialAlertDialogCenter
-            GeneralTheme.MD3 -> R.style.MaterialAlertDialogCenterM3
-            GeneralTheme.DOCKERS -> R.style.MaterialAlertDialogCenterDockers
-            GeneralTheme.WCE -> R.style.MaterialAlertDialogCenterWCE
-            GeneralTheme.VILLAIN -> R.style.MaterialAlertDialogCenterVillain
-            GeneralTheme.HERO -> R.style.MaterialAlertDialogCenterHero
-            else -> R.style.MaterialAlertDialogCenter
-        }
-
-        return MaterialAlertDialogBuilder(requireContext(), theme)
+        return MaterialAlertDialogBuilder(requireContext(), R.style.MaterialAlertDialogCenter)
             .setTitle(title)
             .setView(binding.root)
             .setNegativeButton(R.string.close_action, null)

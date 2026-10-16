@@ -41,21 +41,14 @@ class ThemePreference @JvmOverloads constructor(
     defStyleAttr: Int = androidx.preference.R.attr.preferenceStyle
 ) : Preference(context, attrs, defStyleAttr), MaterialButtonToggleGroup.OnButtonCheckedListener {
 
-
-
     var customCallback: Callback? = null
 
     private var widgetView: View? = null
 
-    private var main: HorizontalScrollView? = null
-
     private val selectorIds = hashMapOf(
         GeneralTheme.MD3 to R.id.system_default_md3,
         GeneralTheme.AUTO to R.id.system_default,
-        GeneralTheme.DOCKERS to R.id.custom_dockers,
-        GeneralTheme.WCE to R.id.custom_wce,
-        GeneralTheme.HERO to R.id.custom_hero,
-        GeneralTheme.VILLAIN to R.id.custom_villain
+        GeneralTheme.CUSTOM to R.id.custom
     )
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -66,10 +59,6 @@ class ThemePreference @JvmOverloads constructor(
         val generalTheme = Preferences.generalTheme
 
         widgetView = holder.findViewById(android.R.id.widget_frame)
-
-        if (!context.isTablet()) {
-            main = widgetView?.findViewById(R.id.main)
-        }
 
         val toggleGroup = widgetView?.findViewById<MaterialButtonToggleGroup>(R.id.buttonGroup)
 
@@ -87,16 +76,6 @@ class ThemePreference @JvmOverloads constructor(
                 child.ellipsize = TextUtils.TruncateAt.END
             }
         }
-
-        if (!context.resources.isTablet) {
-            main?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
-                Preferences.themeScrollX = scrollX
-            }
-
-            main?.doOnLayout {
-                it.scrollTo(Preferences.themeScrollX, 0)
-            }
-        }
     }
 
     override fun onPrepareForRemoval() {
@@ -110,10 +89,7 @@ class ThemePreference @JvmOverloads constructor(
             when (checkedId) {
                 R.id.system_default -> customCallback?.onThemeSelected(GeneralTheme.AUTO)
                 R.id.system_default_md3 -> customCallback?.onThemeSelected(GeneralTheme.MD3)
-                R.id.custom_dockers -> customCallback?.onThemeSelected(GeneralTheme.DOCKERS)
-                R.id.custom_wce -> customCallback?.onThemeSelected(GeneralTheme.WCE)
-                R.id.custom_hero -> customCallback?.onThemeSelected(GeneralTheme.HERO)
-                R.id.custom_villain -> customCallback?.onThemeSelected(GeneralTheme.VILLAIN)
+                R.id.custom -> customCallback?.onThemeSelected(GeneralTheme.CUSTOM)
             }
         }
     }

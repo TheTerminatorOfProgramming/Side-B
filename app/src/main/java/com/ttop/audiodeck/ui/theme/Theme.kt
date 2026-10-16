@@ -35,25 +35,9 @@ private val md3LightScheme = lightColorScheme(
     surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_50)),
 )
 
-private val dockersScheme = darkColorScheme(
+private val customScheme = darkColorScheme(
     primary = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
     surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
-)
-
-private val wceScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.yellow_dark)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.blue_dark)),
-)
-
-
-private val villainScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.green_light)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
-)
-
-private val heroScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, R.color.yellow_dark)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.red_dark)),
 )
 
 @Composable
@@ -73,10 +57,7 @@ fun AudioDeckTheme(
                     md3LightScheme
                 }
             }
-            GeneralTheme.DOCKERS -> dockersScheme
-            GeneralTheme.WCE -> wceScheme
-            GeneralTheme.VILLAIN -> villainScheme
-            GeneralTheme.HERO -> heroScheme
+            GeneralTheme.CUSTOM -> customScheme
             else -> {
                 if (isSystemInDarkTheme()) {
                     darkScheme

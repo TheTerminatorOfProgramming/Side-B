@@ -36,8 +36,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.math.MathUtils;
 import androidx.core.util.Consumer;
-
-import com.ttop.audiodeck.App;
 import com.ttop.audiodeck.R;
 
 public class FastScroller {

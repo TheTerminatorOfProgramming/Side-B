@@ -589,19 +589,13 @@ private fun ConfigurationStepContent(
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
-                            GeneralTheme.DOCKERS,
-                            GeneralTheme.WCE,
-                            GeneralTheme.VILLAIN,
-                            GeneralTheme.HERO
+                            GeneralTheme.CUSTOM
                         ),
                         buttonStateResolver = { selectedTheme == it },
                         buttonTextResolver = { theme ->
                             when (theme) {
                                 GeneralTheme.MD3 -> stringResource(R.string.follow_system_md3)
-                                GeneralTheme.DOCKERS -> stringResource(R.string.custom_theme_dockers)
-                                GeneralTheme.HERO -> stringResource(R.string.custom_theme_hero)
-                                GeneralTheme.VILLAIN -> stringResource(R.string.custom_theme_villain)
-                                GeneralTheme.WCE -> stringResource(R.string.custom_theme_wce)
+                                GeneralTheme.CUSTOM -> stringResource(R.string.custom_theme)
                                 else -> stringResource(R.string.follow_system)
                             }
                         },
