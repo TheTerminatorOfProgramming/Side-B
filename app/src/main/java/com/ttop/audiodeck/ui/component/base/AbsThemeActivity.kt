@@ -77,25 +77,45 @@ abstract class AbsThemeActivity : AppCompatActivity() {
             }
 
             val selectedPrimary = when (resolvedColorPrimary) {
-                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_primary_neon_indigo
-                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_primary_emerald_mist
-                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_primary_electric_amber
-                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_primary_ocean_sapphire
+                ContextCompat.getColor(this, R.color.indian_red) -> R.style.custom_primary_indian_red
+                ContextCompat.getColor(this, R.color.ruby_mirage) -> R.style.custom_primary_ruby_mirage
                 ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_primary_sunset_coral
-                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_primary_velvet_plum
-                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_primary_mystic_teal
+                ContextCompat.getColor(this, R.color.coral_reef) -> R.style.custom_primary_coral_reef
+                ContextCompat.getColor(this, R.color.orange_red) -> R.style.custom_primary_orange_red
+                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_primary_tangerine_dream
+                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_primary_electric_amber
                 ContextCompat.getColor(this, R.color.golden_sunburst) -> R.style.custom_primary_golden_sunburst
                 ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_primary_cyber_lime
-                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_primary_slate_orchid
-                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_primary_arctic_frost
-                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_primary_honeyed_peach
-                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_primary_lavender_twilight
-                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_primary_cosmic_latte
+                ContextCompat.getColor(this, R.color.lime_green) -> R.style.custom_primary_lime_green
+                ContextCompat.getColor(this, R.color.spring_green) -> R.style.custom_primary_spring_green
+                ContextCompat.getColor(this, R.color.medium_spring_green) -> R.style.custom_primary_medium_spring_green
+                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_primary_emerald_mist
                 ContextCompat.getColor(this, R.color.pine_needle) -> R.style.custom_primary_pine_needle
-                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_primary_tangerine_dream
+                ContextCompat.getColor(this, R.color.sea_green) -> R.style.custom_primary_sea_green
+                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_primary_mystic_teal
+                ContextCompat.getColor(this, R.color.dark_turquoise) -> R.style.custom_primary_dark_turquoise
+                ContextCompat.getColor(this, R.color.medium_turquoise) -> R.style.custom_primary_medium_turquoise
+                ContextCompat.getColor(this, R.color.aqua_marine) -> R.style.custom_primary_aqua_marine
+                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_primary_arctic_frost
+                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_primary_ocean_sapphire
                 ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_primary_sapphire_glow
-                ContextCompat.getColor(this, R.color.ruby_mirage) -> R.style.custom_primary_ruby_mirage
+                ContextCompat.getColor(this, R.color.cornflower_blue) -> R.style.custom_primary_cornflower_blue
+                ContextCompat.getColor(this, R.color.dodger_blue) -> R.style.custom_primary_dodger_blue
+                ContextCompat.getColor(this, R.color.royal_blue) -> R.style.custom_primary_royal_blue
+                ContextCompat.getColor(this, R.color.midnight_blue) -> R.style.custom_primary_midnight_blue
+                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_primary_neon_indigo
+                ContextCompat.getColor(this, R.color.electric_violet) -> R.style.custom_primary_electric_violet
+                ContextCompat.getColor(this, R.color.medium_slate_blue) -> R.style.custom_primary_medium_slate_blue
+                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_primary_slate_orchid
+                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_primary_lavender_twilight
                 ContextCompat.getColor(this, R.color.neon_orchid) -> R.style.custom_primary_neon_orchid
+                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_primary_velvet_plum
+                ContextCompat.getColor(this, R.color.medium_violet_red) -> R.style.custom_primary_medium_violet_red
+                ContextCompat.getColor(this, R.color.deep_pink) -> R.style.custom_primary_deep_pink
+                ContextCompat.getColor(this, R.color.hot_pink) -> R.style.custom_primary_hot_pink
+                ContextCompat.getColor(this, R.color.pale_violet_red) -> R.style.custom_primary_pale_violet_red
+                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_primary_honeyed_peach
+                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_primary_cosmic_latte
                 else -> R.style.custom_primary_crimson_blaze
             }
             
@@ -110,25 +130,45 @@ abstract class AbsThemeActivity : AppCompatActivity() {
             }
 
             val selectedSurface = when (resolvedColorSurface) {
-                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_surface_neon_indigo
-                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_surface_emerald_mist
-                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_surface_electric_amber
-                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_surface_ocean_sapphire
-                ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_surface_sunset_coral
-                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_surface_velvet_plum
-                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_surface_mystic_teal
                 ContextCompat.getColor(this, R.color.crimson_blaze) -> R.style.custom_surface_crimson_blaze
-                ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_surface_cyber_lime
-                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_surface_slate_orchid
-                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_surface_arctic_frost
-                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_surface_honeyed_peach
-                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_surface_lavender_twilight
-                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_surface_cosmic_latte
-                ContextCompat.getColor(this, R.color.pine_needle) -> R.style.custom_surface_pine_needle
-                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_surface_tangerine_dream
-                ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_surface_sapphire_glow
+                ContextCompat.getColor(this, R.color.indian_red) -> R.style.custom_surface_indian_red
                 ContextCompat.getColor(this, R.color.ruby_mirage) -> R.style.custom_surface_ruby_mirage
+                ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_surface_sunset_coral
+                ContextCompat.getColor(this, R.color.coral_reef) -> R.style.custom_surface_coral_reef
+                ContextCompat.getColor(this, R.color.orange_red) -> R.style.custom_surface_orange_red
+                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_surface_tangerine_dream
+                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_surface_electric_amber
+                ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_surface_cyber_lime
+                ContextCompat.getColor(this, R.color.lime_green) -> R.style.custom_surface_lime_green
+                ContextCompat.getColor(this, R.color.spring_green) -> R.style.custom_surface_spring_green
+                ContextCompat.getColor(this, R.color.medium_spring_green) -> R.style.custom_surface_medium_spring_green
+                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_surface_emerald_mist
+                ContextCompat.getColor(this, R.color.pine_needle) -> R.style.custom_surface_pine_needle
+                ContextCompat.getColor(this, R.color.sea_green) -> R.style.custom_surface_sea_green
+                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_surface_mystic_teal
+                ContextCompat.getColor(this, R.color.dark_turquoise) -> R.style.custom_surface_dark_turquoise
+                ContextCompat.getColor(this, R.color.medium_turquoise) -> R.style.custom_surface_medium_turquoise
+                ContextCompat.getColor(this, R.color.aqua_marine) -> R.style.custom_surface_aqua_marine
+                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_surface_arctic_frost
+                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_surface_ocean_sapphire
+                ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_surface_sapphire_glow
+                ContextCompat.getColor(this, R.color.cornflower_blue) -> R.style.custom_surface_cornflower_blue
+                ContextCompat.getColor(this, R.color.dodger_blue) -> R.style.custom_surface_dodger_blue
+                ContextCompat.getColor(this, R.color.royal_blue) -> R.style.custom_surface_royal_blue
+                ContextCompat.getColor(this, R.color.midnight_blue) -> R.style.custom_surface_midnight_blue
+                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_surface_neon_indigo
+                ContextCompat.getColor(this, R.color.electric_violet) -> R.style.custom_surface_electric_violet
+                ContextCompat.getColor(this, R.color.medium_slate_blue) -> R.style.custom_surface_medium_slate_blue
+                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_surface_slate_orchid
+                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_surface_lavender_twilight
                 ContextCompat.getColor(this, R.color.neon_orchid) -> R.style.custom_surface_neon_orchid
+                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_surface_velvet_plum
+                ContextCompat.getColor(this, R.color.medium_violet_red) -> R.style.custom_surface_medium_violet_red
+                ContextCompat.getColor(this, R.color.deep_pink) -> R.style.custom_surface_deep_pink
+                ContextCompat.getColor(this, R.color.hot_pink) -> R.style.custom_surface_hot_pink
+                ContextCompat.getColor(this, R.color.pale_violet_red) -> R.style.custom_surface_pale_violet_red
+                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_surface_honeyed_peach
+                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_surface_cosmic_latte
                 else -> R.style.custom_surface_golden_sunburst
             }
 
@@ -143,25 +183,45 @@ abstract class AbsThemeActivity : AppCompatActivity() {
             }
 
             val selectedHighlight = when (resolvedColorHighlight) {
-                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_highlight_neon_indigo
-                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_highlight_emerald_mist
-                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_highlight_electric_amber
-                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_highlight_ocean_sapphire
-                ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_highlight_sunset_coral
-                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_highlight_velvet_plum
-                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_highlight_mystic_teal
                 ContextCompat.getColor(this, R.color.crimson_blaze) -> R.style.custom_highlight_crimson_blaze
-                ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_highlight_cyber_lime
-                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_highlight_slate_orchid
-                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_highlight_arctic_frost
-                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_highlight_honeyed_peach
-                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_highlight_lavender_twilight
-                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_highlight_cosmic_latte
-                ContextCompat.getColor(this, R.color.golden_sunburst) -> R.style.custom_highlight_golden_sunburst
-                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_highlight_tangerine_dream
-                ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_highlight_sapphire_glow
+                ContextCompat.getColor(this, R.color.indian_red) -> R.style.custom_highlight_indian_red
                 ContextCompat.getColor(this, R.color.ruby_mirage) -> R.style.custom_highlight_ruby_mirage
+                ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_highlight_sunset_coral
+                ContextCompat.getColor(this, R.color.coral_reef) -> R.style.custom_highlight_coral_reef
+                ContextCompat.getColor(this, R.color.orange_red) -> R.style.custom_highlight_orange_red
+                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_highlight_tangerine_dream
+                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_highlight_electric_amber
+                ContextCompat.getColor(this, R.color.golden_sunburst) -> R.style.custom_highlight_golden_sunburst
+                ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_highlight_cyber_lime
+                ContextCompat.getColor(this, R.color.lime_green) -> R.style.custom_highlight_lime_green
+                ContextCompat.getColor(this, R.color.spring_green) -> R.style.custom_highlight_spring_green
+                ContextCompat.getColor(this, R.color.medium_spring_green) -> R.style.custom_highlight_medium_spring_green
+                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_highlight_emerald_mist
+                ContextCompat.getColor(this, R.color.sea_green) -> R.style.custom_highlight_sea_green
+                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_highlight_mystic_teal
+                ContextCompat.getColor(this, R.color.dark_turquoise) -> R.style.custom_highlight_dark_turquoise
+                ContextCompat.getColor(this, R.color.medium_turquoise) -> R.style.custom_highlight_medium_turquoise
+                ContextCompat.getColor(this, R.color.aqua_marine) -> R.style.custom_highlight_aqua_marine
+                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_highlight_arctic_frost
+                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_highlight_ocean_sapphire
+                ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_highlight_sapphire_glow
+                ContextCompat.getColor(this, R.color.cornflower_blue) -> R.style.custom_highlight_cornflower_blue
+                ContextCompat.getColor(this, R.color.dodger_blue) -> R.style.custom_highlight_dodger_blue
+                ContextCompat.getColor(this, R.color.royal_blue) -> R.style.custom_highlight_royal_blue
+                ContextCompat.getColor(this, R.color.midnight_blue) -> R.style.custom_highlight_midnight_blue
+                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_highlight_neon_indigo
+                ContextCompat.getColor(this, R.color.electric_violet) -> R.style.custom_highlight_electric_violet
+                ContextCompat.getColor(this, R.color.medium_slate_blue) -> R.style.custom_highlight_medium_slate_blue
+                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_highlight_slate_orchid
+                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_highlight_lavender_twilight
                 ContextCompat.getColor(this, R.color.neon_orchid) -> R.style.custom_highlight_neon_orchid
+                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_highlight_velvet_plum
+                ContextCompat.getColor(this, R.color.medium_violet_red) -> R.style.custom_highlight_medium_violet_red
+                ContextCompat.getColor(this, R.color.deep_pink) -> R.style.custom_highlight_deep_pink
+                ContextCompat.getColor(this, R.color.hot_pink) -> R.style.custom_highlight_hot_pink
+                ContextCompat.getColor(this, R.color.pale_violet_red) -> R.style.custom_highlight_pale_violet_red
+                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_highlight_honeyed_peach
+                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_highlight_cosmic_latte
                 else -> R.style.custom_highlight_pine_needle
             }
 

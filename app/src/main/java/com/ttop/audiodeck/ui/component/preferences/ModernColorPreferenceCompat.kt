@@ -35,48 +35,88 @@ class ModernColorPreferenceCompat @JvmOverloads constructor(
 
     private val colorChoices = intArrayOf(
         "#DC143C".toColorInt(), // Crimson Blaze
-        "#4B0082".toColorInt(), // Neon Indigo
-        "#50C878".toColorInt(), // Emerald Mist
-        "#FFBF00".toColorInt(), // Electric Amber
-        "#0F52BA".toColorInt(), // Ocean Sapphire
+        "#CD5C5C".toColorInt(), // Indian Red
+        "#E0115F".toColorInt(), // Ruby Mirage
         "#FF6F61".toColorInt(), // Sunset Coral
-        "#682860".toColorInt(), // Velvet Plum
-        "#008B8B".toColorInt(), // Mystic Teal
+        "#FF7F50".toColorInt(), // Coral Reef
+        "#FF4500".toColorInt(), // Orange Red
+        "#FFA500".toColorInt(), // Tangerine Dream
+        "#FFBF00".toColorInt(), // Electric Amber
         "#FFD700".toColorInt(), // Golden Sunburst
         "#CCFF00".toColorInt(), // Cyber Lime
-        "#9966CC".toColorInt(), // Slate Orchid
-        "#A5F2F3".toColorInt(), // Arctic Frost
-        "#FFDAB9".toColorInt(), // Honeyed Peach
-        "#8B008B".toColorInt(), // Lavender Twilight
-        "#FFF8E7".toColorInt(), // Cosmic Latte
+        "#32CD32".toColorInt(), // Lime Green
+        "#00FF7F".toColorInt(), // Spring Green
+        "#00FA9A".toColorInt(), // Medium Spring Green
+        "#50C878".toColorInt(), // Emerald Mist
         "#01796F".toColorInt(), // Pine Needle
-        "#FFA500".toColorInt(), // Tangerine Dream
+        "#2E8B57".toColorInt(), // Sea Green
+        "#008B8B".toColorInt(), // Mystic Teal
+        "#00CED1".toColorInt(), // Dark Turquoise
+        "#48D1CC".toColorInt(), // Medium Turquoise
+        "#7FFFD4".toColorInt(), // Aqua Marine
+        "#A5F2F3".toColorInt(), // Arctic Frost
+        "#0F52BA".toColorInt(), // Ocean Sapphire
         "#2A52BE".toColorInt(), // Sapphire Glow
-        "#E0115F".toColorInt(), // Ruby Mirage
-        "#DA70D6".toColorInt()  // Neon Orchid
+        "#6495ED".toColorInt(), // Cornflower Blue
+        "#1E90FF".toColorInt(), // Dodger Blue
+        "#4169E1".toColorInt(), // Royal Blue
+        "#191970".toColorInt(), // Midnight Blue
+        "#4B0082".toColorInt(), // Neon Indigo
+        "#8A2BE2".toColorInt(), // Electric Violet
+        "#7B68EE".toColorInt(), // Medium Slate Blue
+        "#9966CC".toColorInt(), // Slate Orchid
+        "#8B008B".toColorInt(), // Lavender Twilight
+        "#DA70D6".toColorInt(), // Neon Orchid
+        "#682860".toColorInt(), // Velvet Plum
+        "#C71585".toColorInt(), // Medium Violet Red
+        "#FF1493".toColorInt(), // Deep Pink
+        "#FF69B4".toColorInt(), // Hot Pink
+        "#DB7093".toColorInt(), // Pale Violet Red
+        "#FFDAB9".toColorInt(), // Honeyed Peach
+        "#FFF8E7".toColorInt()  // Cosmic Latte
     )
 
     private val colorNames = arrayOf(
         "Crimson Blaze",
-        "Neon Indigo",
-        "Emerald Mist",
-        "Electric Amber",
-        "Ocean Sapphire",
+        "Indian Red",
+        "Ruby Mirage",
         "Sunset Coral",
-        "Velvet Plum",
-        "Mystic Teal",
+        "Coral Reef",
+        "Orange Red",
+        "Tangerine Dream",
+        "Electric Amber",
         "Golden Sunburst",
         "Cyber Lime",
-        "Slate Orchid",
-        "Arctic Frost",
-        "Honeyed Peach",
-        "Lavender Twilight",
-        "Cosmic Latte",
+        "Lime Green",
+        "Spring Green",
+        "Medium Spring Green",
+        "Emerald Mist",
         "Pine Needle",
-        "Tangerine Dream",
+        "Sea Green",
+        "Mystic Teal",
+        "Dark Turquoise",
+        "Medium Turquoise",
+        "Aqua Marine",
+        "Arctic Frost",
+        "Ocean Sapphire",
         "Sapphire Glow",
-        "Ruby Mirage",
-        "Neon Orchid"
+        "Cornflower Blue",
+        "Dodger Blue",
+        "Royal Blue",
+        "Midnight Blue",
+        "Neon Indigo",
+        "Electric Violet",
+        "Medium Slate Blue",
+        "Slate Orchid",
+        "Lavender Twilight",
+        "Neon Orchid",
+        "Velvet Plum",
+        "Medium Violet Red",
+        "Deep Pink",
+        "Hot Pink",
+        "Pale Violet Red",
+        "Honeyed Peach",
+        "Cosmic Latte"
     )
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -102,7 +142,7 @@ class ModernColorPreferenceCompat @JvmOverloads constructor(
         super.onClick()
         val context = context
         val gridLayout = GridLayout(context).apply {
-            columnCount = 4
+            columnCount = 5
             useDefaultMargins = true
             setPadding(16, 16, 16, 16)
             layoutParams = ViewGroup.LayoutParams(
@@ -133,7 +173,7 @@ class ModernColorPreferenceCompat @JvmOverloads constructor(
             .create()
 
         dialog.window?.let { window ->
-            val staticWidth = (275 * context.resources.displayMetrics.density).toInt()
+            val staticWidth = (345 * context.resources.displayMetrics.density).toInt()
             window.setLayout(staticWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
             window.setGravity(Gravity.CENTER)
             window.setWindowAnimations(0)
