@@ -22,6 +22,7 @@ import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewGroupCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -31,6 +32,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.theme.AppTheme.Companion.createAppTheme
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -62,6 +65,107 @@ abstract class AbsThemeActivity : AppCompatActivity() {
         }
         if (Preferences.isCustomFont) {
             setTheme(R.style.CustomFontThemeOverlay)
+        }
+
+        if (Preferences.generalTheme == GeneralTheme.CUSTOM) {
+            //PRIMARY COLOR
+            val primaryPref = Preferences.customColorPrimary
+            val resolvedColorPrimary = if (primaryPref > 0 && (primaryPref ushr 24) == 0) {
+                try { ContextCompat.getColor(this, primaryPref) } catch (_: Exception) { primaryPref }
+            } else {
+                primaryPref
+            }
+
+            val selectedPrimary = when (resolvedColorPrimary) {
+                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_primary_neon_indigo
+                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_primary_emerald_mist
+                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_primary_electric_amber
+                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_primary_ocean_sapphire
+                ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_primary_sunset_coral
+                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_primary_velvet_plum
+                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_primary_mystic_teal
+                ContextCompat.getColor(this, R.color.golden_sunburst) -> R.style.custom_primary_golden_sunburst
+                ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_primary_cyber_lime
+                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_primary_slate_orchid
+                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_primary_arctic_frost
+                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_primary_honeyed_peach
+                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_primary_lavender_twilight
+                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_primary_cosmic_latte
+                ContextCompat.getColor(this, R.color.pine_needle) -> R.style.custom_primary_pine_needle
+                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_primary_tangerine_dream
+                ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_primary_sapphire_glow
+                ContextCompat.getColor(this, R.color.ruby_mirage) -> R.style.custom_primary_ruby_mirage
+                ContextCompat.getColor(this, R.color.neon_orchid) -> R.style.custom_primary_neon_orchid
+                else -> R.style.custom_primary_crimson_blaze
+            }
+            
+            theme.applyStyle(selectedPrimary, true)
+
+            //SURFACE COLOR
+            val surfacePref = Preferences.customColorSurface
+            val resolvedColorSurface = if (surfacePref > 0 && (surfacePref ushr 24) == 0) {
+                try { ContextCompat.getColor(this, surfacePref) } catch (_: Exception) { surfacePref }
+            } else {
+                surfacePref
+            }
+
+            val selectedSurface = when (resolvedColorSurface) {
+                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_surface_neon_indigo
+                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_surface_emerald_mist
+                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_surface_electric_amber
+                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_surface_ocean_sapphire
+                ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_surface_sunset_coral
+                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_surface_velvet_plum
+                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_surface_mystic_teal
+                ContextCompat.getColor(this, R.color.crimson_blaze) -> R.style.custom_surface_crimson_blaze
+                ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_surface_cyber_lime
+                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_surface_slate_orchid
+                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_surface_arctic_frost
+                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_surface_honeyed_peach
+                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_surface_lavender_twilight
+                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_surface_cosmic_latte
+                ContextCompat.getColor(this, R.color.pine_needle) -> R.style.custom_surface_pine_needle
+                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_surface_tangerine_dream
+                ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_surface_sapphire_glow
+                ContextCompat.getColor(this, R.color.ruby_mirage) -> R.style.custom_surface_ruby_mirage
+                ContextCompat.getColor(this, R.color.neon_orchid) -> R.style.custom_surface_neon_orchid
+                else -> R.style.custom_surface_golden_sunburst
+            }
+
+            theme.applyStyle(selectedSurface, true)
+
+            //HIGHLIGHT COLOR
+            val highlightPref = Preferences.customColorHighlight
+            val resolvedColorHighlight = if (highlightPref > 0 && (highlightPref ushr 24) == 0) {
+                try { ContextCompat.getColor(this, highlightPref) } catch (_: Exception) { highlightPref }
+            } else {
+                highlightPref
+            }
+
+            val selectedHighlight = when (resolvedColorHighlight) {
+                ContextCompat.getColor(this, R.color.neon_indigo) -> R.style.custom_highlight_neon_indigo
+                ContextCompat.getColor(this, R.color.emerald_mist) -> R.style.custom_highlight_emerald_mist
+                ContextCompat.getColor(this, R.color.electric_amber) -> R.style.custom_highlight_electric_amber
+                ContextCompat.getColor(this, R.color.ocean_sapphire) -> R.style.custom_highlight_ocean_sapphire
+                ContextCompat.getColor(this, R.color.sunset_coral) -> R.style.custom_highlight_sunset_coral
+                ContextCompat.getColor(this, R.color.velvet_plum) -> R.style.custom_highlight_velvet_plum
+                ContextCompat.getColor(this, R.color.mystic_teal) -> R.style.custom_highlight_mystic_teal
+                ContextCompat.getColor(this, R.color.crimson_blaze) -> R.style.custom_highlight_crimson_blaze
+                ContextCompat.getColor(this, R.color.cyber_lime) -> R.style.custom_highlight_cyber_lime
+                ContextCompat.getColor(this, R.color.slate_orchid) -> R.style.custom_highlight_slate_orchid
+                ContextCompat.getColor(this, R.color.arctic_frost) -> R.style.custom_highlight_arctic_frost
+                ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_highlight_honeyed_peach
+                ContextCompat.getColor(this, R.color.lavender_twilight) -> R.style.custom_highlight_lavender_twilight
+                ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_highlight_cosmic_latte
+                ContextCompat.getColor(this, R.color.golden_sunburst) -> R.style.custom_highlight_golden_sunburst
+                ContextCompat.getColor(this, R.color.tangerine_dream) -> R.style.custom_highlight_tangerine_dream
+                ContextCompat.getColor(this, R.color.sapphire_glow) -> R.style.custom_highlight_sapphire_glow
+                ContextCompat.getColor(this, R.color.ruby_mirage) -> R.style.custom_highlight_ruby_mirage
+                ContextCompat.getColor(this, R.color.neon_orchid) -> R.style.custom_highlight_neon_orchid
+                else -> R.style.custom_highlight_pine_needle
+            }
+
+            theme.applyStyle(selectedHighlight, true)
         }
     }
 

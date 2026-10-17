@@ -34,6 +34,7 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.animation.doOnEnd
+import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.forEach
@@ -90,6 +91,9 @@ import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFrag
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
+import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
+import com.ttop.audiodeck.util.CUSTOM_PRIMARY
+import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
@@ -172,6 +176,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 Intent(this, OnboardActivity::class.java)
                     .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
             )
+            Preferences.customColorPrimary = "#DC143C".toColorInt()
+            Preferences.customColorSurface = "#FFD700".toColorInt()
+            Preferences.customColorHighlight = "#01796F".toColorInt()
             finish()
         }else {
             if (Preferences.rerunOnboard) {
@@ -614,6 +621,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
                 finish()
             }
+
+            CUSTOM_PRIMARY,
+            CUSTOM_SURFACE,
+            CUSTOM_HIGHLIGHT -> recreate()
         }
     }
 

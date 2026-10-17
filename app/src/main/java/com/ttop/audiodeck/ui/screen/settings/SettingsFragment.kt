@@ -40,8 +40,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceScreen
 import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.ttop.audiodeck.ui.adapters.preference.SafePreferenceAdapter
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
@@ -80,11 +83,15 @@ import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
+import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
+import com.ttop.audiodeck.util.CUSTOM_PRIMARY
+import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.LASTFM_LOGIN
@@ -218,6 +225,13 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     @OptIn(DelicateCoroutinesApi::class)
 
     private val preferences: SharedPreferences by inject()
+
+    @Suppress("UNCHECKED_CAST")
+    override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
+        val adapter = super.onCreateAdapter(preferenceScreen) as RecyclerView.Adapter<RecyclerView.ViewHolder>
+        return SafePreferenceAdapter(adapter)
+    }
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences_screen_library)
         addPreferencesFromResource(R.xml.preferences_screen_now_playing)
@@ -236,6 +250,10 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         findPreference<Preference>(UNIFIED_NPS)?.isVisible = isDeviceFoldable()
 
         findPreference<Preference>(EXTRA_INFO)?.isVisible = Preferences.displayExtraInfo
+
+        findPreference<Preference>(CUSTOM_PRIMARY)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
+        findPreference<Preference>(CUSTOM_SURFACE)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
+        findPreference<Preference>(CUSTOM_HIGHLIGHT)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
 
         if (resources.isTablet) {
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
@@ -281,9 +299,27 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                     Preferences.generalTheme = themeName
                     view?.performHapticFeedback()
                     setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+                    findPreference<Preference>(CUSTOM_PRIMARY)?.isVisible = themeName == GeneralTheme.CUSTOM
+                    findPreference<Preference>(CUSTOM_SURFACE)?.isVisible = themeName == GeneralTheme.CUSTOM
+                    findPreference<Preference>(CUSTOM_HIGHLIGHT)?.isVisible = themeName == GeneralTheme.CUSTOM
                     restartActivity()
                 }
             }
+        }
+
+        findPreference<Preference>(CUSTOM_PRIMARY)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(CUSTOM_SURFACE)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
+        }
+
+        findPreference<Preference>(CUSTOM_HIGHLIGHT)?.setOnPreferenceChangeListener { _, _ ->
+            view?.performHapticFeedback()
+            true
         }
 
         findPreference<SwitchPreferenceCompat>(IGNORE_ARTICLES_WHEN_SORTING)?.setOnPreferenceChangeListener { _, newValue ->
@@ -366,7 +402,9 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
 
-            findPreference<Preference>(EXTRA_INFO)?.isVisible = newValue as Boolean
+            view?.post {
+                findPreference<Preference>(EXTRA_INFO)?.isVisible = newValue as Boolean
+            }
             true
         }
 
@@ -516,20 +554,22 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
             updateViewModel.updateEventObservable.observe(viewLifecycleOwner) {
                 val result = it.peekContent()
-                when (result.state) {
-                    UpdateSearchResult.State.Searching -> {
-                        updateSearchPreference.showProgressIndicator()
-                        updateSearchPreference.isEnabled = false
-                        updateSearchPreference.summary = getString(R.string.checking_please_wait)
-                    }
+                view?.post {
+                    when (result.state) {
+                        UpdateSearchResult.State.Searching -> {
+                            updateSearchPreference.showProgressIndicator()
+                            updateSearchPreference.isEnabled = false
+                            updateSearchPreference.summary = getString(R.string.checking_please_wait)
+                        }
 
-                    UpdateSearchResult.State.Completed,
-                    UpdateSearchResult.State.Failed -> {
-                        updateSearchState(updateSearchPreference, result.executedAtMillis)
-                    }
+                        UpdateSearchResult.State.Completed,
+                        UpdateSearchResult.State.Failed -> {
+                            updateSearchState(updateSearchPreference, result.executedAtMillis)
+                        }
 
-                    else -> {
-                        updateSearchState(updateSearchPreference, Preferences.lastUpdateSearch)
+                        else -> {
+                            updateSearchState(updateSearchPreference, Preferences.lastUpdateSearch)
+                        }
                     }
                 }
             }
@@ -642,7 +682,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
+            NOW_PLAYING_SCREEN -> view?.post { onUpdateNowPlayingScreen() }
             ROTATION_LOCK -> autoRotate()
         }
     }

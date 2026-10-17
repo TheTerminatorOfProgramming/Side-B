@@ -20,7 +20,9 @@ package com.ttop.audiodeck.util
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.core.graphics.toColorInt
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
@@ -43,6 +45,7 @@ import java.io.File
  */
 object Preferences : KoinComponent {
     private val preferences: SharedPreferences by inject()
+    private val context: Context by inject()
 
     val defaultCategories = listOf(
         CategoryInfo(CategoryInfo.Category.Songs, true),
@@ -344,10 +347,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
 
-    var themeScrollX: Int
-        get() = preferences.getInt(THEME_SCROLL_X, 0)
-        set(value) = preferences.edit { putInt(THEME_SCROLL_X, value) }
-
     var lastAppVersionMajor: Int
         get() = preferences.getInt(LAST_UPDATE_VERSION_MAJOR, -1)
         set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_MAJOR, value) }
@@ -371,6 +370,18 @@ object Preferences : KoinComponent {
     var unifiedNps: Boolean
         get() = preferences.getBoolean(UNIFIED_NPS, false)
         set(value) = preferences.edit { putBoolean(UNIFIED_NPS, value) }
+
+    var customColorPrimary: Int
+        get() = preferences.getInt(CUSTOM_PRIMARY, "#DC143C".toColorInt())
+        set(value) = preferences.edit { putInt(CUSTOM_PRIMARY, value) }
+
+    var customColorSurface: Int
+        get() = preferences.getInt(CUSTOM_SURFACE, "#FFD700".toColorInt())
+        set(value) = preferences.edit { putInt(CUSTOM_SURFACE, value) }
+
+    var customColorHighlight: Int
+        get() = preferences.getInt(CUSTOM_HIGHLIGHT, "#01796F".toColorInt())
+        set(value) = preferences.edit { putInt(CUSTOM_HIGHLIGHT, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -478,7 +489,6 @@ const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
 const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
-const val THEME_SCROLL_X = "theme_scroll_x"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"
 const val LAST_UPDATE_VERSION_PATCH = "last_update_version_patch"
@@ -487,3 +497,6 @@ const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
 const val MARK_INSTRUMENTAL_TRACKS_BY_TITLE = "mark_instrumental_tracks_by_title"
 const val UNIFIED_NPS = "unified_nps"
+const val CUSTOM_PRIMARY = "custom_primary"
+const val CUSTOM_SURFACE = "custom_surface"
+const val CUSTOM_HIGHLIGHT = "custom_highlight"

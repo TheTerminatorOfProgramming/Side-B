@@ -26,6 +26,7 @@
         <item name="actionBarPopupTheme">@style/CustomActionModePopup</item>
         <item name="colorAccent">?colorPrimary</item>
         <item name="alertDialogTheme">@style/CustomAlertDialogStyle</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
@@ -41,7 +42,7 @@
         <item name="android:windowBackground">?colorSurface</item>
         <item name="windowActionModeOverlay">true</item>
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
-        <item name="colorOnBackground">?colorSurface</item>
+        <item name="colorOnBackground">?colorPrimary</item>
         <item name="toolbarPopupTheme">@style/ThemeOverlay.Material3.Custom</item>
         <item name="popupMenuStyle">@style/MaterialPopupMenuStyle</item>
         <item name="elevationOverlayColor">@color/elevationOverlay</item>
@@ -56,6 +57,7 @@
         <item name="actionBarPopupTheme">@style/CustomActionModePopup</item>
         <item name="colorAccent">?colorPrimary</item>
         <item name="alertDialogTheme">@style/CustomAlertDialogStyle</item>
+        <item name="dialogCornerRadius">28dp</item>
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 

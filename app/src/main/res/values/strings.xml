@@ -242,6 +242,9 @@
 
     <!-- Interface preferences -->
     <string name="general_theme_title">Theme</string>
+    <string name="custom_primary_title">Primary Color</string>
+    <string name="custom_highlight_title">Highlight Color</string>
+    <string name="custom_surface_title">Surface Color</string>
     <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items</string>
     <string name="ignore_articles_when_sorting_title">Ignore Articles When Sorting</string>
     <string name="library_categories_summary">Configure visibility &amp; order of library categories</string>

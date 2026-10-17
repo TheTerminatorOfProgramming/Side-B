@@ -18,20 +18,53 @@
 
     <color name="vibrant_shadow_black">#80000000</color>
 
-    <color name="green_light">#96C93C</color>
-    <color name="purple_light">#7554A3</color>
-    <color name="red_light">#E57373</color>
-    <color name="blue_light">#4287f5</color>
+    <color name="icon_bg">#E57373</color>
+    <color name="icon_bg_stable">#b82727</color>
 
-    <color name="green_dark">#7AAE3D</color>
-    <color name="purple_dark">#2A0D54</color>
-    <color name="red_dark">#b82727</color>
-    <color name="blue_dark">#003087</color>
-    <color name="yellow_dark">#F2A900</color>
+    <string-array name="default_color_choice_values" translatable="false">
+        <item>#DC143C</item>
+        <item>#4B0082</item>
+        <item>#50C878</item>
+        <item>#FFBF00</item>
+        <item>#0F52BA</item>
+        <item>#FF6F61</item>
+        <item>#682860</item>
+        <item>#008B8B</item>
+        <item>#FFD700</item>
+        <item>#CCFF00</item>
+        <item>#9966CC</item>
+        <item>#A5F2F3</item>
+        <item>#FFDAB9</item>
+        <item>#8B008B</item>
+        <item>#FFF8E7</item>
+        <item>#01796F</item>
+        <item>#FFA500</item>
+        <item>#2A52BE</item>
+        <item>#E0115F</item>
+        <item>#DA70D6</item>
+    </string-array>
 
-    <color name="purple_highlight">#4C2D78</color>
-    <color name="blue_highlight">#4287F5</color>
-    <color name="red_highlight">#E57373</color>
+    <!-- 20 Random Named Colors -->
+    <color name="crimson_blaze">#DC143C</color>
+    <color name="neon_indigo">#4B0082</color>
+    <color name="emerald_mist">#50C878</color>
+    <color name="electric_amber">#FFBF00</color>
+    <color name="ocean_sapphire">#0F52BA</color>
+    <color name="sunset_coral">#FF6F61</color>
+    <color name="velvet_plum">#682860</color>
+    <color name="mystic_teal">#008B8B</color>
+    <color name="golden_sunburst">#FFD700</color>
+    <color name="cyber_lime">#CCFF00</color>
+    <color name="slate_orchid">#9966CC</color>
+    <color name="arctic_frost">#A5F2F3</color>
+    <color name="honeyed_peach">#FFDAB9</color>
+    <color name="lavender_twilight">#8B008B</color>
+    <color name="cosmic_latte">#FFF8E7</color>
+    <color name="pine_needle">#01796F</color>
+    <color name="tangerine_dream">#FFA500</color>
+    <color name="sapphire_glow">#2A52BE</color>
+    <color name="ruby_mirage">#E0115F</color>
+    <color name="neon_orchid">#DA70D6</color>
 
 <!--DO NOT REMOVE-->
     <color name="abc_decor_view_status_guard" tools:override="true">@android:color/transparent</color>

@@ -12,6 +12,24 @@
             app:persistent="false"
             app:widgetLayout="@layout/preference_widget_general_theme" />
 
+        <com.ttop.audiodeck.ui.component.preferences.ModernColorPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:key="custom_primary"
+            app:layout="@layout/list_item_view"
+            app:title="@string/custom_primary_title" />
+
+        <com.ttop.audiodeck.ui.component.preferences.ModernColorPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:key="custom_surface"
+            app:layout="@layout/list_item_view"
+            app:title="@string/custom_surface_title" />
+
+        <com.ttop.audiodeck.ui.component.preferences.ModernColorPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:key="custom_highlight"
+            app:layout="@layout/list_item_view"
+            app:title="@string/custom_highlight_title" />
+
     </PreferenceCategory>
 
     <PreferenceCategory

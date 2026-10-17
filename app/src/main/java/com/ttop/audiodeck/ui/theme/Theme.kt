@@ -14,6 +14,7 @@ import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.util.Preferences
 
 private val lightScheme = lightColorScheme(
     primary = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
@@ -36,8 +37,8 @@ private val md3LightScheme = lightColorScheme(
 )
 
 private val customScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
-    surface = Color(ContextCompat.getColor(App.appContext, R.color.purple_dark)),
+    primary = Color(Preferences.customColorPrimary),
+    surface = Color(Preferences.customColorSurface),
 )
 
 @Composable
