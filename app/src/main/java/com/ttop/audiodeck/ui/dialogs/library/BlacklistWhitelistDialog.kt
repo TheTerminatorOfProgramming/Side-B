@@ -91,7 +91,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
 
-        return MaterialAlertDialogBuilder(requireContext(), R.style.MaterialAlertDialogCenter)
+        return MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
             .setView(binding.root)
             .setNegativeButton(R.string.close_action, null)

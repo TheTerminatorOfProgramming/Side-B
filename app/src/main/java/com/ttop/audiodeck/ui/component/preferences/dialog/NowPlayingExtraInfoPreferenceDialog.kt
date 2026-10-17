@@ -63,7 +63,7 @@ class NowPlayingExtraInfoPreferenceDialog : DialogFragment() {
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
 
-        return MaterialAlertDialogBuilder(requireContext(), R.style.MaterialAlertDialogCenter)
+        return MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
             .setView(binding.root)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->

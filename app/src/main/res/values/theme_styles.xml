@@ -64,7 +64,10 @@
     <style name="Theme.AudioDeck.Custom" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+        <item name="colorPrimary">@color/crimson_blaze</item>
         <item name="colorOnPrimary">?colorSurface</item>
+        <item name="colorControlHighlight">@color/pine_needle</item>
+        <item name="colorSurface">@color/golden_sunburst</item>
         <item name="android:windowBackground">?colorSurface</item>
         <item name="windowActionModeOverlay">true</item>
         <item name="materialAlertDialogTheme">@style/MaterialAlertDialogTheme</item>
@@ -124,10 +127,16 @@
     </style>
 
     <!--MATERIAL-ALERT-DIALOG-->
-    <style name="MaterialAlertDialogCenter" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="CustomDialogShapeAppearance" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="MaterialAlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/CustomDialogShapeAppearance</item>
+        <item name="android:backgroundTint">?colorSurface</item>
         <item name="materialAlertDialogTitlePanelStyle">@style/Title.Panel.Center</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Title.Panel.Size</item>
-        <item name="colorSurface">?colorSurface</item>
     </style>
 
     <!--ALERT-DIALOG-->
@@ -145,6 +154,11 @@
     <!--ALERT-DIALOG-BUTTONS-->
     <style name="CustomDialogButton" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="android:textColor">?colorPrimary</item>
+    </style>
+
+    <!--POPUP-STYLE-->
+    <style name="MaterialPopupMenuStyle" parent="Widget.Material3.PopupMenu">
+        <item name="colorControlHighlight">@android:color/transparent</item>
     </style>
 
     <!--CUSTOM PRIMARY-->
