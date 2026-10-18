@@ -2,5 +2,4 @@
 <resources>
     <dimen name="header_margin_horizontal">20dp</dimen>
     <dimen name="mini_player_height">70dp</dimen>
-    <dimen name="mini_player_height_clearance">90dp</dimen>
 </resources>
