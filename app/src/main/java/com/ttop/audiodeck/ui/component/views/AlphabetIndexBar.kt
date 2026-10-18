@@ -19,15 +19,12 @@ package com.ttop.audiodeck.ui.component.views
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
-import androidx.core.content.ContextCompat
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resolveColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
@@ -65,30 +62,17 @@ class AlphabetIndexBar @JvmOverloads constructor(
     private val normalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, normalTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        color = context.resolveColor(android.R.attr.textColorSecondary)
+        color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary)
         typeface = Typeface.DEFAULT
     }
 
     private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, selectedTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary)
+        color = context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight)
         typeface = Typeface.DEFAULT_BOLD
         isFakeBoldText = true
     }
-
-    private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        color = context.resolveColor(com.google.android.material.R.attr.colorSurface, Color.DKGRAY)
-    }
-
-    private val bubbleStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-        color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary, Color.BLUE)
-    }
-
-    private val bubbleRect = RectF()
 
     private var selectedIndex = -1
     var onIndexChangedListener: ((String, Int) -> Unit)? = null
@@ -107,23 +91,6 @@ class AlphabetIndexBar @JvmOverloads constructor(
             val y = singleHeight * (i + 1) - (singleHeight / 2f) - ((paintToUse.descent() + paintToUse.ascent()) / 2f)
 
             canvas.drawText(activeLetters[i], x, y, paintToUse)
-        }
-
-        // Draw popup bubble if touching or scrolling and showPopupText is true
-        if (selectedIndex in activeLetters.indices && (isPressed)) {
-            val letter = activeLetters[selectedIndex]
-            val centerY = singleHeight * (selectedIndex + 1) - (singleHeight / 2f)
-
-            val bubbleSize = 100f
-            val bubbleLeft = width - 120f - bubbleSize
-            val bubbleTop = (centerY - bubbleSize / 2f).coerceIn(0f, height - bubbleSize)
-            bubbleRect.set(bubbleLeft, bubbleTop, bubbleLeft + bubbleSize, bubbleTop + bubbleSize)
-
-            canvas.drawRoundRect(bubbleRect, 20f, 20f, bubblePaint)
-            canvas.drawRoundRect(bubbleRect, 20f, 20f, bubbleStrokePaint)
-
-            val textY = bubbleRect.top + (bubbleRect.height() / 2f) - ((selectedPaint.descent() + selectedPaint.ascent()) / 2f)
-            canvas.drawText(letter, bubbleRect.centerX(), textY, selectedPaint)
         }
     }
 
