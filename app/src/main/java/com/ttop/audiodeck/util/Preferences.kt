@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.util
 
 import android.content.Context
+import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.ContextCompat
@@ -65,6 +66,12 @@ object Preferences : KoinComponent {
 
     fun unregisterOnSharedPreferenceChangeListener(listener: OnSharedPreferenceChangeListener) {
         preferences.unregisterOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun getSharedPrefs(): SharedPreferences = context.getSharedPreferences(context.packageName + "_preferences", MODE_PRIVATE)
+
+    fun checkForKey(key: String): Boolean {
+        return getSharedPrefs().contains(key)
     }
 
     var onboardShown: Boolean

@@ -171,14 +171,24 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (!Preferences.checkForKey(CUSTOM_PRIMARY)) {
+            Preferences.customColorPrimary = "#DC143C".toColorInt()
+        }
+
+        if (!Preferences.checkForKey(CUSTOM_SURFACE)) {
+            Preferences.customColorSurface = "#FFD700".toColorInt()
+        }
+
+        if (!Preferences.checkForKey(CUSTOM_HIGHLIGHT)) {
+            Preferences.customColorHighlight = "#01796F".toColorInt()
+        }
+
         if (!hasPermissions()) {
             startActivity(
                 Intent(this, OnboardActivity::class.java)
                     .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
             )
-            Preferences.customColorPrimary = "#DC143C".toColorInt()
-            Preferences.customColorSurface = "#FFD700".toColorInt()
-            Preferences.customColorHighlight = "#01796F".toColorInt()
             finish()
         }else {
             if (Preferences.rerunOnboard) {
