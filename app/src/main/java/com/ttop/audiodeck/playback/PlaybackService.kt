@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.bluetooth.BluetoothDevice
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
@@ -57,6 +58,7 @@ import com.ttop.audiodeck.core.appwidgets.WidgetDataSource
 import com.ttop.audiodeck.core.appwidgets.WidgetPresenter
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.queue.QueuePosition
 import com.ttop.audiodeck.data.local.MediaStoreObserver
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
@@ -168,6 +170,12 @@ class PlaybackService :
             1 -> if (player.isPlaying) player.pause() else resumePlayback()
             2 -> player.seekToNext()
             3 -> player.seekToPrevious()
+        }
+    }
+
+    private val bluetoothResumeRunnable = Runnable {
+        if (Preferences.playOnBluetoothConnect && !player.isPlaying && !player.currentTimeline.isEmpty) {
+            resumePlayback()
         }
     }
 
@@ -318,6 +326,28 @@ class PlaybackService :
 
         preferences.registerOnSharedPreferenceChangeListener(this)
         audioOutputObserver.startObserver()
+        audioOutputObserver.onBluetoothA2dpConnected = { device ->
+            val preferredDevice = Preferences.preferredBluetoothDevice
+            val matches = preferredDevice.isBlank() || try {
+                (device?.name?.contains(preferredDevice, ignoreCase = true) == true) ||
+                    (device?.address.equals(preferredDevice, ignoreCase = true))
+            } catch (_: SecurityException) {
+                device?.address.equals(preferredDevice, ignoreCase = true)
+            }
+
+            if (Preferences.playOnBluetoothConnect && matches && !player.isPlaying && !player.currentTimeline.isEmpty) {
+                uiHandler.removeCallbacks(bluetoothResumeRunnable)
+                uiHandler.postDelayed(bluetoothResumeRunnable, 3000)
+            }
+        }
+        audioOutputObserver.onBluetoothA2dpDisconnected = {
+            uiHandler.removeCallbacks(bluetoothResumeRunnable)
+        }
+        audioOutputObserver.onHeadsetPlugged = {
+            if (Preferences.playOnHeadsetPlug && !player.isPlaying && !player.currentTimeline.isEmpty) {
+                resumePlayback()
+            }
+        }
 
         prepareEqualizerAndSoundSettings()
         widgets.start()
@@ -329,8 +359,12 @@ class PlaybackService :
 
         eqStateHandler.removeCallbacksAndMessages(null)
         uiHandler.removeCallbacks(headsetClickRunnable)
+        uiHandler.removeCallbacks(bluetoothResumeRunnable)
         serviceScope.cancel()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
+        audioOutputObserver.onBluetoothA2dpConnected = null
+        audioOutputObserver.onBluetoothA2dpDisconnected = null
+        audioOutputObserver.onHeadsetPlugged = null
         audioOutputObserver.stopObserver()
         mediaStoreObserver.stop(this)
         mediaSession?.release()

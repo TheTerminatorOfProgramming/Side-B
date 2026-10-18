@@ -17,7 +17,11 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothManager
+import android.os.ParcelUuid
 import android.content.Intent
+import androidx.core.content.getSystemService
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -101,6 +105,8 @@ import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.PLAY_ON_BLUETOOTH_CONNECT
+import com.ttop.audiodeck.util.PREFERRED_BLUETOOTH_DEVICE
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
@@ -254,6 +260,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         findPreference<Preference>(CUSTOM_PRIMARY)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
         findPreference<Preference>(CUSTOM_SURFACE)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
         findPreference<Preference>(CUSTOM_HIGHLIGHT)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
+
+        findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = Preferences.playOnBluetoothConnect
 
         if (resources.isTablet) {
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
@@ -416,6 +424,55 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_COMPLETION)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
+        findPreference<ListPreference>(PREFERRED_BLUETOOTH_DEVICE)?.apply {
+            try {
+                val bluetoothManager = requireContext().getSystemService<BluetoothManager>()
+                val bluetoothAdapter = bluetoothManager?.adapter
+                val bondedDevices = try {
+                    bluetoothAdapter?.bondedDevices.orEmpty()
+                } catch (_: SecurityException) {
+                    emptySet()
+                }
+
+                val hfpUuid = ParcelUuid.fromString("0000111e-0000-1000-8000-00805f9b34fb")
+                val hspUuid = ParcelUuid.fromString("00001108-0000-1000-8000-00805f9b34fb")
+
+                val entryList = mutableListOf<CharSequence>("Any device")
+                val valueList = mutableListOf<CharSequence>("")
+
+                for (device in bondedDevices) {
+                    val uuids = try { device.uuids } catch (_: SecurityException) { null }
+                    val btClass = try { device.bluetoothClass } catch (_: SecurityException) { null }
+                    val hasHfpOrHsp = (uuids != null && (uuids.contains(hfpUuid) || uuids.contains(hspUuid))) ||
+                            (btClass != null && (
+                                    btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE ||
+                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET ||
+                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES
+                                    ))
+
+                    if (hasHfpOrHsp) {
+                        val name = try { device.name ?: "Unknown Device" } catch (_: SecurityException) { "Unknown Device" }
+                        val address = device.address
+                        entryList.add("$name ($address)")
+                        valueList.add(address)
+                    }
+                }
+
+                entries = entryList.toTypedArray()
+                entryValues = valueList.toTypedArray()
+            } catch (e: Exception) {
+                Log.e("SettingsFragment", "Error loading bluetooth devices", e)
+            }
+        }
+
+        findPreference<SwitchPreferenceCompat>(PLAY_ON_BLUETOOTH_CONNECT)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+
+            findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = newValue as Boolean
+
             true
         }
 

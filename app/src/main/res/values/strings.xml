@@ -305,6 +305,12 @@
 
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album Shuffle Mode</string>
+    <string name="play_on_headset_plug_title">Play on Headset Plug</string>
+    <string name="play_on_headset_plug_summary">Automatically start playing music when a wired headset is plugged in</string>
+    <string name="play_on_bluetooth_connect_title">Play on Bluetooth Connect</string>
+    <string name="play_on_bluetooth_connect_summary">Automatically start playing music when a Bluetooth A2DP device connects</string>
+    <string name="preferred_bluetooth_device_title">Preferred Bluetooth Device</string>
+    <string name="preferred_bluetooth_device_summary">Name or address of the specific Bluetooth device to auto-play on (leave empty for any)</string>
     <string name="artist_shuffle_mode_title">Artist Shuffle Mode</string>
     <string name="clear_queue_on_completion_summary">Automatically remove all tracks from the queue after the last track finishes playing</string>
     <string name="clear_queue_on_completion_title">Clear Queue When Playback Finishes</string>

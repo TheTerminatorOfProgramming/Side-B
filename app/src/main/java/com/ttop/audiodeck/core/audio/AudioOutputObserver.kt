@@ -17,6 +17,10 @@
 
 package com.ttop.audiodeck.core.audio
 
+import android.bluetooth.BluetoothA2dp
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
+import androidx.core.content.IntentCompat
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -69,6 +73,10 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     private var activeSampleRate: Int = -1
     private var activeChannelCount: Int = -1
 
+    var onBluetoothA2dpConnected: ((BluetoothDevice?) -> Unit)? = null
+    var onBluetoothA2dpDisconnected: (() -> Unit)? = null
+    var onHeadsetPlugged: (() -> Unit)? = null
+
     init {
         requestVolume()
         requestAudioDevice()
@@ -91,18 +99,23 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
             }
             */
             Intent.ACTION_HEADSET_PLUG -> {
-                /*
                 val state = intent.getIntExtra("state", -1)
                 if (state == 1) {
-                    checkAndConfigureBitPerfect()
-                } else if (state == 0) {
-                    disableBitPerfect()
+                    onHeadsetPlugged?.invoke()
                 }
-                 */
                 requestVolume()
             }
             VOLUME_CHANGED_ACTION -> {
                 requestVolume()
+            }
+            BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED -> {
+                val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_DISCONNECTED)
+                if (state == BluetoothProfile.STATE_CONNECTED) {
+                    val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                    onBluetoothA2dpConnected?.invoke(device)
+                } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                    onBluetoothA2dpDisconnected?.invoke()
+                }
             }
         }
     }
@@ -112,6 +125,7 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
             val filter = IntentFilter().apply {
                 addAction(VOLUME_CHANGED_ACTION)
                 addAction(Intent.ACTION_HEADSET_PLUG)
+                addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
                 //addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
                 //addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
             }

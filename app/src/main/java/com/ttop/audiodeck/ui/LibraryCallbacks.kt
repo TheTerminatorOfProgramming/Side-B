@@ -75,8 +75,3 @@ interface ISearchCallback {
     fun genreClick(genre: Genre)
     fun onMultipleItemAction(menuItem: MenuItem, selection: List<Song>)
 }
-
-interface IHomeCallback {
-    fun createSuggestionAdapter(suggestion: Suggestion): RecyclerView.Adapter<*>?
-    fun suggestionClick(suggestion: Suggestion)
-}

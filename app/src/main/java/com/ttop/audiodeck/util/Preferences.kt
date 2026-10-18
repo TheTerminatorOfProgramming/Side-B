@@ -226,6 +226,15 @@ object Preferences : KoinComponent {
     val playAllSongsWhenSearching: Boolean
         get() = preferences.getBoolean(PLAY_ALL_SONGS_WHEN_SEARCHING, false)
 
+    val playOnHeadsetPlug: Boolean
+        get() = preferences.getBoolean(PLAY_ON_HEADSET_PLUG, false)
+
+    val playOnBluetoothConnect: Boolean
+        get() = preferences.getBoolean(PLAY_ON_BLUETOOTH_CONNECT, false)
+
+    val preferredBluetoothDevice: String
+        get() = preferences.getString(PREFERRED_BLUETOOTH_DEVICE, "").orEmpty()
+
     val albumShuffleMode: GroupShuffleMode
         get() = getGroupShuffleMode(ALBUM_SHUFFLE_MODE, SelectedShuffleMode.SHUFFLE_ALBUMS)
 
@@ -463,6 +472,9 @@ const val PLAY_ALL_SONGS_WHEN_SEARCHING = "play_all_songs_when_searching"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"
 const val ARTIST_SHUFFLE_MODE = "artist_shuffle_mode"
 const val MP3_INDEX_SEEKING = "mp3_index_seeking"
+const val PLAY_ON_HEADSET_PLUG = "play_on_headset_plug"
+const val PLAY_ON_BLUETOOTH_CONNECT = "play_on_bluetooth_connect"
+const val PREFERRED_BLUETOOTH_DEVICE = "preferred_bluetooth_device"
 const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
 const val PREFERRED_IMAGE_SIZE = "preferred_image_size"
