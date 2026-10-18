@@ -62,14 +62,14 @@ class AlphabetIndexBar @JvmOverloads constructor(
     private val normalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, normalTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary)
+        color = context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight)
         typeface = Typeface.DEFAULT
     }
 
     private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, selectedTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        color = context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight)
+        color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary)
         typeface = Typeface.DEFAULT_BOLD
         isFakeBoldText = true
     }

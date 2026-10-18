@@ -111,6 +111,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
+import com.ttop.audiodeck.extensions.getNearbyDevicesPermissions
 import com.ttop.audiodeck.extensions.getNotificationsPermission
 import com.ttop.audiodeck.extensions.getStoragePermissions
 import com.ttop.audiodeck.extensions.isLandscape
@@ -408,14 +409,24 @@ private fun PermissionsStepContent(
         icon = R.drawable.ic_sd_card_24dp
     )
 
+    val bluetoothItem = permissionItem(
+        permissions = getNearbyDevicesPermissions().toList(),
+        title = R.string.permission_bluetooth_title,
+        description = R.string.permission_bluetooth_description,
+        icon = R.drawable.ic_bluetooth_connected_24dp
+    )
+
+    val notificationItem = permissionItem(
+        permissions = getNotificationsPermission().toList(),
+        title = R.string.permission_notifications_title,
+        description = R.string.permission_notifications_summary,
+        icon = R.drawable.ic_notifications_24dp
+    )
+
     val permissionItems = listOfNotNull(
         storageItem,
-        permissionItem(
-            permissions = getNotificationsPermission().toList(),
-            title = R.string.permission_notifications_title,
-            description = R.string.permission_notifications_summary,
-            icon = R.drawable.ic_notifications_24dp
-        ),
+        bluetoothItem,
+        notificationItem,
         permissionItem(
             permissions = getImagesPermission().toList(),
             title = R.string.permission_read_images_title,
@@ -428,7 +439,7 @@ private fun PermissionsStepContent(
         onBackClick = onBackClick,
         onContinueClick = onNextClick,
         canGoBack = canGoBack,
-        canGoForward = storageItem?.isGranted == true,
+        canGoForward = storageItem?.isGranted == true && bluetoothItem?.isGranted == true && notificationItem?.isGranted == true,
         title = stringResource(R.string.permissions_needed),
         description = stringResource(R.string.permissions_subtitle),
         modifier = modifier
