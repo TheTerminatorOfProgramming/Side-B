@@ -28,6 +28,7 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resolveColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 
@@ -44,6 +45,10 @@ class AlphabetIndexBar @JvmOverloads constructor(
 
     private var activeLetters: List<String> = allLetters.toList()
 
+    private val normalTextSize: Float = if (resources.isTablet) 20f else 15f
+
+    private val selectedTextSize: Float = if (resources.isTablet) 25f else 20f
+
     fun setAvailableLetters(letters: Set<String>) {
         activeLetters = allLetters.filter { it in letters }
         invalidate()
@@ -58,24 +63,18 @@ class AlphabetIndexBar @JvmOverloads constructor(
     }
 
     private val normalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15f, context.resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, normalTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        color = context.resolveColor(android.R.attr.textColorSecondary, ContextCompat.getColor(context, android.R.color.darker_gray))
+        color = context.resolveColor(android.R.attr.textColorSecondary)
         typeface = Typeface.DEFAULT
     }
 
     private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 20f, context.resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, selectedTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary, ContextCompat.getColor(context, android.R.color.holo_blue_dark))
+        color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary)
         typeface = Typeface.DEFAULT_BOLD
         isFakeBoldText = true
-    }
-
-    private val popupPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 24f, context.resources.displayMetrics)
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
     }
 
     private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -123,9 +122,8 @@ class AlphabetIndexBar @JvmOverloads constructor(
             canvas.drawRoundRect(bubbleRect, 20f, 20f, bubblePaint)
             canvas.drawRoundRect(bubbleRect, 20f, 20f, bubbleStrokePaint)
 
-            val textY = bubbleRect.top + (bubbleRect.height() / 2f) - ((popupPaint.descent() + popupPaint.ascent()) / 2f)
-            popupPaint.color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary, Color.WHITE)
-            canvas.drawText(letter, bubbleRect.centerX(), textY, popupPaint)
+            val textY = bubbleRect.top + (bubbleRect.height() / 2f) - ((selectedPaint.descent() + selectedPaint.ascent()) / 2f)
+            canvas.drawText(letter, bubbleRect.centerX(), textY, selectedPaint)
         }
     }
 
