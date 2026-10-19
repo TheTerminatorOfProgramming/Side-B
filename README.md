@@ -17,7 +17,17 @@
 
 - [Key Features](#key-features)
 - [Screenshots](#screenshots)
+  - [Phone](#phone)
+  - [Foldable](#foldable)
+    - [Foldable Portrait](#foldable-portrait)
+    - [Foldable Landscape](#foldable-landscape)
+  - [Tablet](#tablet)
+    - [Tablet Portrait](#tablet-portrait)
+    - [Tablet Landscape](#tablet-landscape)
 - [Roadmap](#roadmap)
+- [Credits](#credits)
+- [License](#license)
+- [Generative AI Disclosure](#generative-ai-disclosure)
   
 ## Key Features
 
@@ -45,12 +55,24 @@
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-### Tablet/Foldable Portrait
+#### Foldable
+### Foldable Portrait
 |<img src="images\3.converted\tablet\portrait\classic.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\compact.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\full.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-### Tablet/Foldable Landscape
+### Foldable Landscape
+|<img src="images\3.converted\tablet\landscape\classic.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\compact.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\full.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\simple.webp" width="200"/>|
+|:-----:	|:-----:	|:-----:	|:-----:	|
+| Classic 	| Compact 	| Full 	| Simple 	|
+
+#### Tablet
+### Tablet Portrait
+|<img src="images\3.converted\tablet\portrait\classic.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\compact.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\full.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\simple.webp" width="200"/>|
+|:-----:	|:-----:	|:-----:	|:-----:	|
+| Classic 	| Compact 	| Full 	| Simple 	|
+
+### Tablet Landscape
 |<img src="images\3.converted\tablet\landscape\classic.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\compact.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\full.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
@@ -64,7 +86,7 @@
 - [ ] Enhanced artist pages (separate albums and singles visually)
 - [ ] Jellyfin & Navidrome integration
 
-## 🙌 Credits
+## Credits
 
 Build upon the work of: [Booming Music](https://github.com/mardous/BoomingMusic). Also thanks to:
 
@@ -97,5 +119,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ```
 
 ---
+
+## Generative AI Disclosure
+
+This project was developed with the assistance of generative AI tools. 
+* **Google Gemini** was utilized for code generation, auto-completion, and debugging assistance.
+
+All AI-generated code and content were thoroughly reviewed, tested, and edited by the author to ensure quality, security, and correctness.
 
 <p align="center"><a href="#readme">Back to top</a></p>
