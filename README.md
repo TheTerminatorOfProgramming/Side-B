@@ -55,24 +55,24 @@
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-#### Foldable
-### Foldable Portrait
+### Foldable
+#### Foldable Portrait
 |<img src="images\3.converted\tablet\portrait\classic.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\compact.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\full.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-### Foldable Landscape
+#### Foldable Landscape
 |<img src="images\3.converted\tablet\landscape\classic.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\compact.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\full.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-#### Tablet
-### Tablet Portrait
+### Tablet
+#### Tablet Portrait
 |<img src="images\3.converted\tablet\portrait\classic.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\compact.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\full.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-### Tablet Landscape
+#### Tablet Landscape
 |<img src="images\3.converted\tablet\landscape\classic.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\compact.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\full.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
