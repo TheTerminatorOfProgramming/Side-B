@@ -25,9 +25,12 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.content.res.ResourcesCompat
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resolveColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.util.Preferences
 
 class AlphabetIndexBar @JvmOverloads constructor(
     context: Context,
@@ -63,14 +66,30 @@ class AlphabetIndexBar @JvmOverloads constructor(
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, normalTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
         color = context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight)
-        typeface = Typeface.DEFAULT
+        typeface = if (Preferences.isCustomFont) {
+            try {
+                ResourcesCompat.getFont(context, R.font.googlesansflex) ?: Typeface.DEFAULT
+            } catch (_: Exception) {
+                Typeface.DEFAULT
+            }
+        } else {
+            Typeface.DEFAULT
+        }
     }
 
     private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, selectedTextSize, context.resources.displayMetrics)
         textAlign = Paint.Align.CENTER
         color = context.resolveColor(androidx.appcompat.R.attr.colorPrimary)
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = if (Preferences.isCustomFont) {
+            try {
+                ResourcesCompat.getFont(context, R.font.googlesansflex_bold) ?: Typeface.DEFAULT_BOLD
+            } catch (_: Exception) {
+                Typeface.DEFAULT_BOLD
+            }
+        } else {
+            Typeface.DEFAULT_BOLD
+        }
         isFakeBoldText = true
     }
 
