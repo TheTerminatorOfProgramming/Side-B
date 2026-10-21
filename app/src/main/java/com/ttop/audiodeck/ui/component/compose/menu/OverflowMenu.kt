@@ -264,9 +264,19 @@ private fun DropDownMenuInternal(
                                         checked = it.isChecked,
                                         enabled = it.enabled,
                                         colors = CheckboxDefaults.colors(
-                                            checkedColor = surfaceColor,
-                                            uncheckedColor = surfaceColor,
-                                            checkmarkColor = primaryColor,
+                                            checkedCheckmarkColor = primaryColor,
+                                            uncheckedCheckmarkColor = Color.Transparent,
+                                            disabledCheckmarkColor = primaryColor.copy(0.5f),
+                                            checkedBoxColor = surfaceColor,
+                                            uncheckedBoxColor = Color.Transparent,
+                                            disabledCheckedBoxColor = surfaceColor.copy(0.5f),
+                                            disabledUncheckedBoxColor = Color.Transparent,
+                                            disabledIndeterminateBoxColor = surfaceColor,
+                                            checkedBorderColor = surfaceColor,
+                                            uncheckedBorderColor = surfaceColor,
+                                            disabledBorderColor = primaryColor,
+                                            disabledUncheckedBorderColor = primaryColor,
+                                            disabledIndeterminateBorderColor = primaryColor,
                                         ),
                                         onCheckedChange = null
                                     )

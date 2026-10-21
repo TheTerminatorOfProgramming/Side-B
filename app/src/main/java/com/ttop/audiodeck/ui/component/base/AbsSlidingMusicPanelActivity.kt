@@ -580,16 +580,20 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             NOW_PLAYING_SCREEN,
             NOW_PLAYING_SCREEN_FOLDABLE,
             UNIFIED_NPS -> {
-                chooseFragmentForTheme()
-                slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-                    height =
-                        if (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple) {
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        } else {
-                            ViewGroup.LayoutParams.MATCH_PARENT
+                binding.root.post {
+                    if (!isFinishing && !isDestroyed) {
+                        chooseFragmentForTheme()
+                        slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
+                            height =
+                                if (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple) {
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                } else {
+                                    ViewGroup.LayoutParams.MATCH_PARENT
+                                }
                         }
+                        miniPlayerFragment?.setUpProgressStyle()
+                    }
                 }
-                miniPlayerFragment?.setUpProgressStyle()
             }
 
             ROTATION_LOCK -> {

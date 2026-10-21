@@ -331,22 +331,46 @@ class EqualizerManager(
 
     suspend fun removeProfile(profile: EqProfile): Boolean {
         val currentProfiles = equalizerSettings.value.profiles.toMutableList()
-        val removed = currentProfiles.removeIf { it.name == profile.name }
+        val removed = currentProfiles.removeIf { it.name.trim().equals(profile.name.trim(), ignoreCase = true) }
         if (!removed) return false
 
         setEqualizerProfiles(currentProfiles)
-        if (profile == equalizerSettings.value.currentProfile) {
+        if (profile == equalizerSettings.value.currentProfile ||
+            profile.name.trim().equals(equalizerSettings.value.currentProfile.name.trim(), ignoreCase = true)) {
             setCurrentProfile(equalizerSettings.value.customProfile)
+        }
+
+        if (profile.isAutoEq) {
+            val currentAutoEqProfiles = equalizerSettings.value.autoEqProfiles.toMutableList()
+            currentAutoEqProfiles.removeIf { it.name.trim().equals(profile.name.trim(), ignoreCase = true) }
+            setAutoEqProfiles(currentAutoEqProfiles)
         }
         return true
     }
 
     suspend fun deleteAutoEqProfile(profile: AutoEqProfile): Boolean {
         val currentAutoEqProfiles = equalizerSettings.value.autoEqProfiles.toMutableList()
-        val removed = currentAutoEqProfiles.removeIf { it.name == profile.name }
-        if (!removed) return false
+        val removed = currentAutoEqProfiles.removeIf {
+            it.name.trim().equals(profile.name.trim(), ignoreCase = true)
+        }
 
-        setAutoEqProfiles(currentAutoEqProfiles)
+        val currentProfiles = equalizerSettings.value.profiles.toMutableList()
+        val removedFromProfiles = currentProfiles.removeIf {
+            it.isAutoEq && it.name.trim().equals(profile.name.trim(), ignoreCase = true)
+        }
+
+        if (!removed && !removedFromProfiles) return false
+
+        if (removed) {
+            setAutoEqProfiles(currentAutoEqProfiles)
+        }
+        if (removedFromProfiles) {
+            setEqualizerProfiles(currentProfiles)
+        }
+
+        if (profile.name.trim().equals(equalizerSettings.value.currentProfile.name.trim(), ignoreCase = true)) {
+            setCurrentProfile(equalizerSettings.value.customProfile)
+        }
         return true
     }
 
@@ -383,29 +407,51 @@ class EqualizerManager(
         suggestedName: String,
         allowReplace: Boolean
     ): Boolean {
-        val actualProfile = if (profile.name == suggestedName) {
+        val trimmedName = suggestedName.trim()
+        val actualProfile = if (profile.name.trim() == trimmedName) {
             profile
         } else {
-            profile.copy(name = suggestedName)
+            profile.copy(name = trimmedName)
         }
         if (actualProfile.name.isNotEmpty() && actualProfile.points.isNotEmpty()) {
             val autoEqProfiles = this.equalizerSettings.value.autoEqProfiles.toMutableList()
 
-            val existingIndex = autoEqProfiles.indexOfFirst { it.name == actualProfile.name }
+            val existingIndex = autoEqProfiles.indexOfFirst {
+                it.name.trim().equals(actualProfile.name, ignoreCase = true)
+            }
             if (existingIndex != -1) {
                 if (allowReplace) {
-                    if (autoEqProfiles.add(actualProfile)) {
-                        setAutoEqProfiles(autoEqProfiles)
-                        return true
-                    }
+                    autoEqProfiles[existingIndex] = actualProfile
+                    setAutoEqProfiles(autoEqProfiles)
+                } else {
+                    return false
                 }
-                return false
+            } else {
+                autoEqProfiles.add(actualProfile)
+            }
+            setAutoEqProfiles(autoEqProfiles)
+
+            val currentBandCount = equalizerSettings.value.eqState.preferredBandCount
+            val bandCapabilities = equalizerSettings.value.bandCapabilities
+            if (bandCapabilities.isBandCountSupported(currentBandCount)) {
+                val frequencies = bandCapabilities.getFrequencies(currentBandCount)
+                val eqProfile = EqProfile(
+                    name = actualProfile.name,
+                    levels = actualProfile.getBandGains(frequencies, bandCapabilities.bandRange),
+                    isCustom = false,
+                    isAutoEq = true
+                )
+                val currentProfiles = equalizerSettings.value.profiles.toMutableList()
+                val existingProfileIndex = currentProfiles.indexOfFirst { it.name.equals(eqProfile.name, ignoreCase = true) }
+                if (existingProfileIndex >= 0) {
+                    currentProfiles[existingProfileIndex] = eqProfile
+                } else {
+                    currentProfiles.add(eqProfile)
+                }
+                setEqualizerProfiles(currentProfiles)
             }
 
-            if (autoEqProfiles.add(actualProfile)) {
-                setAutoEqProfiles(autoEqProfiles)
-                return true
-            }
+            return true
         }
         return false
     }
@@ -423,48 +469,57 @@ class EqualizerManager(
     }
 
     suspend fun setCurrentProfile(eqProfile: EqProfile) {
-        if (equalizerSettings.value.bandCapabilities.isBandCountSupported(eqProfile.numberOfBands)) {
-            if (eqProfile.numberOfBands != equalizerSettings.value.eqState.preferredBandCount) {
-                setBandCount(
-                    bandCount = eqProfile.numberOfBands,
-                    profileAfterChange = eqProfile
-                )
-            } else {
-                context.eqDataStore.edit {
-                    it[Keys.PROFILE] = Json.encodeToString(eqProfile)
-                }
-                applyChangesToEngine(profile = eqProfile)
+        val targetBandCount = equalizerSettings.value.eqState.preferredBandCount
+        val adaptedProfile = if (eqProfile.numberOfBands == targetBandCount) {
+            eqProfile
+        } else if (equalizerSettings.value.bandCapabilities.isBandCountSupported(eqProfile.numberOfBands) &&
+            setBandCount(eqProfile.numberOfBands, eqProfile)
+        ) {
+            eqProfile
+        } else {
+            eqProfile.adaptToBandCount(targetBandCount)
+        }
+
+        val serializedProfile = Json.encodeToString(adaptedProfile)
+        context.eqDataStore.edit {
+            it[Keys.PROFILE] = serializedProfile
+            if (adaptedProfile.isCustom) {
+                it[Keys.CUSTOM_PROFILE] = serializedProfile
             }
         }
+        applyChangesToEngine(profile = adaptedProfile)
     }
 
     suspend fun setCustomProfileBandGain(band: Int, gainInDb: Float) {
-        val currentProfile = equalizerSettings.value.currentProfile
-        val newBandLevels = currentProfile.levels.copyOf()
-        if (band in newBandLevels.indices) {
-            newBandLevels[band] = gainInDb
+        val customProfile = equalizerSettings.value.customProfile
+        val targetBandCount = equalizerSettings.value.eqState.preferredBandCount
+        val adaptedProfile = customProfile.adaptToBandCount(targetBandCount)
+        val levels = adaptedProfile.levels.copyOf()
+        if (band in levels.indices) {
+            levels[band] = gainInDb
         }
-        val customProfile = currentProfile.copy(
+        val newCustomProfile = adaptedProfile.copy(
             name = EqProfile.CUSTOM_PROFILE_NAME,
-            levels = newBandLevels,
+            levels = levels,
             isAutoEq = false,
             isCustom = true
         )
-        setCustomProfile(customProfile, fromUser = true)
+        setCustomProfile(newCustomProfile, fromUser = true)
+        eqEngine?.setBandGain(band, gainInDb)
     }
 
     private suspend fun setCustomProfile(profile: EqProfile, fromUser: Boolean) {
-        if (profile.isCustom) {
-            val serializedProfile = Json.encodeToString(profile)
-            context.eqDataStore.edit {
-                it[Keys.CUSTOM_PROFILE] = serializedProfile
-                if (fromUser) {
-                    it[Keys.PROFILE] = serializedProfile
-                }
-            }
+        val targetBandCount = equalizerSettings.value.eqState.preferredBandCount
+        val adaptedProfile = profile.adaptToBandCount(targetBandCount).copy(isCustom = true)
+        val serializedProfile = Json.encodeToString(adaptedProfile)
+        context.eqDataStore.edit {
+            it[Keys.CUSTOM_PROFILE] = serializedProfile
             if (fromUser) {
-                applyChangesToEngine(profile = profile)
+                it[Keys.PROFILE] = serializedProfile
             }
+        }
+        if (fromUser) {
+            applyChangesToEngine(profile = adaptedProfile)
         }
     }
 
@@ -769,13 +824,22 @@ class EqualizerManager(
         val bandCapabilities = equalizerSettings.value.bandCapabilities
         if (bandCapabilities.isBandCountSupported(currentBandCount)) {
             val frequencies = bandCapabilities.getFrequencies(currentBandCount)
-            val profile = EqProfile(
+            val eqProfile = EqProfile(
                 name = profile.name,
                 levels = profile.getBandGains(frequencies, bandCapabilities.bandRange),
-                isCustom = true,
+                isCustom = false,
                 isAutoEq = true
             )
-            setCustomProfile(profile, fromUser = true)
+
+            val currentProfiles = equalizerSettings.value.profiles.toMutableList()
+            val existingIndex = currentProfiles.indexOfFirst { it.name.equals(eqProfile.name, ignoreCase = true) }
+            if (existingIndex >= 0) {
+                currentProfiles[existingIndex] = eqProfile
+            } else {
+                currentProfiles.add(eqProfile)
+            }
+            setEqualizerProfiles(currentProfiles)
+            setCurrentProfile(eqProfile)
         }
     }
 

@@ -435,6 +435,16 @@ private fun PermissionsStepContent(
         )
     )
 
+    val allPermissions = remember {
+        listOf(
+            getStoragePermissions(),
+            getNearbyDevicesPermissions(),
+            getNotificationsPermission(),
+            getImagesPermission()
+        ).flatten().distinct()
+    }
+    val allPermissionsState = rememberMultiplePermissionsState(allPermissions)
+
     OnboardSurface(
         onBackClick = onBackClick,
         onContinueClick = onNextClick,
@@ -444,6 +454,35 @@ private fun PermissionsStepContent(
         description = stringResource(R.string.permissions_subtitle),
         modifier = modifier
     ) {
+        if (!allPermissionsState.allPermissionsGranted) {
+            item {
+                Button(
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        allPermissions.forEach { Preferences.requestedPermissions += it }
+                        allPermissionsState.launchMultiplePermissionRequest()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    colors = ButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.surface,
+                        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+                        disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.grant_all_permissions),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
         itemsIndexed(permissionItems) { index, item ->
             val onAction = {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)

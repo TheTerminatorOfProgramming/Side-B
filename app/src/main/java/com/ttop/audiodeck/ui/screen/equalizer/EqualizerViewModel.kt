@@ -76,7 +76,11 @@ class EqualizerViewModel(
     val audioDevice = audioOutputObserver.audioDevice
     val bitPerfectState = audioOutputObserver.bitPerfectState
 
-    val eqProfiles = equalizerSettings.map { it.profiles + it.customProfile }
+    val eqProfiles = equalizerSettings.map { settings ->
+        val presets = settings.profiles.filter { !it.isAutoEq }
+        val autoEqs = settings.profiles.filter { it.isAutoEq }
+        presets + settings.customProfile + autoEqs
+    }
 
     val eqBands = equalizerSettings.map {
         it.bandCapabilities.getBands(it.currentProfile, it.eqState.preferredBandCount)

@@ -71,9 +71,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        app:iconTint="?colorPrimary"
+        android:backgroundTint="?colorPrimary"
         android:contentDescription="@string/uncaught_error_github"
         app:icon="@drawable/ic_github_circle_24dp"
+        app:iconTint="?colorSurface"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -83,9 +84,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        app:iconTint="?colorPrimary"
+        android:backgroundTint="?colorPrimary"
         android:contentDescription="@string/uncaught_error_send"
         app:icon="@drawable/ic_share_24dp"
+        app:iconTint="?colorSurface"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@+id/open_github" />
 
@@ -95,8 +97,8 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
         android:layout_marginBottom="16dp"
-        android:text="@string/uncaught_error_restart_app"
         android:backgroundTint="?colorPrimary"
+        android:text="@string/uncaught_error_restart_app"
         android:textColor="?colorSurface"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

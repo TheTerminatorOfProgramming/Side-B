@@ -35,18 +35,20 @@ class EqBandCapabilities(
         if (bandConfigurations.isEmpty())
             return emptyList()
 
-        val freqInHz = bandConfigurations.first { it.bandCount == bandCount }.bandFrequenciesInHz
-        val levels = if (profile.isValid && profile.levels.size == bandCount) {
-            profile.levels
+        val freqInHz = bandConfigurations.firstOrNull { it.bandCount == bandCount }?.bandFrequenciesInHz
+            ?: bandConfigurations.first().bandFrequenciesInHz
+        val adaptedProfile = profile.adaptToBandCount(bandCount)
+        val levels = if (adaptedProfile.isValid) {
+            adaptedProfile.levels
         } else {
             FloatArray(bandCount)
         }
         return (0 until bandCount).map {
             EqBand(
                 index = it,
-                value = levels[it],
+                value = levels.getOrElse(it) { 0f },
                 valueRange = bandRange,
-                frequencyInHz = freqInHz[it]
+                frequencyInHz = freqInHz.getOrElse(it) { 1000 }
             )
         }
     }

@@ -25,6 +25,26 @@ data class EqProfile(
     val numberOfBands: Int
         get() = levels.size
 
+    fun resampleLevels(targetBands: Int): FloatArray {
+        if (levels.isEmpty() || targetBands <= 0) return FloatArray(targetBands)
+        if (levels.size == targetBands) return levels.copyOf()
+        val result = FloatArray(targetBands)
+        val srcSize = levels.size
+        for (i in 0 until targetBands) {
+            val srcPos = if (targetBands == 1) 0f else i.toFloat() * (srcSize - 1) / (targetBands - 1)
+            val index = srcPos.toInt().coerceIn(0, srcSize - 1)
+            val nextIndex = (index + 1).coerceIn(0, srcSize - 1)
+            val fraction = srcPos - index
+            result[i] = levels[index] * (1f - fraction) + levels[nextIndex] * fraction
+        }
+        return result
+    }
+
+    fun adaptToBandCount(targetBands: Int): EqProfile {
+        if (numberOfBands == targetBands) return this
+        return copy(levels = resampleLevels(targetBands))
+    }
+
     fun getName(context: Context): String {
         if (isCustom && name == CUSTOM_PROFILE_NAME) {
             return context.getString(R.string.custom)

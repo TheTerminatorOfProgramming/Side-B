@@ -599,6 +599,7 @@
     <string name="follow_system_md3">MD3</string>
     <string name="full">Full</string>
     <string name="gate">Gate</string>
+    <string name="generative_ai">Some features in this project were developed with the assistance of generative AI tools. Any AI-generated content was thoroughly reviewed, tested, and edited to ensure quality, security, and correctness</string>
     <string name="genre">Genre</string>
     <string name="genres_label">Genres</string>
     <string name="get_started">Get Started</string>
@@ -695,6 +696,7 @@
     <string name="permission_read_images_denied">You must grant permission to read images from this device</string>
     <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it</string>
     <string name="permission_read_images_title">Read Images (Optional)</string>
+    <string name="grant_all_permissions">Grant All Permissions</string>
     <string name="permissions_denied">Permissions denied</string>
     <string name="permissions_needed">Permissions needed</string>
     <string name="permissions_subtitle">Grant access to your music files &amp; nearby devices to get the best playback experience</string>

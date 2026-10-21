@@ -18,255 +18,329 @@
 package com.ttop.audiodeck.ui.component.preferences.dialog
 
 import android.app.Dialog
-import android.content.Context
-import android.content.DialogInterface
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.TextView
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.DialogFragment
-import androidx.viewpager.widget.PagerAdapter
-import androidx.viewpager.widget.ViewPager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.databinding.PreferenceDialogNowPlayingScreenBinding
-import com.ttop.audiodeck.databinding.PreferenceNowPlayingScreenItemBinding
-import com.ttop.audiodeck.extensions.dp
-import com.ttop.audiodeck.extensions.resources.hide
-import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
-import kotlin.collections.getOrNull
-import kotlin.collections.mutableListOf
+import org.koin.compose.viewmodel.koinActivityViewModel
 
-class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChangeListener,
-    AdapterView.OnItemSelectedListener {
-
-    private var _binding: PreferenceDialogNowPlayingScreenBinding? = null
-    private val binding get() = requireNotNull(_binding)
-
-    private var viewPagerAdapter: NowPlayingScreenAdapter? = null
-    private var colorSchemeAdapter: ColorSchemeAdapter? = null
-    private var transitionAdapter: TransitionAdapter? = null
-
-    private var viewPagerPosition = 0
+class NowPlayingScreenPreferenceDialog : BottomSheetDialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        _binding = PreferenceDialogNowPlayingScreenBinding.inflate(layoutInflater)
-
-        viewPagerAdapter = NowPlayingScreenAdapter(requireContext())
-        binding.nowPlayingScreenViewPager.adapter = viewPagerAdapter
-        binding.nowPlayingScreenViewPager.addOnPageChangeListener(this)
-        binding.nowPlayingScreenViewPager.pageMargin = 32.dp(resources)
-        binding.nowPlayingScreenViewPager.currentItem = Preferences.nowPlayingScreen.ordinal
-
-        binding.pageIndicator.setTextColor(requireContext().primaryColor())
-
-        colorSchemeAdapter = ColorSchemeAdapter(requireContext(), mutableListOf())
-        binding.colorScheme.adapter = colorSchemeAdapter
-        binding.colorScheme.onItemSelectedListener = this
-        updateColorScheme()
-
-        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.now_playing_screen_title))
-        title.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        transitionAdapter = TransitionAdapter(requireContext(), mutableListOf())
-        binding.transition.adapter = transitionAdapter
-        binding.transition.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
-                val selectedTransition = transitionAdapter?.transitions?.getOrNull(position)
-                if (currentItem != null && selectedTransition != null) {
-                    Preferences.setNowPlayingTransition(currentItem, selectedTransition)
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                val playerViewModel: PlayerViewModel = koinActivityViewModel()
+                val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+                    initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+                )
+                AudioDeckTheme {
+                    BottomSheetDialogSurface(
+                        playerColorScheme = playerColorScheme,
+                        isFromPlayer = true
+                    ) {
+                        NowPlayingScreenPreferenceContent(
+                            onDismiss = { dismiss() }
+                        )
+                    }
                 }
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
-        updateTransition()
 
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(title)
-            .setView(binding.root)
-            .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
-                Preferences.nowPlayingScreen = NowPlayingScreen.entries[viewPagerPosition]
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingScreenPreferenceContent(
+    playerViewModel: PlayerViewModel = koinActivityViewModel(),
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val screens = NowPlayingScreen.entries
+    val initialPage = Preferences.nowPlayingScreen.ordinal.coerceIn(0, screens.lastIndex)
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { screens.size }
+    )
+
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    )
+
+    val customSchemesMap = remember { mutableStateMapOf<NowPlayingScreen, PlayerColorSchemeMode>() }
+    val customTransitionsMap = remember { mutableStateMapOf<NowPlayingScreen, PlayerTransition>() }
+
+    LaunchedEffect(pagerState.currentPage) {
+        view.performHapticFeedback()
     }
 
-    override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
-    override fun onPageSelected(position: Int) {
-        viewPagerPosition = position
-        binding.nowPlayingScreenViewPager.performHapticFeedback()
-        updateColorScheme()
-        updateTransition()
+    val currentScreen = screens[pagerState.currentPage]
+
+    val supportedSchemes = currentScreen.supportedColorSchemes
+    val supportedTransitions = currentScreen.supportedTransitions
+
+    val selectedSchemeMode = customSchemesMap.getOrPut(currentScreen) {
+        Preferences.getNowPlayingColorSchemeMode(currentScreen)
+    }
+    val selectedTransition = customTransitionsMap.getOrPut(currentScreen) {
+        Preferences.getNowPlayingTransition(currentScreen)
     }
 
-    override fun onPageScrollStateChanged(state: Int) {}
-
-    override fun onItemSelected(
-        parent: AdapterView<*>?,
-        view: View?,
-        position: Int,
-        id: Long
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
-        if (currentItem != null) {
-            val selectedScheme = colorSchemeAdapter?.schemes?.getOrNull(position)
-            if (selectedScheme != null) {
-                Preferences.setNowPlayingColorSchemeMode(currentItem, selectedScheme)
+        Text(
+            text = stringResource(currentScreen.titleRes),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = playerColorScheme.primary,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (!context.resources.isTablet && context.resources.isLandscape) 150.dp else 280.dp),
+            contentPadding = PaddingValues(horizontal = 32.dp),
+            pageSpacing = 12.dp
+        ) { page ->
+            val screen = screens[page]
+            val isLandscapePhone = !context.resources.isTablet && context.resources.isLandscape
+            if (!isLandscapePhone) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = screen.drawableResId),
+                        contentDescription = stringResource(screen.titleRes),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(screens.size) { index ->
+                val isSelected = pagerState.currentPage == index
+                Box(
+                    modifier = Modifier
+                        .size(if (isSelected) 10.dp else 6.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) playerColorScheme.primary
+                            else playerColorScheme.primary.copy(alpha = 0.3f)
+                        )
+                )
+            }
+        }
+
+        PreferenceScrollableSelector(
+            items = supportedTransitions,
+            selectedItem = selectedTransition,
+            onItemSelected = { transition ->
+                customTransitionsMap[currentScreen] = transition
+            },
+            getItemTitle = { stringResource(it.nameRes) },
+            playerColorScheme = playerColorScheme,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
+
+        PreferenceScrollableSelector(
+            items = supportedSchemes,
+            selectedItem = selectedSchemeMode,
+            onItemSelected = { scheme ->
+                customSchemesMap[currentScreen] = scheme
+            },
+            getItemTitle = { stringResource(it.titleRes) },
+            getItemDescription = { stringResource(it.descriptionRes) },
+            playerColorScheme = playerColorScheme,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonColors(
+                    containerColor = playerColorScheme.primary,
+                    contentColor = playerColorScheme.surface,
+                    disabledContainerColor = playerColorScheme.primary.copy(0.5f),
+                    disabledContentColor = playerColorScheme.surface.copy(0.5f),
+                )) {
+                Text(
+                    text = stringResource(android.R.string.cancel),
+                    color = playerColorScheme.surface)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    val selectedScreen = screens[pagerState.currentPage]
+                    customSchemesMap.forEach { (screen, scheme) ->
+                        Preferences.setNowPlayingColorSchemeMode(screen, scheme)
+                    }
+                    customTransitionsMap.forEach { (screen, transition) ->
+                        Preferences.setNowPlayingTransition(screen, transition)
+                    }
+                    Preferences.nowPlayingScreen = selectedScreen
+                    onDismiss()
+                },
+                colors = ButtonColors(
+                    containerColor = playerColorScheme.primary,
+                    contentColor = playerColorScheme.surface,
+                    disabledContainerColor = playerColorScheme.primary.copy(0.5f),
+                    disabledContentColor = playerColorScheme.surface.copy(0.5f),
+                )
+            ) {
+                Text(
+                    text = stringResource(android.R.string.ok),
+                    fontWeight = FontWeight.Bold,
+                    color = playerColorScheme.surface)
             }
         }
     }
+}
 
-    override fun onNothingSelected(parent: AdapterView<*>?) {}
+@Composable
+private fun <T> PreferenceScrollableSelector(
+    items: List<T>,
+    selectedItem: T,
+    onItemSelected: (T) -> Unit,
+    getItemTitle: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    playerColorScheme: PlayerColorScheme,
+    getItemDescription: (@Composable (T) -> String?)? = null
+) {
+    val enabled = items.size > 1
 
-    private fun updateColorScheme() {
-        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
-        if (currentItem != null) {
-            val supportedSchemes = currentItem.supportedColorSchemes
-            val selectedScheme = Preferences.getNowPlayingColorSchemeMode(currentItem)
-            colorSchemeAdapter?.submitList(supportedSchemes)
-            binding.colorScheme.isEnabled = supportedSchemes.size > 1
-            binding.colorScheme.setSelection(supportedSchemes.indexOf(selectedScheme))
-        }
-    }
-
-    private fun updateTransition() {
-        val currentItem = NowPlayingScreen.entries.getOrNull(viewPagerPosition)
-        if (currentItem != null) {
-            val supportedTransitions = currentItem.supportedTransitions
-            val selectedTransition = Preferences.getNowPlayingTransition(currentItem)
-            transitionAdapter?.submitList(supportedTransitions)
-            binding.transition.isEnabled = supportedTransitions.size > 1
-            binding.transition.setSelection(supportedTransitions.indexOf(selectedTransition))
-        }
-    }
-
-    private class NowPlayingScreenAdapter(private val context: Context) : PagerAdapter() {
-
-        override fun instantiateItem(collection: ViewGroup, position: Int): Any {
-            val nowPlayingScreen = NowPlayingScreen.entries[position]
-            val inflater = LayoutInflater.from(collection.context)
-
-            val binding = PreferenceNowPlayingScreenItemBinding.inflate(inflater)
-            collection.addView(binding.root)
-
-            binding.image.setImageResource(nowPlayingScreen.drawableResId)
-
-            if (!context.resources.isTablet && context.resources.isLandscape) {
-                binding.image.visibility = View.GONE
-            }else {
-                binding.image.visibility = View.VISIBLE
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 0.dp)
+    ) {
+        items(items) { item ->
+            val isSelected = item == selectedItem
+            OutlinedCard(
+                border = BorderStroke(
+                    width = if (isSelected) 2.dp else 0.dp,
+                    color = if (isSelected) playerColorScheme.surface else Color.Transparent
+                ),
+                shape = RoundedCornerShape(8.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isSelected) playerColorScheme.primary else playerColorScheme.primary.copy(alpha = 0.2f)
+                ),
+                onClick = { if (enabled) onItemSelected(item) },
+                enabled = enabled
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = getItemTitle(item),
+                        color = if (isSelected) playerColorScheme.surface else playerColorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                    )
+                    getItemDescription?.invoke(item)?.let { desc ->
+                        if (desc.isNotEmpty()) {
+                            Text(
+                                text = desc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isSelected) playerColorScheme.surface.copy(alpha = 0.8f) else playerColorScheme.primary.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+                }
             }
-
-            return binding.root
-        }
-
-        override fun destroyItem(collection: ViewGroup, position: Int, view: Any) {
-            collection.removeView(view as View)
-        }
-
-        override fun getCount(): Int {
-            return NowPlayingScreen.entries.size
-        }
-
-        override fun isViewFromObject(view: View, `object`: Any): Boolean {
-            return view === `object`
-        }
-
-        override fun getPageTitle(position: Int): CharSequence {
-            return context.getString(NowPlayingScreen.entries[position].titleRes)
-        }
-    }
-
-    class ColorSchemeAdapter(context: Context, val schemes: List<PlayerColorSchemeMode>) :
-        ArrayAdapter<PlayerColorSchemeMode>(context, android.R.layout.simple_list_item_1, schemes) {
-
-        private val inflater = LayoutInflater.from(context)
-
-        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView ?: inflater.inflate(R.layout.item_dialog_list, parent, false)
-            val titleView = view.findViewById<TextView>(R.id.title)
-            val descriptionView = view.findViewById<TextView>(R.id.text)
-            val iconView = view.findViewById<View>(R.id.icon_view)
-            iconView?.hide()
-            descriptionView.maxLines = 2
-
-            getItem(position)?.let {
-                titleView?.setText(it.titleRes)
-                descriptionView?.setText(it.descriptionRes)
-            }
-
-            return view
-        }
-
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = super.getView(position, convertView, parent) as TextView
-            val item = getItem(position)
-            view.text = item?.titleRes?.let { view.context.getString(it) } ?: ""
-            return view
-        }
-
-        fun submitList(newList: List<PlayerColorSchemeMode>) {
-            clear()
-            addAll(newList)
-            notifyDataSetChanged()
-        }
-    }
-
-    class TransitionAdapter(context: Context, val transitions: List<PlayerTransition>) :
-        ArrayAdapter<PlayerTransition>(context, android.R.layout.simple_list_item_1, transitions) {
-
-        private val inflater = LayoutInflater.from(context)
-
-        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView ?: inflater.inflate(R.layout.item_dialog_list, parent, false)
-            val titleView = view.findViewById<TextView>(R.id.title)
-            val descriptionView = view.findViewById<TextView>(R.id.text)
-            val iconView = view.findViewById<View>(R.id.icon_view)
-            iconView?.hide()
-            descriptionView?.hide()
-
-            getItem(position)?.let {
-                titleView?.setText(it.nameRes)
-            }
-
-            return view
-        }
-
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = super.getView(position, convertView, parent)
-            val item = getItem(position)
-            if (item != null) {
-                (view as? TextView)?.setText(item.nameRes)
-            }
-            return view
-        }
-
-        fun submitList(newList: List<PlayerTransition>) {
-            clear()
-            addAll(newList)
-            notifyDataSetChanged()
         }
     }
 }

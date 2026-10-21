@@ -42,13 +42,13 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
             if (profile.isValid) {
                 for (channelIndex in 0 until dp.channelCount) {
                     val preEq = dp.getPreEqByChannelIndex(channelIndex)
-                    if (preEq.bandCount == profile.numberOfBands) {
-                        profile.levels.forEachIndexed { bandIndex, bandGainInDecibels ->
+                    val bandCount = preEq.bandCount
+                    if (bandCount > 0) {
+                        val adaptedLevels = profile.adaptToBandCount(bandCount).levels
+                        adaptedLevels.forEachIndexed { bandIndex, bandGainInDecibels ->
                             val band = preEq.getBand(bandIndex)
-                            if (band.gain != bandGainInDecibels) {
-                                band.gain = bandGainInDecibels
-                                preEq.setBand(bandIndex, band)
-                            }
+                            band.gain = bandGainInDecibels.coerceIn(BAND_RANGE)
+                            preEq.setBand(bandIndex, band)
                         }
                         dp.setPreEqByChannelIndex(channelIndex, preEq)
                     }
@@ -63,10 +63,8 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
                 val preEq = dp.getPreEqByChannelIndex(channelIndex)
                 if (bandIndex < preEq.bandCount) {
                     val band = preEq.getBand(bandIndex)
-                    if (band.gain != bandGainInDecibels) {
-                        band.gain = bandGainInDecibels
-                        preEq.setBand(bandIndex, band)
-                    }
+                    band.gain = bandGainInDecibels.coerceIn(BAND_RANGE)
+                    preEq.setBand(bandIndex, band)
                     dp.setPreEqByChannelIndex(channelIndex, preEq)
                 }
             }

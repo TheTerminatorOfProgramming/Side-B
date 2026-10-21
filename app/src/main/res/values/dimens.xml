@@ -16,7 +16,7 @@
     <dimen name="bottom_nav_mini_player_height">135dp</dimen>
     <dimen name="menu_fab_queue_empty_tab">24dp</dimen>
     <dimen name="menu_fab_queue_not_empty_tab">79dp</dimen>
-    <dimen name="about_height">320dp</dimen>
+    <dimen name="about_height">380dp</dimen>
     <dimen name="sheet_height">750dp</dimen>
     <dimen name="dialog_height">650dp</dimen>
     <dimen name="icon_notification_size">32dp</dimen>

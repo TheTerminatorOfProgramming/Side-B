@@ -18,68 +18,196 @@
 package com.ttop.audiodeck.ui.component.preferences.dialog
 
 import android.app.Dialog
-import android.content.DialogInterface
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import androidx.core.content.ContextCompat
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
-import androidx.fragment.app.DialogFragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.MetadataField
-import com.ttop.audiodeck.databinding.DialogRecyclerViewBinding
-import com.ttop.audiodeck.extensions.create
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.ui.adapters.preference.ExtraInfoAdapter
-import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
-class NowPlayingExtraInfoPreferenceDialog : DialogFragment() {
-
-    private lateinit var adapter: ExtraInfoAdapter
+class NowPlayingExtraInfoPreferenceDialog : BottomSheetDialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         var extraInfoList = Preferences.nowPlayingExtraInfoList
         if (savedInstanceState != null && savedInstanceState.containsKey(SAVED_KEY)) {
-            extraInfoList =
-                BundleCompat.getParcelableArrayList(savedInstanceState, SAVED_KEY, MetadataField::class.java)!!
+            extraInfoList = BundleCompat.getParcelableArrayList(savedInstanceState, SAVED_KEY, MetadataField::class.java)
+                ?: Preferences.nowPlayingExtraInfoList
         }
 
-        adapter = ExtraInfoAdapter(extraInfoList.toMutableList())
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val context = LocalContext.current
+                val view = LocalView.current
+                AudioDeckTheme {
+                    ShuffleBottomSheetDialogSurface {
+                        var fields by remember { mutableStateOf(extraInfoList) }
+                        val lazyListState = rememberLazyListState()
+                        val reorderableListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+                            view.performHapticFeedback()
+                            fields = fields.toMutableList().apply {
+                                add(to.index, removeAt(from.index))
+                            }
+                        }
 
-        val binding = DialogRecyclerViewBinding.inflate(layoutInflater)
-        binding.recyclerView.layoutManager = LinearLayoutManager(activity)
-        binding.recyclerView.adapter = adapter
-        adapter.attachToRecyclerView(binding.recyclerView)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                text = getString(R.string.select_extra_info_title),
+                                color = Color(context.primaryColor()),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
 
-        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.select_extra_info_title))
-        title.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
+                            LazyColumn(
+                                state = lazyListState,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 220.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(fields, key = { it.content }) { field ->
+                                    ReorderableItem(reorderableListState, key = field.content) { _ ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .clickable {
+                                                        val checked = !field.isEnabled
+                                                        fields = fields.map {
+                                                            if (it.content == field.content) MetadataField(it.content, checked) else it
+                                                        }
+                                                    }
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_drag_vertical_24dp),
+                                                    contentDescription = stringResource(R.string.reorder_action),
+                                                    tint = Color(context.primaryColor()),
+                                                    modifier = Modifier.draggableHandle(
+                                                        onDragStarted = {
+                                                            view.performHapticFeedback()
+                                                        }
+                                                    )
+                                                )
+                                                Text(text = getString(field.content.displayNameRes),
+                                                    color = Color(context.primaryColor()),
+                                                    style = MaterialTheme.typography.bodyLarge)
+                                            }
 
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(title)
-            .setView(binding.root)
-            .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
-                Preferences.nowPlayingExtraInfoList = adapter.items
-            }
-            .setNeutralButton(R.string.reset_action, null)
-            .create { dialog ->
-                dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
-                    adapter.items = Preferences.getDefaultNowPlayingInfo().toMutableList()
+                                            Checkbox(
+                                                checked = field.isEnabled,
+                                                colors = CheckboxColors(
+                                                    checkedCheckmarkColor = Color(context.surfaceColor()),
+                                                    uncheckedCheckmarkColor = Color.Transparent,
+                                                    disabledCheckmarkColor = Color(context.surfaceColor()).copy(0.5f),
+                                                    checkedBoxColor = Color(context.primaryColor()),
+                                                    uncheckedBoxColor = Color.Transparent,
+                                                    disabledCheckedBoxColor = Color(context.surfaceColor()).copy(0.5f),
+                                                    disabledUncheckedBoxColor = Color.Transparent,
+                                                    disabledIndeterminateBoxColor = Color(context.primaryColor()),
+                                                    checkedBorderColor = Color(context.primaryColor()),
+                                                    uncheckedBorderColor = Color(context.primaryColor()),
+                                                    disabledBorderColor = Color(context.primaryColor()),
+                                                    disabledUncheckedBorderColor = Color(context.primaryColor()),
+                                                    disabledIndeterminateBorderColor = Color(context.primaryColor()),
+                                                ),
+                                                onCheckedChange = { checked ->
+                                                    fields = fields.map {
+                                                        if (it.content == field.content) MetadataField(it.content, checked) else it
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = {
+                                    fields = Preferences.getDefaultNowPlayingInfo()
+                                }) {
+                                    Text(text = stringResource(R.string.reset_action),
+                                        color = Color(context.primaryColor()))
+                                }
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = {
+                                        Preferences.nowPlayingExtraInfoList = fields
+                                        dismiss()
+                                    }) {
+                                        Text(text = stringResource(android.R.string.cancel),
+                                            color = Color(context.primaryColor()))
+                                    }
+                                    Button(onClick = {
+                                        Preferences.nowPlayingExtraInfoList = fields
+                                        dismiss()
+                                    },
+                                        colors = ButtonColors(
+                                            containerColor = Color(context.primaryColor()),
+                                            contentColor = Color(context.surfaceColor()),
+                                            disabledContainerColor = Color(context.primaryColor()).copy(0.5f),
+                                            disabledContentColor = Color(context.surfaceColor()).copy(0.5f),
+                                        )) {
+                                        Text(text = stringResource(android.R.string.ok),
+                                            color = Color(context.surfaceColor()),
+                                            fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-    }
+        }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putParcelableArrayList(SAVED_KEY, ArrayList(adapter.items))
+        return BottomSheetDialog(requireContext()).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     companion object {

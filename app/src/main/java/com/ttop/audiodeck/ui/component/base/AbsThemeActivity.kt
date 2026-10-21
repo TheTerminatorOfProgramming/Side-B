@@ -116,6 +116,26 @@ abstract class AbsThemeActivity : AppCompatActivity() {
                 ContextCompat.getColor(this, R.color.pale_violet_red) -> R.style.custom_primary_pale_violet_red
                 ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_primary_honeyed_peach
                 ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_primary_cosmic_latte
+                ContextCompat.getColor(this, R.color.maroon) -> R.style.custom_primary_maroon
+                ContextCompat.getColor(this, R.color.brown) -> R.style.custom_primary_brown
+                ContextCompat.getColor(this, R.color.chocolate) -> R.style.custom_primary_chocolate
+                ContextCompat.getColor(this, R.color.sandy_brown) -> R.style.custom_primary_sandy_brown
+                ContextCompat.getColor(this, R.color.dark_goldenrod) -> R.style.custom_primary_dark_goldenrod
+                ContextCompat.getColor(this, R.color.green_yellow) -> R.style.custom_primary_green_yellow
+                ContextCompat.getColor(this, R.color.dark_green) -> R.style.custom_primary_dark_green
+                ContextCompat.getColor(this, R.color.forest_green) -> R.style.custom_primary_forest_green
+                ContextCompat.getColor(this, R.color.medium_aquamarine) -> R.style.custom_primary_medium_aquamarine
+                ContextCompat.getColor(this, R.color.light_sea_green) -> R.style.custom_primary_light_sea_green
+                ContextCompat.getColor(this, R.color.cadet_blue) -> R.style.custom_primary_cadet_blue
+                ContextCompat.getColor(this, R.color.steel_blue) -> R.style.custom_primary_steel_blue
+                ContextCompat.getColor(this, R.color.navy) -> R.style.custom_primary_navy
+                ContextCompat.getColor(this, R.color.dark_slate_blue) -> R.style.custom_primary_dark_slate_blue
+                ContextCompat.getColor(this, R.color.medium_purple) -> R.style.custom_primary_medium_purple
+                ContextCompat.getColor(this, R.color.deep_indigo) -> R.style.custom_primary_deep_indigo
+                ContextCompat.getColor(this, R.color.medium_orchid) -> R.style.custom_primary_medium_orchid
+                ContextCompat.getColor(this, R.color.pink) -> R.style.custom_primary_pink
+                ContextCompat.getColor(this, R.color.misty_rose) -> R.style.custom_primary_misty_rose
+                ContextCompat.getColor(this, R.color.gainsboro) -> R.style.custom_primary_gainsboro
                 else -> R.style.custom_primary_crimson_blaze
             }
             
@@ -169,6 +189,26 @@ abstract class AbsThemeActivity : AppCompatActivity() {
                 ContextCompat.getColor(this, R.color.pale_violet_red) -> R.style.custom_surface_pale_violet_red
                 ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_surface_honeyed_peach
                 ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_surface_cosmic_latte
+                ContextCompat.getColor(this, R.color.maroon) -> R.style.custom_surface_maroon
+                ContextCompat.getColor(this, R.color.brown) -> R.style.custom_surface_brown
+                ContextCompat.getColor(this, R.color.chocolate) -> R.style.custom_surface_chocolate
+                ContextCompat.getColor(this, R.color.sandy_brown) -> R.style.custom_surface_sandy_brown
+                ContextCompat.getColor(this, R.color.dark_goldenrod) -> R.style.custom_surface_dark_goldenrod
+                ContextCompat.getColor(this, R.color.green_yellow) -> R.style.custom_surface_green_yellow
+                ContextCompat.getColor(this, R.color.dark_green) -> R.style.custom_surface_dark_green
+                ContextCompat.getColor(this, R.color.forest_green) -> R.style.custom_surface_forest_green
+                ContextCompat.getColor(this, R.color.medium_aquamarine) -> R.style.custom_surface_medium_aquamarine
+                ContextCompat.getColor(this, R.color.light_sea_green) -> R.style.custom_surface_light_sea_green
+                ContextCompat.getColor(this, R.color.cadet_blue) -> R.style.custom_surface_cadet_blue
+                ContextCompat.getColor(this, R.color.steel_blue) -> R.style.custom_surface_steel_blue
+                ContextCompat.getColor(this, R.color.navy) -> R.style.custom_surface_navy
+                ContextCompat.getColor(this, R.color.dark_slate_blue) -> R.style.custom_surface_dark_slate_blue
+                ContextCompat.getColor(this, R.color.medium_purple) -> R.style.custom_surface_medium_purple
+                ContextCompat.getColor(this, R.color.deep_indigo) -> R.style.custom_surface_deep_indigo
+                ContextCompat.getColor(this, R.color.medium_orchid) -> R.style.custom_surface_medium_orchid
+                ContextCompat.getColor(this, R.color.pink) -> R.style.custom_surface_pink
+                ContextCompat.getColor(this, R.color.misty_rose) -> R.style.custom_surface_misty_rose
+                ContextCompat.getColor(this, R.color.gainsboro) -> R.style.custom_surface_gainsboro
                 else -> R.style.custom_surface_golden_sunburst
             }
 
@@ -222,6 +262,26 @@ abstract class AbsThemeActivity : AppCompatActivity() {
                 ContextCompat.getColor(this, R.color.pale_violet_red) -> R.style.custom_highlight_pale_violet_red
                 ContextCompat.getColor(this, R.color.honeyed_peach) -> R.style.custom_highlight_honeyed_peach
                 ContextCompat.getColor(this, R.color.cosmic_latte) -> R.style.custom_highlight_cosmic_latte
+                ContextCompat.getColor(this, R.color.maroon) -> R.style.custom_highlight_maroon
+                ContextCompat.getColor(this, R.color.brown) -> R.style.custom_highlight_brown
+                ContextCompat.getColor(this, R.color.chocolate) -> R.style.custom_highlight_chocolate
+                ContextCompat.getColor(this, R.color.sandy_brown) -> R.style.custom_highlight_sandy_brown
+                ContextCompat.getColor(this, R.color.dark_goldenrod) -> R.style.custom_highlight_dark_goldenrod
+                ContextCompat.getColor(this, R.color.green_yellow) -> R.style.custom_highlight_green_yellow
+                ContextCompat.getColor(this, R.color.dark_green) -> R.style.custom_highlight_dark_green
+                ContextCompat.getColor(this, R.color.forest_green) -> R.style.custom_highlight_forest_green
+                ContextCompat.getColor(this, R.color.medium_aquamarine) -> R.style.custom_highlight_medium_aquamarine
+                ContextCompat.getColor(this, R.color.light_sea_green) -> R.style.custom_highlight_light_sea_green
+                ContextCompat.getColor(this, R.color.cadet_blue) -> R.style.custom_highlight_cadet_blue
+                ContextCompat.getColor(this, R.color.steel_blue) -> R.style.custom_highlight_steel_blue
+                ContextCompat.getColor(this, R.color.navy) -> R.style.custom_highlight_navy
+                ContextCompat.getColor(this, R.color.dark_slate_blue) -> R.style.custom_highlight_dark_slate_blue
+                ContextCompat.getColor(this, R.color.medium_purple) -> R.style.custom_highlight_medium_purple
+                ContextCompat.getColor(this, R.color.deep_indigo) -> R.style.custom_highlight_deep_indigo
+                ContextCompat.getColor(this, R.color.medium_orchid) -> R.style.custom_highlight_medium_orchid
+                ContextCompat.getColor(this, R.color.pink) -> R.style.custom_highlight_pink
+                ContextCompat.getColor(this, R.color.misty_rose) -> R.style.custom_highlight_misty_rose
+                ContextCompat.getColor(this, R.color.gainsboro) -> R.style.custom_highlight_gainsboro
                 else -> R.style.custom_highlight_pine_needle
             }
 

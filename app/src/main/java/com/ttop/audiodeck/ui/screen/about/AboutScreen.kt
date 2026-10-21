@@ -80,8 +80,7 @@ fun AboutHeader(
     installDate: String,
     onGitHubClick: () -> Unit = {},
     onAuthorClick: () -> Unit = {},
-    onOnboardClick: () -> Unit = {},
-    onLicensesClick: () -> Unit = {}
+    onOnboardClick: () -> Unit = {}
 ) {
     val composeColor1 = Color(LocalContext.current.primaryColor())
 
@@ -114,7 +113,7 @@ fun AboutHeader(
                 "beta" -> {
                     Text(
                         text = stringResource(R.string.unofficial),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = composeColor1,
                         maxLines = 1
                     )
@@ -123,7 +122,7 @@ fun AboutHeader(
                 "release" -> {
                     Text(
                         text = stringResource(R.string.official),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = composeColor1,
                         maxLines = 1
                     )
@@ -131,15 +130,25 @@ fun AboutHeader(
             }
             Text(
                 text = version,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = composeColor1,
                 maxLines = 1
             )
             Text(
                 text = installDate,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = composeColor1,
                 maxLines = 1
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(R.string.generative_ai),
+                color = composeColor1,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
             )
         }
 

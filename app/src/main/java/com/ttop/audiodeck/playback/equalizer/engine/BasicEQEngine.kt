@@ -50,9 +50,13 @@ class BasicEQEngine(sessionId: Int) : EQEngine(sessionId) {
     override fun setProfile(profile: EqProfile) {
         execOpCatching(equalizer, Unit) { eq ->
             val bandCount = eq.numberOfBands.toInt()
-            if (bandCount > 0 && profile.numberOfBands == bandCount) {
+            if (bandCount > 0 && profile.isValid) {
+                val adaptedLevels = profile.adaptToBandCount(bandCount).levels
+                val minMillibels = eq.bandLevelRange[0]
+                val maxMillibels = eq.bandLevelRange[1]
                 for (i in 0 until bandCount) {
-                    val bandGainInMillibels = (profile.levels[i] * MILLIBELS_FACTOR).roundToInt()
+                    val bandGainInMillibels = (adaptedLevels[i] * MILLIBELS_FACTOR).roundToInt()
+                        .coerceIn(minMillibels.toInt(), maxMillibels.toInt())
                     eq.setBandLevel(i.toShort(), bandGainInMillibels.toShort())
                 }
             }
@@ -61,7 +65,10 @@ class BasicEQEngine(sessionId: Int) : EQEngine(sessionId) {
 
     override fun setBandGain(bandIndex: Int, bandGainInDecibels: Float) {
         execOpCatching(equalizer, Unit) { eq ->
+            val minMillibels = eq.bandLevelRange[0]
+            val maxMillibels = eq.bandLevelRange[1]
             val bandGainInMillibels = (bandGainInDecibels * MILLIBELS_FACTOR).roundToInt()
+                .coerceIn(minMillibels.toInt(), maxMillibels.toInt())
             eq.setBandLevel(bandIndex.toShort(), bandGainInMillibels.toShort())
         }
     }

@@ -161,487 +161,190 @@
         <item name="colorControlHighlight">@android:color/transparent</item>
     </style>
 
-    <!--CUSTOM PRIMARY-->
-    <style name="custom_primary_crimson_blaze">
-        <item name="colorPrimary">@color/crimson_blaze</item>
-    </style>
-
-    <style name="custom_primary_indian_red">
-        <item name="colorPrimary">@color/indian_red</item>
-    </style>
-
-    <style name="custom_primary_ruby_mirage">
-        <item name="colorPrimary">@color/ruby_mirage</item>
-    </style>
-
-    <style name="custom_primary_sunset_coral">
-        <item name="colorPrimary">@color/sunset_coral</item>
-    </style>
-
-    <style name="custom_primary_coral_reef">
-        <item name="colorPrimary">@color/coral_reef</item>
-    </style>
-
-    <style name="custom_primary_orange_red">
-        <item name="colorPrimary">@color/orange_red</item>
-    </style>
-
-    <style name="custom_primary_tangerine_dream">
-        <item name="colorPrimary">@color/tangerine_dream</item>
-    </style>
-
-    <style name="custom_primary_electric_amber">
-        <item name="colorPrimary">@color/electric_amber</item>
-    </style>
-
-    <style name="custom_primary_golden_sunburst">
-        <item name="colorPrimary">@color/golden_sunburst</item>
-    </style>
-
-    <style name="custom_primary_cyber_lime">
-        <item name="colorPrimary">@color/cyber_lime</item>
-    </style>
-
-    <style name="custom_primary_lime_green">
-        <item name="colorPrimary">@color/lime_green</item>
-    </style>
-
-    <style name="custom_primary_spring_green">
-        <item name="colorPrimary">@color/spring_green</item>
-    </style>
-
-    <style name="custom_primary_medium_spring_green">
-        <item name="colorPrimary">@color/medium_spring_green</item>
-    </style>
-
-    <style name="custom_primary_emerald_mist">
-        <item name="colorPrimary">@color/emerald_mist</item>
-    </style>
-
-    <style name="custom_primary_pine_needle">
-        <item name="colorPrimary">@color/pine_needle</item>
-    </style>
-
-    <style name="custom_primary_sea_green">
-        <item name="colorPrimary">@color/sea_green</item>
-    </style>
-
-    <style name="custom_primary_mystic_teal">
-        <item name="colorPrimary">@color/mystic_teal</item>
-    </style>
-
-    <style name="custom_primary_dark_turquoise">
-        <item name="colorPrimary">@color/dark_turquoise</item>
-    </style>
-
-    <style name="custom_primary_medium_turquoise">
-        <item name="colorPrimary">@color/medium_turquoise</item>
-    </style>
-
-    <style name="custom_primary_aqua_marine">
-        <item name="colorPrimary">@color/aqua_marine</item>
-    </style>
-
-    <style name="custom_primary_arctic_frost">
-        <item name="colorPrimary">@color/arctic_frost</item>
-    </style>
-
-    <style name="custom_primary_ocean_sapphire">
-        <item name="colorPrimary">@color/ocean_sapphire</item>
-    </style>
-
-    <style name="custom_primary_sapphire_glow">
-        <item name="colorPrimary">@color/sapphire_glow</item>
-    </style>
-
-    <style name="custom_primary_cornflower_blue">
-        <item name="colorPrimary">@color/cornflower_blue</item>
-    </style>
-
-    <style name="custom_primary_dodger_blue">
-        <item name="colorPrimary">@color/dodger_blue</item>
-    </style>
-
-    <style name="custom_primary_royal_blue">
-        <item name="colorPrimary">@color/royal_blue</item>
-    </style>
-
-    <style name="custom_primary_midnight_blue">
-        <item name="colorPrimary">@color/midnight_blue</item>
-    </style>
-
-    <style name="custom_primary_neon_indigo">
-        <item name="colorPrimary">@color/neon_indigo</item>
-    </style>
-
-    <style name="custom_primary_electric_violet">
-        <item name="colorPrimary">@color/electric_violet</item>
-    </style>
-
-    <style name="custom_primary_medium_slate_blue">
-        <item name="colorPrimary">@color/medium_slate_blue</item>
-    </style>
-
-    <style name="custom_primary_slate_orchid">
-        <item name="colorPrimary">@color/slate_orchid</item>
-    </style>
-
-    <style name="custom_primary_lavender_twilight">
-        <item name="colorPrimary">@color/lavender_twilight</item>
-    </style>
-
-    <style name="custom_primary_neon_orchid">
-        <item name="colorPrimary">@color/neon_orchid</item>
-    </style>
-
-    <style name="custom_primary_velvet_plum">
-        <item name="colorPrimary">@color/velvet_plum</item>
-    </style>
-
-    <style name="custom_primary_medium_violet_red">
-        <item name="colorPrimary">@color/medium_violet_red</item>
-    </style>
-
-    <style name="custom_primary_deep_pink">
-        <item name="colorPrimary">@color/deep_pink</item>
-    </style>
-
-    <style name="custom_primary_hot_pink">
-        <item name="colorPrimary">@color/hot_pink</item>
-    </style>
-
-    <style name="custom_primary_pale_violet_red">
-        <item name="colorPrimary">@color/pale_violet_red</item>
-    </style>
-
-    <style name="custom_primary_honeyed_peach">
-        <item name="colorPrimary">@color/honeyed_peach</item>
-    </style>
-
-    <style name="custom_primary_cosmic_latte">
-        <item name="colorPrimary">@color/cosmic_latte</item>
-    </style>
-
-    <!--CUSTOM SURFACE-->
-    <style name="custom_surface_crimson_blaze">
-        <item name="colorSurface">@color/crimson_blaze</item>
-    </style>
-
-    <style name="custom_surface_indian_red">
-        <item name="colorSurface">@color/indian_red</item>
-    </style>
-
-    <style name="custom_surface_ruby_mirage">
-        <item name="colorSurface">@color/ruby_mirage</item>
-    </style>
-
-    <style name="custom_surface_sunset_coral">
-        <item name="colorSurface">@color/sunset_coral</item>
-    </style>
-
-    <style name="custom_surface_coral_reef">
-        <item name="colorSurface">@color/coral_reef</item>
-    </style>
-
-    <style name="custom_surface_orange_red">
-        <item name="colorSurface">@color/orange_red</item>
-    </style>
-
-    <style name="custom_surface_tangerine_dream">
-        <item name="colorSurface">@color/tangerine_dream</item>
-    </style>
-
-    <style name="custom_surface_electric_amber">
-        <item name="colorSurface">@color/electric_amber</item>
-    </style>
-
-    <style name="custom_surface_golden_sunburst">
-        <item name="colorSurface">@color/golden_sunburst</item>
-    </style>
-
-    <style name="custom_surface_cyber_lime">
-        <item name="colorSurface">@color/cyber_lime</item>
-    </style>
-
-    <style name="custom_surface_lime_green">
-        <item name="colorSurface">@color/lime_green</item>
-    </style>
-
-    <style name="custom_surface_spring_green">
-        <item name="colorSurface">@color/spring_green</item>
-    </style>
-
-    <style name="custom_surface_medium_spring_green">
-        <item name="colorSurface">@color/medium_spring_green</item>
-    </style>
-
-    <style name="custom_surface_emerald_mist">
-        <item name="colorSurface">@color/emerald_mist</item>
-    </style>
-
-    <style name="custom_surface_pine_needle">
-        <item name="colorSurface">@color/pine_needle</item>
-    </style>
-
-    <style name="custom_surface_sea_green">
-        <item name="colorSurface">@color/sea_green</item>
-    </style>
-
-    <style name="custom_surface_mystic_teal">
-        <item name="colorSurface">@color/mystic_teal</item>
-    </style>
-
-    <style name="custom_surface_dark_turquoise">
-        <item name="colorSurface">@color/dark_turquoise</item>
-    </style>
-
-    <style name="custom_surface_medium_turquoise">
-        <item name="colorSurface">@color/medium_turquoise</item>
-    </style>
-
-    <style name="custom_surface_aqua_marine">
-        <item name="colorSurface">@color/aqua_marine</item>
-    </style>
-
-    <style name="custom_surface_arctic_frost">
-        <item name="colorSurface">@color/arctic_frost</item>
-    </style>
-
-    <style name="custom_surface_ocean_sapphire">
-        <item name="colorSurface">@color/ocean_sapphire</item>
-    </style>
-
-    <style name="custom_surface_sapphire_glow">
-        <item name="colorSurface">@color/sapphire_glow</item>
-    </style>
-
-    <style name="custom_surface_cornflower_blue">
-        <item name="colorSurface">@color/cornflower_blue</item>
-    </style>
-
-    <style name="custom_surface_dodger_blue">
-        <item name="colorSurface">@color/dodger_blue</item>
-    </style>
-
-    <style name="custom_surface_royal_blue">
-        <item name="colorSurface">@color/royal_blue</item>
-    </style>
-
-    <style name="custom_surface_midnight_blue">
-        <item name="colorSurface">@color/midnight_blue</item>
-    </style>
-
-    <style name="custom_surface_neon_indigo">
-        <item name="colorSurface">@color/neon_indigo</item>
-    </style>
-
-    <style name="custom_surface_electric_violet">
-        <item name="colorSurface">@color/electric_violet</item>
-    </style>
-
-    <style name="custom_surface_medium_slate_blue">
-        <item name="colorSurface">@color/medium_slate_blue</item>
-    </style>
-
-    <style name="custom_surface_slate_orchid">
-        <item name="colorSurface">@color/slate_orchid</item>
-    </style>
-
-    <style name="custom_surface_lavender_twilight">
-        <item name="colorSurface">@color/lavender_twilight</item>
-    </style>
-
-    <style name="custom_surface_neon_orchid">
-        <item name="colorSurface">@color/neon_orchid</item>
-    </style>
-
-    <style name="custom_surface_velvet_plum">
-        <item name="colorSurface">@color/velvet_plum</item>
-    </style>
-
-    <style name="custom_surface_medium_violet_red">
-        <item name="colorSurface">@color/medium_violet_red</item>
-    </style>
-
-    <style name="custom_surface_deep_pink">
-        <item name="colorSurface">@color/deep_pink</item>
-    </style>
-
-    <style name="custom_surface_hot_pink">
-        <item name="colorSurface">@color/hot_pink</item>
-    </style>
-
-    <style name="custom_surface_pale_violet_red">
-        <item name="colorSurface">@color/pale_violet_red</item>
-    </style>
-
-    <style name="custom_surface_honeyed_peach">
-        <item name="colorSurface">@color/honeyed_peach</item>
-    </style>
-
-    <style name="custom_surface_cosmic_latte">
-        <item name="colorSurface">@color/cosmic_latte</item>
-    </style>
-
-    <!--CUSTOM HIGHLIGHT-->
-    <style name="custom_highlight_crimson_blaze">
-        <item name="colorControlHighlight">@color/crimson_blaze</item>
-    </style>
-
-    <style name="custom_highlight_indian_red">
-        <item name="colorControlHighlight">@color/indian_red</item>
-    </style>
-
-    <style name="custom_highlight_ruby_mirage">
-        <item name="colorControlHighlight">@color/ruby_mirage</item>
-    </style>
-
-    <style name="custom_highlight_sunset_coral">
-        <item name="colorControlHighlight">@color/sunset_coral</item>
-    </style>
-
-    <style name="custom_highlight_coral_reef">
-        <item name="colorControlHighlight">@color/coral_reef</item>
-    </style>
-
-    <style name="custom_highlight_orange_red">
-        <item name="colorControlHighlight">@color/orange_red</item>
-    </style>
-
-    <style name="custom_highlight_tangerine_dream">
-        <item name="colorControlHighlight">@color/tangerine_dream</item>
-    </style>
-
-    <style name="custom_highlight_electric_amber">
-        <item name="colorControlHighlight">@color/electric_amber</item>
-    </style>
-
-    <style name="custom_highlight_golden_sunburst">
-        <item name="colorControlHighlight">@color/golden_sunburst</item>
-    </style>
-
-    <style name="custom_highlight_cyber_lime">
-        <item name="colorControlHighlight">@color/cyber_lime</item>
-    </style>
-
-    <style name="custom_highlight_lime_green">
-        <item name="colorControlHighlight">@color/lime_green</item>
-    </style>
-
-    <style name="custom_highlight_spring_green">
-        <item name="colorControlHighlight">@color/spring_green</item>
-    </style>
-
-    <style name="custom_highlight_medium_spring_green">
-        <item name="colorControlHighlight">@color/medium_spring_green</item>
-    </style>
-
-    <style name="custom_highlight_emerald_mist">
-        <item name="colorControlHighlight">@color/emerald_mist</item>
-    </style>
-
-    <style name="custom_highlight_pine_needle">
-        <item name="colorControlHighlight">@color/pine_needle</item>
-    </style>
-
-    <style name="custom_highlight_sea_green">
-        <item name="colorControlHighlight">@color/sea_green</item>
-    </style>
-
-    <style name="custom_highlight_mystic_teal">
-        <item name="colorControlHighlight">@color/mystic_teal</item>
-    </style>
-
-    <style name="custom_highlight_dark_turquoise">
-        <item name="colorControlHighlight">@color/dark_turquoise</item>
-    </style>
-
-    <style name="custom_highlight_medium_turquoise">
-        <item name="colorControlHighlight">@color/medium_turquoise</item>
-    </style>
-
-    <style name="custom_highlight_aqua_marine">
-        <item name="colorControlHighlight">@color/aqua_marine</item>
-    </style>
-
-    <style name="custom_highlight_arctic_frost">
-        <item name="colorControlHighlight">@color/arctic_frost</item>
-    </style>
-
-    <style name="custom_highlight_ocean_sapphire">
-        <item name="colorControlHighlight">@color/ocean_sapphire</item>
-    </style>
-
-    <style name="custom_highlight_sapphire_glow">
-        <item name="colorControlHighlight">@color/sapphire_glow</item>
-    </style>
-
-    <style name="custom_highlight_cornflower_blue">
-        <item name="colorControlHighlight">@color/cornflower_blue</item>
-    </style>
-
-    <style name="custom_highlight_dodger_blue">
-        <item name="colorControlHighlight">@color/dodger_blue</item>
-    </style>
-
-    <style name="custom_highlight_royal_blue">
-        <item name="colorControlHighlight">@color/royal_blue</item>
-    </style>
-
-    <style name="custom_highlight_midnight_blue">
-        <item name="colorControlHighlight">@color/midnight_blue</item>
-    </style>
-
-    <style name="custom_highlight_neon_indigo">
-        <item name="colorControlHighlight">@color/neon_indigo</item>
-    </style>
-
-    <style name="custom_highlight_electric_violet">
-        <item name="colorControlHighlight">@color/electric_violet</item>
-    </style>
-
-    <style name="custom_highlight_medium_slate_blue">
-        <item name="colorControlHighlight">@color/medium_slate_blue</item>
-    </style>
-
-    <style name="custom_highlight_slate_orchid">
-        <item name="colorControlHighlight">@color/slate_orchid</item>
-    </style>
-
-    <style name="custom_highlight_lavender_twilight">
-        <item name="colorControlHighlight">@color/lavender_twilight</item>
-    </style>
-
-    <style name="custom_highlight_neon_orchid">
-        <item name="colorControlHighlight">@color/neon_orchid</item>
-    </style>
-
-    <style name="custom_highlight_velvet_plum">
-        <item name="colorControlHighlight">@color/velvet_plum</item>
-    </style>
-
-    <style name="custom_highlight_medium_violet_red">
-        <item name="colorControlHighlight">@color/medium_violet_red</item>
-    </style>
-
-    <style name="custom_highlight_deep_pink">
-        <item name="colorControlHighlight">@color/deep_pink</item>
-    </style>
-
-    <style name="custom_highlight_hot_pink">
-        <item name="colorControlHighlight">@color/hot_pink</item>
-    </style>
-
-    <style name="custom_highlight_pale_violet_red">
-        <item name="colorControlHighlight">@color/pale_violet_red</item>
-    </style>
-
-    <style name="custom_highlight_honeyed_peach">
-        <item name="colorControlHighlight">@color/honeyed_peach</item>
-    </style>
-
-    <style name="custom_highlight_cosmic_latte">
-        <item name="colorControlHighlight">@color/cosmic_latte</item>
-    </style>
+    <!-- ==================== CUSTOM PRIMARY STYLES ==================== -->
+    <style name="custom_primary_maroon"><item name="colorPrimary">@color/maroon</item></style>
+    <style name="custom_primary_brown"><item name="colorPrimary">@color/brown</item></style>
+    <style name="custom_primary_chocolate"><item name="colorPrimary">@color/chocolate</item></style>
+    <style name="custom_primary_dark_goldenrod"><item name="colorPrimary">@color/dark_goldenrod</item></style>
+    <style name="custom_primary_sandy_brown"><item name="colorPrimary">@color/sandy_brown</item></style>
+    <style name="custom_primary_honeyed_peach"><item name="colorPrimary">@color/honeyed_peach</item></style>
+    <style name="custom_primary_tangerine_dream"><item name="colorPrimary">@color/tangerine_dream</item></style>
+    <style name="custom_primary_electric_amber"><item name="colorPrimary">@color/electric_amber</item></style>
+    <style name="custom_primary_golden_sunburst"><item name="colorPrimary">@color/golden_sunburst</item></style>
+    <style name="custom_primary_green_yellow"><item name="colorPrimary">@color/green_yellow</item></style>
+    <style name="custom_primary_cyber_lime"><item name="colorPrimary">@color/cyber_lime</item></style>
+    <style name="custom_primary_lime_green"><item name="colorPrimary">@color/lime_green</item></style>
+    <style name="custom_primary_spring_green"><item name="colorPrimary">@color/spring_green</item></style>
+    <style name="custom_primary_medium_spring_green"><item name="colorPrimary">@color/medium_spring_green</item></style>
+    <style name="custom_primary_dark_green"><item name="colorPrimary">@color/dark_green</item></style>
+    <style name="custom_primary_forest_green"><item name="colorPrimary">@color/forest_green</item></style>
+    <style name="custom_primary_emerald_mist"><item name="colorPrimary">@color/emerald_mist</item></style>
+    <style name="custom_primary_pine_needle"><item name="colorPrimary">@color/pine_needle</item></style>
+    <style name="custom_primary_sea_green"><item name="colorPrimary">@color/sea_green</item></style>
+    <style name="custom_primary_medium_aquamarine"><item name="colorPrimary">@color/medium_aquamarine</item></style>
+    <style name="custom_primary_light_sea_green"><item name="colorPrimary">@color/light_sea_green</item></style>
+    <style name="custom_primary_mystic_teal"><item name="colorPrimary">@color/mystic_teal</item></style>
+    <style name="custom_primary_dark_turquoise"><item name="colorPrimary">@color/dark_turquoise</item></style>
+    <style name="custom_primary_medium_turquoise"><item name="colorPrimary">@color/medium_turquoise</item></style>
+    <style name="custom_primary_cadet_blue"><item name="colorPrimary">@color/cadet_blue</item></style>
+    <style name="custom_primary_aqua_marine"><item name="colorPrimary">@color/aqua_marine</item></style>
+    <style name="custom_primary_arctic_frost"><item name="colorPrimary">@color/arctic_frost</item></style>
+    <style name="custom_primary_steel_blue"><item name="colorPrimary">@color/steel_blue</item></style>
+    <style name="custom_primary_cornflower_blue"><item name="colorPrimary">@color/cornflower_blue</item></style>
+    <style name="custom_primary_dodger_blue"><item name="colorPrimary">@color/dodger_blue</item></style>
+    <style name="custom_primary_royal_blue"><item name="colorPrimary">@color/royal_blue</item></style>
+    <style name="custom_primary_ocean_sapphire"><item name="colorPrimary">@color/ocean_sapphire</item></style>
+    <style name="custom_primary_sapphire_glow"><item name="colorPrimary">@color/sapphire_glow</item></style>
+    <style name="custom_primary_navy"><item name="colorPrimary">@color/navy</item></style>
+    <style name="custom_primary_midnight_blue"><item name="colorPrimary">@color/midnight_blue</item></style>
+    <style name="custom_primary_dark_slate_blue"><item name="colorPrimary">@color/dark_slate_blue</item></style>
+    <style name="custom_primary_neon_indigo"><item name="colorPrimary">@color/neon_indigo</item></style>
+    <style name="custom_primary_electric_violet"><item name="colorPrimary">@color/electric_violet</item></style>
+    <style name="custom_primary_medium_slate_blue"><item name="colorPrimary">@color/medium_slate_blue</item></style>
+    <style name="custom_primary_medium_purple"><item name="colorPrimary">@color/medium_purple</item></style>
+    <style name="custom_primary_slate_orchid"><item name="colorPrimary">@color/slate_orchid</item></style>
+    <style name="custom_primary_deep_indigo"><item name="colorPrimary">@color/deep_indigo</item></style>
+    <style name="custom_primary_lavender_twilight"><item name="colorPrimary">@color/lavender_twilight</item></style>
+    <style name="custom_primary_medium_orchid"><item name="colorPrimary">@color/medium_orchid</item></style>
+    <style name="custom_primary_neon_orchid"><item name="colorPrimary">@color/neon_orchid</item></style>
+    <style name="custom_primary_velvet_plum"><item name="colorPrimary">@color/velvet_plum</item></style>
+    <style name="custom_primary_crimson_blaze"><item name="colorPrimary">@color/crimson_blaze</item></style>
+    <style name="custom_primary_indian_red"><item name="colorPrimary">@color/indian_red</item></style>
+    <style name="custom_primary_ruby_mirage"><item name="colorPrimary">@color/ruby_mirage</item></style>
+    <style name="custom_primary_sunset_coral"><item name="colorPrimary">@color/sunset_coral</item></style>
+    <style name="custom_primary_coral_reef"><item name="colorPrimary">@color/coral_reef</item></style>
+    <style name="custom_primary_orange_red"><item name="colorPrimary">@color/orange_red</item></style>
+    <style name="custom_primary_medium_violet_red"><item name="colorPrimary">@color/medium_violet_red</item></style>
+    <style name="custom_primary_deep_pink"><item name="colorPrimary">@color/deep_pink</item></style>
+    <style name="custom_primary_hot_pink"><item name="colorPrimary">@color/hot_pink</item></style>
+    <style name="custom_primary_pink"><item name="colorPrimary">@color/pink</item></style>
+    <style name="custom_primary_pale_violet_red"><item name="colorPrimary">@color/pale_violet_red</item></style>
+    <style name="custom_primary_misty_rose"><item name="colorPrimary">@color/misty_rose</item></style>
+    <style name="custom_primary_gainsboro"><item name="colorPrimary">@color/gainsboro</item></style>
+    <style name="custom_primary_cosmic_latte"><item name="colorPrimary">@color/cosmic_latte</item></style>
+
+    <!-- ==================== CUSTOM SURFACE STYLES ==================== -->
+    <style name="custom_surface_maroon"><item name="colorSurface">@color/maroon</item></style>
+    <style name="custom_surface_brown"><item name="colorSurface">@color/brown</item></style>
+    <style name="custom_surface_chocolate"><item name="colorSurface">@color/chocolate</item></style>
+    <style name="custom_surface_dark_goldenrod"><item name="colorSurface">@color/dark_goldenrod</item></style>
+    <style name="custom_surface_sandy_brown"><item name="colorSurface">@color/sandy_brown</item></style>
+    <style name="custom_surface_honeyed_peach"><item name="colorSurface">@color/honeyed_peach</item></style>
+    <style name="custom_surface_tangerine_dream"><item name="colorSurface">@color/tangerine_dream</item></style>
+    <style name="custom_surface_electric_amber"><item name="colorSurface">@color/electric_amber</item></style>
+    <style name="custom_surface_golden_sunburst"><item name="colorSurface">@color/golden_sunburst</item></style>
+    <style name="custom_surface_green_yellow"><item name="colorSurface">@color/green_yellow</item></style>
+    <style name="custom_surface_cyber_lime"><item name="colorSurface">@color/cyber_lime</item></style>
+    <style name="custom_surface_lime_green"><item name="colorSurface">@color/lime_green</item></style>
+    <style name="custom_surface_spring_green"><item name="colorSurface">@color/spring_green</item></style>
+    <style name="custom_surface_medium_spring_green"><item name="colorSurface">@color/medium_spring_green</item></style>
+    <style name="custom_surface_dark_green"><item name="colorSurface">@color/dark_green</item></style>
+    <style name="custom_surface_forest_green"><item name="colorSurface">@color/forest_green</item></style>
+    <style name="custom_surface_emerald_mist"><item name="colorSurface">@color/emerald_mist</item></style>
+    <style name="custom_surface_pine_needle"><item name="colorSurface">@color/pine_needle</item></style>
+    <style name="custom_surface_sea_green"><item name="colorSurface">@color/sea_green</item></style>
+    <style name="custom_surface_medium_aquamarine"><item name="colorSurface">@color/medium_aquamarine</item></style>
+    <style name="custom_surface_light_sea_green"><item name="colorSurface">@color/light_sea_green</item></style>
+    <style name="custom_surface_mystic_teal"><item name="colorSurface">@color/mystic_teal</item></style>
+    <style name="custom_surface_dark_turquoise"><item name="colorSurface">@color/dark_turquoise</item></style>
+    <style name="custom_surface_medium_turquoise"><item name="colorSurface">@color/medium_turquoise</item></style>
+    <style name="custom_surface_cadet_blue"><item name="colorSurface">@color/cadet_blue</item></style>
+    <style name="custom_surface_aqua_marine"><item name="colorSurface">@color/aqua_marine</item></style>
+    <style name="custom_surface_arctic_frost"><item name="colorSurface">@color/arctic_frost</item></style>
+    <style name="custom_surface_steel_blue"><item name="colorSurface">@color/steel_blue</item></style>
+    <style name="custom_surface_cornflower_blue"><item name="colorSurface">@color/cornflower_blue</item></style>
+    <style name="custom_surface_dodger_blue"><item name="colorSurface">@color/dodger_blue</item></style>
+    <style name="custom_surface_royal_blue"><item name="colorSurface">@color/royal_blue</item></style>
+    <style name="custom_surface_ocean_sapphire"><item name="colorSurface">@color/ocean_sapphire</item></style>
+    <style name="custom_surface_sapphire_glow"><item name="colorSurface">@color/sapphire_glow</item></style>
+    <style name="custom_surface_navy"><item name="colorSurface">@color/navy</item></style>
+    <style name="custom_surface_midnight_blue"><item name="colorSurface">@color/midnight_blue</item></style>
+    <style name="custom_surface_dark_slate_blue"><item name="colorSurface">@color/dark_slate_blue</item></style>
+    <style name="custom_surface_neon_indigo"><item name="colorSurface">@color/neon_indigo</item></style>
+    <style name="custom_surface_electric_violet"><item name="colorSurface">@color/electric_violet</item></style>
+    <style name="custom_surface_medium_slate_blue"><item name="colorSurface">@color/medium_slate_blue</item></style>
+    <style name="custom_surface_medium_purple"><item name="colorSurface">@color/medium_purple</item></style>
+    <style name="custom_surface_slate_orchid"><item name="colorSurface">@color/slate_orchid</item></style>
+    <style name="custom_surface_deep_indigo"><item name="colorSurface">@color/deep_indigo</item></style>
+    <style name="custom_surface_lavender_twilight"><item name="colorSurface">@color/lavender_twilight</item></style>
+    <style name="custom_surface_medium_orchid"><item name="colorSurface">@color/medium_orchid</item></style>
+    <style name="custom_surface_neon_orchid"><item name="colorSurface">@color/neon_orchid</item></style>
+    <style name="custom_surface_velvet_plum"><item name="colorSurface">@color/velvet_plum</item></style>
+    <style name="custom_surface_crimson_blaze"><item name="colorSurface">@color/crimson_blaze</item></style>
+    <style name="custom_surface_indian_red"><item name="colorSurface">@color/indian_red</item></style>
+    <style name="custom_surface_ruby_mirage"><item name="colorSurface">@color/ruby_mirage</item></style>
+    <style name="custom_surface_sunset_coral"><item name="colorSurface">@color/sunset_coral</item></style>
+    <style name="custom_surface_coral_reef"><item name="colorSurface">@color/coral_reef</item></style>
+    <style name="custom_surface_orange_red"><item name="colorSurface">@color/orange_red</item></style>
+    <style name="custom_surface_medium_violet_red"><item name="colorSurface">@color/medium_violet_red</item></style>
+    <style name="custom_surface_deep_pink"><item name="colorSurface">@color/deep_pink</item></style>
+    <style name="custom_surface_hot_pink"><item name="colorSurface">@color/hot_pink</item></style>
+    <style name="custom_surface_pink"><item name="colorSurface">@color/pink</item></style>
+    <style name="custom_surface_pale_violet_red"><item name="colorSurface">@color/pale_violet_red</item></style>
+    <style name="custom_surface_misty_rose"><item name="colorSurface">@color/misty_rose</item></style>
+    <style name="custom_surface_gainsboro"><item name="colorSurface">@color/gainsboro</item></style>
+    <style name="custom_surface_cosmic_latte"><item name="colorSurface">@color/cosmic_latte</item></style>
+
+    <!-- ==================== CUSTOM HIGHLIGHT STYLES ==================== -->
+    <style name="custom_highlight_maroon"><item name="colorControlHighlight">@color/maroon</item></style>
+    <style name="custom_highlight_brown"><item name="colorControlHighlight">@color/brown</item></style>
+    <style name="custom_highlight_chocolate"><item name="colorControlHighlight">@color/chocolate</item></style>
+    <style name="custom_highlight_dark_goldenrod"><item name="colorControlHighlight">@color/dark_goldenrod</item></style>
+    <style name="custom_highlight_sandy_brown"><item name="colorControlHighlight">@color/sandy_brown</item></style>
+    <style name="custom_highlight_honeyed_peach"><item name="colorControlHighlight">@color/honeyed_peach</item></style>
+    <style name="custom_highlight_tangerine_dream"><item name="colorControlHighlight">@color/tangerine_dream</item></style>
+    <style name="custom_highlight_electric_amber"><item name="colorControlHighlight">@color/electric_amber</item></style>
+    <style name="custom_highlight_golden_sunburst"><item name="colorControlHighlight">@color/golden_sunburst</item></style>
+    <style name="custom_highlight_green_yellow"><item name="colorControlHighlight">@color/green_yellow</item></style>
+    <style name="custom_highlight_cyber_lime"><item name="colorControlHighlight">@color/cyber_lime</item></style>
+    <style name="custom_highlight_lime_green"><item name="colorControlHighlight">@color/lime_green</item></style>
+    <style name="custom_highlight_spring_green"><item name="colorControlHighlight">@color/spring_green</item></style>
+    <style name="custom_highlight_medium_spring_green"><item name="colorControlHighlight">@color/medium_spring_green</item></style>
+    <style name="custom_highlight_dark_green"><item name="colorControlHighlight">@color/dark_green</item></style>
+    <style name="custom_highlight_forest_green"><item name="colorControlHighlight">@color/forest_green</item></style>
+    <style name="custom_highlight_emerald_mist"><item name="colorControlHighlight">@color/emerald_mist</item></style>
+    <style name="custom_highlight_pine_needle"><item name="colorControlHighlight">@color/pine_needle</item></style>
+    <style name="custom_highlight_sea_green"><item name="colorControlHighlight">@color/sea_green</item></style>
+    <style name="custom_highlight_medium_aquamarine"><item name="colorControlHighlight">@color/medium_aquamarine</item></style>
+    <style name="custom_highlight_light_sea_green"><item name="colorControlHighlight">@color/light_sea_green</item></style>
+    <style name="custom_highlight_mystic_teal"><item name="colorControlHighlight">@color/mystic_teal</item></style>
+    <style name="custom_highlight_dark_turquoise"><item name="colorControlHighlight">@color/dark_turquoise</item></style>
+    <style name="custom_highlight_medium_turquoise"><item name="colorControlHighlight">@color/medium_turquoise</item></style>
+    <style name="custom_highlight_cadet_blue"><item name="colorControlHighlight">@color/cadet_blue</item></style>
+    <style name="custom_highlight_aqua_marine"><item name="colorControlHighlight">@color/aqua_marine</item></style>
+    <style name="custom_highlight_arctic_frost"><item name="colorControlHighlight">@color/arctic_frost</item></style>
+    <style name="custom_highlight_steel_blue"><item name="colorControlHighlight">@color/steel_blue</item></style>
+    <style name="custom_highlight_cornflower_blue"><item name="colorControlHighlight">@color/cornflower_blue</item></style>
+    <style name="custom_highlight_dodger_blue"><item name="colorControlHighlight">@color/dodger_blue</item></style>
+    <style name="custom_highlight_royal_blue"><item name="colorControlHighlight">@color/royal_blue</item></style>
+    <style name="custom_highlight_ocean_sapphire"><item name="colorControlHighlight">@color/ocean_sapphire</item></style>
+    <style name="custom_highlight_sapphire_glow"><item name="colorControlHighlight">@color/sapphire_glow</item></style>
+    <style name="custom_highlight_navy"><item name="colorControlHighlight">@color/navy</item></style>
+    <style name="custom_highlight_midnight_blue"><item name="colorControlHighlight">@color/midnight_blue</item></style>
+    <style name="custom_highlight_dark_slate_blue"><item name="colorControlHighlight">@color/dark_slate_blue</item></style>
+    <style name="custom_highlight_neon_indigo"><item name="colorControlHighlight">@color/neon_indigo</item></style>
+    <style name="custom_highlight_electric_violet"><item name="colorControlHighlight">@color/electric_violet</item></style>
+    <style name="custom_highlight_medium_slate_blue"><item name="colorControlHighlight">@color/medium_slate_blue</item></style>
+    <style name="custom_highlight_medium_purple"><item name="colorControlHighlight">@color/medium_purple</item></style>
+    <style name="custom_highlight_slate_orchid"><item name="colorControlHighlight">@color/slate_orchid</item></style>
+    <style name="custom_highlight_deep_indigo"><item name="colorControlHighlight">@color/deep_indigo</item></style>
+    <style name="custom_highlight_lavender_twilight"><item name="colorControlHighlight">@color/lavender_twilight</item></style>
+    <style name="custom_highlight_medium_orchid"><item name="colorControlHighlight">@color/medium_orchid</item></style>
+    <style name="custom_highlight_neon_orchid"><item name="colorControlHighlight">@color/neon_orchid</item></style>
+    <style name="custom_highlight_velvet_plum"><item name="colorControlHighlight">@color/velvet_plum</item></style>
+    <style name="custom_highlight_crimson_blaze"><item name="colorControlHighlight">@color/crimson_blaze</item></style>
+    <style name="custom_highlight_indian_red"><item name="colorControlHighlight">@color/indian_red</item></style>
+    <style name="custom_highlight_ruby_mirage"><item name="colorControlHighlight">@color/ruby_mirage</item></style>
+    <style name="custom_highlight_sunset_coral"><item name="colorControlHighlight">@color/sunset_coral</item></style>
+    <style name="custom_highlight_coral_reef"><item name="colorControlHighlight">@color/coral_reef</item></style>
+    <style name="custom_highlight_orange_red"><item name="colorControlHighlight">@color/orange_red</item></style>
+    <style name="custom_highlight_medium_violet_red"><item name="colorControlHighlight">@color/medium_violet_red</item></style>
+    <style name="custom_highlight_deep_pink"><item name="colorControlHighlight">@color/deep_pink</item></style>
+    <style name="custom_highlight_hot_pink"><item name="colorControlHighlight">@color/hot_pink</item></style>
+    <style name="custom_highlight_pink"><item name="colorControlHighlight">@color/pink</item></style>
+    <style name="custom_highlight_pale_violet_red"><item name="colorControlHighlight">@color/pale_violet_red</item></style>
+    <style name="custom_highlight_misty_rose"><item name="colorControlHighlight">@color/misty_rose</item></style>
+    <style name="custom_highlight_gainsboro"><item name="colorControlHighlight">@color/gainsboro</item></style>
+    <style name="custom_highlight_cosmic_latte"><item name="colorControlHighlight">@color/cosmic_latte</item></style>
 
 </resources>

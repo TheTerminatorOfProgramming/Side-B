@@ -71,7 +71,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -116,8 +115,6 @@ import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.MIME_TYPE_PLAIN_TEXT
 import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
@@ -970,14 +967,12 @@ fun EqualizerScreen(
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
                                     Slider(
-                                        state = rememberSliderState(
-                                            value = virtualizerStrength,
-                                            trackRange = virtualizer.strengthRange
-                                        ),
+                                        value = virtualizerStrength,
                                         onValueChange = { virtualizerStrength = it },
                                         onValueChangeFinished = {
                                             eqViewModel.setVirtualizer(strength = virtualizerStrength)
                                         },
+                                        valueRange = virtualizer.strengthRange.start..virtualizer.strengthRange.endInclusive,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1053,14 +1048,12 @@ fun EqualizerScreen(
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
                                     Slider(
-                                        state = rememberSliderState(
-                                            value = bassBoostStrength,
-                                            trackRange = bassBoost.strengthRange
-                                        ),
+                                        value = bassBoostStrength,
                                         onValueChange = { bassBoostStrength = it },
                                         onValueChangeFinished = {
                                             eqViewModel.setBassBoost(strength = bassBoostStrength)
                                         },
+                                        valueRange = bassBoost.strengthRange.start..bassBoost.strengthRange.endInclusive,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1136,16 +1129,14 @@ fun EqualizerScreen(
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
                                     Slider(
-                                        state = rememberSliderState(
-                                            value = loudnessGainValue,
-                                            trackRange = loudnessGain.gainRange
-                                        ),
+                                        value = loudnessGainValue,
                                         onValueChange = {
                                             loudnessGainValue = it
                                         },
                                         onValueChangeFinished = {
                                             eqViewModel.setLoudnessGain(gain = loudnessGainValue)
                                         },
+                                        valueRange = loudnessGain.gainRange.start..loudnessGain.gainRange.endInclusive,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1504,15 +1495,13 @@ private fun EQBandSlider(
         )
 
         Slider(
-            state = rememberSliderState(
-                value = bandLevel,
-                trackRange = band.valueRange
-            ),
+            value = bandLevel,
             onValueChange = {
                 bandLevel = it
                 onValueChange(it)
             },
             onValueChangeFinished = { onValueChangeFinished(bandLevel) },
+            valueRange = band.valueRange,
             enabled = enabled,
             colors = SliderDefaults.colors(
                 thumbColor = playerColorScheme.surface,
@@ -1558,7 +1547,7 @@ private fun ProfileSelectorDialog(
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
 
     var profilesMode by remember { mutableStateOf(ProfilesMode.EQ) }
@@ -1573,7 +1562,13 @@ private fun ProfileSelectorDialog(
             )
         }
     ) {
-        Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(500.dp)
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
                 text = stringResource(R.string.select_profile),
                 color = playerColorScheme.primary,
@@ -1603,6 +1598,9 @@ private fun ProfileSelectorDialog(
             when (profilesMode) {
                 ProfilesMode.EQ -> {
                     LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                         contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                     ) {
@@ -1621,7 +1619,11 @@ private fun ProfileSelectorDialog(
                 }
 
                 ProfilesMode.AutoEq -> {
-                    Column(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
                         var searchQuery by remember { mutableStateOf("") }
                         val focusRequester = remember { FocusRequester() }
                         OutlinedTextField(
@@ -2043,10 +2045,18 @@ private fun EqualizerProfileItem(
     modifier: Modifier = Modifier,
     playerColorScheme: PlayerColorScheme
 ) {
+    val resolvedShapes = shapes.copy(
+        shape = shapes.shape,
+        selectedShape = shapes.shape,
+        pressedShape = shapes.shape,
+        focusedShape = shapes.shape,
+        hoveredShape = shapes.shape,
+        draggedShape = shapes.shape
+    )
     SegmentedListItem(
         onClick = onClick,
         selected = isCurrentProfile,
-        shapes = shapes,
+        shapes = resolvedShapes,
         colors = ListItemDefaults.segmentedColors(
             containerColor = playerColorScheme.primary,
             selectedContainerColor = playerColorScheme.primary
@@ -2109,16 +2119,26 @@ private fun AutoEqProfileItem(
     playerColorScheme: PlayerColorScheme,
     modifier: Modifier = Modifier,
 ) {
+    val resolvedShapes = shapes.copy(
+        shape = shapes.shape,
+        selectedShape = shapes.shape,
+        pressedShape = shapes.shape,
+        focusedShape = shapes.shape,
+        hoveredShape = shapes.shape,
+        draggedShape = shapes.shape
+    )
     SegmentedListItem(
         onClick = onClick,
-        shapes = shapes,
+        shapes = resolvedShapes,
         colors = ListItemDefaults.segmentedColors(
             containerColor = playerColorScheme.primary,
+            contentColor = playerColorScheme.surface,
             selectedContainerColor = playerColorScheme.primary
         ),
         leadingContent = {
             Icon(
                 painter = painterResource(R.drawable.ic_equalizer_24dp),
+                tint = playerColorScheme.surface,
                 contentDescription = null
             )
         },
@@ -2126,6 +2146,7 @@ private fun AutoEqProfileItem(
             IconButton(onClick = onDeleteClick) {
                 Icon(
                     painter = painterResource(R.drawable.ic_delete_24dp),
+                    tint = playerColorScheme.surface,
                     contentDescription = "Delete profile ${profile.name}"
                 )
             }
@@ -2150,9 +2171,17 @@ private fun RemoteAutoEqProfileItem(
     playerColorScheme: PlayerColorScheme,
     modifier: Modifier = Modifier,
 ) {
+    val resolvedShapes = shapes.copy(
+        shape = shapes.shape,
+        selectedShape = shapes.shape,
+        pressedShape = shapes.shape,
+        focusedShape = shapes.shape,
+        hoveredShape = shapes.shape,
+        draggedShape = shapes.shape
+    )
     SegmentedListItem(
         onClick = onClick,
-        shapes = shapes,
+        shapes = resolvedShapes,
         colors = ListItemDefaults.segmentedColors(
             containerColor = playerColorScheme.primary,
             selectedContainerColor = playerColorScheme.primary
@@ -2328,12 +2357,10 @@ private fun ParameterSlider(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Slider(
-                state = rememberSliderState(
-                    value = paramLevel,
-                    trackRange = range
-                ),
+                value = paramLevel,
                 onValueChange = { paramLevel = it },
                 onValueChangeFinished = { onValueChangeFinished(paramLevel) },
+                valueRange = range,
                 enabled = enabled,
                 colors = SliderDefaults.colors(
                     thumbColor = playerColorScheme.surface,

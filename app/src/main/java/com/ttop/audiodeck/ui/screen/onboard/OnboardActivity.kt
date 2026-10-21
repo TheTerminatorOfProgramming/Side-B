@@ -4,18 +4,25 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
 /**
  * @author Christians M. A. (mardous)
  */
 class OnboardActivity : AbsBaseActivity() {
+
+    private val equalizerManager: EqualizerManager by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,7 +43,13 @@ class OnboardActivity : AbsBaseActivity() {
             AudioDeckTheme {
                 OnboardScreen(
                     onFinish = {
+                        val isFirstOnboard = !Preferences.onboardShown
                         Preferences.onboardShown = true
+                        if (isFirstOnboard) {
+                            lifecycleScope.launch(IO) {
+                                equalizerManager.resetConfiguration()
+                            }
+                        }
                         startActivity(
                             Intent(this, MainActivity::class.java)
                                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

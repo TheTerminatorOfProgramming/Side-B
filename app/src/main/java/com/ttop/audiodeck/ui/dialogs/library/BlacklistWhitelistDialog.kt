@@ -17,34 +17,43 @@
 
 package com.ttop.audiodeck.ui.dialogs.library
 
-import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.view.View
-import android.widget.TextView
-import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
-import androidx.fragment.app.DialogFragment
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.os.bundleOf
+import androidx.fragment.app.setFragmentResult
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.data.local.room.InclExclEntity
-import com.ttop.audiodeck.databinding.DialogProgressRecyclerViewBinding
-import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.extraNotNull
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.withArgs
-import com.ttop.audiodeck.ui.adapters.SimpleItemAdapter
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.dialogs.library.FolderChooserDialog.FolderCallback
-import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.launch
@@ -55,83 +64,139 @@ import java.io.File
 /**
  * @author Christians M. A. (mardous)
  */
-class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAdapter.Callback<String> {
+class BlacklistWhitelistDialog : BottomSheetDialogFragment(), FolderCallback {
 
     private val listType: Int by extraNotNull(EXTRA_TYPE)
-
-    private var _binding: DialogProgressRecyclerViewBinding? = null
-    private val binding get() = _binding!!
-
     private val inclExclDao: InclExclDao by inject<InclExclDao>()
     private val isBlacklist: Boolean
         get() = listType == InclExclDao.BLACKLIST
 
-    private var adapter: SimpleItemAdapter<String>? = null
-    private var paths = listOf<String>()
+    private var paths by mutableStateOf(listOf<String>())
+    private var isLoading by mutableStateOf(true)
 
-    @SuppressLint("CheckResult")
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         val folderChooserDialog = childFragmentManager.findFragmentByTag("FOLDER_CHOOSER") as FolderChooserDialog?
         folderChooserDialog?.setCallback(this)
-        _binding = DialogProgressRecyclerViewBinding.inflate(layoutInflater)
-        adapter = SimpleItemAdapter(R.layout.item_folder, callback = this, context = requireContext())
-        binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.recyclerView.adapter = adapter
-        val titleRes = if (isBlacklist) {
-            R.string.blacklist_title
-        } else {
-            R.string.whitelist_title
+        childFragmentManager.setFragmentResultListener(BlacklistWhitelistRemoveDialog.RESULT_KEY, this) { _, _ ->
+            refreshData()
         }
-
-        val title = SpannableString(ContextCompat.getString(requireContext(), titleRes))
-        title.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(title)
-            .setView(binding.root)
-            .setNegativeButton(R.string.close_action, null)
-            .setNeutralButton(R.string.clear_action, null)
-            .create { dialog ->
-                dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
-                    showClearDialog()
-                }
-                refreshData()
-            }
+        refreshData()
     }
 
-    override fun bindData(itemView: View, position: Int, item: String): Boolean {
-        if (position == 0) {
-            val textView = itemView.findViewById<TextView>(android.R.id.text1)
-            textView.text = item
-            textView.setTextColor(primaryColor())
-            textView.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_add_24dp, 0, 0, 0)
-            return true
-        }
-        return false
-    }
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val titleRes = if (isBlacklist) R.string.blacklist_title else R.string.whitelist_title
 
-    override fun itemClick(itemView: View, position: Int, item: String) {
-        if (position == 0) {
-            FolderChooserDialog().also { it.setCallback(this) }
-                .show(childFragmentManager, "FOLDER_CHOOSER")
-        } else {
-            val messageRes = if (isBlacklist) R.string.remove_from_blacklist
-            else R.string.remove_from_whitelist
-            MaterialAlertDialogBuilder(requireContext())
-                .setMessage(messageRes)
-                .setPositiveButton(R.string.remove_action) { _: DialogInterface, _: Int ->
-                    lifecycleScope.launch(IO) {
-                        inclExclDao.deletePath(InclExclEntity(item, listType))
-                        refreshData()
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    ShuffleBottomSheetDialogSurface {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                text = stringResource(titleRes),
+                                color = Color(context.primaryColor()),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
+
+                            if (isLoading) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 450.dp)
+                                        .wrapContentHeight(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(paths) { path ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    showRemoveDialog(path)
+                                                }
+                                                .padding(vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = path,
+                                                color = Color(context.primaryColor()),
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(
+                                    onClick = { showClearDialog() },
+                                    enabled = paths.isNotEmpty()
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.clear_action),
+                                        color = if (paths.isNotEmpty()) Color(context.primaryColor()) else Color(context.primaryColor()).copy(alpha = 0.5f),
+                                    )
+                                }
+
+                                Button(
+                                    onClick = {
+                                        FolderChooserDialog().also { it.setCallback(this@BlacklistWhitelistDialog) }
+                                            .show(
+                                                childFragmentManager,
+                                                "FOLDER_CHOOSER"
+                                            )
+                                    },
+                                    modifier = Modifier.wrapContentWidth(),
+                                    colors = ButtonColors(
+                                        containerColor = Color(context.primaryColor()),
+                                        contentColor = Color(context.surfaceColor()),
+                                        disabledContainerColor = Color(context.primaryColor()).copy(0.5f),
+                                        disabledContentColor = Color(context.surfaceColor()).copy(0.5f),
+                                    )
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_add_24dp),
+                                        contentDescription = null,
+                                        tint = Color(context.surfaceColor())
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.add_directory),
+                                        color = Color(context.surfaceColor()),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            }
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         }
     }
 
@@ -140,6 +205,11 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
             inclExclDao.insertPath(InclExclEntity(folder.getCanonicalPathSafe(), listType))
             refreshData()
         }
+    }
+
+    private fun showRemoveDialog(item: String) {
+        BlacklistWhitelistRemoveDialog.newInstance(item, listType)
+            .show(childFragmentManager, "REMOVE_DIALOG")
     }
 
     private fun showClearDialog() {
@@ -160,21 +230,12 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
 
     private fun refreshData() {
         lifecycleScope.launch(IO) {
-            paths = inclExclDao.getPaths(listType).map { it.path }
+            val dbPaths = inclExclDao.getPaths(listType).map { it.path }
             withContext(Main) {
-                _binding?.progressIndicator?.isVisible = false
-
-                adapter?.items = arrayListOf(getString(R.string.add_directory)).also {
-                    it.addAll(paths)
-                }
+                isLoading = false
+                paths = dbPaths
             }
         }
-    }
-
-    override fun onDestroy() {
-        _binding = null
-        super.onDestroy()
-        adapter = null
     }
 
     companion object {
@@ -182,6 +243,98 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
 
         fun newInstance(listType: Int): BlacklistWhitelistDialog {
             return BlacklistWhitelistDialog().withArgs {
+                putInt(EXTRA_TYPE, listType)
+            }
+        }
+    }
+}
+
+class BlacklistWhitelistRemoveDialog : BottomSheetDialogFragment() {
+
+    private val path: String by extraNotNull(EXTRA_PATH)
+    private val listType: Int by extraNotNull(EXTRA_TYPE)
+    private val inclExclDao: InclExclDao by inject<InclExclDao>()
+    private val isBlacklist: Boolean
+        get() = listType == InclExclDao.BLACKLIST
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val messageRes = if (isBlacklist) R.string.remove_from_blacklist else R.string.remove_from_whitelist
+
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val context = LocalContext.current
+                val coroutineScope = rememberCoroutineScope()
+                AudioDeckTheme {
+                    ShuffleBottomSheetDialogSurface {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                text = stringResource(messageRes),
+                                color = Color(context.primaryColor()),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { dismiss() }) {
+                                    Text(
+                                        text = stringResource(android.R.string.cancel),
+                                        color = Color(context.primaryColor())
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = {
+                                        coroutineScope.launch(IO) {
+                                            inclExclDao.deletePath(InclExclEntity(path, listType))
+                                            withContext(Main) {
+                                                setFragmentResult(RESULT_KEY, bundleOf())
+                                                dismiss()
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonColors(
+                                        containerColor = Color(context.primaryColor()),
+                                        contentColor = Color(context.surfaceColor()),
+                                        disabledContainerColor = Color(context.primaryColor()).copy(0.5f),
+                                        disabledContentColor = Color(context.surfaceColor()).copy(0.5f),
+                                    )
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.remove_action),
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(context.surfaceColor())
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+    }
+
+    companion object {
+        private const val EXTRA_PATH = "path"
+        private const val EXTRA_TYPE = "type"
+        const val RESULT_KEY = "remove_path_result"
+
+        fun newInstance(path: String, listType: Int): BlacklistWhitelistRemoveDialog {
+            return BlacklistWhitelistRemoveDialog().withArgs {
+                putString(EXTRA_PATH, path)
                 putInt(EXTRA_TYPE, listType)
             }
         }

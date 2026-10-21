@@ -42,6 +42,8 @@ import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.ListPreference
+import androidx.preference.MultiSelectListPreference
+import com.ttop.audiodeck.ui.component.preferences.dialog.MultiSelectionDialog
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
@@ -654,6 +656,13 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     override fun onDisplayPreferenceDialog(preference: Preference) {
         if (preference is ListPreference) {
             val dialogFragment = SingleSelectionDialog.newInstance(preference.key)
+            dialogFragment.setTargetFragment(this, 0)
+            dialogFragment.show(
+                parentFragmentManager,
+                "androidx.preference.PreferenceFragment.DIALOG"
+            )
+        } else if (preference is MultiSelectListPreference) {
+            val dialogFragment = MultiSelectionDialog.newInstance(preference.key)
             dialogFragment.setTargetFragment(this, 0)
             dialogFragment.show(
                 parentFragmentManager,
