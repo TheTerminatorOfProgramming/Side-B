@@ -11,6 +11,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers.IO
@@ -23,6 +24,7 @@ import org.koin.android.ext.android.inject
 class OnboardActivity : AbsBaseActivity() {
 
     private val equalizerManager: EqualizerManager by inject()
+    private val equalizerViewModel: EqualizerViewModel by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +32,13 @@ class OnboardActivity : AbsBaseActivity() {
         val isPermissionRequest = intent.getBooleanExtra(EXTRA_IS_PERMISSION_REQUEST, false)
 
         val contentContainer = findViewById<ViewGroup>(android.R.id.content)
+
+        if (!Preferences.onboardShown) {
+            lifecycleScope.launch(IO) {
+                equalizerManager.resetConfiguration()
+                equalizerViewModel.syncAutoEqDatabase()
+            }
+        }
 
         val currentVersion =
             this.packageManager.getPackageInfo(this.packageName, 0).versionName?.filter { it == '.' || it.isDigit() }
@@ -43,13 +52,7 @@ class OnboardActivity : AbsBaseActivity() {
             AudioDeckTheme {
                 OnboardScreen(
                     onFinish = {
-                        val isFirstOnboard = !Preferences.onboardShown
                         Preferences.onboardShown = true
-                        if (isFirstOnboard) {
-                            lifecycleScope.launch(IO) {
-                                equalizerManager.resetConfiguration()
-                            }
-                        }
                         startActivity(
                             Intent(this, MainActivity::class.java)
                                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

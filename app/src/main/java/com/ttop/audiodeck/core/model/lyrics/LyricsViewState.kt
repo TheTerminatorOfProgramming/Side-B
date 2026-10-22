@@ -2,6 +2,7 @@ package com.ttop.audiodeck.core.model.lyrics
 
 import androidx.compose.runtime.*
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
+import com.ttop.audiodeck.util.Preferences
 import kotlin.math.abs
 
 @Stable
@@ -24,7 +25,7 @@ class LyricsViewState(val lyrics: SyncedLyrics?) {
     private var shouldCrossfade by mutableStateOf(false)
 
     fun updatePosition(newPosition: Long) {
-        position = (newPosition + (lyrics?.offset ?: 0))
+        position = (newPosition + (lyrics?.offset ?: 0) + Preferences.syncedLyricsDelay)
 
         val newLineIndex = findLineIndexAt(position)
         val lineJump = abs(newLineIndex - currentLineIndex)

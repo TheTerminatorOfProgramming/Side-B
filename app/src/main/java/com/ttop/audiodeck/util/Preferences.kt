@@ -138,6 +138,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
 
+    var syncedLyricsDelay: Long
+        get() = preferences.getInt(SYNCED_LYRICS_DELAY, 0).toLong() * 100L
+        set(value) = preferences.edit { putInt(SYNCED_LYRICS_DELAY, (value / 100L).toInt()) }
+
     var isQueueLocked: Boolean
         get() = preferences.getBoolean(LOCKED_QUEUE, true)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
@@ -516,6 +520,7 @@ const val INITIALIZED_WHITELIST = "initialized_whitelist"
 const val USE_APP_BROWSER = "use_app_browser"
 const val MARK_INSTRUMENTAL_TRACKS_BY_TITLE = "mark_instrumental_tracks_by_title"
 const val UNIFIED_NPS = "unified_nps"
+const val SYNCED_LYRICS_DELAY = "synced_lyrics_delay"
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"

@@ -1,16 +1,26 @@
 package com.ttop.audiodeck.ui.screen.lyrics
 
 import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -22,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -33,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -179,7 +191,135 @@ fun CoverLyricsScreen(
                     contentDescription = stringResource(R.string.action_hide_lyrics)
                 )
             }
+
+            if (uiState is LyricsUiState.Synced) {
+                var delayMs by remember(uiState) { mutableLongStateOf(Preferences.syncedLyricsDelay) }
+                var dropdownExpanded by remember { mutableStateOf(false) }
+                val delayOptions = remember { (-500L..500L step 50L).toList() }
+
+                Row(
+                    modifier = Modifier
+                        .wrapContentSize()
+                        .align(Alignment.TopCenter)
+                        .padding(top = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HoldableIconButton(
+                        enabled = delayMs > -500L,
+                        containerColor = playerColorScheme.primary,
+                        contentColor = playerColorScheme.surface,
+                        onClick = {
+                            delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
+                            Preferences.syncedLyricsDelay = delayMs
+                        },
+                        onHold = {
+                            delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
+                            Preferences.syncedLyricsDelay = delayMs
+                        }
+                    ) {
+                        Text("-", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .wrapContentSize()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .background(playerColorScheme.primary, RoundedCornerShape(12.dp))
+                                .clickable { dropdownExpanded = true }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (delayMs > 0) "+$delayMs ms" else "$delayMs ms",
+                                color = playerColorScheme.surface,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = dropdownExpanded,
+                            onDismissRequest = { dropdownExpanded = false },
+                            shape = RoundedCornerShape(16.dp),
+                            containerColor = playerColorScheme.primary
+                        ) {
+                            delayOptions.forEach { option ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = if (option > 0) "+$option ms" else "$option ms",
+                                            color = playerColorScheme.surface,
+                                            fontWeight = if (option == delayMs) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    },
+                                    onClick = {
+                                        delayMs = option
+                                        Preferences.syncedLyricsDelay = delayMs
+                                        dropdownExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    HoldableIconButton(
+                        enabled = delayMs < 500L,
+                        containerColor = playerColorScheme.primary,
+                        contentColor = playerColorScheme.surface,
+                        onClick = {
+                            delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
+                            Preferences.syncedLyricsDelay = delayMs
+                        },
+                        onHold = {
+                            delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
+                            Preferences.syncedLyricsDelay = delayMs
+                        }
+                    ) {
+                        Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun HoldableIconButton(
+    onClick: () -> Unit,
+    onHold: () -> Unit,
+    enabled: Boolean = true,
+    containerColor: Color,
+    contentColor: Color,
+    content: @Composable () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    LaunchedEffect(isPressed, enabled) {
+        if (isPressed && enabled) {
+            delay(400L)
+            while (isPressed && enabled) {
+                onHold()
+                delay(100L)
+            }
+        }
+    }
+
+    FilledIconButton(
+        enabled = enabled,
+        interactionSource = interactionSource,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor.copy(alpha = 0.5f),
+            disabledContentColor = contentColor.copy(alpha = 0.5f)
+        ),
+        onClick = onClick
+    ) {
+        content()
     }
 }
 

@@ -1,4 +1,5 @@
 <resources>
     <dimen name="header_margin_horizontal">28dp</dimen>
     <dimen name="mini_player_height">70dp</dimen>
+    <dimen name="about_height">360dp</dimen>
 </resources>
