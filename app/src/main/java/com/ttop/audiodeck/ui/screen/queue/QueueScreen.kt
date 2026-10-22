@@ -433,6 +433,7 @@ fun QueueScreen(
                 settings = ScrollbarSettings(
                     hideDelayMillis = 3000,
                     thumbMaxLength = 0.1f,
+                    thumbThickness = 9.dp,
                     thumbSelectedColor = if (isFromPlayer) playerColorScheme.primary else Color(
                         context.primaryColor()
                     ),

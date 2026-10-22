@@ -435,15 +435,14 @@ private fun PermissionsStepContent(
         )
     )
 
-    val allPermissions = remember {
+    val nonOptionalPermissions = remember {
         listOf(
             getStoragePermissions(),
             getNearbyDevicesPermissions(),
-            getNotificationsPermission(),
-            getImagesPermission()
+            getNotificationsPermission()
         ).flatten().distinct()
     }
-    val allPermissionsState = rememberMultiplePermissionsState(allPermissions)
+    val nonOptionalPermissionsState = rememberMultiplePermissionsState(nonOptionalPermissions)
 
     OnboardSurface(
         onBackClick = onBackClick,
@@ -454,13 +453,13 @@ private fun PermissionsStepContent(
         description = stringResource(R.string.permissions_subtitle),
         modifier = modifier
     ) {
-        if (!allPermissionsState.allPermissionsGranted) {
+        if (!nonOptionalPermissionsState.allPermissionsGranted) {
             item {
                 Button(
                     onClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        allPermissions.forEach { Preferences.requestedPermissions += it }
-                        allPermissionsState.launchMultiplePermissionRequest()
+                        nonOptionalPermissions.forEach { Preferences.requestedPermissions += it }
+                        nonOptionalPermissionsState.launchMultiplePermissionRequest()
                     },
                     modifier = Modifier
                         .fillMaxWidth()

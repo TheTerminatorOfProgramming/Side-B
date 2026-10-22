@@ -271,6 +271,7 @@ private fun NowPlayingScreenPreferenceContent(
                         Preferences.setNowPlayingTransition(screen, transition)
                     }
                     Preferences.nowPlayingScreen = selectedScreen
+                    Preferences.showLyricsOnCover = false
                     onDismiss()
                 },
                 colors = ButtonColors(

@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -26,6 +28,8 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -114,11 +120,14 @@ fun CoverLyricsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
 
     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
 
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
     val uiState by lyricsViewModel.lyricsUiState.collectAsState()
+
+    var showDelayControls by remember { mutableStateOf(false) }
 
     val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
         initial = PlayerColorScheme.themeColorScheme(context)
@@ -141,58 +150,67 @@ fun CoverLyricsScreen(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            FilledIconButton(
+            val interactionSource1 = remember { MutableInteractionSource() }
+            Box(
                 modifier = Modifier
-                    .wrapContentSize()
-                    .align(Alignment.BottomCenter)
-                    .padding(0.dp, 0.dp, 112.dp, 0.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = playerColorScheme.primary,
-                    contentColor = playerColorScheme.surface
-                ),
-                onClick = onEditorClick
+                    .align(Alignment.BottomStart)
+                    .padding(25.dp, 0.dp, 0.dp, 0.dp)
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(playerColorScheme.primary, CircleShape)
+                    .combinedClickable(
+                        interactionSource = interactionSource1,
+                        indication = ripple(color = playerColorScheme.primary),
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onEditorClick()
+                        },
+                        onLongClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onTagClick()
+                        }
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit_note_24dp),
-                    contentDescription = stringResource(R.string.action_lyrics_editor)
+                    contentDescription = stringResource(R.string.action_lyrics_editor),
+                    tint = playerColorScheme.surface
                 )
             }
 
-            FilledIconButton(
+            val interactionSource2 = remember { MutableInteractionSource() }
+            Box(
                 modifier = Modifier
-                    .wrapContentSize()
-                    .align(Alignment.BottomCenter)
-                    .padding(112.dp, 0.dp, 0.dp, 0.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = playerColorScheme.primary,
-                    contentColor = playerColorScheme.surface
-                ),
-                onClick = onTagClick
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit_24dp),
-                    contentDescription = stringResource(R.string.action_tag_editor)
-                )
-            }
-
-            FilledIconButton(
-                modifier = Modifier
-                    .wrapContentSize()
-                    .align(Alignment.BottomCenter)
-                    .padding(0.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = playerColorScheme.primary,
-                    contentColor = playerColorScheme.surface
-                ),
-                onClick = onCloseClick
+                    .align(Alignment.BottomEnd)
+                    .padding(0.dp, 0.dp, 25.dp, 0.dp)
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(playerColorScheme.primary, CircleShape)
+                    .combinedClickable(
+                        interactionSource = interactionSource2,
+                        indication = ripple(color = playerColorScheme.primary),
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onCloseClick()
+                        },
+                        onLongClick = {
+                            if (uiState is LyricsUiState.Synced) {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showDelayControls = !showDelayControls
+                            }
+                        }
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_close_24dp),
-                    contentDescription = stringResource(R.string.action_hide_lyrics)
+                    contentDescription = stringResource(R.string.action_hide_lyrics),
+                    tint = playerColorScheme.surface
                 )
             }
 
-            if (uiState is LyricsUiState.Synced) {
+            if (uiState is LyricsUiState.Synced && showDelayControls) {
                 var delayMs by remember(uiState) { mutableLongStateOf(Preferences.syncedLyricsDelay) }
                 var dropdownExpanded by remember { mutableStateOf(false) }
                 val delayOptions = remember { (-500L..500L step 50L).toList() }
@@ -200,8 +218,12 @@ fun CoverLyricsScreen(
                 Row(
                     modifier = Modifier
                         .wrapContentSize()
-                        .align(Alignment.TopCenter)
-                        .padding(top = 24.dp),
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 0.dp)
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) {},
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
