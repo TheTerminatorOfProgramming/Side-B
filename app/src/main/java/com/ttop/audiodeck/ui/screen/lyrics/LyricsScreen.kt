@@ -250,7 +250,10 @@ fun CoverLyricsScreen(
                         Box(
                             modifier = Modifier
                                 .background(playerColorScheme.primary, RoundedCornerShape(12.dp))
-                                .clickable { dropdownExpanded = true }
+                                .clickable {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    dropdownExpanded = true
+                                }
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -278,6 +281,7 @@ fun CoverLyricsScreen(
                                         )
                                     },
                                     onClick = {
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                                         delayMs = option
                                         Preferences.syncedLyricsDelay = delayMs
                                         dropdownExpanded = false
@@ -317,6 +321,7 @@ private fun HoldableIconButton(
     contentColor: Color,
     content: @Composable () -> Unit
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -324,6 +329,7 @@ private fun HoldableIconButton(
         if (isPressed && enabled) {
             delay(400L)
             while (isPressed && enabled) {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                 onHold()
                 delay(100L)
             }
@@ -339,7 +345,10 @@ private fun HoldableIconButton(
             disabledContainerColor = containerColor.copy(alpha = 0.5f),
             disabledContentColor = contentColor.copy(alpha = 0.5f)
         ),
-        onClick = onClick
+        onClick = {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+            onClick()
+        }
     ) {
         content()
     }
