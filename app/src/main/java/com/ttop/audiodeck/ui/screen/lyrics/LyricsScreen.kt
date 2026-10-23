@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -112,12 +113,12 @@ fun rememberSmoothPlaybackPosition(
 
 @Composable
 fun CoverLyricsScreen(
+    modifier: Modifier = Modifier,
     lyricsViewModel: LyricsViewModel,
     playerViewModel: PlayerViewModel = koinActivityViewModel(),
     onEditorClick: () -> Unit,
     onTagClick: () -> Unit,
     onCloseClick: () -> Unit,
-    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -127,7 +128,7 @@ fun CoverLyricsScreen(
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
     val uiState by lyricsViewModel.lyricsUiState.collectAsState()
 
-    var showDelayControls by remember { mutableStateOf(false) }
+    var showDelayControls by remember { mutableStateOf(Preferences.showSyncedLyricsDelayControls) }
 
     val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
         initial = PlayerColorScheme.themeColorScheme(context)
@@ -198,6 +199,7 @@ fun CoverLyricsScreen(
                             if (uiState is LyricsUiState.Synced) {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 showDelayControls = !showDelayControls
+                                Preferences.showSyncedLyricsDelayControls = showDelayControls
                             }
                         }
                     ),
@@ -249,12 +251,13 @@ fun CoverLyricsScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .background(playerColorScheme.primary, RoundedCornerShape(12.dp))
+                                .background(playerColorScheme.primary, RoundedCornerShape(20.dp))
                                 .clickable {
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                                     dropdownExpanded = true
                                 }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .width(65.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -268,7 +271,7 @@ fun CoverLyricsScreen(
                         DropdownMenu(
                             expanded = dropdownExpanded,
                             onDismissRequest = { dropdownExpanded = false },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(20.dp),
                             containerColor = playerColorScheme.primary
                         ) {
                             delayOptions.forEach { option ->

@@ -1,5 +1,4 @@
 package com.ttop.audiodeck.ui.component.views
-
 import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
@@ -18,6 +17,8 @@ class TintedNavigationRailView @JvmOverloads constructor(
 
     init {
         if (!isInEditMode) {
+            elevation = 0f
+            outlineProvider = null
             val iconColor = context.colorControlHighlight()
             val iconColor1 = context.primaryColor()
 

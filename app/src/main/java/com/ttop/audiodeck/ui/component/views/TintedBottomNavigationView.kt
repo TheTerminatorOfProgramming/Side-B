@@ -19,6 +19,8 @@ class TintedBottomNavigationView @JvmOverloads constructor(
 
     init {
         if (!isInEditMode) {
+            elevation = 0f
+            outlineProvider = null
             applyInsetter {
                 type(navigationBars = true) {
                     padding(vertical = true)
