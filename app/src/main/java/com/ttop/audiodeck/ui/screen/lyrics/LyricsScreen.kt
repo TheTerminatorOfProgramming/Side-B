@@ -155,7 +155,7 @@ fun CoverLyricsScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(25.dp, 0.dp, 0.dp, 0.dp)
+                    .padding(25.dp, 0.dp, 0.dp, 4.dp)
                     .size(42.dp)
                     .clip(CircleShape)
                     .background(playerColorScheme.primary, CircleShape)
@@ -184,7 +184,7 @@ fun CoverLyricsScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(0.dp, 0.dp, 25.dp, 0.dp)
+                    .padding(0.dp, 0.dp, 25.dp, 4.dp)
                     .size(42.dp)
                     .clip(CircleShape)
                     .background(playerColorScheme.primary, CircleShape)
