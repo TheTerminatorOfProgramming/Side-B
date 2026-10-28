@@ -116,6 +116,20 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                     }
                 }
             }
+        }else {
+            launchAndRepeatWithViewLifecycle {
+                playerViewModel.queueFlow.collect {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = dip(R.dimen.mini_player_height)
+                        }
+                    } else {
+                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                            bottomMargin = 0
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -57,8 +57,6 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Genres)
-
-        checkForMargins(recyclerView)
     }
 
     override fun createLayoutManager(): GridLayoutManager {

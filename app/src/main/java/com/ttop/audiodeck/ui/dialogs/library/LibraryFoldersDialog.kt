@@ -18,8 +18,8 @@
 package com.ttop.audiodeck.ui.dialogs.library
 
 import android.app.Dialog
-import android.content.DialogInterface
 import android.os.Bundle
+import android.os.Environment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +42,6 @@ import androidx.fragment.app.setFragmentResult
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.data.local.room.InclExclEntity
@@ -64,12 +63,9 @@ import java.io.File
 /**
  * @author Christians M. A. (mardous)
  */
-class BlacklistWhitelistDialog : BottomSheetDialogFragment(), FolderCallback {
+class LibraryFoldersDialog : BottomSheetDialogFragment(), FolderCallback {
 
-    private val listType: Int by extraNotNull(EXTRA_TYPE)
     private val inclExclDao: InclExclDao by inject<InclExclDao>()
-    private val isBlacklist: Boolean
-        get() = listType == InclExclDao.BLACKLIST
 
     private var paths by mutableStateOf(listOf<String>())
     private var isLoading by mutableStateOf(true)
@@ -78,15 +74,16 @@ class BlacklistWhitelistDialog : BottomSheetDialogFragment(), FolderCallback {
         super.onCreate(savedInstanceState)
         val folderChooserDialog = childFragmentManager.findFragmentByTag("FOLDER_CHOOSER") as FolderChooserDialog?
         folderChooserDialog?.setCallback(this)
-        childFragmentManager.setFragmentResultListener(BlacklistWhitelistRemoveDialog.RESULT_KEY, this) { _, _ ->
+        childFragmentManager.setFragmentResultListener(LibraryFolderRemoveDialog.RESULT_KEY, this) { _, _ ->
+            refreshData()
+        }
+        childFragmentManager.setFragmentResultListener(LibraryFolderClearDialog.RESULT_KEY, this) { _, _ ->
             refreshData()
         }
         refreshData()
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val titleRes = if (isBlacklist) R.string.blacklist_title else R.string.whitelist_title
-
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -99,7 +96,7 @@ class BlacklistWhitelistDialog : BottomSheetDialogFragment(), FolderCallback {
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Text(
-                                text = stringResource(titleRes),
+                                text = stringResource(R.string.choose_library_folders_title),
                                 color = Color(context.primaryColor()),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
@@ -160,7 +157,7 @@ class BlacklistWhitelistDialog : BottomSheetDialogFragment(), FolderCallback {
 
                                 Button(
                                     onClick = {
-                                        FolderChooserDialog().also { it.setCallback(this@BlacklistWhitelistDialog) }
+                                        FolderChooserDialog().also { it.setCallback(this@LibraryFoldersDialog) }
                                             .show(
                                                 childFragmentManager,
                                                 "FOLDER_CHOOSER"
@@ -202,71 +199,59 @@ class BlacklistWhitelistDialog : BottomSheetDialogFragment(), FolderCallback {
 
     override fun onFolderSelection(dialog: FolderChooserDialog, folder: File) {
         lifecycleScope.launch(IO) {
-            inclExclDao.insertPath(InclExclEntity(folder.getCanonicalPathSafe(), listType))
+            inclExclDao.insertWhitelistPath(InclExclEntity(folder.getCanonicalPathSafe(), InclExclDao.WHITELIST))
             refreshData()
         }
     }
 
     private fun showRemoveDialog(item: String) {
-        BlacklistWhitelistRemoveDialog.newInstance(item, listType)
+        LibraryFolderRemoveDialog.newInstance(item)
             .show(childFragmentManager, "REMOVE_DIALOG")
     }
 
     private fun showClearDialog() {
         if (paths.isEmpty()) return
-
-        val messageRes = if (isBlacklist) R.string.do_you_want_to_clear_the_blacklist else R.string.do_you_want_to_clear_the_whitelist
-        MaterialAlertDialogBuilder(requireContext())
-            .setMessage(messageRes)
-            .setPositiveButton(R.string.clear_action) { _: DialogInterface, _: Int ->
-                lifecycleScope.launch(IO) {
-                    inclExclDao.clearPaths(listType)
-                    refreshData()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        LibraryFolderClearDialog.newInstance()
+            .show(childFragmentManager, "CLEAR_DIALOG")
     }
 
     private fun refreshData() {
         lifecycleScope.launch(IO) {
-            val dbPaths = inclExclDao.getPaths(listType).map { it.path }
+            var dbPaths = inclExclDao.whitelistPaths().map { it.path }
+            if (dbPaths.isEmpty()) {
+                val defaultFolder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)?.canonicalPath
+                    ?: "/storage/emulated/0/Music"
+                inclExclDao.insertWhitelistPath(InclExclEntity(defaultFolder, InclExclDao.WHITELIST))
+                dbPaths = listOf(defaultFolder)
+            }
             withContext(Main) {
                 isLoading = false
                 paths = dbPaths
             }
         }
     }
-
-    companion object {
-        private const val EXTRA_TYPE = "type"
-
-        fun newInstance(listType: Int): BlacklistWhitelistDialog {
-            return BlacklistWhitelistDialog().withArgs {
-                putInt(EXTRA_TYPE, listType)
-            }
-        }
-    }
 }
 
-class BlacklistWhitelistRemoveDialog : BottomSheetDialogFragment() {
+class LibraryFolderRemoveDialog : BottomSheetDialogFragment() {
 
     private val path: String by extraNotNull(EXTRA_PATH)
-    private val listType: Int by extraNotNull(EXTRA_TYPE)
     private val inclExclDao: InclExclDao by inject<InclExclDao>()
-    private val isBlacklist: Boolean
-        get() = listType == InclExclDao.BLACKLIST
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val messageRes = if (isBlacklist) R.string.remove_from_blacklist else R.string.remove_from_whitelist
-
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val context = LocalContext.current
                 val coroutineScope = rememberCoroutineScope()
                 AudioDeckTheme {
-                    ShuffleBottomSheetDialogSurface {
+                    ShuffleBottomSheetDialogSurface(
+                        title = {
+                            Text(
+                                text = stringResource(R.string.choose_library_folders_title),
+                                color = Color(context.primaryColor())
+                            )
+                        }
+                    ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -274,7 +259,7 @@ class BlacklistWhitelistRemoveDialog : BottomSheetDialogFragment() {
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Text(
-                                text = stringResource(messageRes),
+                                text = stringResource(R.string.remove_library_folder),
                                 color = Color(context.primaryColor()),
                                 style = MaterialTheme.typography.bodyLarge
                             )
@@ -294,7 +279,7 @@ class BlacklistWhitelistRemoveDialog : BottomSheetDialogFragment() {
                                 Button(
                                     onClick = {
                                         coroutineScope.launch(IO) {
-                                            inclExclDao.deletePath(InclExclEntity(path, listType))
+                                            inclExclDao.deletePath(InclExclEntity(path, InclExclDao.WHITELIST))
                                             withContext(Main) {
                                                 setFragmentResult(RESULT_KEY, bundleOf())
                                                 dismiss()
@@ -329,14 +314,100 @@ class BlacklistWhitelistRemoveDialog : BottomSheetDialogFragment() {
 
     companion object {
         private const val EXTRA_PATH = "path"
-        private const val EXTRA_TYPE = "type"
         const val RESULT_KEY = "remove_path_result"
 
-        fun newInstance(path: String, listType: Int): BlacklistWhitelistRemoveDialog {
-            return BlacklistWhitelistRemoveDialog().withArgs {
+        fun newInstance(path: String): LibraryFolderRemoveDialog {
+            return LibraryFolderRemoveDialog().withArgs {
                 putString(EXTRA_PATH, path)
-                putInt(EXTRA_TYPE, listType)
             }
+        }
+    }
+}
+
+class LibraryFolderClearDialog : BottomSheetDialogFragment() {
+
+    private val inclExclDao: InclExclDao by inject<InclExclDao>()
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val context = LocalContext.current
+                val coroutineScope = rememberCoroutineScope()
+                AudioDeckTheme {
+                    ShuffleBottomSheetDialogSurface(
+                        title = {
+                            Text(
+                                text = stringResource(R.string.choose_library_folders_title),
+                                color = Color(context.primaryColor())
+                            )
+                        }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.clear_library_folders),
+                                color = Color(context.primaryColor()),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { dismiss() }) {
+                                    Text(
+                                        text = stringResource(android.R.string.cancel),
+                                        color = Color(context.primaryColor())
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = {
+                                        coroutineScope.launch(IO) {
+                                            inclExclDao.clearPaths(InclExclDao.WHITELIST)
+                                            withContext(Main) {
+                                                setFragmentResult(RESULT_KEY, bundleOf())
+                                                dismiss()
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonColors(
+                                        containerColor = Color(context.primaryColor()),
+                                        contentColor = Color(context.surfaceColor()),
+                                        disabledContainerColor = Color(context.primaryColor()).copy(0.5f),
+                                        disabledContentColor = Color(context.surfaceColor()).copy(0.5f),
+                                    )
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.clear_action),
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(context.surfaceColor())
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+    }
+
+    companion object {
+        const val RESULT_KEY = "clear_paths_result"
+
+        fun newInstance(): LibraryFolderClearDialog {
+            return LibraryFolderClearDialog()
         }
     }
 }

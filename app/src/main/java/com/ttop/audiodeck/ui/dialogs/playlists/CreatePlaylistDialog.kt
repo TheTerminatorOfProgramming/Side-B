@@ -18,107 +18,98 @@
 package com.ttop.audiodeck.ui.dialogs.playlists
 
 import android.app.Dialog
-import android.content.DialogInterface
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.fragment.app.DialogFragment
-import coil3.load
-import coil3.size.Precision
-import coil3.size.Scale
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.coil.DEFAULT_PLAYLIST_IMAGE
-import com.ttop.audiodeck.coil.placeholderDrawableRes
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.databinding.DialogCreatePlaylistBinding
 import com.ttop.audiodeck.extensions.EXTRA_SONGS
 import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.withArgs
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
+import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.getValue
 
-class CreatePlaylistDialog : DialogFragment() {
+class CreatePlaylistDialog : BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val songs: List<Song> by extraNotNull(EXTRA_SONGS, arrayListOf())
 
-    private var _binding: DialogCreatePlaylistBinding? = null
-    private val binding get() = _binding!!
-
     private var callback: PlaylistCreatedCallback? = null
-    private var selectedCoverUri: Uri? = null
+    private var selectedCoverUri by mutableStateOf<Uri?>(null)
 
-    private val imagePickerLauncher = 
+    private val imagePickerLauncher =
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 selectedCoverUri = uri
-                loadCoverImage(uri)
             }
         }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        _binding = DialogCreatePlaylistBinding.inflate(layoutInflater)
-
-        setupViews()
-        return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.new_playlist_title)
-            .setView(binding.root)
-            .setPositiveButton(R.string.create_action, null)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create().apply {
-                setOnShowListener { 
-                    getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                        createPlaylist()
-                    }
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    CreatePlaylistBottomSheet(
+                        songs = songs,
+                        selectedCoverUri = selectedCoverUri,
+                        onSelectCoverClick = {
+                            imagePickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        onCreateClick = { name, description ->
+                            createPlaylist(name, description)
+                        },
+                        onCancelClick = {
+                            dismiss()
+                        }
+                    )
                 }
             }
-    }
-
-    private fun setupViews() {
-        binding.message.text = if (songs.isEmpty()) {
-            getString(R.string.create_a_playlist)
-        } else if (songs.size == 1) {
-            getString(R.string.create_a_playlist_with_one_song)
-        } else {
-            getString(R.string.create_a_playlist_with_x_songs, songs.size)
-        }
-        // Set up cover image selection
-        binding.selectCoverFab.setOnClickListener {
-            imagePickerLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
         }
 
-        // Load default playlist image
-        loadCoverImage(null)
-    }
-
-    private fun loadCoverImage(uri: Uri?) {
-        binding.playlistCoverImage.load(uri) {
-            placeholderDrawableRes(binding.playlistCoverImage.context, DEFAULT_PLAYLIST_IMAGE)
-            precision(Precision.INEXACT)
-            scale(Scale.FILL)
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         }
     }
 
-    private fun createPlaylist() {
-        val playlistName = binding.playlistNameEditText.text?.toString()?.trim()
-        if (playlistName.isNullOrBlank()) {
-            binding.playlistNameLayout.error = getString(R.string.playlist_name_cannot_be_empty)
-            return
-        }
-
-        val description = binding.playlistDescriptionEditText.text?.toString()?.trim()
+    private fun createPlaylist(playlistName: String, description: String) {
         val customCoverUri = selectedCoverUri?.toString()
-
-        // Use the new createCustomPlaylist method
         libraryViewModel.createCustomPlaylist(
             playlistName = playlistName,
             customCoverUri = customCoverUri,
-            description = if (description.isNullOrEmpty()) null else description,
+            description = description.ifBlank { null },
             songs = songs
         ).observe(this) { result ->
             if (result.isWorking) {
@@ -142,11 +133,6 @@ class CreatePlaylistDialog : DialogFragment() {
         fun playlistCreated()
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
-    }
-
     companion object {
         fun create(song: Song) = create(listOf(song))
 
@@ -156,6 +142,166 @@ class CreatePlaylistDialog : DialogFragment() {
             }
             return CreatePlaylistDialog().withArgs {
                 putParcelableArrayList(EXTRA_SONGS, ArrayList(songs))
+            }
+        }
+    }
+}
+
+@Composable
+fun CreatePlaylistBottomSheet(
+    songs: List<Song>,
+    selectedCoverUri: Uri?,
+    onSelectCoverClick: () -> Unit,
+    onCreateClick: (String, String) -> Unit,
+    onCancelClick: () -> Unit
+) {
+    val context = LocalContext.current
+
+    var playlistName by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var nameError by remember { mutableStateOf(false) }
+
+    val subtitleText = when {
+        songs.isEmpty() -> stringResource(R.string.create_a_playlist)
+        songs.size == 1 -> stringResource(R.string.create_a_playlist_with_one_song)
+        else -> stringResource(R.string.create_a_playlist_with_x_songs, songs.size)
+    }
+
+    BottomSheetDialogSurface(
+        isFromPlayer = false,
+        playerColorScheme = PlayerColorScheme.themeColorScheme(context),
+        title = {
+            Text(
+                stringResource(R.string.new_playlist_title),
+                color = Color(context.primaryColor())
+            )
+        },
+        titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = subtitleText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(context.primaryColor())
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(onClick = onSelectCoverClick),
+                contentAlignment = Alignment.Center
+            ) {
+                MediaImage(
+                    model = selectedCoverUri,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .size(32.dp)
+                        .background(Color(context.primaryColor()), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_edit_24dp),
+                        contentDescription = null,
+                        tint = Color(context.surfaceColor()),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = playlistName,
+                onValueChange = {
+                    playlistName = it
+                    if (it.isNotBlank()) nameError = false
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(context.primaryColor()),
+                    focusedTextColor = Color(context.primaryColor()),
+                    focusedLabelColor = Color(context.primaryColor()),
+                    focusedPrefixColor = Color(context.primaryColor()),
+                    focusedSuffixColor = Color(context.primaryColor()),
+                    unfocusedBorderColor = Color(context.primaryColor()),
+                    unfocusedTextColor = Color(context.primaryColor()),
+                    unfocusedLabelColor = Color(context.primaryColor()),
+                    unfocusedPrefixColor = Color(context.primaryColor()),
+                    unfocusedSuffixColor = Color(context.primaryColor())
+                ),
+                label = { Text(stringResource(R.string.playlist_name_empty)) },
+                isError = nameError,
+                supportingText = {
+                    if (nameError) {
+                        Text(
+                            text = stringResource(R.string.playlist_name_cannot_be_empty),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(context.primaryColor()),
+                    focusedTextColor = Color(context.primaryColor()),
+                    focusedLabelColor = Color(context.primaryColor()),
+                    focusedPrefixColor = Color(context.primaryColor()),
+                    focusedSuffixColor = Color(context.primaryColor()),
+                    unfocusedBorderColor = Color(context.primaryColor()),
+                    unfocusedTextColor = Color(context.primaryColor()),
+                    unfocusedLabelColor = Color(context.primaryColor()),
+                    unfocusedPrefixColor = Color(context.primaryColor()),
+                    unfocusedSuffixColor = Color(context.primaryColor())
+                ),
+                label = { Text(stringResource(R.string.playlist_description_hint)) },
+                singleLine = false,
+                maxLines = 3,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onCancelClick) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        if (playlistName.isBlank()) {
+                            nameError = true
+                        } else {
+                            onCreateClick(playlistName.trim(), description.trim())
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(context.primaryColor()),
+                        contentColor = Color(context.surfaceColor())
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.create_action),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

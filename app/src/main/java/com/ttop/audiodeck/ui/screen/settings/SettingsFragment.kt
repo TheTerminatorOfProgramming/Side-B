@@ -70,29 +70,30 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedbackForSwitch
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.preferences.ButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
 import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
-import com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
-import com.ttop.audiodeck.ui.dialogs.library.BlacklistWhitelistDialog
+import com.ttop.audiodeck.ui.dialogs.library.LibraryFoldersDialog
 import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
-import com.ttop.audiodeck.util.BLACKLIST_ENABLED
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
+import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
+import com.ttop.audiodeck.util.ENABLE_DASHBOARD
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
 import com.ttop.audiodeck.util.EXTRA_INFO
@@ -120,7 +121,6 @@ import com.ttop.audiodeck.util.USE_APP_BROWSER
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
-import com.ttop.audiodeck.util.WHITELIST_ENABLED
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -370,32 +370,14 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchWithButtonPreference>(WHITELIST_ENABLED)?.apply {
-            setButtonPressedListener(object : SwitchWithButtonPreference.OnButtonPressedListener {
+        val chooseLibraryFoldersPref = findPreference<ButtonPreference>(CHOOSE_LIBRARY_FOLDERS)
+        chooseLibraryFoldersPref?.apply {
+            setButtonPressedListener(object : ButtonPreference.OnButtonPressedListener {
                 override fun onButtonPressed() {
                     view?.performHapticFeedback()
-                    showLibraryFolderSelector(InclExclDao.WHITELIST)
+                    showLibraryFolderSelector()
                 }
             })
-        }
-
-        findPreference<SwitchWithButtonPreference>(BLACKLIST_ENABLED)?.apply {
-            setButtonPressedListener(object : SwitchWithButtonPreference.OnButtonPressedListener {
-                override fun onButtonPressed() {
-                    view?.performHapticFeedback()
-                    showLibraryFolderSelector(InclExclDao.BLACKLIST)
-                }
-            })
-        }
-
-        findPreference<SwitchPreferenceCompat>(WHITELIST_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(BLACKLIST_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
         }
 
         //NOW PLAYING
@@ -589,6 +571,10 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         //EXPERIMENTAL
+        findPreference<SwitchPreferenceCompat>(ENABLE_DASHBOARD)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
 
         //UPDATE
         findPreference<SwitchPreferenceCompat>(RERUN_ONBOARD_AFTER_UPDATE)?.setOnPreferenceChangeListener { _, newValue ->
@@ -693,9 +679,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             getString(Preferences.nowPlayingScreen.titleRes)
     }
 
-    private fun showLibraryFolderSelector(type: Int) {
-        BlacklistWhitelistDialog.newInstance(type)
-            .show(childFragmentManager, "LIBRARY_PATHS_PREFERENCE")
+    private fun showLibraryFolderSelector() {
+        LibraryFoldersDialog().show(childFragmentManager, "LIBRARY_PATHS_PREFERENCE")
     }
 
     private fun clearImageLoaderCache() = lifecycleScope.launch(Dispatchers.IO) {

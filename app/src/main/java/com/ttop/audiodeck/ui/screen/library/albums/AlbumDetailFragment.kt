@@ -23,7 +23,6 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
@@ -32,7 +31,6 @@ import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import coil3.request.crossfade
-import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
 import com.ttop.audiodeck.R
@@ -66,10 +64,6 @@ import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.ui.component.views.AudioDeckHexagonShapeableImageView
-import com.ttop.audiodeck.ui.component.views.AudioDeckOctagonShapeableImageView
-import com.ttop.audiodeck.ui.component.views.AudioDeckPentagonShapeableImageView
-import com.ttop.audiodeck.ui.component.views.AudioDeckRoundShapeableImageView
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf

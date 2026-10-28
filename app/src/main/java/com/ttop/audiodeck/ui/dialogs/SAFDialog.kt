@@ -18,25 +18,36 @@
 package com.ttop.audiodeck.ui.dialogs
 
 import android.app.Dialog
-import android.content.DialogInterface
 import android.net.Uri
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.DialogFragment
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.files.saveTreeUri
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
-class SAFDialog : DialogFragment() {
+class SAFDialog : BottomSheetDialogFragment() {
 
     private lateinit var documentTreeLauncher: ActivityResultLauncher<Uri?>
 
@@ -57,31 +68,28 @@ class SAFDialog : DialogFragment() {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val title = SpannableString(ContextCompat.getString(requireContext(), R.string.saf_access_required_title))
-        title.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        val text = SpannableString(ContextCompat.getString(requireContext(), R.string.saf_access_required_message))
-        text.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        return MaterialAlertDialogBuilder(requireActivity())
-            .setTitle(title)
-            .setMessage(text)
-            .setPositiveButton(R.string.saf_show_files_button, null)
-            .create { dialog ->
-                dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
-                    documentTreeLauncher.launch(null)
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    SAFBottomSheet(
+                        onShowFilesClick = {
+                            documentTreeLauncher.launch(null)
+                            dismiss()
+                        },
+                        onCancelClick = {
+                            listener?.onSAFResult(null)
+                            dismiss()
+                        }
+                    )
                 }
             }
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     private val listener: SAFResultListener?
@@ -96,6 +104,64 @@ class SAFDialog : DialogFragment() {
 
         fun <T> show(fragment: T) where T : Fragment, T : SAFResultListener? {
             SAFDialog().show(fragment.childFragmentManager, TAG)
+        }
+    }
+}
+
+@Composable
+fun SAFBottomSheet(
+    onShowFilesClick: () -> Unit,
+    onCancelClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val primaryColor = Color(context.primaryColor())
+    val surfaceColor = Color(context.surfaceColor())
+
+    ShuffleBottomSheetDialogSurface(
+        title = {
+            Text(
+                stringResource(R.string.saf_access_required_title),
+                color = primaryColor
+            )
+        },
+        titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.saf_access_required_message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = primaryColor
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onCancelClick) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = onShowFilesClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = primaryColor,
+                        contentColor = surfaceColor
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.saf_show_files_button),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }

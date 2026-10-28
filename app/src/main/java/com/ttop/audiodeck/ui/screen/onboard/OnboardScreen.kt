@@ -131,6 +131,7 @@ private const val PLACEHOLDER = "%s"
 enum class OnboardStep {
     WELCOME,
     PERMISSIONS,
+    CONTROLS,
     CONFIGURATION
 }
 
@@ -157,7 +158,8 @@ fun OnboardScreen(
 
     BackHandler {
         when (currentStep) {
-            OnboardStep.CONFIGURATION -> goToStep(OnboardStep.PERMISSIONS, onBackToExit)
+            OnboardStep.CONFIGURATION -> goToStep(OnboardStep.CONTROLS, onBackToExit)
+            OnboardStep.CONTROLS -> goToStep(OnboardStep.PERMISSIONS, onBackToExit)
             OnboardStep.PERMISSIONS -> goToStep(OnboardStep.WELCOME, onBackToExit)
             OnboardStep.WELCOME -> onBackToExit()
         }
@@ -210,9 +212,22 @@ fun OnboardScreen(
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.CONFIGURATION)
+                                goToStep(OnboardStep.CONTROLS)
                             },
                             onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
+                        )
+                    }
+
+                    OnboardStep.CONTROLS -> {
+                        ControlsStepContent(
+                            canGoBack = availableSteps.any { it < OnboardStep.CONTROLS },
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.CONFIGURATION)
+                            },
+                            onBackClick = { goToStep(OnboardStep.PERMISSIONS, onBackToExit) }
                         )
                     }
 
@@ -545,6 +560,40 @@ private fun GrantedBadge() {
             Text(
                 text = stringResource(R.string.granted),
                 style = MaterialTheme.typography.labelMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun ControlsStepContent(
+    canGoBack: Boolean,
+    onNextClick: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val items = listOf(
+        Triple(R.string.guide_item_miniplayer_title, R.string.guide_item_miniplayer_desc, R.drawable.ic_music_note_24dp),
+        Triple(R.string.guide_item_menu_fab_title, R.string.guide_item_menu_fab_desc, R.drawable.ic_more_vert_24dp),
+        Triple(R.string.guide_item_dashboard_title, R.string.guide_item_dashboard_desc, R.drawable.ic_dashboard_24dp),
+        Triple(R.string.guide_item_queue_title, R.string.guide_item_queue_desc, R.drawable.ic_queue_music_24dp)
+    )
+
+    OnboardSurface(
+        onBackClick = onBackClick,
+        onContinueClick = onNextClick,
+        canGoBack = canGoBack,
+        title = stringResource(R.string.controls_guide_title),
+        description = stringResource(R.string.controls_guide_subtitle),
+        modifier = modifier
+    ) {
+        itemsIndexed(items) { index, (titleRes, descRes, iconRes) ->
+            OnboardPreference(
+                title = stringResource(titleRes),
+                summary = stringResource(descRes),
+                shapes = ListItemDefaults.segmentedShapes(index, items.size),
+                leadingIcon = painterResource(iconRes),
+                leadingIconTint = MaterialTheme.colorScheme.surface
             )
         }
     }

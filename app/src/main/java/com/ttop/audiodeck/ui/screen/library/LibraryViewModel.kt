@@ -63,7 +63,6 @@ class LibraryViewModel(
 
     init {
         viewModelScope.launch(IO) {
-            initializeBlacklist()
             initializeWhitelist()
             deleteMissingContent()
         }
@@ -232,11 +231,6 @@ class LibraryViewModel(
             .toTypedArray()
 
         return scanPaths(context, storageRoots)
-    }
-
-    fun blacklistPath(file: File) = viewModelScope.launch(IO) {
-        inclExclDao.insertPath(InclExclEntity(file.getCanonicalPathSafe(), InclExclDao.BLACKLIST))
-        forceReload(ReloadType.Folders)
     }
 
     fun listSongsFromFiles(
@@ -488,17 +482,10 @@ class LibraryViewModel(
         repository.deleteSongs(songs)
     }
 
-    private suspend fun initializeBlacklist() {
-        if (!Preferences.initializedBlacklist) {
-            repository.initializeBlacklist()
-            Preferences.initializedBlacklist = true
-        }
-    }
-
     private suspend fun initializeWhitelist() {
         if (!Preferences.initializedWhitelist) {
             repository.initializeWhitelist()
-            Preferences.initializedBlacklist = true
+            Preferences.initializedWhitelist = true
         }
     }
 

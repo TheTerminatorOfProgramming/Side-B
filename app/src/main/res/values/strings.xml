@@ -222,6 +222,7 @@
     <!--Settings -->
     <string name="advanced_lyrics_title">Advanced Lyrics</string>
     <string name="advanced_title">Advanced</string>
+    <string name="experimental_summary">All options listed in this section are in BETA and need further testing</string>
     <string name="experimental_title">Experimental</string>
     <string name="library_title">Library &amp; UI</string>
     <string name="lyrics_preferences_title">Lyrics</string>
@@ -234,7 +235,7 @@
 
     <!-- Preference headers -->
     <string name="danger_zone_header">Danger zone</string>
-    <string name="exclusion_header">Exclusions</string>
+    <string name="exclusion_header">Folders &amp; Exclusions</string>
     <string name="help_header">Help</string>
     <string name="images_header">Images</string>
     <string name="lastfm_title">Last.fm</string>
@@ -253,14 +254,13 @@
     <string name="scan_media_title">Scan Media</string>
 
     <!-- Library preferences -->
-    <string name="blacklist_summary">The content of blacklisted folders is hidden from your library</string>
-    <string name="blacklist_title">Blacklist</string>
+    <string name="library_filter_mode_title">Library Filter Mode</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder</string>
     <string name="recursive_folder_actions_title">Actions Affecting Subfolders</string>
     <string name="trash_music_summary">Send deleted files to trash</string>
     <string name="trash_music_title">Send To Trash</string>
-    <string name="whitelist_summary">Only the content of whitelisted folders is shown in your library</string>
-    <string name="whitelist_title">Whitelist</string>
+    <string name="remove_library_folder">Do you want to remove this folder from your library folders?</string>
+    <string name="clear_library_folders">Do you want to clear all library folders?</string>
 
     <!-- Network preferences -->
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files</string>
@@ -522,7 +522,6 @@
     <string name="bit_perfect_info">Bit-Perfect: %1$s | %2$s</string>
     <string name="bit_perfect_is_active">Bit-perfect is active</string>
     <string name="bit_perfect_title">Bit-Perfect Audio</string>
-    <string name="blacklist_directory">Blacklist directory</string>
     <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck</string>
     <string name="cannot_share_this_backup">Cannot share this backup</string>
@@ -584,8 +583,6 @@
     <string name="disabled">Disabled</string>
     <string name="disc">Disc</string>
     <string name="disc_total">Total Discs</string>
-    <string name="do_you_want_to_clear_the_blacklist">Do you want to clear the blacklist?</string>
-    <string name="do_you_want_to_clear_the_whitelist">Do you want to clear the whitelist?</string>
     <string name="download_image">Download image</string>
     <string name="empty_label">Empty</string>
     <string name="every_day">Every Day</string>
@@ -730,8 +727,6 @@
     <string name="release_years_label">Years</string>
     <string name="remove_action">Remove</string>
     <string name="remove_cover">Remove cover</string>
-    <string name="remove_from_blacklist">Do you want to remove this directory from the blacklist?</string>
-    <string name="remove_from_whitelist">Do you want to remove this directory from the whitelist?</string>
     <string name="remove_song_from_playlist_title">Remove track from playlist</string>
     <string name="remove_song_x_from_playlist"><![CDATA[Remove the track <b>%1$s</b> from the playlist?]]></string>
     <string name="remove_songs_from_playlist_title">Remove tracks from playlist</string>
@@ -836,4 +831,19 @@
     <string name="you_cannot_select_more_than_7_categories">You can\'t select more than 7 categories</string>
     <string name="you_have_to_select_at_least_two_categories">You have to select at least two categories including settings</string>
     <string name="zoom_out">Zoom Out</string>
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_summary">Enable the use of dashboard</string>
+    <string name="choose_library_folders_title">Choose Library Folders</string>
+    <string name="choose_library_folders_summary">Select folders on your device to include in your music library</string>
+    <string name="controls_guide_title">Basic Controls &amp; Features</string>
+    <string name="controls_guide_subtitle">Learn how to navigate and control AudioDeck</string>
+    <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
+    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the immersive full-screen music player.</string>
+    <string name="guide_item_menu_fab_title">Quick Menu Button</string>
+    <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and options.</string>
+    <string name="guide_item_dashboard_title">Dashboard</string>
+    <string name="guide_item_dashboard_desc">Enable Dashboard from the player menu for a large car and bedside clock display.</string>
+    <string name="guide_item_queue_title">Playing Queue</string>
+    <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
+    <string name="playback_owned_by_other">Playback is controlled by another connection</string>
 </resources>

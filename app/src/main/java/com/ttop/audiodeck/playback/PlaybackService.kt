@@ -173,10 +173,106 @@ class PlaybackService :
         }
     }
 
-    private val bluetoothResumeRunnable = Runnable {
-        if (Preferences.playOnBluetoothConnect && !player.isPlaying && !player.currentTimeline.isEmpty) {
-            resumePlayback()
+    // ---- Playback ownership arbitration (Bluetooth vs Android Auto) -------------------------------
+    private enum class PlaybackSource { BLUETOOTH, ANDROID_AUTO, LOCAL }
+
+    @Volatile
+    private var playbackOwner: PlaybackSource? = null
+
+    @Volatile
+    private var aaAutoResumeArmed = true
+
+    private fun sourceOf(controller: MediaSession.ControllerInfo): PlaybackSource = when {
+        controller.uid == Process.myUid() -> PlaybackSource.LOCAL
+        controller.packageName == "com.android.bluetooth" -> PlaybackSource.BLUETOOTH
+        else -> PlaybackSource.ANDROID_AUTO
+    }
+
+    private fun releaseOwnership() {
+        playbackOwner = null
+    }
+
+    private fun notifyRejected(controller: MediaSession.ControllerInfo) {
+        runCatching {
+            mediaSession?.sendError(
+                controller,
+                SessionError(SessionError.ERROR_INVALID_STATE, getString(R.string.playback_owned_by_other))
+            )
         }
+    }
+
+    override fun onPlayerCommandRequest(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        playerCommand: Int
+    ): Int {
+        val src = sourceOf(controller)
+        if (src != PlaybackSource.LOCAL &&
+            (playerCommand == Player.COMMAND_PLAY_PAUSE ||
+                playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
+                playerCommand == Player.COMMAND_PREPARE)
+        ) {
+            val owner = playbackOwner
+            if (owner != null && owner != src) {
+                notifyRejected(controller)
+                return SessionResult.RESULT_ERROR_PERMISSION_DENIED
+            }
+            val isStart = playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
+                (playerCommand == Player.COMMAND_PLAY_PAUSE && !player.isPlaying)
+            if (owner == null && isStart) {
+                playbackOwner = src
+            }
+        }
+        return super.onPlayerCommandRequest(session, controller, playerCommand)
+    }
+
+    override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+        super.onPostConnect(session, controller)
+        if (sourceOf(controller) == PlaybackSource.ANDROID_AUTO &&
+            playbackOwner == null &&
+            aaAutoResumeArmed &&
+            !player.isPlaying &&
+            Preferences.playOnBluetoothConnect
+        ) {
+            aaAutoResumeArmed = false
+            playbackOwner = PlaybackSource.ANDROID_AUTO
+            player.play()
+        }
+    }
+
+    override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+        if (sourceOf(controller) == PlaybackSource.ANDROID_AUTO) {
+            val aaStillConnected = mediaSession?.connectedControllers.orEmpty()
+                .any { it != controller && sourceOf(it) == PlaybackSource.ANDROID_AUTO }
+            if (!aaStillConnected) {
+                aaAutoResumeArmed = true
+                if (playbackOwner == PlaybackSource.ANDROID_AUTO) {
+                    if (Preferences.playOnBluetoothConnect) player.pause()
+                    releaseOwnership()
+                }
+            }
+        }
+        super.onDisconnected(session, controller)
+    }
+
+    private fun onBluetoothConnected() {
+        if (playbackOwner == PlaybackSource.ANDROID_AUTO) return
+        if (Preferences.playOnBluetoothConnect) {
+            if (playbackOwner == null) playbackOwner = PlaybackSource.BLUETOOTH
+            player.play()
+        }
+    }
+
+    private fun onBluetoothDisconnected() {
+        if (playbackOwner == PlaybackSource.ANDROID_AUTO) return
+        if (Preferences.playOnBluetoothConnect) {
+            player.pause()
+            if (playbackOwner == PlaybackSource.BLUETOOTH) releaseOwnership()
+        }
+    }
+
+    private val bluetoothResumeRunnable = Runnable {
+        onBluetoothConnected()
     }
 
     private fun resumePlayback() {
@@ -342,6 +438,7 @@ class PlaybackService :
         }
         audioOutputObserver.onBluetoothA2dpDisconnected = {
             uiHandler.removeCallbacks(bluetoothResumeRunnable)
+            onBluetoothDisconnected()
         }
         audioOutputObserver.onHeadsetPlugged = {
             if (Preferences.playOnHeadsetPlug && !player.isPlaying && !player.currentTimeline.isEmpty) {
@@ -688,6 +785,10 @@ class PlaybackService :
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED ||
+            (playbackState == Player.STATE_IDLE && !player.playWhenReady)) {
+            releaseOwnership()
+        }
         if (player.playbackState == Player.STATE_ENDED &&
             preferences.getBoolean(CLEAR_QUEUE_ON_COMPLETION, false)) {
             player.exoPlayer.clearMediaItems()
@@ -705,6 +806,12 @@ class PlaybackService :
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY &&
+            playbackOwner == PlaybackSource.ANDROID_AUTO
+        ) {
+            player.play()
+            return
+        }
         if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
             player.exoPlayer.pauseAtEndOfMediaItems = false
             sleepTimer.consumePendingQuit()
@@ -754,7 +861,7 @@ class PlaybackService :
         if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
 
         serviceScope.launch(IO) {
-            val newSong = repository.songByMediaItem(mediaItem, ignoreBlacklist = true)
+            val newSong = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
 
             val previousSong = songPlayCountHelper.song
             val shouldBumpPlayCount = songPlayCountHelper.shouldBumpPlayCount()
@@ -987,7 +1094,7 @@ class PlaybackService :
             val position = snapshot.createPosition()
 
             val (songs, missingMediaItems) = withContext(IO) {
-                repository.songsByMediaItems(snapshot.mediaItems, ignoreBlacklist = true)
+                repository.songsByMediaItems(snapshot.mediaItems, ignoreLibrarySettings = true)
                     .let { (songs, mediaItems) -> snapshot.deriveQueueSongs(songs) to mediaItems }
             }
 

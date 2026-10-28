@@ -36,6 +36,7 @@ import com.ttop.audiodeck.core.sort.FileSortMode
 import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
+import com.ttop.audiodeck.extensions.getCurrentScreenId
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.folderDetailArgs
@@ -66,7 +67,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         get() = gridSize
 
     override val itemLayoutRes: Int
-        get() = R.layout.item_list
+        get() = R.layout.item_folder
 
     private val sortMode: FileSortMode
         get() = if (isFlatView) FileSortMode.AllFolders else FileSortMode.AllFiles
@@ -99,8 +100,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Folders)
-
-        checkForMargins(recyclerView)
     }
 
     override fun createLayoutManager(): GridLayoutManager {
@@ -129,7 +128,12 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                     song = file,
                     files = fileSystem?.getSortedChildren(FileSortMode.AllFiles)
                 ).observe(viewLifecycleOwner) { (songs, position) ->
-                    playerViewModel.openSongs(position, songs, SongClickBehavior.PlayWholeList)
+                    playerViewModel.openSongs(
+                        position = position,
+                        songs = songs,
+                        behavior = SongClickBehavior.PlayWholeList,
+                        sourceScreen = mainActivity.getCurrentScreenId()
+                    )
                     if (adapter?.songClickBehavior?.isAbleToPlay == false) {
                         showToast(R.string.added_title_to_playing_queue)
                     }
@@ -151,10 +155,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         return when (file) {
             is Folder -> {
                 when (menuItem.itemId) {
-                    R.id.action_blacklist -> {
-                        libraryViewModel.blacklistPath(File(file.filePath))
-                    }
-
                     R.id.action_set_as_start_directory -> {
                         val startDirectory = File(file.filePath)
                         Preferences.startDirectory = startDirectory

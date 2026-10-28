@@ -29,7 +29,7 @@
         android:orientation="vertical"
         app:layout_constraintGuide_percent="0.5" />
 
-    <com.google.android.material.imageview.ShapeableImageView
+    <com.ttop.audiodeck.ui.component.views.AudioDeckShapeableImageView
         android:id="@+id/image"
         android:layout_width="0dp"
         android:layout_height="0dp"

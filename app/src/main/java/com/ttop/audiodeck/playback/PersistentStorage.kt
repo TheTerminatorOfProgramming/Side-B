@@ -119,7 +119,7 @@ class PersistentStorage(
                 }
 
                 // Resolve valid items from repository
-                val restoredMediaItems = repository.songsByMediaItems(savedMediaItems, ignoreBlacklist = false)
+                val restoredMediaItems = repository.songsByMediaItems(savedMediaItems, ignoreLibrarySettings = false)
                     .let { (songs, _) -> songs.map { buildPlayableMediaItem(it) } }
 
                 // Build session state object

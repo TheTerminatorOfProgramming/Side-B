@@ -615,7 +615,7 @@ class BackupManager(
                 it.lineSequence().forEach { line ->
                     if (line.startsWith(File.separator)) {
                         if (File(line).exists()) {
-                            songs.add(repository.songByFilePath(line, ignoreBlacklist = true))
+                            songs.add(repository.songByFilePath(line, ignoreLibrarySettings = true))
                         }
                     }
                 }

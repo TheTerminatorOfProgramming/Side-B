@@ -100,10 +100,10 @@ interface Repository {
     suspend fun songsByYear(year: Int): List<Song>
     suspend fun folderByPath(path: String): Folder
     suspend fun songsByUri(uri: Uri): List<Song>
-    suspend fun songsByMediaItems(mediaItems: List<MediaItem>, ignoreBlacklist: Boolean): Pair<List<Song>, List<MediaItem>>
-    suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreBlacklist: Boolean): Song
+    suspend fun songsByMediaItems(mediaItems: List<MediaItem>, ignoreLibrarySettings: Boolean = false): Pair<List<Song>, List<MediaItem>>
+    suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreLibrarySettings: Boolean = false): Song
     suspend fun songsByFolder(folderPath: String, includeSubfolders: Boolean): List<Song>
-    suspend fun songByFilePath(path: String, ignoreBlacklist: Boolean): Song
+    suspend fun songByFilePath(path: String, ignoreLibrarySettings: Boolean = false): Song
     suspend fun homeSuggestions(): List<Suggestion>
     suspend fun topArtistsSuggestion(): Suggestion
     suspend fun topAlbumsSuggestion(): Suggestion
@@ -132,7 +132,6 @@ interface Repository {
     fun historySongsFlow(): Flow<List<Song>>
     suspend fun historySongIds(limit: Int): List<Long>
     suspend fun notRecentlyPlayedSongs(): List<Song>
-    suspend fun initializeBlacklist()
     suspend fun initializeWhitelist()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
     suspend fun searchSongs(query: String): List<Song>
@@ -328,17 +327,17 @@ class RealRepository(
 
     override suspend fun songsByMediaItems(
         mediaItems: List<MediaItem>,
-        ignoreBlacklist: Boolean
-    ): Pair<List<Song>, List<MediaItem>> = songRepository.songsByMediaItems(mediaItems, ignoreBlacklist)
+        ignoreLibrarySettings: Boolean
+    ): Pair<List<Song>, List<MediaItem>> = songRepository.songsByMediaItems(mediaItems, ignoreLibrarySettings)
 
-    override suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreBlacklist: Boolean): Song =
-        songRepository.songByMediaItem(mediaItem, ignoreBlacklist)
+    override suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreLibrarySettings: Boolean): Song =
+        songRepository.songByMediaItem(mediaItem, ignoreLibrarySettings)
 
     override suspend fun songsByFolder(folderPath: String, includeSubfolders: Boolean) =
         specialRepository.songsByFolder(folderPath, includeSubfolders)
 
-    override suspend fun songByFilePath(path: String, ignoreBlacklist: Boolean) =
-        songRepository.songByFilePath(path, ignoreBlacklist)
+    override suspend fun songByFilePath(path: String, ignoreLibrarySettings: Boolean) =
+        songRepository.songByFilePath(path, ignoreLibrarySettings)
 
     override suspend fun homeSuggestions(): List<Suggestion> {
         return listOf(
@@ -436,10 +435,6 @@ class RealRepository(
 
     override suspend fun notRecentlyPlayedSongs(): List<Song> =
         smartRepository.notRecentlyPlayedSongs()
-
-    override suspend fun initializeBlacklist() {
-        songRepository.initializeBlacklist()
-    }
 
     override suspend fun initializeWhitelist() {
         songRepository.initializeWhitelist()

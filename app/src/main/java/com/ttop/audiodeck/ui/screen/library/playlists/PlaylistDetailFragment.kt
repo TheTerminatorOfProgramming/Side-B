@@ -105,10 +105,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
 
         setSupportActionBar(binding.toolbar)
 
-        libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it.getWithSpace())
-        }
-
         detailViewModel.getPlaylist().observe(viewLifecycleOwner) { playlistWithSongs ->
             playlist = playlistWithSongs
             if (!resources.isTablet) {
@@ -150,6 +146,8 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
                 findNavController().navigateUp()
             }
         }
+
+        checkForMargins(binding.recyclerView)
     }
 
     private fun checkIsEmpty() {

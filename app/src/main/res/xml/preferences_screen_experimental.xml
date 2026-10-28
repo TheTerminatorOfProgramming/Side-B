@@ -3,8 +3,17 @@
 
     <PreferenceCategory
         app:key="experimental"
-        app:layout="@layout/preference_category_title"
-        app:title="@string/experimental_title">
+        app:layout="@layout/preference_category_title_summary"
+        app:title="@string/experimental_title"
+        app:summary="@string/experimental_summary">
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="enable_dashboard"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/dashboard_summary"
+            app:title="@string/dashboard_title" />
 
     </PreferenceCategory>
 </PreferenceScreen>

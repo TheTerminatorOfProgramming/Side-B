@@ -8,7 +8,7 @@
     android:background="@drawable/rect_selector"
     android:orientation="vertical">
 
-    <com.google.android.material.imageview.ShapeableImageView
+    <com.ttop.audiodeck.ui.component.views.AudioDeckShapeableImageView
         android:id="@+id/image"
         android:layout_width="156dp"
         android:layout_height="156dp"
@@ -17,7 +17,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.Rounded.Small"
         tools:src="@tools:sample/avatars" />
 
     <com.google.android.material.textview.MaterialTextView

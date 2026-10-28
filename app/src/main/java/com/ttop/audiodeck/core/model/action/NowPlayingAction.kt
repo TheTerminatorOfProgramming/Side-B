@@ -80,4 +80,8 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_settings_applications_24dp,
         titleRes = R.string.now_playing_screen_title
     ),
+    Dashboard(
+        iconRes = R.drawable.ic_dashboard_24dp,
+        titleRes = R.string.dashboard_title
+    ),
 }

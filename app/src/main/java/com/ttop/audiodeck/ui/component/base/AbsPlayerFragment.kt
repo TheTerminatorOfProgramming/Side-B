@@ -20,6 +20,7 @@ package com.ttop.audiodeck.ui.component.base
 import android.animation.AnimatorSet
 import android.app.Activity
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -68,10 +69,12 @@ import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.whichFragment
+import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.component.menu.newPopupMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
@@ -89,7 +92,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.ENABLE_DASHBOARD
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.android.ext.android.inject
@@ -102,7 +105,8 @@ import kotlin.getValue
 abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes),
     Toolbar.OnMenuItemClickListener,
     PlayerGesturesController.Listener,
-    CoverPagerFragment.Callbacks {
+    CoverPagerFragment.Callbacks,
+    SharedPreferences.OnSharedPreferenceChangeListener {
 
     val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
@@ -129,6 +133,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     @CallSuper
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        Preferences.registerOnSharedPreferenceChangeListener(this)
         onCreateChildFragments()
         onPrepareViewGestures(view)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -201,7 +206,9 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     }
 
     @CallSuper
-    protected open fun onMenuInflated(menu: Menu) {}
+    protected open fun onMenuInflated(menu: Menu) {
+        menu.findItem(R.id.action_dashboard)?.isVisible = Preferences.enableDashboard && Preferences.enableExperimentalSettings
+    }
 
     protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM) {
         findItem(itemId)?.setShowAsAction(mode)
@@ -212,6 +219,11 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         return when (menuItem.itemId) {
             R.id.action_favorite -> {
                 onQuickActionEvent(NowPlayingAction.ToggleFavoriteState)
+                true
+            }
+
+            R.id.action_dashboard -> {
+                onQuickActionEvent(NowPlayingAction.Dashboard)
                 true
             }
 
@@ -476,7 +488,16 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     override fun onDestroyView() {
         cancelColorAnimator()
         coverFragment = null
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroyView()
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        when (key) {
+            ENABLE_DASHBOARD -> {
+                playerToolbar?.menu?.findItem(R.id.action_dashboard)?.isVisible = Preferences.enableDashboard && Preferences.enableExperimentalSettings
+            }
+        }
     }
 
     internal fun onQuickActionEvent(action: NowPlayingAction): Boolean {
@@ -561,6 +582,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 view?.performHapticFeedback()
                 val dialog = NowPlayingScreenPreferenceDialog()
                 dialog.show(requireActivity().supportFragmentManager, "NowPlayingScreenDialog")
+                true
+            }
+
+            NowPlayingAction.Dashboard -> {
+                view?.performHapticFeedback()
+                startActivity(Intent(requireContext(), DashboardActivity::class.java))
                 true
             }
         }

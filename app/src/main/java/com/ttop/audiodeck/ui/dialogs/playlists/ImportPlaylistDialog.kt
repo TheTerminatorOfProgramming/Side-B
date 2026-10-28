@@ -18,61 +18,69 @@
 package com.ttop.audiodeck.ui.dialogs.playlists
 
 import android.app.Dialog
-import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
-import androidx.core.view.isVisible
-import androidx.fragment.app.DialogFragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.DialogProgressRecyclerViewBinding
-import com.ttop.audiodeck.extensions.create
 import com.ttop.audiodeck.extensions.media.getSpannedTitles
-import com.ttop.audiodeck.extensions.requestContext
+import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.library.ImportablePlaylistResult
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 /**
  * @author Christians M. A. (mardous)
  */
-class ImportPlaylistDialog : DialogFragment() {
+class ImportPlaylistDialog : BottomSheetDialogFragment() {
 
-    private var binding: DialogProgressRecyclerViewBinding? = null
     private val viewModel: LibraryViewModel by activityViewModel()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return MaterialAlertDialogBuilder(requireContext())
-            .also {
-                binding = DialogProgressRecyclerViewBinding.inflate(layoutInflater.cloneInContext(it.context)).apply {
-                    recyclerView.apply {
-                        layoutManager = LinearLayoutManager(requireContext())
-                        setHasFixedSize(true)
-                    }
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    ImportPlaylistBottomSheet(
+                        viewModel = viewModel,
+                        onPlaylistClick = { selected ->
+                            playlistSelected(selected)
+                        },
+                        onEmpty = {
+                            showToast(R.string.there_are_no_importable_playlists)
+                            dismiss()
+                        }
+                    )
                 }
             }
-            .setTitle(R.string.action_import_playlist)
-            .setView(binding!!.root)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create {
-                viewModel.getDevicePlaylists().observe(this) { result ->
-                    if (result.isEmpty()) {
-                        showToast(R.string.there_are_no_importable_playlists)
-                        dismiss()
-                    } else requestContext {
-                        binding?.progressIndicator?.hide()
-                        binding?.recyclerView?.adapter = Adapter(it, result)
-                    }
-                }
-            }
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     private fun playlistSelected(selected: ImportablePlaylistResult) {
@@ -91,41 +99,83 @@ class ImportPlaylistDialog : DialogFragment() {
                 } else {
                     viewModel.importPlaylist(requireContext(), selected).observe(this) { result ->
                         showToast(result.resultMessage)
+                        dismiss()
                     }
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
+}
 
-    private inner class Adapter(private val context: Context, private val playlists: List<ImportablePlaylistResult>) :
-        RecyclerView.Adapter<Adapter.ViewHolder>() {
+@Composable
+fun ImportPlaylistBottomSheet(
+    viewModel: LibraryViewModel,
+    onPlaylistClick: (ImportablePlaylistResult) -> Unit,
+    onEmpty: () -> Unit
+) {
+    val context = LocalContext.current
+    val playlists by viewModel.getDevicePlaylists().observeAsState(emptyList())
+    var hasCheckedEmpty by remember { mutableStateOf(false) }
 
-        inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView), View.OnClickListener {
-            val icon: ImageView = itemView.findViewById(R.id.icon_view)
-            val title: TextView = itemView.findViewById(R.id.title)
-            val text: TextView = itemView.findViewById(R.id.text)
+    LaunchedEffect(playlists) {
+        if (!hasCheckedEmpty && playlists.isNotEmpty()) {
+            hasCheckedEmpty = true
+        } else if (hasCheckedEmpty && playlists.isEmpty()) {
+            onEmpty()
+        }
+    }
 
-            init {
-                text.isVisible = false
-                icon.setImageResource(R.drawable.ic_queue_music_24dp)
-
-                itemView.setOnClickListener(this)
+    ShuffleBottomSheetDialogSurface(
+        title = {
+            Text(
+                stringResource(R.string.action_import_playlist),
+                color = Color(context.primaryColor())
+            )
+        },
+        titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    ) {
+        if (playlists.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color(context.primaryColor()))
             }
-
-            override fun onClick(view: View?) {
-                playlistSelected(playlists[bindingAdapterPosition])
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp)
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(playlists) { playlist ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPlaylistClick(playlist) }
+                            .padding(vertical = 12.dp, horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_queue_music_24dp),
+                            contentDescription = null,
+                            tint = Color(context.primaryColor()),
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = playlist.playlistName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color(context.primaryColor()),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
             }
         }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            return ViewHolder(LayoutInflater.from(context).inflate(R.layout.item_dialog_list, parent, false))
-        }
-
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            holder.title.text = playlists[position].playlistName
-        }
-
-        override fun getItemCount(): Int = playlists.size
     }
 }

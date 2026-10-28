@@ -21,7 +21,6 @@ import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.graphics.toColorInt
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
@@ -139,7 +138,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
 
     var syncedLyricsDelay: Long
-        get() = preferences.getInt(SYNCED_LYRICS_DELAY, 0).toLong() * 100L
+        get() = preferences.getInt(SYNCED_LYRICS_DELAY, 5).toLong() * 100L
         set(value) = preferences.edit { putInt(SYNCED_LYRICS_DELAY, (value / 100L).toInt()) }
 
     var showSyncedLyricsDelayControls: Boolean
@@ -149,6 +148,14 @@ object Preferences : KoinComponent {
     var isQueueLocked: Boolean
         get() = preferences.getBoolean(LOCKED_QUEUE, true)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
+
+    var dashboardKeepAwake: Boolean
+        get() = preferences.getBoolean(DASHBOARD_KEEP_AWAKE, true)
+        set(value) = preferences.edit { putBoolean(DASHBOARD_KEEP_AWAKE, value) }
+
+    var enableDashboard: Boolean
+        get() = preferences.getBoolean(ENABLE_DASHBOARD, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_DASHBOARD, value) }
 
     var rotationLock: String?
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
@@ -300,13 +307,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SHOW_TOTAL_DURATION, false)
         set(value) = preferences.edit { putBoolean(SHOW_TOTAL_DURATION, value) }
 
-    val whitelistEnabled: Boolean
-        get() = preferences.getBoolean(WHITELIST_ENABLED, true)
-
-    var blacklistEnabled: Boolean
-        get() = preferences.getBoolean(BLACKLIST_ENABLED, true)
-        set(value) = preferences.edit { putBoolean(BLACKLIST_ENABLED, value) }
-
     val minimumSongCountForAlbum: Int
         get() = preferences.getInt(ALBUM_MINIMUM_SONGS, 1)
 
@@ -317,10 +317,6 @@ object Preferences : KoinComponent {
     var startDirectory: File
         get() = File(preferences.requireString(START_DIRECTORY, FileUtil.getDefaultStartDirectory().path))
         set(file) = preferences.edit { putString(START_DIRECTORY, file.getCanonicalPathSafe()) }
-
-    var initializedBlacklist: Boolean
-        get() = preferences.getBoolean(INITIALIZED_BLACKLIST, false)
-        set(value) = preferences.edit { putBoolean(INITIALIZED_BLACKLIST, value) }
 
     var initializedWhitelist: Boolean
         get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
@@ -491,11 +487,8 @@ const val TRASH_MUSIC_FILES = "trash_music_files"
 const val RECURSIVE_FOLDER_ACTIONS = "recursive_folder_actions"
 const val IGNORE_SINGLES = "ignore_singles"
 const val SHOW_TOTAL_DURATION = "show_total_duration"
-const val WHITELIST_ENABLED = "whitelist_enabled"
-const val BLACKLIST_ENABLED = "blacklist_enabled"
 const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
 const val START_DIRECTORY = "start_directory"
-const val INITIALIZED_BLACKLIST = "initialized_blacklist"
 const val HIERARCHY_FOLDER_VIEW = "hierarchy_folder_view"
 const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"
@@ -529,3 +522,6 @@ const val SHOW_SYNCED_LYRICS_DELAY_CONTROLS = "show_synced_lyrics_delay_controls
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"
+const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
+const val ENABLE_DASHBOARD = "enable_dashboard"
+const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"

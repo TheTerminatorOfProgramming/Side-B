@@ -25,6 +25,8 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.getSystemService
+import androidx.fragment.app.FragmentActivity
+import com.ttop.audiodeck.R
 
 fun Activity.hideSoftKeyboard() {
     val currentFocus = currentFocus
@@ -60,3 +62,13 @@ inline fun <reified T : Any> Activity.extraNotNull(key: String, default: T? = nu
 }
 
 inline val Activity.rootView: View get() = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+
+fun Activity.getCurrentScreenId(): String {
+    if (this is FragmentActivity) {
+        val fragment = runCatching { currentFragment(R.id.fragment_container) }.getOrNull()
+        if (fragment != null) {
+            return "${fragment::class.java.name}(${fragment.arguments?.toString() ?: ""})"
+        }
+    }
+    return this::class.java.name
+}

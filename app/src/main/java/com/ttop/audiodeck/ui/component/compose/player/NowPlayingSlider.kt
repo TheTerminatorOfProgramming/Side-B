@@ -21,6 +21,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
@@ -39,11 +40,12 @@ import androidx.compose.ui.unit.dp
 enum class TrackStyle { Straight, Wavy }
 enum class ThumbStyle { Straight, Ball }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingSlider(
     sliderState: SliderState,
     modifier: Modifier = Modifier,
-    onValueChangeFinished: (() -> Unit) ?= null,
+    onValueChangeFinished: (() -> Unit)? = null,
     isPlaying: Boolean = false,
     trackStyle: TrackStyle = TrackStyle.Wavy,
     thumbStyle: ThumbStyle = ThumbStyle.Straight,
@@ -54,25 +56,30 @@ fun NowPlayingSlider(
         state = sliderState,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
-        thumb = { sliderState ->
-            when (thumbStyle) {
-                ThumbStyle.Straight -> StraightThumb(sliderState.isDragging)
-                ThumbStyle.Ball -> BallThumb(sliderState.isDragging)
-            }
-        },
-        track = { sliderState ->
-            when (trackStyle) {
-                TrackStyle.Straight -> StraightTrack(sliderState)
-                TrackStyle.Wavy -> WavyTrack(isPlaying, sliderState)
-            }
-        },
         enabled = enabled,
+        thumb = { state ->
+            when (thumbStyle) {
+                ThumbStyle.Straight -> StraightThumb(state.isDragging, colors, enabled)
+                ThumbStyle.Ball -> BallThumb(state.isDragging, colors, enabled)
+            }
+        },
+        track = { state ->
+            when (trackStyle) {
+                TrackStyle.Straight -> StraightTrack(state, colors, enabled)
+                TrackStyle.Wavy -> WavyTrack(isPlaying, state, colors)
+            }
+        },
         modifier = modifier
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StraightThumb(isDragging: Boolean) {
+fun StraightThumb(
+    isDragging: Boolean,
+    colors: SliderColors = SliderDefaults.colors(),
+    enabled: Boolean = true
+) {
     val animatedHeight by animateDpAsState(
         targetValue = if (isDragging) 40.dp else 35.dp
     )
@@ -83,12 +90,19 @@ fun StraightThumb(isDragging: Boolean) {
 
     SliderDefaults.Thumb(
         interactionSource = rememberInteractionSource(),
-        thumbSize = DpSize(animatedWidth, animatedHeight)
+        thumbSize = DpSize(animatedWidth, animatedHeight),
+        colors = colors,
+        enabled = enabled
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BallThumb(isDragging: Boolean) {
+fun BallThumb(
+    isDragging: Boolean,
+    colors: SliderColors = SliderDefaults.colors(),
+    enabled: Boolean = true
+) {
     val width by animateDpAsState(
         targetValue = if (isDragging) 28.dp else 20.dp
     )
@@ -97,14 +111,17 @@ fun BallThumb(isDragging: Boolean) {
         thumbSize = DpSize(
             width = width,
             height = 20.dp
-        )
+        ),
+        colors = colors,
+        enabled = enabled
     )
 }
 
 @Composable
 fun WavyTrack(
     isPlaying: Boolean,
-    sliderState: SliderState
+    sliderState: SliderState,
+    colors: SliderColors = SliderDefaults.colors()
 ) {
     val animatedHeight by animateDpAsState(
         if (sliderState.isDragging) 7.dp else 4.dp
@@ -119,6 +136,8 @@ fun WavyTrack(
 
     LinearWavyProgressIndicator(
         modifier = Modifier.fillMaxWidth(),
+        color = colors.activeTrackColor,
+        trackColor = colors.inactiveTrackColor,
         progress = {
             val rangeLength = sliderState.trackRange.endInclusive - sliderState.trackRange.start
             if (rangeLength > 0f) {
@@ -131,11 +150,18 @@ fun WavyTrack(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StraightTrack(sliderState: SliderState) {
+fun StraightTrack(
+    sliderState: SliderState,
+    colors: SliderColors = SliderDefaults.colors(),
+    enabled: Boolean = true
+) {
     SliderDefaults.Track(
         sliderState = sliderState,
         drawStopIndicator = null,
+        colors = colors,
+        enabled = enabled,
         modifier = Modifier.height(8.dp)
     )
 }

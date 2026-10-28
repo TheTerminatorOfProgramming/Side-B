@@ -18,44 +18,81 @@
 package com.ttop.audiodeck.ui.dialogs.playlists
 
 import android.app.Dialog
-import android.content.DialogInterface
 import android.os.Bundle
-import androidx.fragment.app.DialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.view.Gravity
+import android.widget.TextView
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.EXTRA_PLAYLISTS
 import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.toHtml
 import com.ttop.audiodeck.extensions.withArgs
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.getValue
 
-class DeletePlaylistDialog : DialogFragment() {
+class DeletePlaylistDialog : BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val playlists: List<PlaylistEntity> by extraNotNull(EXTRA_PLAYLISTS)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val titleRes: Int
-        val content: CharSequence
+        val message: String
         if (playlists.size > 1) {
             titleRes = R.string.delete_playlists_title
-            content = getString(R.string.delete_x_playlists, playlists.size).toHtml()
+            message = getString(R.string.delete_x_playlists, playlists.size)
         } else {
             titleRes = R.string.delete_playlist_title
-            content = getString(R.string.delete_playlist_x, playlists[0].playlistName).toHtml()
+            message = getString(R.string.delete_playlist_x, playlists[0].playlistName)
         }
 
-        return MaterialAlertDialogBuilder(requireActivity())
-            .setTitle(titleRes)
-            .setMessage(content)
-            .setPositiveButton(R.string.delete_action) { _: DialogInterface, _: Int ->
-                libraryViewModel.deletePlaylists(playlists)
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    DeletePlaylistBottomSheet(
+                        titleRes = titleRes,
+                        message = message,
+                        onDeleteClick = {
+                            libraryViewModel.deletePlaylists(playlists)
+                            dismiss()
+                        },
+                        onCancelClick = {
+                            dismiss()
+                        }
+                    )
+                }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
     }
 
     companion object {
@@ -67,6 +104,75 @@ class DeletePlaylistDialog : DialogFragment() {
             val playlistEntities = playlists.map { it.playlistEntity }
             return DeletePlaylistDialog().withArgs {
                 putParcelableArrayList(EXTRA_PLAYLISTS, ArrayList(playlistEntities))
+            }
+        }
+    }
+}
+
+@Composable
+fun DeletePlaylistBottomSheet(
+    titleRes: Int,
+    message: String,
+    onDeleteClick: () -> Unit,
+    onCancelClick: () -> Unit
+) {
+    val context = LocalContext.current
+
+    BottomSheetDialogSurface(
+        isFromPlayer = false,
+        playerColorScheme = PlayerColorScheme.themeColorScheme(context),
+        title = {
+            Text(
+                stringResource(titleRes),
+                color = Color(context.primaryColor())
+            )
+        },
+        titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AndroidView(
+                factory = { ctx ->
+                    TextView(ctx).apply {
+                        text = message.toHtml()
+                        setTextColor(context.theme.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary)).getColor(0, android.graphics.Color.WHITE))
+                        textSize = 16f
+                        gravity = Gravity.CENTER
+                    }
+                },
+                update = { view ->
+                    view.text = message.toHtml()
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onCancelClick) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = onDeleteClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(context.primaryColor()),
+                        contentColor = Color(context.surfaceColor())
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.delete_action),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

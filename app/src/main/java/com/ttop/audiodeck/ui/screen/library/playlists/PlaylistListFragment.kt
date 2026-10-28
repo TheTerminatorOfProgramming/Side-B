@@ -73,8 +73,6 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Playlists)
-
-        checkForMargins(recyclerView)
     }
 
     override fun createLayoutManager(): GridLayoutManager {

@@ -6,6 +6,11 @@
 		android:icon="@drawable/ic_favorite_outline_24dp"
 		app:showAsAction="never"/>
 	<item
+		android:id="@+id/action_dashboard"
+		android:title="@string/dashboard_title"
+		android:icon="@drawable/ic_dashboard_24dp"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_sleep_timer"
 		android:title="@string/action_sleep_timer"
 		android:icon="@drawable/ic_timer_24dp"

@@ -20,24 +20,38 @@ package com.ttop.audiodeck.ui.dialogs.songs
 import android.app.Activity
 import android.app.Dialog
 import android.app.PendingIntent
-import android.content.DialogInterface
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
-import androidx.core.view.isVisible
-import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.databinding.DialogDeleteSongsBinding
 import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.dialogs.SAFDialog
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.MusicUtil
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers.IO
@@ -48,13 +62,12 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 /**
  * @author Christians M. A. (mardous)
  */
-class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
+class DeleteSongsDialog : BottomSheetDialogFragment(), SAFDialog.SAFResultListener {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
 
     private lateinit var songs: MutableList<Song>
 
-    private var binding: DialogDeleteSongsBinding? = null
     private var songsToDelete: List<Song>? = null
 
     override fun onSAFResult(treeUri: Uri?) {
@@ -86,18 +99,34 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
                 }
             }
 
+        var errorMessage by mutableStateOf<String?>(null)
+        var progressTextState by mutableStateOf("")
+
         try {
             val pendingIntent = createDeleteRequest(songs.map { it.uri })
             deleteResultLauncher.launch(
                 IntentSenderRequest.Builder(pendingIntent.intentSender).build()
             )
-            return MaterialAlertDialogBuilder(requireContext())
-                .setView(R.layout.dialog_deleting_songs)
-                .create()
+            progressTextState = getString(R.string.deleting_songs)
         } catch (t: Throwable) {
-            return MaterialAlertDialogBuilder(requireContext())
-                .setMessage("Failed to delete songs: ${t.localizedMessage}")
-                .create()
+            errorMessage = "Failed to delete songs: ${t.localizedMessage}"
+        }
+
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    DeleteSongsBottomSheet(
+                        errorMessage = errorMessage,
+                        progressText = progressTextState
+                    )
+                }
+            }
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         }
     }
 
@@ -106,35 +135,11 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
             return
 
         lifecycleScope.launch {
-            requireAlertDialog().getButton(DialogInterface.BUTTON_POSITIVE)?.isEnabled = false
-            requireAlertDialog().getButton(DialogInterface.BUTTON_NEGATIVE)?.isEnabled = false
-
-            binding?.let {
-                it.message.setText(R.string.deleting_songs)
-                it.progress.isVisible = true
-                it.progressText.isVisible = true
-            }
-
             withContext(IO) {
                 try {
                     MusicUtil.deleteTracks(
                         requireContext(), songs,
-                        onProgress = { song: Song, progress: Int, max: Int ->
-                            requestContext { context ->
-                                binding?.let { nonNullBinding ->
-                                    nonNullBinding.progressText.text =
-                                        context.getString(
-                                            R.string.song_x_of_x,
-                                            progress,
-                                            max,
-                                            song.title
-                                        )
-                                    nonNullBinding.progress.isIndeterminate = false
-                                    nonNullBinding.progress.progress = progress
-                                    nonNullBinding.progress.max = max
-                                }
-                            }
-                        },
+                        onProgress = { _, _, _ -> },
                         onCompleted = { deleted ->
                             requestContext {
                                 it.showToast(
@@ -159,6 +164,50 @@ class DeleteSongsDialog : DialogFragment(), SAFDialog.SAFResultListener {
         fun create(songs: List<Song>): DeleteSongsDialog {
             return DeleteSongsDialog().withArgs {
                 putParcelableArrayList(EXTRA_SONGS, ArrayList(songs))
+            }
+        }
+    }
+}
+
+@Composable
+fun DeleteSongsBottomSheet(
+    errorMessage: String?,
+    progressText: String
+) {
+    val context = LocalContext.current
+    val primaryColor = Color(context.primaryColor())
+
+    BottomSheetDialogSurface(
+        isFromPlayer = false,
+        playerColorScheme = PlayerColorScheme.themeColorScheme(context),
+        title = {
+            Text(
+                stringResource(R.string.action_delete_from_device),
+                color = primaryColor
+            )
+        },
+        titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else {
+                Text(
+                    text = progressText.ifBlank { stringResource(R.string.deleting_songs) },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = primaryColor
+                )
+                CircularProgressIndicator(color = primaryColor)
             }
         }
     }

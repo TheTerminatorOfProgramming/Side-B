@@ -23,14 +23,23 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <com.google.android.material.imageview.ShapeableImageView
+            <com.ttop.audiodeck.ui.component.views.AudioDeckShapeableImageView
                 android:id="@+id/image"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialCardView.Rounded.Small"
                 tools:ignore="ContentDescription"
                 tools:src="@drawable/default_audio_art" />
+
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/playing_eq_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clickable="false"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:visibility="gone"
+                tools:visibility="visible" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menu"

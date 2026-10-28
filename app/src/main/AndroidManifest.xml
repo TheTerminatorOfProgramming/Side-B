@@ -148,6 +148,14 @@
         <activity android:name=".ui.screen.onboard.OnboardActivity"/>
         <activity android:name=".ui.screen.error.ErrorActivity"/>
 
+        <activity
+            android:name=".ui.screen.dashboard.DashboardActivity"
+            android:label="@string/dashboard_title"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.AudioDeck.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"/>
+
         <service
             android:name=".playback.PlaybackService"
             android:exported="true"

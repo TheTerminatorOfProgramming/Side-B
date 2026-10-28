@@ -32,6 +32,11 @@
 
     <style name="Theme.AudioDeck.FollowSystem" parent="Theme.AudioDeck.Base.Adaptive"/>
 
+    <style name="Theme.AudioDeck.Fullscreen" parent="Theme.AudioDeck.FollowSystem">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
     <style name="Theme.AudioDeck.MD3" parent="@style/Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>

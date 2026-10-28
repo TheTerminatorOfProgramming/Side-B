@@ -44,7 +44,6 @@ import com.ttop.audiodeck.extensions.utilities.mapIfValid
 import com.ttop.audiodeck.extensions.utilities.takeOrDefault
 import com.ttop.audiodeck.playback.resolvedFromFile
 import com.ttop.audiodeck.util.FileUtil
-import com.ttop.audiodeck.util.Preferences
 import okhttp3.internal.toLongOrDefault
 import java.io.File
 
@@ -59,7 +58,6 @@ interface SongRepository {
     suspend fun songsByMediaItems(mediaItems: List<MediaItem>, ignoreLibrarySettings: Boolean): Pair<List<Song>, List<MediaItem>>
     suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreLibrarySettings: Boolean): Song
     fun songByFilePath(filePath: String, ignoreLibrarySettings: Boolean = false): Song
-    suspend fun initializeBlacklist()
     suspend fun initializeWhitelist()
 }
 
@@ -149,14 +147,7 @@ class RealSongRepository(
     ): Pair<List<Song>, List<MediaItem>> {
         if (mediaItems.isEmpty()) return (emptyList<Song>() to mediaItems)
 
-        // Preload whitelist and blacklist if enabled to avoid redundant Room queries in the loop
-        val whitelistedPaths = if (Preferences.whitelistEnabled) {
-            inclExclDao.whitelistPaths().map { it.path }
-        } else null
-
-        val blacklistedPaths = if (Preferences.blacklistEnabled) {
-            inclExclDao.blackListPaths().map { it.path }
-        } else null
+        val whitelistedPaths = inclExclDao.whitelistPaths().map { it.path }
 
         val ids = mediaItems.map { it.mediaId }
         val allSongs = buildList {
@@ -169,7 +160,6 @@ class RealSongRepository(
                             selection = selection,
                             selectionValues = selectionArgs,
                             whitelistedPaths = whitelistedPaths,
-                            blacklistedPaths = blacklistedPaths,
                             ignoreLibrarySettings = ignoreLibrarySettings
                         )
                     )
@@ -237,17 +227,6 @@ class RealSongRepository(
         )
     }
 
-    override suspend fun initializeBlacklist() {
-        val excludedPaths = listOf(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_ALARMS),
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_NOTIFICATIONS),
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_RINGTONES)
-        )
-        for (path in excludedPaths) {
-            inclExclDao.insertPath(InclExclEntity(path.getCanonicalPathSafe(), InclExclDao.BLACKLIST))
-        }
-    }
-
     override suspend fun initializeWhitelist() {
         val includedPaths = listOf(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
@@ -273,28 +252,15 @@ class RealSongRepository(
     fun makeSongCursor(
         queryDispatcher: MediaQueryDispatcher,
         ignoreLibrarySettings: Boolean = false,
-        whitelistedPaths: List<String>? = null,
-        blacklistedPaths: List<String>? = null
+        whitelistedPaths: List<String>? = null
     ): Cursor? {
         queryDispatcher.addSelection("${AudioColumns.DURATION} >= ${120 * 1000}")
 
         if (!ignoreLibrarySettings) {
-            // Whitelist
-            if (Preferences.whitelistEnabled) {
-                val whitelisted = whitelistedPaths ?: inclExclDao.whitelistPaths().map { it.path }
-                val (selection, arguments) = generateLibraryFilterPattern(whitelisted, operator = "OR", mode = "LIKE")
-                if (whitelisted.isNotEmpty()) {
-                    queryDispatcher.addSelectionWithArguments(selection, *arguments)
-                }
-            }
-
-            // Blacklist
-            if (Preferences.blacklistEnabled) {
-                val blacklisted = blacklistedPaths ?: inclExclDao.blackListPaths().map { it.path }
-                val (selection, arguments) = generateLibraryFilterPattern(blacklisted, operator = "AND", mode = "NOT LIKE")
-                if (blacklisted.isNotEmpty()) {
-                    queryDispatcher.addSelectionWithArguments(selection, *arguments)
-                }
+            val whitelisted = whitelistedPaths ?: inclExclDao.whitelistPaths().map { it.path }
+            val (selection, arguments) = generateLibraryFilterPattern(whitelisted, operator = "OR", mode = "LIKE")
+            if (whitelisted.isNotEmpty()) {
+                queryDispatcher.addSelectionWithArguments(selection, *arguments)
             }
         }
 
@@ -311,8 +277,7 @@ class RealSongRepository(
         selectionValues: Array<String>?,
         sortOrder: String? = null,
         ignoreLibrarySettings: Boolean = false,
-        whitelistedPaths: List<String>? = null,
-        blacklistedPaths: List<String>? = null
+        whitelistedPaths: List<String>? = null
     ): Cursor? {
         val queryDispatcher = MediaQueryDispatcher()
             .setProjection(getBaseProjection())
@@ -320,7 +285,7 @@ class RealSongRepository(
             .setSelectionArguments(selectionValues)
             .addSelection(selection)
             .setSortOrder(sortOrder ?: MediaStore.Audio.Media.DEFAULT_SORT_ORDER)
-        return makeSongCursor(queryDispatcher, ignoreLibrarySettings, whitelistedPaths, blacklistedPaths)
+        return makeSongCursor(queryDispatcher, ignoreLibrarySettings, whitelistedPaths)
     }
 
     private fun generateLibraryFilterPattern(

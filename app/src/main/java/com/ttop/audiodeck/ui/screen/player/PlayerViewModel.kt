@@ -382,11 +382,27 @@ class PlayerViewModel(
         openQueue(songs, startPlaying = startPlaying, shuffleMode = shuffleMode)
     }
 
+    var currentSourceScreen: String? = null
+        private set
+
     fun openSongs(
         position: Int,
         songs: List<Song>,
-        behavior: SongClickBehavior
+        behavior: SongClickBehavior,
+        sourceScreen: String? = null
     ) = viewModelScope.launch {
+        val selectedSong = songs.getOrNull(position)
+        if (selectedSong != null && behavior == SongClickBehavior.PlayWholeList) {
+            if (selectedSong.id == currentSong.id && sourceScreen != null && sourceScreen == currentSourceScreen) {
+                togglePlayPause()
+                return@launch
+            }
+        }
+
+        if (sourceScreen != null) {
+            currentSourceScreen = sourceScreen
+        }
+
         when (behavior) {
             SongClickBehavior.PlayWholeList -> openQueue(songs, position)
 
