@@ -42,20 +42,13 @@
             app:summary="@string/library_categories_summary"
             app:title="@string/library_categories_title" />
 
-        <com.ttop.audiodeck.ui.component.preferences.ButtonPreference
+        <com.ttop.audiodeck.ui.component.preferences.TwoButtonPreference
             app:defaultValue="true"
             app:icon="@drawable/ic_folder_24dp"
             app:key="choose_library_folders"
-            app:layout="@layout/list_item_view_button"
+            app:layout="@layout/list_item_view_two_buttons"
             app:summary="@string/choose_library_folders_summary"
             app:title="@string/choose_library_folders_title" />
-
-        <Preference
-            app:key="scan_media"
-            app:layout="@layout/list_item_view"
-            app:persistent="false"
-            app:summary="@string/scan_media_summary"
-            app:title="@string/scan_media_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="false"

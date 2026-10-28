@@ -367,6 +367,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
 
+    var settingsDividerPosition: Int
+        get() = preferences.getInt(SETTINGS_DIVIDER_POSITION, -1)
+        set(value) = preferences.edit { putInt(SETTINGS_DIVIDER_POSITION, value) }
+
     var lastAppVersionMajor: Int
         get() = preferences.getInt(LAST_UPDATE_VERSION_MAJOR, -1)
         set(value) = preferences.edit { putInt(LAST_UPDATE_VERSION_MAJOR, value) }
@@ -525,3 +529,4 @@ const val CUSTOM_HIGHLIGHT = "custom_highlight"
 const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
 const val ENABLE_DASHBOARD = "enable_dashboard"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
+const val SETTINGS_DIVIDER_POSITION = "settings_divider_position"

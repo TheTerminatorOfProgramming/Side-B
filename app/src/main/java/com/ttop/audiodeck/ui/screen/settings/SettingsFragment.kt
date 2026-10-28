@@ -27,11 +27,18 @@ import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
+import android.view.GestureDetector
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.annotation.StringRes
+import androidx.annotation.XmlRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.core.graphics.drawable.toDrawable
@@ -54,7 +61,6 @@ import com.ttop.audiodeck.ui.adapters.preference.SafePreferenceAdapter
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.data.local.room.InclExclDao
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
@@ -70,7 +76,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedbackForSwitch
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.ui.component.preferences.ButtonPreference
+import com.ttop.audiodeck.ui.component.preferences.TwoButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
 import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
@@ -114,7 +120,6 @@ import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.util.ROTATION_LOCK
-import com.ttop.audiodeck.util.SCAN_MEDIA
 import com.ttop.audiodeck.util.TRASH_MUSIC_FILES
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_APP_BROWSER
@@ -142,6 +147,16 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
 
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()
+
+        if (resources.isTablet || isDeviceFoldable()) {
+            setupTwoPaneSettings(savedInstanceState)
+        } else {
+            if (savedInstanceState == null) {
+                childFragmentManager.beginTransaction()
+                    .replace(R.id.contentFrame, PreferenceScreenFragment())
+                    .commit()
+            }
+        }
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.queueFlow.collect {
@@ -221,10 +236,83 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
             LYRIC_PROVIDERS_ENABLED -> requireActivity().recreate()
         }
     }
+
+    private fun setupTwoPaneSettings(savedInstanceState: Bundle?) {
+        val categoryContainer = view?.findViewById<LinearLayout>(R.id.settingsCategoryList) ?: return
+        categoryContainer.removeAllViews()
+
+        val categories = buildList {
+            add(SettingsCategory(R.string.library_title, R.xml.preferences_screen_library))
+            add(SettingsCategory(R.string.now_playing_title, R.xml.preferences_screen_now_playing))
+            add(SettingsCategory(R.string.playback_title, R.xml.preferences_screen_playback))
+            add(SettingsCategory(R.string.lyrics_preferences_title, R.xml.preferences_screen_lyrics))
+            add(SettingsCategory(R.string.images_header, R.xml.preferences_screen_metadata))
+            add(SettingsCategory(R.string.network_title, R.xml.preferences_screen_network))
+            add(SettingsCategory(R.string.advanced_title, R.xml.preferences_screen_advanced))
+            if (Preferences.enableExperimentalSettings) {
+                add(SettingsCategory(R.string.experimental_title, R.xml.preferences_screen_experimental))
+            }
+            add(SettingsCategory(R.string.update_title, R.xml.preferences_screen_update))
+            add(SettingsCategory(R.string.help_header, R.xml.preferences_screen_about))
+        }
+
+        var selectedIndex = 0
+
+        val inflater = LayoutInflater.from(requireContext())
+        categories.forEachIndexed { index, category ->
+            val itemView = inflater.inflate(R.layout.item_settings_category, categoryContainer, false) as TextView
+            itemView.text = getString(category.titleRes)
+            itemView.isActivated = (index == selectedIndex)
+
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            itemView.layoutParams = params
+
+            itemView.setOnClickListener {
+                if (selectedIndex != index) {
+                    val prevView = categoryContainer.getChildAt(selectedIndex)
+                    prevView?.isActivated = false
+                    selectedIndex = index
+                    itemView.isActivated = true
+                    loadPreferenceFragment(category.xmlRes)
+                }
+            }
+            categoryContainer.addView(itemView)
+        }
+
+        if (savedInstanceState == null && categories.isNotEmpty()) {
+            loadPreferenceFragment(categories[0].xmlRes)
+        }
+    }
+
+    private fun loadPreferenceFragment(@XmlRes xmlRes: Int) {
+        childFragmentManager.beginTransaction()
+            .replace(R.id.contentFrame, PreferenceScreenFragment.newInstance(xmlRes))
+            .commit()
+    }
 }
+
+data class SettingsCategory(
+    @StringRes val titleRes: Int,
+    @XmlRes val xmlRes: Int
+)
 
 open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener {
+
+    companion object {
+        const val ARG_XML_RES = "arg_xml_res"
+        fun newInstance(@XmlRes xmlRes: Int): PreferenceScreenFragment {
+            return PreferenceScreenFragment().apply {
+                arguments = Bundle().apply {
+                    putInt(ARG_XML_RES, xmlRes)
+                }
+            }
+        }
+    }
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
@@ -234,6 +322,10 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
     private val preferences: SharedPreferences by inject()
 
+    private val preferenceXmlRes: Int by lazy {
+        arguments?.getInt(ARG_XML_RES, 0) ?: 0
+    }
+
     @Suppress("UNCHECKED_CAST")
     override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
         val adapter = super.onCreateAdapter(preferenceScreen) as RecyclerView.Adapter<RecyclerView.ViewHolder>
@@ -241,16 +333,20 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.preferences_screen_library)
-        addPreferencesFromResource(R.xml.preferences_screen_now_playing)
-        addPreferencesFromResource(R.xml.preferences_screen_playback)
-        addPreferencesFromResource(R.xml.preferences_screen_lyrics)
-        addPreferencesFromResource(R.xml.preferences_screen_metadata)
-        addPreferencesFromResource(R.xml.preferences_screen_network)
-        addPreferencesFromResource(R.xml.preferences_screen_advanced)
-        addPreferencesFromResource(R.xml.preferences_screen_experimental)
-        addPreferencesFromResource(R.xml.preferences_screen_update)
-        addPreferencesFromResource(R.xml.preferences_screen_about)
+        if (preferenceXmlRes != 0) {
+            addPreferencesFromResource(preferenceXmlRes)
+        } else {
+            addPreferencesFromResource(R.xml.preferences_screen_library)
+            addPreferencesFromResource(R.xml.preferences_screen_now_playing)
+            addPreferencesFromResource(R.xml.preferences_screen_playback)
+            addPreferencesFromResource(R.xml.preferences_screen_lyrics)
+            addPreferencesFromResource(R.xml.preferences_screen_metadata)
+            addPreferencesFromResource(R.xml.preferences_screen_network)
+            addPreferencesFromResource(R.xml.preferences_screen_advanced)
+            addPreferencesFromResource(R.xml.preferences_screen_experimental)
+            addPreferencesFromResource(R.xml.preferences_screen_update)
+            addPreferencesFromResource(R.xml.preferences_screen_about)
+        }
 
         findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
         findPreference<Preference>("lyric_providers")?.isVisible = Preferences.enableLyricProviders
@@ -357,25 +453,24 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             })
         }
 
-        findPreference<Preference>(SCAN_MEDIA)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            libraryViewModel.scanAllPaths(requireContext()).observe(requireActivity()) {
-                showToast(R.string.scan_finished)
-            }
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>(TRASH_MUSIC_FILES)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
-        val chooseLibraryFoldersPref = findPreference<ButtonPreference>(CHOOSE_LIBRARY_FOLDERS)
-        chooseLibraryFoldersPref?.apply {
-            setButtonPressedListener(object : ButtonPreference.OnButtonPressedListener {
+        findPreference<TwoButtonPreference>(CHOOSE_LIBRARY_FOLDERS)?.apply {
+            setButton0PressedListener(object : TwoButtonPreference.OnButtonPressedListener {
                 override fun onButtonPressed() {
                     view?.performHapticFeedback()
                     showLibraryFolderSelector()
+                }
+            })
+            setButton1PressedListener(object : TwoButtonPreference.OnButtonPressedListener {
+                override fun onButtonPressed() {
+                    view?.performHapticFeedback()
+                    libraryViewModel.scanAllPaths(requireContext()).observe(requireActivity()) {
+                        showToast(R.string.scan_finished)
+                    }
                 }
             })
         }
