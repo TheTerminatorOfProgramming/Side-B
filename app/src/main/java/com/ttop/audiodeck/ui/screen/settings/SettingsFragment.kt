@@ -27,12 +27,10 @@ import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
-import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -148,10 +146,12 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()
 
-        if (resources.isTablet || isDeviceFoldable()) {
+        val categoryContainer = view.findViewById<View>(R.id.settingsCategoryList)
+        if (categoryContainer != null) {
             setupTwoPaneSettings(savedInstanceState)
         } else {
-            if (savedInstanceState == null) {
+            val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
+            if (savedInstanceState == null || currentFragment !is PreferenceScreenFragment || currentFragment.arguments?.containsKey(PreferenceScreenFragment.ARG_XML_RES) == true) {
                 childFragmentManager.beginTransaction()
                     .replace(R.id.contentFrame, PreferenceScreenFragment())
                     .commit()
@@ -279,6 +279,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
                     itemView.isActivated = true
                     loadPreferenceFragment(category.xmlRes)
                 }
+                itemView.performHapticFeedback()
             }
             categoryContainer.addView(itemView)
         }

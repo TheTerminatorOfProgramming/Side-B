@@ -4,7 +4,7 @@
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
-        app:title="@string/general_theme_title">
+        app:title="@string/library_title">
 
         <com.ttop.audiodeck.ui.component.preferences.ThemePreference
             app:key="general_theme"
@@ -30,11 +30,6 @@
             app:layout="@layout/list_item_view"
             app:title="@string/custom_highlight_title" />
 
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/library_title">
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:key="library_categories"
             app:layout="@layout/list_item_view"

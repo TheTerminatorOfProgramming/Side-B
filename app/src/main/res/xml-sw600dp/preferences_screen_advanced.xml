@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <ListPreference
+        android:dialogTitle="@string/rotation_lock_title"
+        app:defaultValue="unspecified"
+        app:entries="@array/pref_rotation_lock_entries"
+        app:entryValues="@array/pref_rotation_lock_values"
+        app:key="rotation_lock"
+        app:layout="@layout/list_item_view"
+        app:title="@string/rotation_lock_title"
+        app:useSimpleSummaryProvider="true" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="true"
+        app:iconSpaceReserved="true"
+        app:key="use_app_browser"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/use_app_browser_summary"
+        app:title="@string/use_app_browser_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="voice_search_default"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/voice_search_summary"
+        app:title="@string/voice_search_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="use_custom_font"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/custom_font_summary"
+        app:title="@string/custom_font_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="enable_experimental"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/enable_experimental_summary"
+        app:title="@string/enable_experimental_title" />
+
+</PreferenceScreen>

@@ -54,12 +54,6 @@
             app:summary="@string/unsynced_font_size_summary"
             app:title="@string/unsynced_font_size_title" />
 
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/advanced_lyrics_title">
-
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"

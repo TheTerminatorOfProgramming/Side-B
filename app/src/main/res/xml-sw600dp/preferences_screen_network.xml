@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:icon="@drawable/ic_artist_24dp"
+            app:key="allow_online_artist_images"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/online_artist_images_summary"
+            app:title="@string/online_artist_images_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:icon="@drawable/ic_album_24dp"
+            app:key="allow_online_album_covers"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/online_album_covers_summary"
+            app:title="@string/online_album_covers_title" />
+
+        <ListPreference
+            android:dialogTitle="@string/preferred_image_size_title"
+            app:defaultValue="medium"
+            app:entries="@array/pref_image_size_entries"
+            app:entryValues="@array/pref_image_size_values"
+            app:iconSpaceReserved="true"
+            app:key="preferred_image_size"
+            app:layout="@layout/list_item_view"
+            app:title="@string/preferred_image_size_title"
+            app:useSimpleSummaryProvider="true" />
+
+    <PreferenceCategory
+        app:isPreferenceVisible="false"
+        app:layout="@layout/preference_category_title"
+        app:title="@string/lastfm_title">
+
+        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
+            app:icon="@drawable/ic_person_24dp"
+            app:key="lastfm_login"
+            app:layout="@layout/list_item_view"
+            app:summary="@string/lastfm_login_summary"
+            app:title="@string/lastfm_login_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:dependency="lastfm_login"
+            app:iconSpaceReserved="true"
+            app:key="lastfm_scrobbling_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/lastfm_scrobbling_summary"
+            app:title="@string/lastfm_scrobbling_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:dependency="lastfm_login"
+            app:iconSpaceReserved="true"
+            app:key="lastfm_now_playing_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/lastfm_now_playing_summary"
+            app:title="@string/lastfm_now_playing_title" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:isPreferenceVisible="false"
+        app:layout="@layout/preference_category_title"
+        app:title="@string/listenbrainz_title">
+
+        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
+            app:icon="@drawable/ic_person_24dp"
+            app:key="listenbrainz_login"
+            app:layout="@layout/list_item_view"
+            app:summary="@string/listenbrainz_login_summary"
+            app:title="@string/listenbrainz_login_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:dependency="listenbrainz_login"
+            app:iconSpaceReserved="true"
+            app:key="listenbrainz_scrobbling_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/listenbrainz_scrobbling_summary"
+            app:title="@string/listenbrainz_scrobbling_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:dependency="listenbrainz_login"
+            app:iconSpaceReserved="true"
+            app:key="listenbrainz_now_playing_enabled"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/listenbrainz_now_playing_summary"
+            app:title="@string/listenbrainz_now_playing_title" />
+
+    </PreferenceCategory>
+
+</androidx.preference.PreferenceScreen>

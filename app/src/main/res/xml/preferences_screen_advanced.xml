@@ -40,12 +40,6 @@
             app:summary="@string/custom_font_summary"
             app:title="@string/custom_font_title" />
 
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/danger_zone_header">
-
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"

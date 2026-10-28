@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:key="ignore_media_store"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/ignore_media_store_album_covers_summary"
+        app:title="@string/ignore_media_store_album_covers_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="use_folder_art"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/use_folder_album_cover_summary"
+        app:title="@string/use_folder_album_cover_title" />
+
+</PreferenceScreen>
