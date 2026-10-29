@@ -19,7 +19,6 @@ package com.ttop.audiodeck.ui
 
 import android.view.MenuItem
 import android.view.View
-import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.*

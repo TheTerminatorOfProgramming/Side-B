@@ -65,7 +65,6 @@ import com.ttop.audiodeck.R
 import com.skydoves.balloon.*
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import com.ttop.audiodeck.libraries.fastscroll.FastScrollerBuilder
-import com.ttop.audiodeck.util.Preferences
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme

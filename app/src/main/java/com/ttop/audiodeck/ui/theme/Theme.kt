@@ -13,7 +13,6 @@ import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.util.Preferences
 
 private val lightScheme = lightColorScheme(

@@ -149,6 +149,11 @@ class LyricsViewModel(
         repository.deleteAllLyrics()
     }
 
+    fun setUserOffset(song: Song, offset: Long) = viewModelScope.launch(IO) {
+        repository.setUserOffset(song, offset)
+        updateSong(song)
+    }
+
     fun updateSong(song: Song) {
         lyricsJob?.cancel()
         lyricsJob = viewModelScope.launch {

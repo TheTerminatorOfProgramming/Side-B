@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.adapters.song
 
 import android.annotation.SuppressLint
-import android.graphics.Typeface
 import android.view.*
 import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
@@ -28,8 +27,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,7 +64,6 @@ import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
-import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 @SuppressLint("NotifyDataSetChanged")

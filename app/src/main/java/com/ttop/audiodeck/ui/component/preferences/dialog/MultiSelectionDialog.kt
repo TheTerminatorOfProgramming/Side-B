@@ -23,13 +23,11 @@ import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import com.ttop.audiodeck.util.Preferences
 
 class MultiSelectionDialog : BottomSheetDialogFragment() {
 

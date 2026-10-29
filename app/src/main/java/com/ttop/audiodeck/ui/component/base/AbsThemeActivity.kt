@@ -32,7 +32,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.theme.AppTheme.Companion.createAppTheme
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 

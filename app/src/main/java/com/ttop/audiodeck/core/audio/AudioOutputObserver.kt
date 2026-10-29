@@ -322,7 +322,7 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
             var audioDevice: AudioDevice? = null
             val route = mediaRouter?.selectedRoute
             val isConnected = route?.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
-            if (isConnected && route?.isEnabled == true && route.supportsControlCategory(MediaControlIntent.CATEGORY_LIVE_AUDIO)) {
+            if (isConnected && route.isEnabled && route.supportsControlCategory(MediaControlIntent.CATEGORY_LIVE_AUDIO)) {
                 audioDevice = AudioDevice(
                     type = route.getMediaRouteType(),
                     productName = route.name

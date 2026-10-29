@@ -155,6 +155,7 @@ fun CoverLyricsScreen(
     val hapticFeedback = LocalHapticFeedback.current
 
     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
+    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
 
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
     val uiState by lyricsViewModel.lyricsUiState.collectAsState()
@@ -244,7 +245,7 @@ fun CoverLyricsScreen(
             }
 
             if (uiState is LyricsUiState.Synced && showDelayControls) {
-                var delayMs by remember(uiState) { mutableLongStateOf(Preferences.syncedLyricsDelay) }
+                var delayMs by remember(uiState) { mutableLongStateOf((uiState as? LyricsUiState.Synced)?.syncedLyrics?.offset ?: 0L) }
                 var dropdownExpanded by remember { mutableStateOf(false) }
                 val delayOptions = remember { (-500L..500L step 50L).toList() }
 
@@ -266,11 +267,11 @@ fun CoverLyricsScreen(
                         contentColor = playerColorScheme.surface,
                         onClick = {
                             delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
-                            Preferences.syncedLyricsDelay = delayMs
+                            lyricsViewModel.setUserOffset(currentSong, delayMs)
                         },
                         onHold = {
                             delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
-                            Preferences.syncedLyricsDelay = delayMs
+                            lyricsViewModel.setUserOffset(currentSong, delayMs)
                         }
                     ) {
                         Text("-", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -317,7 +318,7 @@ fun CoverLyricsScreen(
                                     onClick = {
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                                         delayMs = option
-                                        Preferences.syncedLyricsDelay = delayMs
+                                        lyricsViewModel.setUserOffset(currentSong, delayMs)
                                         dropdownExpanded = false
                                     }
                                 )
@@ -331,11 +332,11 @@ fun CoverLyricsScreen(
                         contentColor = playerColorScheme.surface,
                         onClick = {
                             delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
-                            Preferences.syncedLyricsDelay = delayMs
+                            lyricsViewModel.setUserOffset(currentSong, delayMs)
                         },
                         onHold = {
                             delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
-                            Preferences.syncedLyricsDelay = delayMs
+                            lyricsViewModel.setUserOffset(currentSong, delayMs)
                         }
                     ) {
                         Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

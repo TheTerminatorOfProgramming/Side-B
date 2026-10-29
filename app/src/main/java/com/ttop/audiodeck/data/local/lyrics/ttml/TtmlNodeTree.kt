@@ -22,9 +22,7 @@ internal class TtmlNodeTree {
     private var rootNode: TtmlNode? = null
 
     private val accompaniments = linkedMapOf<TtmlAccompaniment.Type, TtmlAccompaniment>()
-
     private val agents = mutableSetOf<TtmlAgent>()
-
     private var openNodes = mutableMapOf<Int, TtmlNode?>()
 
     private var lastTransliterationType: TtmlAccompaniment.Type.Transliteration? = null
@@ -35,10 +33,12 @@ internal class TtmlNodeTree {
     private val openTranslation: TtmlTranslation?
         get() = getOpenAccompaniment(lastTranslationType)
 
+    private var lyricsOffset: Long = 0
     private var background = false
     private var closed = false
 
     private var isInTransliteration: Boolean = false
+
     val hasRoot: Boolean
         get() = rootNode?.type == TtmlNode.NODE_BODY && rootNode?.closed == false
 
@@ -80,6 +80,7 @@ internal class TtmlNodeTree {
                 locale == systemLocale || locale.language == systemLocale.language
             }
         }
+
         if (matchingLocale != null) {
             return matchingLocale
         }
@@ -103,6 +104,14 @@ internal class TtmlNodeTree {
 
     fun getAgent(id: String): TtmlAgent? {
         return agents.firstOrNull { it.id == id }
+    }
+
+    fun setOffset(offset: Long): Boolean {
+        if (!hasRoot && offset != -1L) {
+            lyricsOffset = offset
+            return true
+        }
+        return false
     }
 
     fun openSection(node: TtmlNode): Boolean {
@@ -145,8 +154,8 @@ internal class TtmlNodeTree {
     }
 
     fun setText(text: String?): Boolean {
-        if (openTranslation?.background(true) == true ||
-            openTransliteration?.background(true) == true)
+        if (openTranslation?.set(text) == true ||
+            openTransliteration?.set(text) == true)
             return true
 
         if (!hasRoot) return false
@@ -295,7 +304,7 @@ internal class TtmlNodeTree {
      * 4. Merging translations and transliterations based on the line's key.
      * 5. Adding a blank line at the start if the first lyric is delayed.
      */
-    fun toLyrics(trackLength: Long): SyncedLyrics? {
+    fun toLyrics(trackLength: Long, userOffset: Long): SyncedLyrics? {
         checkNotNull(rootNode) { "The node tree does not have a root" }
         check(closed) { "The node tree must be closed to obtain nested data" }
 
@@ -415,7 +424,7 @@ internal class TtmlNodeTree {
                 }
             }
 
-            return SyncedLyrics(linesWithOffset)
+            return SyncedLyrics(lines = linesWithOffset, offset = (lyricsOffset + userOffset))
         }
         return null
     }

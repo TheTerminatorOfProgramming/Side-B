@@ -45,7 +45,6 @@
 
     <!-- Home -->
     <string name="home_label">Home</string>
-    <string name="no_suggestions">There are no suggestions for you</string>
     <string name="recent_albums">Recent albums</string>
     <string name="recent_artists">Recent artists</string>
     <string name="top_albums">Top albums</string>
@@ -220,7 +219,6 @@
     <string name="saf_show_files_button">Show files</string>
 
     <!--Settings -->
-    <string name="advanced_lyrics_title">Advanced Lyrics</string>
     <string name="advanced_title">Advanced</string>
     <string name="experimental_summary">All options listed in this section are in BETA and need further testing</string>
     <string name="experimental_title">Experimental</string>
@@ -234,12 +232,9 @@
     <string name="update_title">Updates</string>
 
     <!-- Preference headers -->
-    <string name="danger_zone_header">Danger zone</string>
-    <string name="exclusion_header">Folders &amp; Exclusions</string>
     <string name="help_header">Help</string>
     <string name="images_header">Images</string>
     <string name="lastfm_title">Last.fm</string>
-    <string name="shuffle_mode_header">Shuffle mode</string>
 
     <!-- Interface preferences -->
     <string name="general_theme_title">Theme</string>
@@ -250,11 +245,8 @@
     <string name="ignore_articles_when_sorting_title">Ignore Articles When Sorting</string>
     <string name="library_categories_summary">Configure visibility &amp; order of library categories</string>
     <string name="library_categories_title">Library Categories</string>
-    <string name="scan_media_summary">Scan for new songs</string>
-    <string name="scan_media_title">Scan Media</string>
 
     <!-- Library preferences -->
-    <string name="library_filter_mode_title">Library Filter Mode</string>
     <string name="recursive_folder_actions_summary">Select which actions should also apply to subfolders when performed on a folder</string>
     <string name="recursive_folder_actions_title">Actions Affecting Subfolders</string>
     <string name="trash_music_summary">Send deleted files to trash</string>
@@ -360,6 +352,8 @@
     <string name="voice_search_title">Voice Search As Default</string>
 
     <!-- Experimental preferences -->
+    <string name="dashboard_summary">Enable the use of dashboard</string>
+    <string name="dashboard_title">Dashboard</string>
 
     <!-- Update preferences -->
     <string name="auto_update_title">Auto Update Search</string>
@@ -540,11 +534,15 @@
     <string name="channel_surround_7_1">7.1 Surround</string>
     <string name="channel_surround_9_1">9.1 Surround</string>
     <string name="check_radius">Check radius</string>
+    <string name="choose_library_folders_title">Choose Library Folders</string>
+    <string name="choose_library_folders_summary">Select folders on your device to include in your music library</string>
     <string name="classic">Classic</string>
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>
     <string name="close_action">Close</string>
     <string name="comment">Comment</string>
+    <string name="controls_guide_title">Basic Controls &amp; Features</string>
+    <string name="controls_guide_subtitle">Learn how to navigate and control AudioDeck</string>
     <string name="compact">Compact</string>
     <string name="compact_song_view">Compact track view</string>
     <string name="composer">Composer</string>
@@ -566,10 +564,6 @@
     <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'</string>
     <string name="custom_theme">Custom</string>
-    <string name="custom_theme_dockers">Wharfie</string>
-    <string name="custom_theme_hero">Hero</string>
-    <string name="custom_theme_villain">Villain</string>
-    <string name="custom_theme_wce">WCE</string>
     <string name="data_restored_successfully">Data restored successfully</string>
     <string name="delete_action">Delete</string>
     <string name="delete_playlist_title">Delete playlist</string>
@@ -612,6 +606,14 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
+    <string name="guide_item_dashboard_desc">Enable Dashboard from the player menu for a large car and bedside clock display.</string>
+    <string name="guide_item_dashboard_title">Dashboard</string>
+    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the immersive full-screen music player.</string>
+    <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
+    <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and options.</string>
+    <string name="guide_item_menu_fab_title">Quick Menu Button</string>
+    <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
+    <string name="guide_item_queue_title">Playing Queue</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
     <string name="history_label">History</string>
@@ -700,6 +702,7 @@
     <string name="pick_from_local_storage">Pick from local storage</string>
     <string name="play_info">Play info</string>
     <string name="playback_error_code">Playback error (%s)</string>
+    <string name="playback_owned_by_other">Playback is controlled by another connection</string>
     <string name="played">Played</string>
     <string name="player_color_mode_app_theme_description">Use the app\'s color scheme</string>
     <string name="player_color_mode_app_theme_title">App theme</string>
@@ -779,7 +782,6 @@
     <string name="song_stat_label">played %1$d times, last was on %2$s</string>
     <string name="song_stat_never_label">never played</string>
     <string name="song_stat_one_time_label">played one time on %s</string>
-    <string name="song_x_of_x">%1$d of %2$d • %3$s</string>
     <string name="songs_added_to_playlists">Tracks added to playlists</string>
     <string name="songs_label">Tracks</string>
     <string name="sort_order_album">Album</string>
@@ -831,19 +833,4 @@
     <string name="you_cannot_select_more_than_7_categories">You can\'t select more than 7 categories</string>
     <string name="you_have_to_select_at_least_two_categories">You have to select at least two categories including settings</string>
     <string name="zoom_out">Zoom Out</string>
-    <string name="dashboard_title">Dashboard</string>
-    <string name="dashboard_summary">Enable the use of dashboard</string>
-    <string name="choose_library_folders_title">Choose Library Folders</string>
-    <string name="choose_library_folders_summary">Select folders on your device to include in your music library</string>
-    <string name="controls_guide_title">Basic Controls &amp; Features</string>
-    <string name="controls_guide_subtitle">Learn how to navigate and control AudioDeck</string>
-    <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
-    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the immersive full-screen music player.</string>
-    <string name="guide_item_menu_fab_title">Quick Menu Button</string>
-    <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and options.</string>
-    <string name="guide_item_dashboard_title">Dashboard</string>
-    <string name="guide_item_dashboard_desc">Enable Dashboard from the player menu for a large car and bedside clock display.</string>
-    <string name="guide_item_queue_title">Playing Queue</string>
-    <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
-    <string name="playback_owned_by_other">Playback is controlled by another connection</string>
 </resources>

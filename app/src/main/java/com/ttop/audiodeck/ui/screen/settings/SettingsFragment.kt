@@ -37,6 +37,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.annotation.XmlRes
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.core.graphics.drawable.toDrawable
@@ -328,6 +329,12 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     }
 
     @Suppress("UNCHECKED_CAST")
+    override fun onCreateLayoutManager(): RecyclerView.LayoutManager {
+        return LinearLayoutManager(requireContext()).apply {
+            stackFromEnd = true
+        }
+    }
+
     override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
         val adapter = super.onCreateAdapter(preferenceScreen) as RecyclerView.Adapter<RecyclerView.ViewHolder>
         return SafePreferenceAdapter(adapter)

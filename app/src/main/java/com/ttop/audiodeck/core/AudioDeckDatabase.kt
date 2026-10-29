@@ -36,7 +36,7 @@ abstract class AudioDeckDatabase : RoomDatabase() {
          * When increasing this value, we must ensure we also make any necessary
          * changes in [com.ttop.audiodeck.data.local.backup.BackupManager].
          */
-        const val VERSION = 5
+        const val VERSION = 6
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE PlaylistEntity ADD COLUMN custom_cover_uri TEXT")
@@ -82,6 +82,26 @@ abstract class AudioDeckDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_AutoEqEntity_label` ON `AutoEqEntity` (`label`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_AutoEqEntity_source` ON `AutoEqEntity` (`source`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_AutoEqEntity_model_name` ON `AutoEqEntity` (`model_name`)")
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val cursor = db.query("PRAGMA table_info(LyricsEntity)")
+                var hasOffset = false
+                while (cursor.moveToNext()) {
+                    val nameIndex = cursor.getColumnIndex("name")
+                    if (nameIndex != -1 && cursor.getString(nameIndex) == "offset") {
+                        hasOffset = true
+                        break
+                    }
+                }
+                cursor.close()
+                if (!hasOffset) {
+                    db.execSQL(
+                        "ALTER TABLE LyricsEntity ADD COLUMN `offset` INTEGER NOT NULL DEFAULT 0"
+                    )
+                }
             }
         }
     }

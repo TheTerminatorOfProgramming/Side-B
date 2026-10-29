@@ -41,7 +41,6 @@ import com.ttop.audiodeck.ui.component.menu.onPlaylistsMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)

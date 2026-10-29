@@ -136,7 +136,8 @@ private val roomModule = module {
                 AudioDeckDatabase.MIGRATION_1_2,
                 AudioDeckDatabase.MIGRATION_2_3,
                 AudioDeckDatabase.MIGRATION_3_4,
-                AudioDeckDatabase.MIGRATION_4_5
+                AudioDeckDatabase.MIGRATION_4_5,
+                AudioDeckDatabase.MIGRATION_5_6
             )
             .build()
     }

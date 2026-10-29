@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.ui.screen.player.cover.page
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.LayoutInflater

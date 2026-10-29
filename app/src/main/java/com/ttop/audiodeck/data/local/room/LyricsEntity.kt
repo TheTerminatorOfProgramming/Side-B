@@ -24,11 +24,13 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 @Entity
-class LyricsEntity(
+data class LyricsEntity(
     @PrimaryKey
     val id: Long,
     val lyrics: String? = null,
     val provider: String? = null,
-    @ColumnInfo(name = "is_instrumental")
-    val instrumental: Boolean = false
+    @ColumnInfo(name = "is_instrumental", defaultValue = "0")
+    val instrumental: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val offset: Long = 0
 )

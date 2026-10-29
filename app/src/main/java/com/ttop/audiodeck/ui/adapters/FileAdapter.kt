@@ -54,7 +54,6 @@ import com.ttop.audiodeck.ui.IFileCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
-import com.ttop.audiodeck.util.Preferences
 
 open class FileAdapter(
     protected val activity: FragmentActivity,
