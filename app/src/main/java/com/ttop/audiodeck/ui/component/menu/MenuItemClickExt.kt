@@ -40,7 +40,6 @@ import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.DeletePlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.EditPlaylistDialog
-import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -138,11 +137,6 @@ fun Song.onSongMenu(
             true
         }
 
-        R.id.action_delete_from_device -> {
-            DeleteSongsDialog.create(this).show(fragment.childFragmentManager, "DELETE_SONGS")
-            true
-        }
-
         else -> false
     }
 }
@@ -199,11 +193,6 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
                     .getShareSongsIntent(this)
                     .toChooser(fragment.getString(R.string.action_share))
             )
-            true
-        }
-
-        R.id.action_delete_from_device -> {
-            DeleteSongsDialog.create(this).show(fragment.childFragmentManager, "DELETE_SONGS")
             true
         }
 

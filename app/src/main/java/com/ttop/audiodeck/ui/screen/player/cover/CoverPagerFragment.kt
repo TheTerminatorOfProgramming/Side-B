@@ -45,6 +45,7 @@ import com.ttop.audiodeck.extensions.keepScreenOn
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.resources.AUDIODECK_ANIM_TIME
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.adapters.pager.CustomFragmentStatePagerAdapter
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.component.transform.CarouselPagerTransformer
@@ -222,6 +223,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
     override fun onPageScrollStateChanged(state: Int) {}
     override fun onPageSelected(position: Int) {
+        viewPager.performHapticFeedback()
         currentPosition = position
         requestColor(position)
         if (position != playerViewModel.position.current) {

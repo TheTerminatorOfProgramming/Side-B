@@ -29,7 +29,7 @@ import com.ttop.audiodeck.data.model.ReleaseYear
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IYearCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
@@ -119,7 +119,7 @@ open class YearAdapter(
                     get() = R.menu.menu_item_artist
 
                 override fun onPreparePopup(menu: Menu) {
-                    itemView.performHapticFeedback()
+                    itemView.performHapticFeedbackLongPress()
                     menu.removeItem(R.id.action_tag_editor)
                 }
 

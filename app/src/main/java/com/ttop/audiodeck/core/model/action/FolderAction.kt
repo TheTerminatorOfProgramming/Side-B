@@ -25,8 +25,7 @@ enum class FolderAction(@IdRes val id: Int, val preferenceValue: String) {
     ShufflePlay(R.id.action_shuffle_play, "shuffle_play"),
     QueueNext(R.id.action_play_next, "queue_next"),
     Queue(R.id.action_add_to_playing_queue, "queue"),
-    AddToPlaylist(R.id.action_add_to_playlist, "add_to_playlist"),
-    Delete(R.id.action_delete_from_device, "delete")
+    AddToPlaylist(R.id.action_add_to_playlist, "add_to_playlist")
 }
 
 fun Collection<FolderAction>.isPresent(id: Int) = any { it.id == id }

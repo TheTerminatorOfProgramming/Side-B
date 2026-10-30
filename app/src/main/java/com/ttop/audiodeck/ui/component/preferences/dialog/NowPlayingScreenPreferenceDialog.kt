@@ -212,6 +212,7 @@ private fun NowPlayingScreenPreferenceContent(
             items = supportedTransitions,
             selectedItem = selectedTransition,
             onItemSelected = { transition ->
+                view.performHapticFeedback()
                 customTransitionsMap[currentScreen] = transition
             },
             getItemTitle = { stringResource(it.nameRes) },
@@ -223,6 +224,7 @@ private fun NowPlayingScreenPreferenceContent(
             items = supportedSchemes,
             selectedItem = selectedSchemeMode,
             onItemSelected = { scheme ->
+                view.performHapticFeedback()
                 customSchemesMap[currentScreen] = scheme
             },
             getItemTitle = { stringResource(it.titleRes) },

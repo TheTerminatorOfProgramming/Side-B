@@ -23,6 +23,9 @@ import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -149,18 +152,33 @@ class LyricsViewModel(
         repository.deleteAllLyrics()
     }
 
+    private var currentSong: Song? = null
+
     fun setUserOffset(song: Song, offset: Long) = viewModelScope.launch(IO) {
         repository.setUserOffset(song, offset)
-        updateSong(song)
+        updateSong(song, showLoading = false)
     }
 
-    fun updateSong(song: Song) {
+    fun setGlobalOffset(song: Song, offset: Long) = viewModelScope.launch(IO) {
+        Preferences.globalLyricsDelay = offset
+        updateSong(song, showLoading = false)
+    }
+
+    fun setUseGlobalOffset(song: Song, useGlobal: Boolean) = viewModelScope.launch(IO) {
+        Preferences.useGlobalLyricsDelay = useGlobal
+        updateSong(song, showLoading = false)
+    }
+
+    fun updateSong(song: Song, showLoading: Boolean = true) {
+        currentSong = song
         lyricsJob?.cancel()
         lyricsJob = viewModelScope.launch {
             if (song == Song.emptySong) {
                 _lyricsUiState.value = LyricsUiState.Empty(song.id)
             } else {
-                _lyricsUiState.value = LyricsUiState.Loading(song.id)
+                if (showLoading && _lyricsUiState.value.id != song.id) {
+                    _lyricsUiState.value = LyricsUiState.Loading(song.id)
+                }
 
                 val lyricsState = getBestLyricsFromSources(
                     song = song,
@@ -251,6 +269,12 @@ class LyricsViewModel(
             Key.UNSYNCED_FONT_SIZE,
             Key.UNSYNCED_FONT_SIZE_FOLDABLE -> {
                 _playerLyricsViewSettings.value = createViewSettings()
+            }
+            GLOBAL_LYRICS_DELAY,
+            USE_GLOBAL_LYRICS_DELAY -> {
+                currentSong?.let { song ->
+                    updateSong(song, showLoading = false)
+                }
             }
         }
     }

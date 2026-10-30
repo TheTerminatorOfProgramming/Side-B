@@ -44,7 +44,18 @@ fun MaterialSwitch(
             .toggleable(
                 value = isChecked,
                 enabled = enabled,
-                onValueChange = { onClick() },
+                onValueChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    } else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+                    onClick()
+                },
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
             )
@@ -84,18 +95,7 @@ fun MaterialSwitch(
         Switch(
             checked = isChecked,
             interactionSource = interactionSource,
-            onCheckedChange = { newValue ->
-                if (newValue) {
-                    hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.ToggleOn
-                    )
-                } else {
-                    hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.ToggleOff
-                    )
-                }
-                onClick()
-            },
+            onCheckedChange = null,
             modifier = Modifier.padding(start = 12.dp, end = 6.dp),
             colors =  switchColors,
             thumbContent = {

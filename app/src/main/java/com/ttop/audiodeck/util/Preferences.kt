@@ -141,6 +141,14 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SHOW_SYNCED_LYRICS_DELAY_CONTROLS, false)
         set(value) = preferences.edit { putBoolean(SHOW_SYNCED_LYRICS_DELAY_CONTROLS, value) }
 
+    var globalLyricsDelay: Long
+        get() = preferences.getLong(GLOBAL_LYRICS_DELAY, 0L)
+        set(value) = preferences.edit { putLong(GLOBAL_LYRICS_DELAY, value) }
+
+    var useGlobalLyricsDelay: Boolean
+        get() = preferences.getBoolean(USE_GLOBAL_LYRICS_DELAY, false)
+        set(value) = preferences.edit { putBoolean(USE_GLOBAL_LYRICS_DELAY, value) }
+
     var isQueueLocked: Boolean
         get() = preferences.getBoolean(LOCKED_QUEUE, true)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
@@ -263,9 +271,6 @@ object Preferences : KoinComponent {
     var onlyAlbumArtists: Boolean
         get() = preferences.getBoolean(ONLY_ALBUM_ARTISTS, true)
         set(value) = preferences.edit { putBoolean(ONLY_ALBUM_ARTISTS, value) }
-
-    val trashMusicFiles: Boolean
-        get() = preferences.getBoolean(TRASH_MUSIC_FILES, false)
 
     val recursiveFolderActions: Set<FolderAction>
         get() {
@@ -479,7 +484,6 @@ const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
 const val PREFERRED_IMAGE_SIZE = "preferred_image_size"
 const val ONLY_ALBUM_ARTISTS = "only_album_artists"
-const val TRASH_MUSIC_FILES = "trash_music_files"
 const val RECURSIVE_FOLDER_ACTIONS = "recursive_folder_actions"
 const val IGNORE_SINGLES = "ignore_singles"
 const val SHOW_TOTAL_DURATION = "show_total_duration"
@@ -514,6 +518,8 @@ const val USE_APP_BROWSER = "use_app_browser"
 const val MARK_INSTRUMENTAL_TRACKS_BY_TITLE = "mark_instrumental_tracks_by_title"
 const val UNIFIED_NPS = "unified_nps"
 const val SHOW_SYNCED_LYRICS_DELAY_CONTROLS = "show_synced_lyrics_delay_controls"
+const val GLOBAL_LYRICS_DELAY = "global_lyrics_delay"
+const val USE_GLOBAL_LYRICS_DELAY = "use_global_lyrics_delay"
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"

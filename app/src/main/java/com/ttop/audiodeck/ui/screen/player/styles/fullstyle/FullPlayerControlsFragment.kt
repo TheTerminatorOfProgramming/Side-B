@@ -64,6 +64,12 @@ class FullPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_f
     override val shuffleButton: MaterialButton?
         get() = _binding?.shuffleButton
 
+    override val nextButton: View?
+        get() = _binding?.nextButton
+
+    override val previousButton: View?
+        get() = _binding?.previousButton
+
     override val songCurrentProgress: TextView?
         get() = _binding?.songCurrentProgress
 

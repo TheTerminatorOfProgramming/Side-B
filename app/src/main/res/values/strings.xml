@@ -178,6 +178,8 @@
     <string name="download_lyrics">Download lyrics</string>
     <string name="downloaded_lyrics">Downloaded</string>
     <string name="embedded_lyrics">Embedded</string>
+    <string name="lyrics_delay_global">Global</string>
+    <string name="lyrics_delay_individual">Track</string>
     <string name="no_lyrics_found">No lyrics found</string>
     <string name="plain_lyrics">Plain</string>
     <string name="search_lyrics">Search lyrics</string>
@@ -438,7 +440,6 @@
     <string name="action_auto_fill_from_musicbrainz">Auto-fill from MusicBrainz</string>
     <string name="action_clear_history">Clear history</string>
     <string name="action_cycle_repeat">Cycle repeat mode</string>
-    <string name="action_delete_from_device">Delete from device</string>
     <string name="action_delete_playlist">Delete playlist</string>
     <string name="action_details">Details</string>
     <string name="action_edit_playlist">Edit playlist</string>

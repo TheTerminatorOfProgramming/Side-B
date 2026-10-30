@@ -46,7 +46,7 @@ import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
 import com.ttop.audiodeck.extensions.plurals
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
@@ -222,7 +222,7 @@ open class FileAdapter(
                         menu.findItem(R.id.action_play)
                             ?.isVisible = !songClickBehavior.isAbleToPlay
 
-                        itemView.performHapticFeedback()
+                        itemView.performHapticFeedbackLongPress()
                     }
 
                     override fun onMenuItemClick(item: MenuItem): Boolean {

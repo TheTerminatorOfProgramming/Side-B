@@ -51,7 +51,7 @@ import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.media.songInfo
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
@@ -275,7 +275,7 @@ open class SongAdapter(
                     get() = songMenuRes
 
                 override fun onPreparePopup(menu: Menu) {
-                    view.performHapticFeedback()
+                    view.performHapticFeedbackLongPress()
                     onPrepareSongMenu(menu)
                 }
 

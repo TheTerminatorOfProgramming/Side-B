@@ -83,13 +83,6 @@
             app:summary="@string/recursive_folder_actions_summary"
             app:title="@string/recursive_folder_actions_title" />
 
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:key="trash_music_files"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/trash_music_summary"
-            app:title="@string/trash_music_title" />
-
     </PreferenceCategory>
 
 </PreferenceScreen>

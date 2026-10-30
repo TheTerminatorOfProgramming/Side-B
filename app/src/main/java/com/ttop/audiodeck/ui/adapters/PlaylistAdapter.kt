@@ -26,7 +26,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
@@ -115,7 +115,7 @@ open class PlaylistAdapter(
                     get() = R.menu.menu_item_playlist
 
                 override fun onPreparePopup(menu: Menu) {
-                    itemView.performHapticFeedback()
+                    itemView.performHapticFeedbackLongPress()
                 }
 
                 override fun onMenuItemClick(item: MenuItem): Boolean =

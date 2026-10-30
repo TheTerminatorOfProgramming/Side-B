@@ -86,6 +86,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     protected open val songArtistView: TextView? = null
     protected open val songInfoView: TextView? = null
 
+    protected open val nextButton: View? = null
+    protected open val previousButton: View? = null
+
     protected val isShuffleModeOn: Boolean
         get() = playerViewModel.shuffleModeEnabled
 
@@ -143,6 +146,28 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.shuffleModeFlow.collect { shuffleMode ->
                 onUpdateShuffleMode(shuffleMode)
+            }
+        }
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            combine(
+                playerViewModel.queueFlow,
+                playerViewModel.positionFlow,
+                playerViewModel.repeatModeFlow
+            ) { queue, position, repeatMode ->
+                Triple(queue, position, repeatMode)
+            }.collect { (queue, position, repeatMode) ->
+                val isOff = repeatMode == Player.REPEAT_MODE_OFF
+                val isLast = isOff && (queue.isEmpty() || position.current >= queue.size - 1)
+                val isFirst = isOff && (queue.isEmpty() || position.current <= 0)
+
+                nextButton?.let { button ->
+                    button.isEnabled = !isLast
+                    button.alpha = if (!isLast) 1.0f else 0.38f
+                }
+                previousButton?.let { button ->
+                    button.isEnabled = !isFirst
+                    button.alpha = if (!isFirst) 1.0f else 0.38f
+                }
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -410,6 +435,7 @@ class SkipButtonTouchHandler(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(view: View, event: MotionEvent): Boolean {
+        if (!view.isEnabled) return false
         if (touchSlop < 0) {
             touchSlop = ViewConfiguration.get(view.context).scaledTouchSlop
         }

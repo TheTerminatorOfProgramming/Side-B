@@ -16,7 +16,7 @@
         app:cardElevation="0dp"
         app:cardPreventCornerOverlap="false">
 
-        <com.google.android.material.imageview.ShapeableImageView
+        <com.ttop.audiodeck.ui.component.views.AudioDeckShapeableImageView
             android:id="@+id/player_image"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

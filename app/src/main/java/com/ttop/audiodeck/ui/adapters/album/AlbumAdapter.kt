@@ -37,7 +37,7 @@ import com.ttop.audiodeck.extensions.media.albumInfo
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songCountStr
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IAlbumCallback
@@ -167,7 +167,7 @@ open class AlbumAdapter(
                     get() = R.menu.menu_item_album
 
                 override fun onPreparePopup(menu: Menu) {
-                    itemView.performHapticFeedback()
+                    itemView.performHapticFeedbackLongPress()
                 }
 
                 override fun onMenuItemClick(item: MenuItem): Boolean {

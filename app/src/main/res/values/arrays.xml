@@ -53,7 +53,6 @@
         <item>@string/action_queue_next</item>
         <item>@string/action_add_to_playing_queue</item>
         <item>@string/action_add_to_playlist</item>
-        <item>@string/action_delete_from_device</item>
     </string-array>
 
     <string-array name="pref_recursive_folder_action_values">
@@ -62,7 +61,6 @@
         <item>queue_next</item>
         <item>queue</item>
         <item>add_to_playlist</item>
-        <item>delete</item>
     </string-array>
 
     <string-array name="pref_rotation_lock_entries">

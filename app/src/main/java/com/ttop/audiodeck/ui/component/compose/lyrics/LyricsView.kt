@@ -48,9 +48,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.text.TextStyle
@@ -115,6 +117,8 @@ fun LyricsView(
         }
     }
 
+    val hapticFeedback = LocalHapticFeedback.current
+
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
@@ -135,7 +139,10 @@ fun LyricsView(
                 lineSpacing = lineSpacing,
                 modifier = Modifier
                     .animateItem(placementSpec = tween(durationMillis = 500)),
-                onClick = { onSeekTo(line.start - (state.lyrics?.offset ?: 0)) }
+                onClick = {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onSeekTo(line.start - (state.lyrics?.offset ?: 0))
+                }
             )
         }
     }

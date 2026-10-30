@@ -229,9 +229,11 @@ fun CoverLyricsScreen(
                         },
                         onLongClick = {
                             if (uiState is LyricsUiState.Synced) {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 showDelayControls = !showDelayControls
                                 Preferences.showSyncedLyricsDelayControls = showDelayControls
+                                hapticFeedback.performHapticFeedback(
+                                    if (showDelayControls) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                )
                             }
                         }
                     ),
@@ -245,11 +247,17 @@ fun CoverLyricsScreen(
             }
 
             if (uiState is LyricsUiState.Synced && showDelayControls) {
-                var delayMs by remember(uiState) { mutableLongStateOf((uiState as? LyricsUiState.Synced)?.syncedLyrics?.offset ?: 0L) }
+                var isGlobalDelay by remember { mutableStateOf(Preferences.useGlobalLyricsDelay) }
+                var delayMs by remember(uiState, isGlobalDelay) {
+                    mutableLongStateOf(
+                        if (isGlobalDelay) Preferences.globalLyricsDelay
+                        else ((uiState as? LyricsUiState.Synced)?.syncedLyrics?.offset ?: 0L)
+                    )
+                }
                 var dropdownExpanded by remember { mutableStateOf(false) }
                 val delayOptions = remember { (-500L..500L step 50L).toList() }
 
-                Row(
+                Column(
                     modifier = Modifier
                         .wrapContentSize()
                         .align(Alignment.BottomCenter)
@@ -258,88 +266,133 @@ fun CoverLyricsScreen(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() }
                         ) {},
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    HoldableIconButton(
-                        enabled = delayMs > -500L,
-                        containerColor = playerColorScheme.primary,
-                        contentColor = playerColorScheme.surface,
-                        onClick = {
-                            delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
-                            lyricsViewModel.setUserOffset(currentSong, delayMs)
-                        },
-                        onHold = {
-                            delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
-                            lyricsViewModel.setUserOffset(currentSong, delayMs)
-                        }
-                    ) {
-                        Text("-", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-
                     Box(
                         modifier = Modifier
-                            .wrapContentSize()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .background(playerColorScheme.primary, RoundedCornerShape(20.dp))
-                                .clickable {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                    dropdownExpanded = true
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                                .width(65.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (delayMs > 0) "+$delayMs ms" else "$delayMs ms",
-                                color = playerColorScheme.surface,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = dropdownExpanded,
-                            onDismissRequest = { dropdownExpanded = false },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = playerColorScheme.primary
-                        ) {
-                            delayOptions.forEach { option ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = if (option > 0) "+$option ms" else "$option ms",
-                                            color = playerColorScheme.surface,
-                                            fontWeight = if (option == delayMs) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                    },
-                                    onClick = {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                        delayMs = option
-                                        lyricsViewModel.setUserOffset(currentSong, delayMs)
-                                        dropdownExpanded = false
-                                    }
+                            .background(playerColorScheme.primary, RoundedCornerShape(16.dp))
+                            .clickable {
+                                isGlobalDelay = !isGlobalDelay
+                                lyricsViewModel.setUseGlobalOffset(currentSong, isGlobalDelay)
+                                hapticFeedback.performHapticFeedback(
+                                    if (isGlobalDelay) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
                                 )
                             }
-                        }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isGlobalDelay) stringResource(R.string.lyrics_delay_global) else stringResource(R.string.lyrics_delay_individual),
+                            color = playerColorScheme.surface,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
-                    HoldableIconButton(
-                        enabled = delayMs < 500L,
-                        containerColor = playerColorScheme.primary,
-                        contentColor = playerColorScheme.surface,
-                        onClick = {
-                            delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
-                            lyricsViewModel.setUserOffset(currentSong, delayMs)
-                        },
-                        onHold = {
-                            delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
-                            lyricsViewModel.setUserOffset(currentSong, delayMs)
-                        }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        HoldableIconButton(
+                            enabled = delayMs > -500L,
+                            containerColor = playerColorScheme.primary,
+                            contentColor = playerColorScheme.surface,
+                            onClick = {
+                                delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
+                                if (isGlobalDelay) {
+                                    lyricsViewModel.setGlobalOffset(currentSong, delayMs)
+                                } else {
+                                    lyricsViewModel.setUserOffset(currentSong, delayMs)
+                                }
+                            },
+                            onHold = {
+                                delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
+                                if (isGlobalDelay) {
+                                    lyricsViewModel.setGlobalOffset(currentSong, delayMs)
+                                } else {
+                                    lyricsViewModel.setUserOffset(currentSong, delayMs)
+                                }
+                            }
+                        ) {
+                            Text("-", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+
+                        Box(
+                            modifier = Modifier.wrapContentSize()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .background(playerColorScheme.primary, RoundedCornerShape(20.dp))
+                                    .clickable {
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        dropdownExpanded = true
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .width(65.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (delayMs > 0) "+$delayMs ms" else "$delayMs ms",
+                                    color = playerColorScheme.surface,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = dropdownExpanded,
+                                onDismissRequest = { dropdownExpanded = false },
+                                shape = RoundedCornerShape(20.dp),
+                                containerColor = playerColorScheme.primary
+                            ) {
+                                delayOptions.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = if (option > 0) "+$option ms" else "$option ms",
+                                                color = playerColorScheme.surface,
+                                                fontWeight = if (option == delayMs) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                        },
+                                        onClick = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            delayMs = option
+                                            if (isGlobalDelay) {
+                                                lyricsViewModel.setGlobalOffset(currentSong, delayMs)
+                                            } else {
+                                                lyricsViewModel.setUserOffset(currentSong, delayMs)
+                                            }
+                                            dropdownExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        HoldableIconButton(
+                            enabled = delayMs < 500L,
+                            containerColor = playerColorScheme.primary,
+                            contentColor = playerColorScheme.surface,
+                            onClick = {
+                                delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
+                                if (isGlobalDelay) {
+                                    lyricsViewModel.setGlobalOffset(currentSong, delayMs)
+                                } else {
+                                    lyricsViewModel.setUserOffset(currentSong, delayMs)
+                                }
+                            },
+                            onHold = {
+                                delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
+                                if (isGlobalDelay) {
+                                    lyricsViewModel.setGlobalOffset(currentSong, delayMs)
+                                } else {
+                                    lyricsViewModel.setUserOffset(currentSong, delayMs)
+                                }
+                            }
+                        ) {
+                            Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -364,7 +417,7 @@ private fun HoldableIconButton(
         if (isPressed && enabled) {
             delay(400L.milliseconds)
             while (isPressed && enabled) {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                 onHold()
                 delay(100L.milliseconds)
             }
@@ -478,7 +531,7 @@ private fun LyricsSurface(
                         isPlaying = isPlaying
                     )
 
-                LaunchedEffect(song.id) {
+                LaunchedEffect(song.id, lyricsViewState) {
                     while (isActive) {
                         withFrameNanos {
                             lyricsViewState.updatePosition(smoothProgress.value)

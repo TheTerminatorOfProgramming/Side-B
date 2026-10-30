@@ -118,7 +118,6 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 fun QueueScreen(
     onAddToPlaylistClick: (List<Song>) -> Unit,
-    onDeleteSongClick: (Song) -> Unit,
     onShareClick: (Song) -> Unit,
     onDetailsClick: (Song) -> Unit,
     isFromPlayer: Boolean,
@@ -610,9 +609,6 @@ fun QueueScreen(
                                         onShareClick = {
                                             onShareClick(song)
                                         },
-                                        onDeleteFromDeviceClick = {
-                                            onDeleteSongClick(song)
-                                        },
                                         onDetailsClick = {
                                             onDetailsClick(song)
                                         }
@@ -671,7 +667,6 @@ private fun QueueItemMenu(
     onRemoveFromQueueClick: () -> Unit,
     onAddToPlaylistClick: () -> Unit,
     onShareClick: () -> Unit,
-    onDeleteFromDeviceClick: () -> Unit,
     onDetailsClick: () -> Unit
 ) {
     OverflowMenu(
@@ -702,11 +697,6 @@ private fun QueueItemMenu(
                 icon = painterResource(R.drawable.ic_share_24dp),
                 text = stringResource(R.string.action_share),
                 onClick = onShareClick
-            ),
-            MenuItem.Button.DropDown(
-                icon = painterResource(R.drawable.ic_delete_24dp),
-                text = stringResource(R.string.action_delete_from_device),
-                onClick = onDeleteFromDeviceClick
             ),
             MenuItem.Button.DropDown(
                 icon = painterResource(R.drawable.ic_info_24dp),

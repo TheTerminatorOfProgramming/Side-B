@@ -35,7 +35,6 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
-import com.ttop.audiodeck.ui.dialogs.songs.DeleteSongsDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -79,10 +78,6 @@ class QueueFragment : BottomSheetDialogFragment() {
                         onAddToPlaylistClick = { songs ->
                             AddToPlaylistDialog.create(songs)
                                 .show(childFragmentManager, "ADD_TO_PLAYLIST")
-                        },
-                        onDeleteSongClick = { song ->
-                            DeleteSongsDialog.create(song)
-                                .show(childFragmentManager, "DELETE_SONGS")
                         },
                         onShareClick = { song ->
                             startActivity(

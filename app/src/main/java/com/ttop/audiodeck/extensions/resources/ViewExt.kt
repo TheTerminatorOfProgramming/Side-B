@@ -523,13 +523,17 @@ fun BottomSheetBehavior<*>.peekHeightAnimate(value: Int): Animator {
 }
 
 fun View.performHapticFeedback() {
+    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+}
+
+fun View.performHapticFeedbackLongPress() {
     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 }
 
 fun View.performHapticFeedbackForSwitch(enabled: Boolean) {
     if (enabled) {
         performHapticFeedback(HapticFeedbackConstants.TOGGLE_ON)
-    }else {
+    } else {
         performHapticFeedback(HapticFeedbackConstants.TOGGLE_OFF)
     }
 }

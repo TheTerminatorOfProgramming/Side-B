@@ -36,7 +36,7 @@ import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.media.songCountStr
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
@@ -161,7 +161,7 @@ open class ArtistAdapter(
                     get() = R.menu.menu_item_artist
 
                 override fun onPreparePopup(menu: Menu) {
-                    itemView.performHapticFeedback()
+                    itemView.performHapticFeedbackLongPress()
                 }
 
                 override fun onMenuItemClick(item: MenuItem): Boolean {

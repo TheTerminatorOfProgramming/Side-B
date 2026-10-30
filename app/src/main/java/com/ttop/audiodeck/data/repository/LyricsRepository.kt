@@ -21,7 +21,10 @@ import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import org.mozilla.universalchardet.UniversalDetector
 import java.io.BufferedInputStream
 import java.io.File
@@ -161,12 +164,18 @@ class RealLyricsRepository(
     ): ParsedLyrics {
         if (lyrics.isNullOrBlank()) return ParsedLyrics.Empty
 
+        val useGlobal = preferences.getBoolean(USE_GLOBAL_LYRICS_DELAY, false)
+        val customOffset = if (useGlobal) {
+            preferences.getLong(GLOBAL_LYRICS_DELAY, 0L)
+        } else {
+            userOffset ?: getUserOffset(song.id) ?: 0L
+        }
+
         for (parser in lyricsParsers) {
             return when (val info = parser.getInfo(lyrics)) {
                 is LyricsInfo.Instrumental -> ParsedLyrics.Instrumental
                 is LyricsInfo.Valid -> {
                     if (info.actuallySynced) {
-                        val customOffset = userOffset ?: getUserOffset(song.id) ?: 0
                         val synced = parser.parse(lyrics, song.duration, customOffset, ignoreBlankLines)
                             ?.let { if (provider != null) it.copy(provider = provider) else it }
                         if (synced != null) ParsedLyrics.Synced(synced) else ParsedLyrics.Empty
