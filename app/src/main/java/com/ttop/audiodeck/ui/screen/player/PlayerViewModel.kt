@@ -18,6 +18,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
@@ -482,8 +483,29 @@ class PlayerViewModel(
         }
     }
 
-    fun clearQueue() {
-        mediaController?.clearMediaItems()
+    fun clearQueue(behavior: QueueClearingBehavior = Preferences.clearQueueAction) {
+        when (behavior) {
+            QueueClearingBehavior.RemoveAllSongs -> {
+                mediaController?.clearMediaItems()
+            }
+
+            QueueClearingBehavior.RemoveAllSongsExceptCurrentlyPlaying -> {
+                mediaController?.let { controller ->
+                    if (controller.mediaItemCount > 1) {
+                        val currentItem = controller.currentMediaItemIndex
+                        if (currentItem == C.INDEX_UNSET) return
+                        if (currentItem == 0) {
+                            controller.removeMediaItems(1, controller.mediaItemCount)
+                        } else {
+                            controller.removeMediaItems(0, currentItem)
+                            if (controller.mediaItemCount > 1) {
+                                controller.removeMediaItems(1, controller.mediaItemCount)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)

@@ -62,6 +62,7 @@ import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
+import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
@@ -728,7 +729,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 STATE_HIDDEN -> {
                     Preferences.isFromPlayer = false
                     releaseExpandedPanelFocus()
-                    playerViewModel.clearQueue()
+                    playerViewModel.clearQueue(QueueClearingBehavior.RemoveAllSongs)
                 }
             }
 

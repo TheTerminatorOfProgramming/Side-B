@@ -23,7 +23,6 @@ import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
-import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import org.mozilla.universalchardet.UniversalDetector
 import java.io.BufferedInputStream

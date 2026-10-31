@@ -48,7 +48,6 @@ import androidx.core.view.*
 import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -179,15 +178,6 @@ fun View.focusAndShowKeyboard() {
     }
 }
 
-fun View.addPaddingRelative(
-    start: Int = 0,
-    top: Int = 0,
-    end: Int = 0,
-    bottom: Int = 0
-) {
-    updatePaddingRelative(paddingStart + start, paddingTop + top, paddingEnd + end, paddingBottom + bottom)
-}
-
 fun View.centerPivot() {
     post {
         pivotX = (width / 2).toFloat()
@@ -302,18 +292,6 @@ fun Toolbar.inflateMenu(
     inflateMenu(menuId)
     setOnMenuItemClickListener(itemClickListener)
     menuConsumer?.invoke(menu)
-}
-
-fun RecyclerView.useLinearLayout() {
-    layoutManager = LinearLayoutManager(context)
-}
-
-fun RecyclerView.destroyOnDetach() {
-    layoutManager?.let {
-        if (it is LinearLayoutManager) {
-            it.recycleChildrenOnDetach = true
-        }
-    }
 }
 
 fun RecyclerView.onVerticalScroll(
@@ -545,8 +523,6 @@ fun View.performHapticFeedback(feedbackConstant: HapticFeedbackConstants) {
 fun AppBarLayout.setupStatusBarForeground() {
     statusBarForeground = MaterialShapeDrawable.createWithElevationOverlay(context)
 }
-
-fun CompoundButton.animateToggle() = post { isChecked = !isChecked }
 
 fun NavigationBarView.setItemColors(@ColorInt normalColor: Int, @ColorInt selectedColor: Int ) {
     val csl = ColorStateList(

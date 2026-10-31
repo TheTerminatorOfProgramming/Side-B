@@ -80,6 +80,7 @@ import com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
 import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
+import com.ttop.audiodeck.ui.component.preferences.dialog.ClearQueueActionPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
@@ -115,6 +116,7 @@ import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.util.PLAY_ON_BLUETOOTH_CONNECT
 import com.ttop.audiodeck.util.PREFERRED_BLUETOOTH_DEVICE
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
@@ -406,6 +408,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         preparePreferences()
 
         onUpdateNowPlayingScreen()
+        onUpdateQueuePreferences()
 
         if (listView != null) {
             listView.isVerticalScrollBarEnabled = false
@@ -774,6 +777,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                 EXTRA_INFO -> NowPlayingExtraInfoPreferenceDialog()
                 LASTFM_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.Lastfm)
                 LISTENBRAINZ_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.ListenBrainz)
+                ON_CLEAR_QUEUE_ACTION -> ClearQueueActionPreferenceDialog()
                 else -> null
             }
             if (dialogFragment != null) {
@@ -804,6 +808,11 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         } catch (e: Exception) {
             Log.e("LibraryPreferencesFragment", "Failed to clear image loader cache", e)
         }
+    }
+
+    private fun onUpdateQueuePreferences() {
+        findPreference<Preference>(ON_CLEAR_QUEUE_ACTION)
+            ?.summary = getString(Preferences.clearQueueAction.titleRes)
     }
 
     private fun updateSearchState(
@@ -848,6 +857,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         when (key) {
             NOW_PLAYING_SCREEN -> view?.post { onUpdateNowPlayingScreen() }
             ROTATION_LOCK -> autoRotate()
+            ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
         }
     }
 

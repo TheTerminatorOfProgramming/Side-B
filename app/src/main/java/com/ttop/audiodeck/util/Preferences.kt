@@ -28,6 +28,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.action.FolderAction
+import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
@@ -422,6 +423,10 @@ object Preferences : KoinComponent {
         get() = preferences.getInt(CUSTOM_HIGHLIGHT, "#01796F".toColorInt())
         set(value) = preferences.edit { putInt(CUSTOM_HIGHLIGHT, value) }
 
+    var clearQueueAction: QueueClearingBehavior
+        get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, QueueClearingBehavior.RemoveAllSongs)
+        set(value) = preferences.edit { putInt(ON_CLEAR_QUEUE_ACTION, value.ordinal) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -429,6 +434,9 @@ object Preferences : KoinComponent {
 
     inline fun <reified T : Enum<T>> SharedPreferences.enumValue(key: String, defaultValue: T): T =
         nullString(key)?.toEnum<T>() ?: defaultValue
+
+    inline fun <reified T : Enum<T>> SharedPreferences.enumValueByOrdinal(key: String, defaultValue: T): T =
+        getInt(key, defaultValue.ordinal).toEnum<T>() ?: defaultValue
 }
 
 interface GeneralTheme {
@@ -516,7 +524,6 @@ const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
-const val SCAN_MEDIA = "scan_media"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
@@ -547,3 +554,4 @@ const val CUSTOM_HIGHLIGHT = "custom_highlight"
 const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
 const val ENABLE_DASHBOARD = "enable_dashboard"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
+const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
