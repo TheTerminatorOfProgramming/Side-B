@@ -220,10 +220,20 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         }
     }
 
+    private var isUserDragging = false
+
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
-    override fun onPageScrollStateChanged(state: Int) {}
+    override fun onPageScrollStateChanged(state: Int) {
+        if (state == ViewPager.SCROLL_STATE_DRAGGING) {
+            isUserDragging = true
+        } else if (state == ViewPager.SCROLL_STATE_IDLE) {
+            isUserDragging = false
+        }
+    }
     override fun onPageSelected(position: Int) {
-        viewPager.performHapticFeedback()
+        if (isUserDragging) {
+            viewPager.performHapticFeedback()
+        }
         currentPosition = position
         requestColor(position)
         if (position != playerViewModel.position.current) {

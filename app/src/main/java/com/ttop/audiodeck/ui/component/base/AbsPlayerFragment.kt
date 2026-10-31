@@ -311,6 +311,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             }
 
             is GestureType.Fling -> {
+                view?.performHapticFeedback()
                 when (gestureType.direction) {
                     GestureType.Fling.DIRECTION_LEFT -> {
                         playerViewModel.seekToNext()

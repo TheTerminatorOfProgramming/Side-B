@@ -188,6 +188,10 @@
     <string name="write_lyrics_here">Write lyrics here</string>
 
     <!-- Sleep timer -->
+    <string name="crossfade_title">Crossfade</string>
+    <string name="crossfade_summary">Smoothly fade between audio tracks</string>
+    <string name="crossfade_duration_title">Crossfade Duration</string>
+    <string name="crossfade_duration_summary">Duration of audio crossfade</string>
     <string name="action_sleep_timer">Sleep timer</string>
     <string name="sleep_timer_15_mins">15 mins</string>
     <string name="sleep_timer_1_hour">1 hour</string>

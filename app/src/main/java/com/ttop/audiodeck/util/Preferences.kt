@@ -149,6 +149,20 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(USE_GLOBAL_LYRICS_DELAY, false)
         set(value) = preferences.edit { putBoolean(USE_GLOBAL_LYRICS_DELAY, value) }
 
+    var enableCrossfade: Boolean
+        get() = preferences.getBoolean(ENABLE_CROSSFADE, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_CROSSFADE, value) }
+
+    var crossfadeDuration: Long
+        get() {
+            val intVal = preferences.getInt(CROSSFADE_DURATION, -1)
+            if (intVal != -1) return intVal * 1000L
+            val strVal = preferences.getString(CROSSFADE_DURATION, "5")
+            val num = strVal?.toLongOrNull() ?: 5L
+            return if (num > 10) num else num * 1000L
+        }
+        set(value) = preferences.edit { putInt(CROSSFADE_DURATION, (value / 1000L).toInt()) }
+
     var isQueueLocked: Boolean
         get() = preferences.getBoolean(LOCKED_QUEUE, true)
         set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
@@ -520,6 +534,8 @@ const val UNIFIED_NPS = "unified_nps"
 const val SHOW_SYNCED_LYRICS_DELAY_CONTROLS = "show_synced_lyrics_delay_controls"
 const val GLOBAL_LYRICS_DELAY = "global_lyrics_delay"
 const val USE_GLOBAL_LYRICS_DELAY = "use_global_lyrics_delay"
+const val ENABLE_CROSSFADE = "enable_crossfade"
+const val CROSSFADE_DURATION = "crossfade_duration"
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"

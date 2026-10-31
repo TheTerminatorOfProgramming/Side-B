@@ -94,10 +94,12 @@ import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
+import com.ttop.audiodeck.util.CROSSFADE_DURATION
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
+import com.ttop.audiodeck.util.ENABLE_CROSSFADE
 import com.ttop.audiodeck.util.ENABLE_DASHBOARD
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
@@ -329,8 +331,12 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
     @Suppress("UNCHECKED_CAST")
     override fun onCreateLayoutManager(): RecyclerView.LayoutManager {
-        return LinearLayoutManager(requireContext()).apply {
-            stackFromEnd = true
+        return if (isTablet()) {
+            LinearLayoutManager(requireContext()).apply {
+                stackFromEnd = true
+            }
+        } else {
+            LinearLayoutManager(requireContext())
         }
     }
 
@@ -367,6 +373,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         findPreference<Preference>(CUSTOM_HIGHLIGHT)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
 
         findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = Preferences.playOnBluetoothConnect
+
+        findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = Preferences.enableCrossfade
 
         if (resources.isTablet) {
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
@@ -553,6 +561,14 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
 
             findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = newValue as Boolean
+
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ENABLE_CROSSFADE)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+
+            findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = newValue as Boolean
 
             true
         }
