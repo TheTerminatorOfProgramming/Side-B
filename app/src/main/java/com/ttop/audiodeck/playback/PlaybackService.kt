@@ -376,7 +376,7 @@ class PlaybackService :
         player.exoPlayer.applyShuffleOrder(ImprovedShuffleOrder(0, 0, Random.nextLong()))
         player.setSequentialTimelineEnabled(sequentialTimeline)
         player.addListener(this)
-        crossfadeManager = CrossfadeManager(this, player, serviceScope)
+        crossfadeManager = CrossfadeManager(this, player, equalizerManager, serviceScope)
 
         mediaSession = MediaLibrarySession.Builder(this, player, this)
             .setId(packageName)
@@ -860,10 +860,10 @@ class PlaybackService :
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (!Preferences.enableCrossfade) {
-            player.volume = 1f
+            player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
         val isPlaying = player.isPlaying
-        if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
+        if (replayGainProcessor.mode.isOn || Preferences.enableVolumeNormalization) submitReplayGain(mediaItem)
 
         serviceScope.launch(IO) {
             val newSong = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
@@ -895,7 +895,7 @@ class PlaybackService :
                     if (NetworkFeature.ListenBrainz.Scrobbling.isAvailable) {
                         launch { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
                     }
-                } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && crossfadeManager?.isCrossfading != true) {
                     repository.insertOrIncrementSkipCount(previousSong)
                 }
             }
@@ -918,7 +918,7 @@ class PlaybackService :
 
     /** Warms the next item's tags so the audio processor can peek instead of reading files. */
     private fun prefetchNextReplayGain() {
-        if (!replayGainProcessor.mode.isOn) return
+        if (!replayGainProcessor.mode.isOn && !Preferences.enableVolumeNormalization) return
         val nextIndex = player.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
         val uri = player.getMediaItemAt(nextIndex).contentUri ?: return
@@ -1192,9 +1192,7 @@ class PlaybackService :
     }
 
     private fun restorePlayerVolume() {
-        if (!Preferences.enableCrossfade) {
-            player.volume = equalizerManager.soundSettings.value.volume.currentVolume
-        }
+        player.volume = equalizerManager.soundSettings.value.volume.currentVolume
     }
 
     private fun prepareEqualizerAndSoundSettings() {
@@ -1204,9 +1202,7 @@ class PlaybackService :
         serviceScope.launch {
             equalizerManager.liveSoundSettings.map { it.volume }.collect { volume ->
                 cancelSleepTimerFadeOut()
-                if (!Preferences.enableCrossfade) {
-                    player.volume = volume.currentVolume
-                }
+                player.volume = volume.currentVolume
             }
         }
         serviceScope.launch {

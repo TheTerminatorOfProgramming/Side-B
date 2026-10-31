@@ -25,6 +25,10 @@ import androidx.preference.PreferenceViewHolder
 import androidx.preference.SeekBarPreference
 import com.ttop.audiodeck.R
 
+/**
+ * A custom [SeekBarPreference] that automatically appends a seconds (" s") suffix to the
+ * displayed value TextView as the user adjusts the slider in real-time.
+ */
 class CrossfadeSeekBarPreference @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,

@@ -154,16 +154,19 @@ class LyricsViewModel(
 
     private var currentSong: Song? = null
 
+    /** Sets the per-song individual lyrics offset (delay). */
     fun setUserOffset(song: Song, offset: Long) = viewModelScope.launch(IO) {
         repository.setUserOffset(song, offset)
         updateSong(song, showLoading = false)
     }
 
+    /** Sets the global lyrics offset (delay) across all songs. */
     fun setGlobalOffset(song: Song, offset: Long) = viewModelScope.launch(IO) {
         Preferences.globalLyricsDelay = offset
         updateSong(song, showLoading = false)
     }
 
+    /** Toggles or sets whether global lyrics delay or individual track offset is used. */
     fun setUseGlobalOffset(song: Song, useGlobal: Boolean) = viewModelScope.launch(IO) {
         Preferences.useGlobalLyricsDelay = useGlobal
         updateSong(song, showLoading = false)

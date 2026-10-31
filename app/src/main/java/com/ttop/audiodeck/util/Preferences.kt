@@ -153,6 +153,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_CROSSFADE, false)
         set(value) = preferences.edit { putBoolean(ENABLE_CROSSFADE, value) }
 
+    var enableVolumeNormalization: Boolean
+        get() = preferences.getBoolean(ENABLE_VOLUME_NORMALIZATION, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_VOLUME_NORMALIZATION, value) }
+
     var crossfadeDuration: Long
         get() {
             val intVal = preferences.getInt(CROSSFADE_DURATION, -1)
@@ -534,6 +538,7 @@ const val UNIFIED_NPS = "unified_nps"
 const val SHOW_SYNCED_LYRICS_DELAY_CONTROLS = "show_synced_lyrics_delay_controls"
 const val GLOBAL_LYRICS_DELAY = "global_lyrics_delay"
 const val USE_GLOBAL_LYRICS_DELAY = "use_global_lyrics_delay"
+const val ENABLE_VOLUME_NORMALIZATION = "enable_volume_normalization"
 const val ENABLE_CROSSFADE = "enable_crossfade"
 const val CROSSFADE_DURATION = "crossfade_duration"
 const val CUSTOM_PRIMARY = "custom_primary"

@@ -103,6 +103,14 @@
             app:title="@string/artist_shuffle_mode_title"
             app:useSimpleSummaryProvider="true" />
 
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="enable_volume_normalization"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/volume_normalization_summary"
+            app:title="@string/volume_normalization_title" />
+
 
 
     </PreferenceCategory>

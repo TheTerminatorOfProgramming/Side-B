@@ -188,10 +188,6 @@
     <string name="write_lyrics_here">Write lyrics here</string>
 
     <!-- Sleep timer -->
-    <string name="crossfade_title">Crossfade</string>
-    <string name="crossfade_summary">Smoothly fade between audio tracks</string>
-    <string name="crossfade_duration_title">Crossfade Duration</string>
-    <string name="crossfade_duration_summary">Duration of audio crossfade</string>
     <string name="action_sleep_timer">Sleep timer</string>
     <string name="sleep_timer_15_mins">15 mins</string>
     <string name="sleep_timer_1_hour">1 hour</string>
@@ -303,6 +299,10 @@
 
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album Shuffle Mode</string>
+    <string name="crossfade_summary">Smoothly fade between audio tracks</string>
+    <string name="crossfade_title">Crossfade</string>
+    <string name="crossfade_duration_summary">Duration of audio crossfade</string>
+    <string name="crossfade_duration_title">Crossfade Duration</string>
     <string name="play_on_headset_plug_title">Play on Headset Plug</string>
     <string name="play_on_headset_plug_summary">Automatically start playing music when a wired headset is plugged in</string>
     <string name="play_on_bluetooth_connect_title">Play on Bluetooth Connect</string>
@@ -329,6 +329,8 @@
     <string name="play_all_songs_when_searching_summary">When enabled, selecting a searched song queues the entire library. Subject to the "When selecting a song" setting</string>
     <string name="play_all_songs_when_searching_title">Play All Songs When Searching</string>
     <string name="queue_next_mode_title">\"Queue Next\" Mode</string>
+    <string name="volume_normalization_summary">Play all tracks at a uniform volume level without altering music files</string>
+    <string name="volume_normalization_title">Volume Normalization</string>
 
     <!-- Lyrics/Metadata preferences -->
     <string name="detect_instrumental_tracks_summary">Automatically identify instrumental tracks based on their title.</string>

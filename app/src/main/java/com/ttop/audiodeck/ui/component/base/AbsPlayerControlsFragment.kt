@@ -148,6 +148,8 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
                 onUpdateShuffleMode(shuffleMode)
             }
         }
+        // Observe queue, position, and repeat mode to disable the next button when playing
+        // the last song and the previous button when playing the first song (when repeat mode is off).
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(
                 playerViewModel.queueFlow,
