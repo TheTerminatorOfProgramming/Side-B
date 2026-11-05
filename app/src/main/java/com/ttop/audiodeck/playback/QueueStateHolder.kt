@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 const val QUEUE_DEBOUNCE = 150L
 
@@ -39,7 +38,6 @@ const val QUEUE_DEBOUNCE = 150L
  * and other services to react to changes in the queue without being directly tied to the
  * [Player] or [PlaybackService].
  */
-@OptIn(ExperimentalAtomicApi::class)
 class QueueStateHolder {
 
     private val _shuffleMode = MutableStateFlow(false)

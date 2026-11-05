@@ -32,6 +32,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.ttop.audiodeck.R;
 
+import java.util.Objects;
+
 public class FastScrollerBuilder {
 
     @NonNull
@@ -118,10 +120,10 @@ public class FastScrollerBuilder {
     @NonNull
     public FastScrollerBuilder useDefaultStyle() {
         Context context = mView.getContext();
-        mTrackDrawable = Utils.getGradientDrawableWithTintAttr(R.drawable.afs_track,
-                android.R.attr.colorControlNormal, context);
-        mThumbDrawable = Utils.getGradientDrawableWithTintAttr(R.drawable.afs_thumb,
-                android.R.attr.colorControlActivated, context);
+        mTrackDrawable = Objects.requireNonNull(Utils.getGradientDrawableWithTintAttr(R.drawable.afs_track,
+                android.R.attr.colorControlNormal, context));
+        mThumbDrawable = Objects.requireNonNull(Utils.getGradientDrawableWithTintAttr(R.drawable.afs_thumb,
+                android.R.attr.colorControlActivated, context));
         mPopupStyle = PopupStyles.DEFAULT;
         return this;
     }
@@ -129,10 +131,10 @@ public class FastScrollerBuilder {
     @NonNull
     public FastScrollerBuilder useMd2Style() {
         Context context = mView.getContext();
-        mTrackDrawable = Utils.getGradientDrawableWithTintAttr(R.drawable.afs_md2_track,
-                android.R.attr.colorControlNormal, context);
-        mThumbDrawable = Utils.getGradientDrawableWithTintAttr(R.drawable.afs_md2_thumb,
-                android.R.attr.colorControlActivated, context);
+        mTrackDrawable = Objects.requireNonNull(Utils.getGradientDrawableWithTintAttr(R.drawable.afs_md2_track,
+                android.R.attr.colorControlNormal, context));
+        mThumbDrawable = Objects.requireNonNull(Utils.getGradientDrawableWithTintAttr(R.drawable.afs_md2_thumb,
+                android.R.attr.colorControlActivated, context));
         mPopupStyle = PopupStyles.MD2;
         return this;
     }
@@ -158,26 +160,23 @@ public class FastScrollerBuilder {
         if (mViewHelper != null) {
             return mViewHelper;
         }
-        if (mView instanceof ViewHelperProvider) {
-            return ((ViewHelperProvider) mView).getViewHelper();
-        } else if (mView instanceof RecyclerView) {
-            return new RecyclerViewHelper((RecyclerView) mView, mPopupTextProvider);
-        } else if (mView instanceof NestedScrollView) {
-            throw new UnsupportedOperationException("Please use "
-                    + FastScrollNestedScrollView.class.getSimpleName() + " instead of "
-                    + NestedScrollView.class.getSimpleName() + "for fast scroll");
-        } else if (mView instanceof ScrollView) {
-            throw new UnsupportedOperationException("Please use "
+        return switch (mView) {
+            case ViewHelperProvider viewHelperProvider -> viewHelperProvider.getViewHelper();
+            case RecyclerView recyclerView ->
+                    new RecyclerViewHelper(recyclerView, mPopupTextProvider);
+            case NestedScrollView nestedScrollView ->
+                    throw new UnsupportedOperationException("Please use "
+                            + FastScrollNestedScrollView.class.getSimpleName() + " instead of "
+                            + NestedScrollView.class.getSimpleName() + "for fast scroll");
+            case ScrollView scrollView -> throw new UnsupportedOperationException("Please use "
                     + FastScrollScrollView.class.getSimpleName() + " instead of "
                     + ScrollView.class.getSimpleName() + "for fast scroll");
-        } else if (mView instanceof WebView) {
-            throw new UnsupportedOperationException("Please use "
+            case WebView webView -> throw new UnsupportedOperationException("Please use "
                     + FastScrollWebView.class.getSimpleName() + " instead of "
                     + WebView.class.getSimpleName() + "for fast scroll");
-        } else {
-            throw new UnsupportedOperationException(mView.getClass().getSimpleName()
+            default -> throw new UnsupportedOperationException(mView.getClass().getSimpleName()
                     + " is not supported for fast scroll");
-        }
+        };
     }
 
     @NonNull

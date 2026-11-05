@@ -32,7 +32,6 @@ import java.io.IOException
 
 class LyricsProviderParams(
     val providers: List<LyricsProvider> = LyricsProvider.AvailableProviders,
-    val ignoreWifiSetting: Boolean = false,
     val ignoreProviderSetting: Boolean = false
 )
 

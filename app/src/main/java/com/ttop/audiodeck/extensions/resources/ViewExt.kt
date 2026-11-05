@@ -25,7 +25,6 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.text.TextUtils
-import android.util.TypedValue
 import android.view.*
 import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
@@ -35,10 +34,7 @@ import androidx.annotation.ColorInt
 import androidx.annotation.MenuRes
 import androidx.appcompat.widget.Toolbar
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
@@ -56,12 +52,17 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
+import com.skydoves.balloon.ArrowPositionRules
+import com.skydoves.balloon.Balloon
+import com.skydoves.balloon.BalloonAnimation
+import com.skydoves.balloon.BalloonSizeSpec
+import com.skydoves.balloon.createBalloon
+import com.ttop.audiodeck.extensions.resolveColor
 import com.google.android.material.progressindicator.BaseProgressIndicator
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.R
-import com.skydoves.balloon.*
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import com.ttop.audiodeck.libraries.fastscroll.FastScrollerBuilder
 import io.noties.markwon.AbstractMarkwonPlugin
@@ -261,11 +262,10 @@ fun TextView.setMarkdownText(str: String) {
         .usePlugin(HtmlPlugin.create()) // basic Html tags
         .usePlugin(object : AbstractMarkwonPlugin() {
             override fun configureTheme(builder: MarkwonTheme.Builder) {
-                val typedColor = TypedValue()
-                context.theme.resolveAttribute(com.google.android.material.R.attr.dividerColor, typedColor, true)
+                val dividerColor = context.resolveColor(com.google.android.material.R.attr.dividerColor)
 
                 builder.headingBreakColor("#00ffffff".toColorInt())
-                    .thematicBreakColor(typedColor.data)
+                    .thematicBreakColor(dividerColor)
                     .thematicBreakHeight(2)
                     .bulletWidth(12)
                     .headingTextSizeMultipliers(
@@ -470,29 +470,6 @@ fun BaseProgressIndicator<*>.installWavyAnimatorCleanup() {
     })
 }
 
-inline fun Context.createAudioDeckBalloon(
-    tooltipId: String,
-    lifecycleOwner: LifecycleOwner,
-    crossinline block: Balloon.Builder.() -> Unit
-): Balloon {
-    return createBalloon(this) {
-        setBackgroundColor(primaryColor())
-        setTextColor(surfaceColor())
-        setWidthRatio(0.8f)
-        setPadding(10)
-        setHeight(BalloonSizeSpec.WRAP)
-        setBalloonAnimation(BalloonAnimation.CIRCULAR)
-        setArrowPositionRules(ArrowPositionRules.ALIGN_ANCHOR)
-        setArrowPosition(0.5f)
-        setCornerRadiusResource(R.dimen.m3_card_corner_radius)
-        setDismissWhenTouchOutside(true)
-        setAutoDismissDuration(5000)
-        setLifecycleOwner(lifecycleOwner)
-        setPreferenceName(tooltipId)
-        block(this)
-    }
-}
-
 fun BottomSheetBehavior<*>.peekHeightAnimate(value: Int): Animator {
     return ObjectAnimator.ofInt(this, "peekHeight", value).apply {
         duration = AUDIODECK_ANIM_TIME
@@ -535,10 +512,32 @@ fun NavigationBarView.setItemColors(@ColorInt normalColor: Int, @ColorInt select
 
 inline fun Modifier.noRippleClickable(
     crossinline onClick: () -> Unit
-): Modifier = composed {
-    clickable(
-        indication = null,
-        interactionSource = remember { MutableInteractionSource() }) {
-        onClick()
+): Modifier = clickable(
+    interactionSource = null,
+    indication = null
+) {
+    onClick()
+}
+
+inline fun Context.createAudioDeckBalloon(
+    tooltipId: String,
+    lifecycleOwner: LifecycleOwner,
+    crossinline block: Balloon.Builder.() -> Unit
+): Balloon {
+    return createBalloon(this) {
+        setBackgroundColor(primaryColor())
+        setTextColor(surfaceColor())
+        setWidthRatio(0.8f)
+        setPadding(10)
+        setHeight(BalloonSizeSpec.WRAP)
+        setBalloonAnimation(BalloonAnimation.CIRCULAR)
+        setArrowPositionRules(ArrowPositionRules.ALIGN_ANCHOR)
+        setArrowPosition(0.5f)
+        setCornerRadiusResource(com.ttop.audiodeck.R.dimen.m3_card_corner_radius)
+        setDismissWhenTouchOutside(true)
+        setAutoDismissDuration(5000)
+        setLifecycleOwner(lifecycleOwner)
+        setPreferenceName(tooltipId)
+        block(this)
     }
 }

@@ -36,7 +36,6 @@ class SingleSelectionDialog : BottomSheetDialogFragment() {
     private val listPreference: ListPreference?
         get() = (targetFragment as? PreferenceFragmentCompat)?.findPreference(preferenceKey)
             ?: (parentFragment as? PreferenceFragmentCompat)?.findPreference(preferenceKey)
-            ?: (activity as? PreferenceFragmentCompat)?.findPreference(preferenceKey)
 
     private var entries: Array<CharSequence>? = null
     private var entryValues: Array<CharSequence>? = null

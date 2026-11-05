@@ -19,11 +19,11 @@ import com.ttop.audiodeck.R
 
 @Composable
 fun TipView(
+    modifier: Modifier = Modifier,
     text: String,
     icon: Painter = painterResource(R.drawable.ic_info_24dp),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor: Color = contentColorFor(containerColor),
-    modifier: Modifier = Modifier
+    contentColor: Color = contentColorFor(containerColor)
 ) {
     Card(
         colors = CardDefaults.cardColors(

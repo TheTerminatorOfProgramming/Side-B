@@ -19,14 +19,14 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun ShapedText(
+    modifier: Modifier = Modifier,
     text: String,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     color: Color = contentColorFor(containerColor),
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     shape: Shape = MaterialTheme.shapes.small,
     onClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    enabled: Boolean = true
 ) {
     Box(
         contentAlignment = Alignment.Center,

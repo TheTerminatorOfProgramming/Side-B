@@ -36,9 +36,6 @@ class MediaQueryDispatcher(val uri: Uri = getAudioContentUri()) : KoinComponent 
     private var selectionArguments: Array<String>? = null
     private var sortOrder: String? = null
 
-    fun withColumns(vararg projection: String): MediaQueryDispatcher =
-        apply { this.projection = arrayOf(*projection) }
-
     fun setProjection(projection: Array<String>?): MediaQueryDispatcher =
         apply { this.projection = projection }
 

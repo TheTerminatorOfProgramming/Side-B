@@ -22,7 +22,6 @@ import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Bundle
 import android.view.View
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.ViewCompat
@@ -46,7 +45,6 @@ import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentCompactPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
@@ -58,9 +56,6 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
     private var _binding: FragmentCompactPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
-
-    override val seekBar: SeekBar?
-        get() = _binding?.progressSlider
 
     override val repeatButton: MaterialButton?
         get() = _binding?.repeatButton
@@ -112,6 +107,8 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         binding.text.isSelected = true
         binding.songInfo.isSelected = true
         binding.queueInfo.isSelected = true
+
+        setupWaveformSeekBar()
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
@@ -244,7 +241,6 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             ?: Color.TRANSPARENT
 
         val oldControlColor = binding.nextButton.iconTint.defaultColor
-        val oldSliderColor = binding.progressSlider.backgroundColor
         val oldPrimaryTextColor = binding.title.currentTextColor
         val oldSecondaryTextColor = binding.text.currentTextColor
 
@@ -263,7 +259,6 @@ class CompactPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
         return listOfNotNull(
             binding.playPauseButton.iconButtonTintTarget(oldPlayPauseColor, buttonForeground),
-            binding.progressSlider.tintTarget(oldSliderColor, buttonBackground),
             binding.menu.iconButtonTintTarget(oldControlColor, headings),
             binding.favorite.iconButtonTintTarget(oldControlColor, headings),
             binding.nextButton.iconButtonTintTarget(oldControlColor, buttonForeground),

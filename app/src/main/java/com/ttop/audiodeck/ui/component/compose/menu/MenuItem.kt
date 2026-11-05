@@ -19,10 +19,11 @@ sealed class MenuItem(val enabled: Boolean, val visible: Boolean) {
         class Action(
             text: String,
             icon: Painter,
+            dangerous: Boolean = false,
             onClick: () -> Unit,
             enabled: Boolean = true,
             visible: Boolean = true
-        ) : Button(text, icon, false, onClick, enabled, visible)
+        ) : Button(text, icon, dangerous, onClick, enabled, visible)
 
         class DropDown(
             text: String,
@@ -37,11 +38,12 @@ sealed class MenuItem(val enabled: Boolean, val visible: Boolean) {
             val isChecked: Boolean,
             text: String,
             icon: Painter? = null,
+            dangerous: Boolean = false,
             val isSingleSelection: Boolean = false,
             val onCheckedChange: (Boolean) -> Unit,
             enabled: Boolean = true,
             visible: Boolean = true
-        ) : Button(text, icon, false, { onCheckedChange(!isChecked) }, enabled, visible)
+        ) : Button(text, icon, dangerous, { onCheckedChange(!isChecked) }, enabled, visible)
     }
 
     @Immutable

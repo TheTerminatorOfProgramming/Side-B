@@ -21,7 +21,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.dp
 enum class TrackStyle { Straight, Wavy }
 enum class ThumbStyle { Straight, Ball }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingSlider(
     sliderState: SliderState,
@@ -73,7 +71,6 @@ fun NowPlayingSlider(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StraightThumb(
     isDragging: Boolean,
@@ -96,7 +93,6 @@ fun StraightThumb(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BallThumb(
     isDragging: Boolean,
@@ -150,7 +146,6 @@ fun WavyTrack(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StraightTrack(
     sliderState: SliderState,

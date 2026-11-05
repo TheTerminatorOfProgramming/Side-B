@@ -22,7 +22,6 @@ package com.ttop.audiodeck.extensions
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.SearchManager
-import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -33,42 +32,20 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.util.DisplayMetrics
-import android.util.TypedValue
 import android.widget.Toast
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.annotation.PluralsRes
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.ShapeAppearanceModel
-import com.ttop.audiodeck.extensions.files.readString
 import com.ttop.audiodeck.util.Preferences
 import io.ktor.http.encodeURLParameter
-import kotlin.system.exitProcess
 
 val Context.fileProviderAuthority: String
     get() = "$packageName.provider"
-
-
-fun Context.restartApp() {
-    val packageManager = this.packageManager
-    // Get the root launch intent for your application
-    val intent = packageManager.getLaunchIntentForPackage(this.packageName)
-
-    if (intent != null) {
-        val componentName = intent.component
-        // Create an intent that creates a new task with the root activity
-        val restartIntent = Intent.makeRestartActivityTask(componentName)
-        this.startActivity(restartIntent)
-
-        // Kill the current process to ensure a complete and fresh state restart
-        exitProcess(0)
-    }
-}
 
 fun Float.dp(context: Context) = dp(context.resources)
 fun Int.dp(context: Context) = dp(context.resources)
@@ -96,16 +73,11 @@ val Resources.isTablet: Boolean
 val Context.isNightMode: Boolean
     get() = resources.isNightMode
 
-val Context.systemContrast: Float
-    get() = (if (hasU()) getSystemService<UiModeManager>()?.contrast else null) ?: 0f
-
 fun Fragment.dip(id: Int) = resources.getDimensionPixelSize(id)
 
 fun Fragment.intRes(id: Int) = resources.getInteger(id)
 
 fun Context.dip(id: Int) = resources.getDimensionPixelSize(id)
-
-fun Context.intRes(id: Int) = resources.getInteger(id)
 
 fun Context.openUrl(url: String) =
     if (Preferences.useAppBrowser) {
@@ -114,7 +86,7 @@ fun Context.openUrl(url: String) =
             .setInstantAppsEnabled(true)
             .build()
 
-        customTabsIntent.launchUrl(this, Uri.parse(url))
+        customTabsIntent.launchUrl(this, url.toUri())
     }else {
         tryStartActivity(
             intent = Intent(Intent.ACTION_VIEW, url.toUri())
@@ -177,9 +149,6 @@ fun Context.showToast(text: String?, duration: Int = Toast.LENGTH_SHORT) {
     }
 }
 
-fun Context.readStringFromAsset(assetName: String): String? =
-    runCatching { assets.open(assetName).use { it.readString() } }.getOrNull()
-
 fun Context.getShapeAppearanceModel(shapeAppearanceId: Int, shapeAppearanceOverlayId: Int = 0) =
     ShapeAppearanceModel.builder(this, shapeAppearanceId, shapeAppearanceOverlayId).build()
 
@@ -207,16 +176,3 @@ fun Context.plurals(@PluralsRes resId: Int, quantity: Int): String {
 @ColorInt
 fun Context.resolveColor(@AttrRes colorAttr: Int, @ColorInt fallback: Int = Color.TRANSPARENT) =
     MaterialColors.getColor(this, colorAttr, fallback)
-
-fun dpToMargin(dp: Int, context: Context): Int {
-    return TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, dp.toFloat(), context.resources
-            .displayMetrics
-    ).toInt()
-}
-
-fun Fragment.dpToPixel(dp: Float): Float {
-    val resources = resources
-    val metrics = resources.displayMetrics
-    return dp * (metrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT)
-}

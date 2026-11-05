@@ -46,7 +46,6 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.FlowPreview
 
 /**
  * @author Christians M. A. (mardous)
@@ -76,7 +75,6 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
 
     private var primaryControlColor: Int = 0
 
-    @OptIn(FlowPreview::class)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentClassicPlayerBinding.bind(view)
@@ -85,7 +83,7 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
-                playerToolbar.menu.findItem(R.id.action_favorite).iconTintList = ColorStateList.valueOf(scheme.toolbarColor)
+                playerToolbar.menu.findItem(R.id.action_favorite)?.iconTintList = ColorStateList.valueOf(scheme.toolbarColor)
             }
         }
 
@@ -120,7 +118,6 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
         menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_sleep_timer, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_equalizer, MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.setShowAsAction(R.id.action_favorite, MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.setShowAsAction(R.id.action_style, MenuItem.SHOW_AS_ACTION_ALWAYS)
     }
 

@@ -18,7 +18,6 @@
 package com.ttop.audiodeck.ui.screen.backup
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
@@ -58,7 +57,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -142,8 +140,8 @@ class BackupActivity : AbsThemeActivity() {
         setContent {
             AudioDeckTheme {
                 BackupScreen(
-                    onBack = { finish() },
-                    context = this)
+                    onBack = { finish() }
+                )
             }
         }
         handleIntent()
@@ -161,11 +159,9 @@ class BackupActivity : AbsThemeActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun BackupScreen(
         onBack: () -> Unit,
-        context: Context,
         viewModel: BackupViewModel = koinActivityViewModel(),
     ) {
         val context = LocalContext.current

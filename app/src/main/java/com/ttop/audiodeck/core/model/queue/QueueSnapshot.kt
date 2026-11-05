@@ -45,7 +45,7 @@ data class QueueSnapshot(
      */
     val mediaItems: List<MediaItem>,
     /**
-     * Actual indices of [MediaItem]s in the [Timeline] ordered according to
+     * Actual indices of [MediaItem]s in the [androidx.media3.common.Timeline] ordered according to
      * the current state of Shuffle mode.
      */
     val indicesInTimeline: IntArray,

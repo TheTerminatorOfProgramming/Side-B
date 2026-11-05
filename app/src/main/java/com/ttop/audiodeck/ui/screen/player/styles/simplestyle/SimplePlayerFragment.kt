@@ -48,7 +48,6 @@ import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.FlowPreview
 
 /**
  * @author Christians M. A. (mardous)
@@ -78,7 +77,6 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
 
     private var primaryControlColor: Int = 0
 
-    @OptIn(FlowPreview::class)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSimplePlayerBinding.bind(view)
@@ -102,7 +100,7 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
                     scheme.toolbarColor
                 }
 
-                playerToolbar.menu.findItem(R.id.action_favorite).iconTintList = ColorStateList.valueOf(toolbar)
+                playerToolbar.menu.findItem(R.id.action_favorite)?.iconTintList = ColorStateList.valueOf(toolbar)
 
                 binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
                 binding.queueInfo.setTextColor(scheme.surfaceColor)

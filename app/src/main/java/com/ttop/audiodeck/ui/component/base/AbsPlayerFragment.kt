@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.component.base
 import android.animation.AnimatorSet
 import android.app.Activity
 import android.content.Intent
-import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -66,11 +65,10 @@ import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
-import com.ttop.audiodeck.extensions.resources.inflateMenu
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
-import com.ttop.audiodeck.ui.component.menu.newPopupMenu
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
@@ -92,7 +90,6 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.CoverPagerFragment
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
-import com.ttop.audiodeck.util.ENABLE_DASHBOARD
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import org.koin.android.ext.android.inject
@@ -105,8 +102,7 @@ import kotlin.getValue
 abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes),
     Toolbar.OnMenuItemClickListener,
     PlayerGesturesController.Listener,
-    CoverPagerFragment.Callbacks,
-    SharedPreferences.OnSharedPreferenceChangeListener {
+    CoverPagerFragment.Callbacks {
 
     val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
@@ -133,7 +129,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     @CallSuper
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Preferences.registerOnSharedPreferenceChangeListener(this)
         onCreateChildFragments()
         onPrepareViewGestures(view)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -184,31 +179,61 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         view.setOnTouchListener(gesturesController)
     }
 
-    internal fun inflateMenuInView(view: View?): PopupMenu? {
-        if (view != null) {
-            if (view is Toolbar) {
-                view.inflateMenu(R.menu.menu_now_playing, this) {
-                    onMenuInflated(it)
-                }
-            } else {
-                val popupMenu = newPopupMenu(view, R.menu.menu_now_playing) {
-                    onMenuInflated(it)
-                }.also { popupMenu ->
-                    popupMenu.setOnMenuItemClickListener { onMenuItemClick(it) }
-                }
-                view.setOnClickListener {
-                    popupMenu.show()
-                }
-                return popupMenu
+    private fun findOverflowButton(view: View): View? {
+        if (view.javaClass.simpleName.contains("OverflowMenuButton") ||
+            view.contentDescription?.toString()?.contains("More", ignoreCase = true) == true ||
+            view.contentDescription?.toString()?.contains("Option", ignoreCase = true) == true
+        ) {
+            return view
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val child = findOverflowButton(view.getChildAt(i))
+                if (child != null) return child
             }
         }
         return null
     }
 
-    @CallSuper
-    protected open fun onMenuInflated(menu: Menu) {
-        menu.findItem(R.id.action_dashboard)?.isVisible = Preferences.enableDashboard && Preferences.enableExperimentalSettings
+    internal fun inflateMenuInView(view: View?): PopupMenu? {
+        if (view != null) {
+            if (view is Toolbar) {
+                view.menu.clear()
+                view.inflateMenu(R.menu.menu_now_playing)
+                onMenuInflated(view.menu)
+                view.setOnMenuItemClickListener { menuItem ->
+                    onMenuItemClick(menuItem)
+                }
+                view.post {
+                    val overflowButton = findOverflowButton(view)
+                    overflowButton?.setOnClickListener {
+                        val fragmentActivity = activity ?: return@setOnClickListener
+                        MenuBottomSheetDialog.show(
+                            fragmentActivity.supportFragmentManager,
+                            R.menu.menu_now_playing,
+                            primaryColor = playerViewModel.colorScheme.primaryColor,
+                            surfaceColor = playerViewModel.colorScheme.surfaceColor,
+                            onMenuItemSelected = { onMenuItemClick(it) }
+                        )
+                    }
+                }
+            } else {
+                view.setOnClickListener {
+                    val fragmentActivity = activity ?: return@setOnClickListener
+                    MenuBottomSheetDialog.show(
+                        fragmentActivity.supportFragmentManager,
+                        R.menu.menu_now_playing,
+                        primaryColor = playerViewModel.colorScheme.primaryColor,
+                        surfaceColor = playerViewModel.colorScheme.surfaceColor,
+                        onMenuItemSelected = { onMenuItemClick(it) }
+                    )
+                }
+            }
+        }
+        return null
     }
+
+    protected open fun onMenuInflated(menu: Menu) {}
 
     protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM) {
         findItem(itemId)?.setShowAsAction(mode)
@@ -489,16 +514,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     override fun onDestroyView() {
         cancelColorAnimator()
         coverFragment = null
-        Preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroyView()
-    }
-
-    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
-        when (key) {
-            ENABLE_DASHBOARD -> {
-                playerToolbar?.menu?.findItem(R.id.action_dashboard)?.isVisible = Preferences.enableDashboard && Preferences.enableExperimentalSettings
-            }
-        }
     }
 
     internal fun onQuickActionEvent(action: NowPlayingAction): Boolean {

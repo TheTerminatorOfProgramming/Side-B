@@ -27,7 +27,7 @@ sealed class NetworkFeature(
         }
 
         open val isAvailable: Boolean
-            get() = if (isAvailableForCurrentPolicy && isEnabled) isOnline() else false
+            get() = isAvailableForCurrentPolicy && isEnabled && isOnline()
 
     open val isAvailableForCurrentPolicy: Boolean get() = true
 
@@ -100,11 +100,8 @@ sealed class NetworkFeature(
             val context = get<Context>()
             val cm = context.getSystemService<ConnectivityManager>() ?: return false
             val nc = cm.getNetworkCapabilities(cm.activeNetwork)
-            if (nc != null) {
-                return nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                        nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
-            }
-            return false
+            return nc != null && (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
         }
     }
 }

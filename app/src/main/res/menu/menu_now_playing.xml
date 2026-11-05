@@ -32,6 +32,7 @@
 		app:showAsAction="never"/>
 	<item
         android:title="@string/go_to_label"
+		android:icon="@drawable/ic_arrow_forward_24dp"
 		app:showAsAction="never">
 		<menu>
 			<item

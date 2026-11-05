@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.ui.screen.widgets
 
-import android.R
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
@@ -44,16 +42,11 @@ import com.ttop.audiodeck.core.appwidgets.widgetsByReceiver
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import kotlinx.coroutines.launch
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.collections.get
-import kotlin.getValue
 
 class WidgetSettingsActivity : AbsThemeActivity() {
-
-    private val playerViewModel: PlayerViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,7 +101,6 @@ class WidgetSettingsActivity : AbsThemeActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WidgetSettingsList(
     settings: List<WidgetSetting>,
@@ -283,7 +275,7 @@ private fun ChoiceDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel), color = if (isSystemInDarkTheme()) Color.White else Color.Black)
+                Text(stringResource(android.R.string.cancel), color = if (isSystemInDarkTheme()) Color.White else Color.Black)
             }
         }
     )

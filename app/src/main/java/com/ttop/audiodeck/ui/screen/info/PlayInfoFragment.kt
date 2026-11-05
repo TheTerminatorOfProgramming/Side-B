@@ -99,17 +99,17 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
                 binding.container.addDivider(requireContext())
 
                 val context = requireContext()
-                for (song in it.mostPlayedTracks) {
+                for ((_, _, title, _, _, _, _, _, _, _, _, _, _, _, _, timePlayed, playCount) in it.mostPlayedTracks) {
                     val playInfo = when {
-                        song.playCount > 1 -> context.getString(
-                            R.string.song_stat_label, song.playCount, context.dateStr(song.timePlayed)
+                        playCount > 1 -> context.getString(
+                            R.string.song_stat_label, playCount, context.dateStr(timePlayed)
                         )
-                        song.playCount == 1 -> context.getString(
-                            R.string.song_stat_one_time_label, context.dateStr(song.timePlayed)
+                        playCount == 1 -> context.getString(
+                            R.string.song_stat_one_time_label, context.dateStr(timePlayed)
                         )
                         else -> context.getString(R.string.song_stat_never_label)
                     }
-                    binding.container.addInfo(layoutInflater, song.title, playInfo, vertical = true)
+                    binding.container.addInfo(layoutInflater, title, playInfo, vertical = true)
                 }
             }
         }

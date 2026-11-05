@@ -81,10 +81,7 @@ class PlaylistSongAdapter(
     }
 
     override fun onCheckCanStartDrag(holder: ViewHolder, position: Int, x: Int, y: Int): Boolean {
-        if (isLockDrag || isInQuickSelectMode) {
-            return false
-        }
-        return (holder.dragView?.hitTest(x, y) ?: false)
+        return !(isLockDrag || isInQuickSelectMode) && (holder.dragView?.hitTest(x, y) ?: false)
     }
 
     override fun onGetItemDraggableRange(holder: ViewHolder, position: Int): ItemDraggableRange? {

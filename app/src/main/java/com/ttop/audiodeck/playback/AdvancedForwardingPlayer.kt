@@ -6,12 +6,32 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import com.ttop.audiodeck.util.Preferences
 import org.koin.core.component.KoinComponent
 
 @UnstableApi
 class AdvancedForwardingPlayer(
     player: Player
 ) : ForwardingPlayer(player), KoinComponent {
+
+    var fadeManager: FadeManager? = null
+
+    override fun pause() {
+        if (isPlaying && Preferences.enablePauseFade) {
+            fadeManager?.fadeAndPause {
+                super.pause()
+            } ?: super.pause()
+        } else {
+            super.pause()
+        }
+    }
+
+    override fun play() {
+        if (!isPlaying && Preferences.enablePauseFade) {
+            fadeManager?.prepareFadeInBeforePlay()
+        }
+        super.play()
+    }
 
     private val listeners = mutableListOf<Player.Listener>()
 
@@ -234,11 +254,9 @@ class AdvancedForwardingPlayer(
         rangeStart: Int = currentMediaItemIndex,
         rangeEnd: Int = getLastUpcomingItemIndex()
     ): Boolean {
-        if (!sequentialTimelineEnabled ||
-            rangeStart > rangeEnd ||
-            rangeEnd == C.INDEX_UNSET) return false
-
-        return index in (rangeStart + 1)..rangeEnd
+        return !(!sequentialTimelineEnabled ||
+                rangeStart > rangeEnd ||
+                rangeEnd == C.INDEX_UNSET) && index in (rangeStart + 1)..rangeEnd
     }
 
     private fun onRealignUpcomingRange(

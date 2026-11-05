@@ -118,10 +118,7 @@ internal class TtmlNodeTree {
         if (!hasRoot) return false
 
         val sectionNode = getOpenNode(TtmlNode.NODE_SECTION)
-        if (sectionNode == null && node.type == TtmlNode.NODE_SECTION) {
-            return rootNode?.addChildNode(node) == true
-        }
-        return false
+        return sectionNode == null && node.type == TtmlNode.NODE_SECTION && rootNode?.addChildNode(node) == true
     }
 
     fun openLine(node: TtmlNode): Boolean {
@@ -227,7 +224,7 @@ internal class TtmlNodeTree {
             return false
 
         val openLine = getOpenNode(TtmlNode.NODE_LINE)
-        if (openLine != null && openLine.key != null) {
+        if (openLine?.key != null) {
             var openTranslation = this.openTranslation
             if (openTranslation == null || openTranslation.type.lang != lang) {
                 openTranslation = accompaniments.values
@@ -245,10 +242,7 @@ internal class TtmlNodeTree {
 
     fun finishTranslationForCurrentLine(): Boolean {
         val openLine = getOpenNode(TtmlNode.NODE_LINE)
-        if (openLine != null && openLine.key != null) {
-            return openTranslation?.finish() == true
-        }
-        return false
+        return openLine?.key != null && openTranslation?.finish() == true
     }
 
     fun prepareAccompanimentText(key: String) =

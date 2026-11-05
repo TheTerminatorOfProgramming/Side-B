@@ -56,11 +56,11 @@ fun DialogListItemWithRadio(
 
 @Composable
 fun DialogListItemWithCheckBox(
+    modifier: Modifier = Modifier,
     textColor: Color = Color(LocalContext.current.primaryColor()),
     title: String,
     onClick: () -> Unit,
     colors: CheckboxColors = CheckboxDefaults.colors(),
-    modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     subtitle: String? = null,
     contentPadding: PaddingValues? = null

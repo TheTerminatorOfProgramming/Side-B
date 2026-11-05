@@ -24,14 +24,14 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun ErrorView(
+    modifier: Modifier = Modifier,
     text: String,
     @DrawableRes iconRes: Int = 0,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     textSize: TextUnit = 20.sp,
     color: Color = MaterialTheme.colorScheme.errorContainer,
     contentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
-    shape: Shape = RoundedCornerShape(12.dp),
-    modifier: Modifier = Modifier
+    shape: Shape = RoundedCornerShape(12.dp)
 ) {
     Column(
         modifier = modifier

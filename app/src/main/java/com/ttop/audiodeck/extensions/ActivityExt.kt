@@ -55,12 +55,6 @@ fun getActivityFromContext(context: Context?): Activity? {
     return null
 }
 
-@Suppress("DEPRECATION")
-inline fun <reified T : Any> Activity.extraNotNull(key: String, default: T? = null) = lazy {
-    val value = intent?.extras?.get(key)
-    requireNotNull(value as? T ?: default) { key }
-}
-
 inline val Activity.rootView: View get() = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
 
 fun Activity.getCurrentScreenId(): String {

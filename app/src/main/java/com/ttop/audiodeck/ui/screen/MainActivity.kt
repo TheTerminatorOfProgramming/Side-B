@@ -245,12 +245,12 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 setIntent(Intent())
             }
             APP_SHORTCUT_SHUFFLE -> {
-                playerViewModel.playMediaId(MediaIDs.SONGS, true)
+                playerViewModel.playMediaId(MediaIDs.SONGS)
                 ShortcutManagerCompat.reportShortcutUsed(this, "shuffle_all")
                 setIntent(Intent())
             }
             APP_SHORTCUT_FAVORITES -> {
-                playerViewModel.playMediaId(MediaIDs.FAVORITES, true)
+                playerViewModel.playMediaId(MediaIDs.FAVORITES)
                 ShortcutManagerCompat.reportShortcutUsed(this, "favorites")
                 setIntent(Intent())
             }

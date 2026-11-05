@@ -66,10 +66,6 @@ object ReplayGainTagExtractor {
     /** Cache-only, unlike [getReplayGain]. Safe on the audio thread. */
     fun peek(uri: Uri): ReplayGain? = cache.get(uri)
 
-    fun removeFromCache(uri: Uri) {
-        cache.remove(uri)
-    }
-
     fun clearCache() {
         cache.evictAll()
     }

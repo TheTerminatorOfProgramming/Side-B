@@ -39,5 +39,4 @@ internal fun String?.isVariousArtists(): Boolean {
 }
 
 internal fun String?.isArtistNameUnknown(): Boolean =
-    if (isNullOrBlank()) false
-    else trim().let { it.equals("unknown", true) || it.equals("<unknown>", true) }
+    !isNullOrBlank() && trim().let { it.equals("unknown", true) || it.equals("<unknown>", true) }

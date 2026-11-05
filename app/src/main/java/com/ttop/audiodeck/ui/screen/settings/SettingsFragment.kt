@@ -101,9 +101,10 @@ import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_CROSSFADE
-import com.ttop.audiodeck.util.ENABLE_DASHBOARD
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.ENABLE_PAUSE_FADE
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
+import com.ttop.audiodeck.util.ENABLE_VOLUME_NORMALIZATION
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
@@ -128,7 +129,6 @@ import com.ttop.audiodeck.util.USE_APP_BROWSER
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -323,8 +323,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
     private val updateViewModel: UpdateViewModel by activityViewModel()
 
-    @OptIn(DelicateCoroutinesApi::class)
-
     private val preferences: SharedPreferences by inject()
 
     private val preferenceXmlRes: Int by lazy {
@@ -376,7 +374,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = Preferences.playOnBluetoothConnect
 
-        findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = Preferences.enableCrossfade
+        findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = Preferences.enableCrossfade && Preferences.enableExperimentalSettings
 
         if (resources.isTablet) {
             findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
@@ -568,11 +566,13 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(ENABLE_CROSSFADE)?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<SwitchPreferenceCompat>(ENABLE_VOLUME_NORMALIZATION)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
 
-            findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = newValue as Boolean
-
+        findPreference<SwitchPreferenceCompat>(ENABLE_PAUSE_FADE)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
@@ -687,8 +687,12 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         //EXPERIMENTAL
-        findPreference<SwitchPreferenceCompat>(ENABLE_DASHBOARD)?.setOnPreferenceChangeListener { _, newValue ->
+
+        findPreference<SwitchPreferenceCompat>(ENABLE_CROSSFADE)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
+
+            findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = newValue as Boolean
+
             true
         }
 
@@ -745,11 +749,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
             summary = getString(
                 R.string.about_summary,
-                if (BuildConfig.BUILD_TYPE == "alpha") {
-                    BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
-                } else {
-                    BuildConfig.VERSION_NAME
-                }
+                BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
             )
         }
     }

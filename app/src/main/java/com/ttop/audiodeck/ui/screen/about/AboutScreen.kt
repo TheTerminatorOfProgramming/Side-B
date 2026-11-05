@@ -19,9 +19,18 @@ package com.ttop.audiodeck.ui.screen.about
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,10 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.BuildConfig
-import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import org.koin.androidx.compose.koinViewModel
@@ -44,7 +53,6 @@ private const val AUTHOR_WEB_ABOUT_URL = "https://theterminatorofprogramming.git
 private const val GITHUB_URL = "$AUTHOR_GITHUB_URL/AudioDeck"
 const val ISSUE_TRACKER_LINK = "$GITHUB_URL/issues"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
     viewModel: AboutViewModel = koinViewModel()
@@ -109,25 +117,24 @@ fun AboutHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            when (BuildConfig.BUILD_TYPE) {
-                "beta" -> {
-                    Text(
-                        text = stringResource(R.string.unofficial),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = composeColor1,
-                        maxLines = 1
-                    )
-                }
 
-                "release" -> {
-                    Text(
-                        text = stringResource(R.string.official),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = composeColor1,
-                        maxLines = 1
-                    )
-                }
+            val statusText = if (BuildConfig.BUILD_TYPE.equals("beta", ignoreCase = true)) {
+                stringResource(R.string.unofficial)
+            } else if (BuildConfig.BUILD_TYPE.equals("release", ignoreCase = true)) {
+                stringResource(R.string.official)
+            } else {
+                null
             }
+
+            statusText?.let { text ->
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = composeColor1,
+                    maxLines = 1
+                )
+            }
+
             Text(
                 text = version,
                 style = MaterialTheme.typography.bodyMedium,
@@ -147,7 +154,7 @@ fun AboutHeader(
                 text = stringResource(R.string.generative_ai),
                 color = composeColor1,
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 4,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

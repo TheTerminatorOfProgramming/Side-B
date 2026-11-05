@@ -2,7 +2,6 @@ package com.ttop.audiodeck.ui.component.compose
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,9 +18,9 @@ import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import kotlin.let
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SmallHeader(
+    modifier: Modifier = Modifier,
     playerColorScheme: PlayerColorScheme,
     isFromPlayer: Boolean,
     title: String,
@@ -29,8 +28,7 @@ fun SmallHeader(
     trailingContent: @Composable (() -> Unit)? = null,
     imageModel: Any? = null,
     imagePlaceholderIconRes: Int = R.drawable.ic_music_note_24dp,
-    showIndeterminateIndicator: Boolean = false,
-    modifier: Modifier = Modifier
+    showIndeterminateIndicator: Boolean = false
 ) {
     Row(
         modifier = modifier,

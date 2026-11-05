@@ -39,13 +39,6 @@ class MediaStoreWriter(private val contentResolver: ContentResolver) {
     ) {
 
         companion object {
-            fun forImage(displayName: String, subFolder: String? = null, imageMimeType: String): Request {
-                val relativePath = if (subFolder.isNullOrEmpty())
-                    Environment.DIRECTORY_PICTURES else "${Environment.DIRECTORY_PICTURES}/$subFolder"
-
-                return Request(displayName, relativePath, imageMimeType)
-            }
-
             fun forPlaylist(displayName: String): Request {
                 return Request(
                     displayName,

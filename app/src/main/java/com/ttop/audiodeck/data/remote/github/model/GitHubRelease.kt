@@ -27,7 +27,6 @@ import android.os.Parcelable
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import com.ttop.audiodeck.extensions.files.asReadableFileSize
 import com.ttop.audiodeck.extensions.packageInfo
 import com.ttop.audiodeck.extensions.utilities.sanitize
 import io.github.g00fy2.versioncompare.Version
@@ -37,8 +36,6 @@ import kotlinx.serialization.Serializable
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.io.File
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 @Parcelize
 @Serializable
@@ -51,8 +48,6 @@ class GitHubRelease(
     @SerialName("published_at")
     val date: String,
     val body: String,
-    @SerialName("prerelease")
-    val isPrerelease: Boolean,
     @SerialName("assets")
     val downloads: List<ReleaseAsset>
 ) : Parcelable, KoinComponent {
@@ -64,15 +59,8 @@ class GitHubRelease(
     val hasApk: Boolean
         get() = downloads.any { it.isApk }
 
-    @OptIn(ExperimentalTime::class)
-    val publishedAt: Instant
-        get() = Instant.parse(date)
-
     fun isDownloadable(context: Context): Boolean {
-        if (hasApk) {
-            return isNewer(context) && !isIgnored()
-        }
-        return false
+        return hasApk && isNewer(context) && !isIgnored()
     }
 
     private fun isIgnored(): Boolean {
@@ -94,12 +82,7 @@ class GitHubRelease(
         return true // assume true
     }
 
-    fun getDownloadSize(context: Context): String? {
-        val apkAsset = getBestApkAsset()
-        return apkAsset?.size?.asReadableFileSize()
-    }
-
-    fun getDownloadRequest(context: Context): DownloadManager.Request? {
+    fun getDownloadRequest(): DownloadManager.Request? {
         val apkAsset = getBestApkAsset()
         if (apkAsset == null) {
             Log.w("GitHubService", "Cannot download update with no APK")

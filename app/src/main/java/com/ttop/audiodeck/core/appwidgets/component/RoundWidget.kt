@@ -28,7 +28,7 @@ fun RoundWidget(
     satellite: WidgetAction,
     controlsAt: Alignment,
     playAt: Alignment,
-    playShape: com.ttop.audiodeck.core.appwidgets.component.WidgetShape,
+    playShape: WidgetShape,
     surface: @Composable (diameter: Dp) -> Unit
 ) {
     val size = LocalSize.current

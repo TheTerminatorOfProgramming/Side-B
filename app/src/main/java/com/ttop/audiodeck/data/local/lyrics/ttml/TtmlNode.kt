@@ -126,7 +126,6 @@ data class TtmlNode(
     }
 
     companion object {
-        const val NODE_UNKNOWN = -1
         const val NODE_BODY = 0
         const val NODE_SECTION = 1
         const val NODE_LINE = 2

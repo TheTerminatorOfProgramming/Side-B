@@ -20,6 +20,8 @@ package com.ttop.audiodeck.ui.component.menu
 import android.view.Menu
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
+import androidx.fragment.app.FragmentActivity
+import com.ttop.audiodeck.extensions.getActivityFromContext
 
 typealias MenuConsumer = (Menu) -> Unit
 
@@ -35,11 +37,21 @@ fun newPopupMenu(anchor: View, menuRes: Int, menuConsumer: MenuConsumer? = null)
 abstract class OnClickMenu : View.OnClickListener, PopupMenu.OnMenuItemClickListener {
 
     override fun onClick(v: View) {
-        newPopupMenu(v, popupMenuRes) { menu ->
-            onPreparePopup(menu)
-        }.also { popup ->
-            popup.setOnMenuItemClickListener(this)
-            popup.show()
+        val fragmentActivity = getActivityFromContext(v.context) as? FragmentActivity
+        if (fragmentActivity != null) {
+            MenuBottomSheetDialog.show(
+                fragmentActivity.supportFragmentManager,
+                popupMenuRes,
+                onPrepareMenu = { menu -> onPreparePopup(menu) },
+                onMenuItemSelected = { item -> onMenuItemClick(item) }
+            )
+        } else {
+            newPopupMenu(v, popupMenuRes) { menu ->
+                onPreparePopup(menu)
+            }.also { popup ->
+                popup.setOnMenuItemClickListener(this)
+                popup.show()
+            }
         }
     }
 

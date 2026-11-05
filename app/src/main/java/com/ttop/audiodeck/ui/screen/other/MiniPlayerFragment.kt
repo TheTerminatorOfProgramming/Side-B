@@ -25,8 +25,16 @@ import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.ui.component.compose.WaveformProgressIndicator
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import coil3.request.Disposable
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.google.android.material.shape.CornerFamily
@@ -128,6 +136,7 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
             playerViewModel.queueFlow.collect { queue ->
                 if (queue.isEmpty()) {
                     binding.progressBar.visibility = View.GONE
+                    binding.waveformProgressView.visibility = View.GONE
                     binding.songTotalTime.visibility = View.GONE
                     binding.songCurrentProgress.visibility = View.GONE
                     binding.emptyQueue.visibility = View.VISIBLE
@@ -137,7 +146,7 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
                     binding.queue.isVisible = false
                     binding.previous.isVisible = false
                 }else {
-                    binding.progressBar.visibility = View.VISIBLE
+                    setupWaveformProgress()
                     binding.songTotalTime.visibility = View.VISIBLE
                     binding.songCurrentProgress.visibility = View.VISIBLE
                     binding.emptyQueue.visibility = View.GONE
@@ -153,6 +162,7 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
         Preferences.registerOnSharedPreferenceChangeListener(this)
 
         checkRounded()
+        setupWaveformProgress()
 
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
@@ -281,6 +291,40 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
 
     fun getSkipButtonTouchHandler(direction: Int): SkipButtonTouchHandler {
         return SkipButtonTouchHandler(direction, this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        setupWaveformProgress()
+    }
+
+    private fun setupWaveformProgress() {
+        binding.progressBar.isInvisible = true
+        binding.waveformProgressView.isVisible = true
+
+        binding.waveformProgressView.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        binding.waveformProgressView.setContent {
+            AudioDeckTheme {
+                val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
+                val progress by playerViewModel.progressFlow.collectAsState(0L)
+                val duration by playerViewModel.durationFlow.collectAsState(playerViewModel.duration)
+                val fraction = if (duration > 0L) (progress.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
+                val context = LocalContext.current
+                val primaryColor = Color(context.primaryColor())
+
+                WaveformProgressIndicator(
+                    progress = fraction,
+                    songId = currentSong?.id ?: 0L,
+                    progressColor = primaryColor,
+                    waveColor = primaryColor.copy(alpha = 0.35f),
+                    barWidth = 2.5.dp,
+                    barGap = 2.dp,
+                    barRadius = 1.dp
+                )
+            }
+        }
     }
 
     override fun onDestroyView() {

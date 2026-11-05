@@ -21,6 +21,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration.Companion.milliseconds
 
 typealias RestorationListener = (MediaItemsWithStartPosition, ShuffleOrder?) -> Unit
 
@@ -237,7 +238,7 @@ class PersistentStorage(
         saveJob = coroutineScope.launch {
             try {
                 // Small delay to prevent race conditions (e.g. fast track changes)
-                delay(500)
+                delay(500.milliseconds)
 
                 // Read player state (on main thread)
                 val repeatMode = player.repeatMode

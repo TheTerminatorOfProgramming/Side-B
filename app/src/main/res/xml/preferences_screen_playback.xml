@@ -9,25 +9,6 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:key="enable_crossfade"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/crossfade_summary"
-            app:title="@string/crossfade_title" />
-
-        <com.ttop.audiodeck.ui.component.preferences.CrossfadeSeekBarPreference
-            android:max="10"
-            app:defaultValue="5"
-            app:iconSpaceReserved="true"
-            app:key="crossfade_duration"
-            app:layout="@layout/list_item_view_seekbar"
-            app:min="1"
-            app:showSeekBarValue="true"
-            app:summary="@string/crossfade_duration_summary"
-            app:title="@string/crossfade_duration_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
             app:key="play_on_headset_plug"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/play_on_headset_plug_summary"
@@ -49,6 +30,22 @@
             app:summary="@string/preferred_bluetooth_device_summary"
             app:title="@string/preferred_bluetooth_device_title"
             app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="enable_pause_fade"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/pause_fade_summary"
+            app:title="@string/pause_fade_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="enable_volume_normalization"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/volume_normalization_summary"
+            app:title="@string/volume_normalization_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="false"
@@ -109,16 +106,6 @@
             app:layout="@layout/list_item_view"
             app:title="@string/artist_shuffle_mode_title"
             app:useSimpleSummaryProvider="true" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:iconSpaceReserved="true"
-            app:key="enable_volume_normalization"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/volume_normalization_summary"
-            app:title="@string/volume_normalization_title" />
-
-
 
     </PreferenceCategory>
 

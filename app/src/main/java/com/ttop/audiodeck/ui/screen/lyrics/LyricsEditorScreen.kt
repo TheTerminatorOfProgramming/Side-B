@@ -55,8 +55,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
@@ -171,7 +169,6 @@ sealed class LyricsEditorUiState(open val isLoading: Boolean) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsEditorScreen(
     song: Song,
@@ -627,7 +624,6 @@ fun LyricsSelectorDialog(
     onDismissRequest: () -> Unit,
     onModeSelected: (LyricsMode) -> Unit
 ) {
-    val context = LocalContext.current
     var selectedMode by remember { mutableStateOf(LyricsMode.Plain) }
 
     AlertDialog(
@@ -675,7 +671,6 @@ fun LyricsSelectorDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LyricsSearchDialog(
     song: Song,
@@ -837,7 +832,6 @@ private fun LyricsSearchDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LyricsSourceSelector(
     selectedSource: LyricsSource,
@@ -872,7 +866,6 @@ fun LyricsSourceSelector(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LyricsEditorHeader(
     song: Song,
@@ -959,7 +952,6 @@ private fun LyricsEditorHeader(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LyricsEditorBottomBar(
     playerColorScheme: PlayerColorScheme,

@@ -93,6 +93,16 @@
             app:trackStopIndicatorSize="0dp"
             tools:progress="75" />
 
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/waveformProgressView"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@+id/songCurrentProgress"
+            app:layout_constraintEnd_toStartOf="@+id/songTotalTime"
+            app:layout_constraintStart_toEndOf="@+id/songCurrentProgress"
+            app:layout_constraintTop_toTopOf="@+id/songCurrentProgress" />
+
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/songTotalTime"
             android:layout_width="35dp"
@@ -124,7 +134,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/previous"
             app:layout_constraintStart_toEndOf="@id/image"
-            app:layout_constraintTop_toBottomOf="@id/songCurrentProgress"
+            app:layout_constraintTop_toBottomOf="@+id/songCurrentProgress"
             tools:text="Artist" />
 
         <com.google.android.material.textview.MaterialTextView

@@ -219,25 +219,14 @@ public class FastScroller {
             int popupLeft = isLayoutRtl ? padding.left + mThumbWidth + popupLayoutParams.leftMargin
                     : viewWidth - padding.right - mThumbWidth - popupLayoutParams.rightMargin
                     - popupWidth;
-            int popupAnchorY;
-            switch (popupLayoutParams.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) {
-                case Gravity.LEFT:
-                default:
-                    popupAnchorY = 0;
-                    break;
-                case Gravity.CENTER_HORIZONTAL:
-                    popupAnchorY = popupHeight / 2;
-                    break;
-                case Gravity.RIGHT:
-                    popupAnchorY = popupHeight;
-                    break;
-            }
+            int popupAnchorY = switch (popupLayoutParams.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) {
+                case Gravity.CENTER_HORIZONTAL -> popupHeight / 2;
+                case Gravity.RIGHT -> popupHeight;
+                default -> 0;
+            };
             int thumbAnchorY;
             switch (popupLayoutParams.gravity & Gravity.VERTICAL_GRAVITY_MASK) {
                 case Gravity.TOP:
-                default:
-                    thumbAnchorY = mThumbView.getPaddingTop();
-                    break;
                 case Gravity.CENTER_VERTICAL: {
                     int thumbPaddingTop = mThumbView.getPaddingTop();
                     thumbAnchorY = thumbPaddingTop + (mThumbHeight - thumbPaddingTop
@@ -246,6 +235,9 @@ public class FastScroller {
                 }
                 case Gravity.BOTTOM:
                     thumbAnchorY = mThumbHeight - mThumbView.getPaddingBottom();
+                    break;
+                default:
+                    thumbAnchorY = mThumbView.getPaddingTop();
                     break;
             }
             int popupTop = MathUtils.clamp(thumbTop + thumbAnchorY - popupAnchorY,

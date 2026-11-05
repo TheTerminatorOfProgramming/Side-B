@@ -47,17 +47,11 @@ open class TtmlAccompaniment(open val type: Type) {
     }
 
     fun set(content: String?): Boolean {
-        if (closed || !hasPendingContent)
-            return false
-
-        return pending?.setContent(content) == true
+        return !(closed || !hasPendingContent) && pending?.setContent(content) == true
     }
 
     fun addWord(node: TtmlNode): Boolean {
-        if (closed || !hasPendingContent)
-            return false
-
-        return pending?.addWord(node) == true
+        return !(closed || !hasPendingContent) && pending?.addWord(node) == true
     }
 
     fun background(background: Boolean): Boolean {
@@ -114,7 +108,7 @@ open class TtmlAccompaniment(open val type: Type) {
     override fun hashCode(): Int {
         var result = closed.hashCode()
         result = 31 * result + accompanistTexts.hashCode()
-        result = 31 * result + (pending?.hashCode() ?: 0)
+        result = 31 * result + pending.hashCode()
         result = 31 * result + hasPendingContent.hashCode()
         result = 31 * result + type.hashCode()
         return result

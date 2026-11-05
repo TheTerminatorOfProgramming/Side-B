@@ -47,8 +47,19 @@ public class AlbumCoverViewPager extends ViewPager {
 	@Override
 	public boolean onTouchEvent(MotionEvent ev) {
 		if (allowSwiping) {
+			if (ev.getAction() == MotionEvent.ACTION_UP) {
+				performClick();
+			}
 			return super.onTouchEvent(ev);
 		}
+		if (ev.getAction() == MotionEvent.ACTION_UP) {
+			performClick();
+		}
 		return true;
+	}
+
+	@Override
+	public boolean performClick() {
+		return super.performClick();
 	}
 }

@@ -48,10 +48,7 @@ fun <T> Cursor?.takeOrDefault(default: T, consumer: Cursor.() -> T?): T {
 }
 
 fun Cursor.getBoolean(columnIndex: Int): Boolean {
-    if (columnIndex != -1) {
-        return getInt(columnIndex) == 1
-    }
-    return false
+    return columnIndex != -1 && getInt(columnIndex) == 1
 }
 
 fun Cursor.getLongSafe(column: String): Long {

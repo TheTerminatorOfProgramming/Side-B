@@ -50,6 +50,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.ttop.audiodeck.extensions.resources.createFastScroller
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
@@ -111,7 +112,17 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         binding.menuFab.setOnClickListener {
             view.performHapticFeedback()
-            popup.show()
+            val fragmentActivity = activity
+            if (fragmentActivity != null) {
+                MenuBottomSheetDialog.show(
+                    fragmentActivity.supportFragmentManager,
+                    0,
+                    onPrepareMenu = { menu -> onCreateMenu(menu, popup.menuInflater) },
+                    onMenuItemSelected = { item -> onMenuItemSelected(item) }
+                )
+            } else {
+                popup.show()
+            }
         }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -181,10 +192,6 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         if (view == currentBinding.recyclerView) {
             super.checkForMargins(currentBinding.alphabetIndexBar)
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
     }
 
     open fun onShuffleClicked() {}

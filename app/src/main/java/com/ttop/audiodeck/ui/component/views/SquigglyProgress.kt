@@ -25,6 +25,7 @@ import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import com.ttop.audiodeck.extensions.resources.withAlpha
+import androidx.core.graphics.withClip
 
 @VisibleForTesting
 internal const val DISABLED_ALPHA = 77
@@ -196,10 +197,9 @@ class SquigglyProgress : Drawable() {
         if (transitionEnabled) {
             // If there's a smooth transition, we draw the rest of the
             // path in a different color (using different clip params)
-            canvas.save()
-            canvas.clipRect(totalProgressPx, -1f * clipTop, bounds.width().toFloat(), clipTop)
-            canvas.drawPath(path, linePaint)
-            canvas.restore()
+            canvas.withClip(totalProgressPx, -1f * clipTop, bounds.width().toFloat(), clipTop) {
+                drawPath(path, linePaint)
+            }
         } else {
             // No transition, just draw a flat line to the end of the region.
             // The discontinuity is hidden by the progress bar thumb shape.
@@ -209,7 +209,9 @@ class SquigglyProgress : Drawable() {
         canvas.restore()
     }
 
-    @Deprecated("Deprecated in Java")
+    @Deprecated("Deprecated in Java",
+        ReplaceWith("PixelFormat.TRANSLUCENT", "android.graphics.PixelFormat")
+    )
     override fun getOpacity(): Int {
         return PixelFormat.TRANSLUCENT
     }

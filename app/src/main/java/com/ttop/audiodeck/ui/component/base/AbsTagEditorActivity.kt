@@ -13,6 +13,7 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
@@ -35,6 +36,7 @@ import com.ttop.audiodeck.extensions.resources.iconTint
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.screen.tageditor.TagEditorImageBottomSheet
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import org.jaudiotagger.tag.reference.GenreTypes
 
@@ -51,7 +53,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     private lateinit var writeRequestLauncher: ActivityResultLauncher<IntentSenderRequest>
 
     protected fun getEditTarget() =
-        IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, EditTarget::class.java) ?: EditTarget.Companion.Empty
+        IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, EditTarget::class.java) ?: EditTarget.Empty
 
     protected abstract val placeholderDrawable: Drawable
 
@@ -89,7 +91,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     }
 
     override fun onDestroy() {
-        binding.image.dispose()
+        (binding.image as ImageView).dispose()
         super.onDestroy()
     }
 
@@ -123,25 +125,15 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     }
 
     protected open fun selectImage() {
-        val items = arrayOf(
-            getString(com.ttop.audiodeck.R.string.download_image),
-            getString(com.ttop.audiodeck.R.string.pick_from_local_storage),
-            getString(com.ttop.audiodeck.R.string.web_search),
-            getString(com.ttop.audiodeck.R.string.restore_default),
-            getString(com.ttop.audiodeck.R.string.remove_cover)
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(com.ttop.audiodeck.R.string.update_image)
-            .setItems(items) { _: DialogInterface, which: Int ->
-                when (which) {
-                    0 -> downloadOnlineImage()
-                    1 -> startImagePicker()
-                    2 -> searchOnlineImage()
-                    3 -> restoreImage()
-                    4 -> deleteImage()
-                }
+        TagEditorImageBottomSheet.show(supportFragmentManager, isArtist = false) { which ->
+            when (which) {
+                0 -> downloadOnlineImage()
+                1 -> startImagePicker()
+                2 -> searchOnlineImage()
+                3 -> restoreImage()
+                4 -> deleteImage()
             }
-            .show()
+        }
     }
 
     protected open fun deleteImage() {
@@ -171,7 +163,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     }
 
     private val imageViewTarget: Target by lazy {
-        object : coil3.target.ImageViewTarget(binding.image) {
+        object : coil3.target.ImageViewTarget(binding.image as ImageView) {
             override fun onError(error: Image?) {
                 super.onError(error)
                 setImageBitmap(null)
@@ -187,10 +179,11 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
     }
 
     protected fun setImageBitmap(bitmap: Bitmap?) {
+        val imgView = binding.image as ImageView
         if (bitmap == null) {
-            binding.image.setImageDrawable(placeholderDrawable)
+            imgView.setImageDrawable(placeholderDrawable)
         } else {
-            binding.image.setImageBitmap(bitmap)
+            imgView.setImageBitmap(bitmap)
         }
     }
 

@@ -54,7 +54,7 @@ class PlaylistImageFetcher(
             data: PlaylistImage,
             options: Options,
             imageLoader: ImageLoader
-        ): Fetcher? {
+        ): Fetcher {
             return PlaylistImageFetcher(options.context, options.size, data)
         }
     }

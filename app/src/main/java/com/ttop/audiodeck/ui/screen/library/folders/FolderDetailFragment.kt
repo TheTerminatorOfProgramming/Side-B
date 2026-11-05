@@ -145,12 +145,13 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
             SRC_IN
         )
 
-        val yourdrawable = menu.findItem(R.id.action_search).icon // change 0 with 1,2 ...
-        yourdrawable!!.mutate()
-        yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            requireContext().primaryColor(),
-            SRC_IN
-        )
+        menu.findItem(R.id.action_search)?.icon?.let { yourdrawable ->
+            yourdrawable.mutate()
+            yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
+                requireContext().primaryColor(),
+                SRC_IN
+            )
+        }
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {

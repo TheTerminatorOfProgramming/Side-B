@@ -33,7 +33,6 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
-import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -88,40 +87,6 @@ fun MediaEntryViewHolder.loadPaletteImage(
                     title?.setTextColor(activity.primaryColor())
                     text?.setTextColor(activity.primaryColor())
                     text2?.setTextColor(activity.primaryColor())
-                }
-            })
-    }
-
-fun MediaEntryViewHolder.loadPaletteImageQueue(
-    data: Any?,
-    placeholderRes: Int,
-    activity: Activity,
-    playerViewModel: PlayerViewModel,
-    builder: ImageRequest.Builder.() -> Unit = {}
-) =
-    image?.load(data) {
-        placeholderDrawableRes(itemView.context, placeholderRes)
-        builder()
-        listener(
-            onError = { request, result ->
-                setColor(PaletteColor.errorColor(itemView.context))
-            },
-            onSuccess = { request, result ->
-                if (paletteColorContainer != null) {
-                    itemView.findViewTreeLifecycleOwner()?.lifecycleScope?.launch {
-                        val color = withContext(Dispatchers.Default) {
-                            PaletteProcessor.getPaletteColor(
-                                itemView.context,
-                                result.image.toBitmap()
-                            )
-                        }
-                        if (isActive) setColor(color)
-                    }
-                }
-                else {
-                    title?.setTextColor(playerViewModel.colorScheme.primaryColor)
-                    text?.setTextColor(playerViewModel.colorScheme.primaryColor)
-                    text2?.setTextColor(playerViewModel.colorScheme.primaryColor)
                 }
             })
     }

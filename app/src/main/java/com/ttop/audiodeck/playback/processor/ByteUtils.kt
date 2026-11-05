@@ -17,6 +17,6 @@ object ByteUtils {
         return this
     }
 
-    const val Int24_MIN_VALUE = -8388608
-    const val Int24_MAX_VALUE = 8388607
+    const val INT24_MIN_VALUE = -8388608
+    const val INT24_MAX_VALUE = 8388607
 }

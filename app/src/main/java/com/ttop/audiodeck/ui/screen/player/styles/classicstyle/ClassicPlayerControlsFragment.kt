@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.screen.player.styles.classicstyle
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
@@ -42,7 +41,6 @@ import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.databinding.FragmentClassicPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
@@ -65,9 +63,6 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
     override val previousButton: View?
         get() = _binding?.previousButton
-
-    override val seekBar: SeekBar?
-        get() = _binding?.progressSlider
 
     override val songCurrentProgress: TextView?
         get() = _binding?.songCurrentProgress
@@ -101,6 +96,8 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
         binding.text.isSelected = true
         binding.songInfo.isSelected = true
         binding.queueInfo.isSelected = true
+
+        setupWaveformSeekBar()
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
@@ -241,7 +238,6 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
             ?: Color.TRANSPARENT
 
         val oldControlColor = binding.nextButton.iconTint.defaultColor
-        val oldSliderColor = binding.progressSlider.backgroundColor
         val oldPrimaryTextColor = binding.title.currentTextColor
         val oldSecondaryTextColor = binding.text.currentTextColor
 
@@ -260,7 +256,6 @@ class ClassicPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragmen
 
         return listOfNotNull(
             binding.playPauseButton.iconButtonTintTarget(oldPlayPauseColor, buttonForeground),
-            binding.progressSlider.tintTarget(oldSliderColor, headings),
             binding.nextButton.iconButtonTintTarget(oldControlColor, buttonForeground),
             binding.previousButton.iconButtonTintTarget(oldControlColor, buttonForeground),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),

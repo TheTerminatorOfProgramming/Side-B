@@ -91,7 +91,7 @@ class CoverProvider : ContentProvider(), KoinComponent {
         return Point(SMALL_SIZE, SMALL_SIZE)
     }
 
-    @OptIn(InternalCoroutinesApi::class, DelicateCoroutinesApi::class)
+    @OptIn(DelicateCoroutinesApi::class)
     private suspend fun openFileCommon(
         uri: Uri,
         size: Point?

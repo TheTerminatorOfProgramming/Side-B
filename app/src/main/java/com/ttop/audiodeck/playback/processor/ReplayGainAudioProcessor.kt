@@ -121,7 +121,7 @@ private fun AudioProcessor.StreamMetadata.resolveMediaUri(): Uri? {
                     while (inputBuffer.hasRemaining()) {
                         val sample = inputBuffer.getInt24()
                         val scaled = (sample * delta).toInt()
-                            .coerceIn(ByteUtils.Int24_MIN_VALUE, ByteUtils.Int24_MAX_VALUE)
+                            .coerceIn(ByteUtils.INT24_MIN_VALUE, ByteUtils.INT24_MAX_VALUE)
                         buffer.putInt24(scaled)
                     }
                 }

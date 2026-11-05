@@ -160,6 +160,7 @@ class PlaybackService :
     private var stopIndex = -1
     private var prefetchGainJob: Job? = null
     private var crossfadeManager: CrossfadeManager? = null
+    private var fadeManager: FadeManager? = null
 
     private var headsetClickCount = 0
     private val headsetClickRunnable = Runnable {
@@ -377,6 +378,8 @@ class PlaybackService :
         player.setSequentialTimelineEnabled(sequentialTimeline)
         player.addListener(this)
         crossfadeManager = CrossfadeManager(this, player, equalizerManager, serviceScope)
+        fadeManager = FadeManager(player, equalizerManager, serviceScope)
+        player.fadeManager = fadeManager
 
         mediaSession = MediaLibrarySession.Builder(this, player, this)
             .setId(packageName)
@@ -472,6 +475,7 @@ class PlaybackService :
         equalizerManager.release()
         sleepTimer.release()
         crossfadeManager?.release()
+        fadeManager?.release()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -862,6 +866,7 @@ class PlaybackService :
         if (!Preferences.enableCrossfade) {
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
+
         val isPlaying = player.isPlaying
         if (replayGainProcessor.mode.isOn || Preferences.enableVolumeNormalization) submitReplayGain(mediaItem)
 
@@ -1202,7 +1207,9 @@ class PlaybackService :
         serviceScope.launch {
             equalizerManager.liveSoundSettings.map { it.volume }.collect { volume ->
                 cancelSleepTimerFadeOut()
-                player.volume = volume.currentVolume
+                if (fadeManager?.isFading != true) {
+                    player.volume = volume.currentVolume
+                }
             }
         }
         serviceScope.launch {

@@ -32,8 +32,7 @@ class CustomArtistImageManager(private val context: Context) {
 
     // shared prefs saves us many IO operations
     fun hasCustomImage(image: ArtistImage): Boolean {
-        if (imagesPreferences.getBoolean(image.getFileName(), false)) return true
-        return imagesPreferences.getBoolean(image.getLegacyFileName(), false)
+        return imagesPreferences.getBoolean(image.getFileName(), false) || imagesPreferences.getBoolean(image.getLegacyFileName(), false)
     }
 
     fun getSignature(image: ArtistImage) =
@@ -60,9 +59,7 @@ class CustomArtistImageManager(private val context: Context) {
                     .size(MAX_BITMAP_SIZE)
                     .build()
             )
-            if (result is SuccessResult) {
-                setCustomImage(artist, result.image.toBitmap(MAX_BITMAP_SIZE, MAX_BITMAP_SIZE))
-            } else false
+            result is SuccessResult && setCustomImage(artist, result.image.toBitmap(MAX_BITMAP_SIZE, MAX_BITMAP_SIZE))
         } catch (t: Throwable) {
             Log.e("CustomArtistImageManager", "Cannot set artist image", t)
             false
@@ -74,9 +71,7 @@ class CustomArtistImageManager(private val context: Context) {
         bitmap: android.graphics.Bitmap
     ) = withContext(Dispatchers.IO) {
         val imageFile = getCustomImageFile(artist)
-        if (imageFile == null) {
-            false
-        } else try {
+        imageFile != null && try {
             imageFile.outputStream()
                 .buffered()
                 .use { stream -> bitmap.toJPG(100, stream) }

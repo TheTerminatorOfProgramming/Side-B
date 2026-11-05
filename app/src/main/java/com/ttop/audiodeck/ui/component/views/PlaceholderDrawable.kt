@@ -49,7 +49,9 @@ class PlaceholderDrawable(
         }
     }
 
-    @Deprecated("This is no longer used")
+    @Deprecated("This is no longer used",
+        ReplaceWith("PixelFormat.OPAQUE", "android.graphics.PixelFormat")
+    )
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 
     companion object {

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-  ~ Copyright (c) 2019 Hemanth Savarala.
-  ~
-  ~ Licensed under the GNU General Public License v3
-  ~
-  ~ This is free software: you can redistribute it and/or modify it under
-  ~ the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation either version 3 of the License, or (at your option) any later version.
-  ~
-  ~ This software is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
-  ~ without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-  ~ See the GNU General Public License for more details.
-  -->
+~ Copyright (c) 2019 Hemanth Savarala.
+~
+~ Licensed under the GNU General Public License v3
+~
+~ This is free software: you can redistribute it and/or modify it under
+~ the terms of the GNU General Public License as published by
+~ the Free Software Foundation either version 3 of the License, or (at your option) any later version.
+~
+~ This software is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+~ without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+~ See the GNU General Public License for more details.
+-->
 
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -45,10 +45,9 @@
             android:layout_height="0dp"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
-            android:visibility="visible"
+            android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/playerToolbar"
@@ -81,27 +80,25 @@
 
         <FrameLayout
             android:id="@+id/queueInfoContainer"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginVertical="10dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/fab_round"
             app:layout_constraintBottom_toTopOf="@id/playerToolbar"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintEnd_toEndOf="@id/playerToolbar"
             app:layout_constraintStart_toStartOf="@id/playerToolbar">
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/queueInfo"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
                 android:ellipsize="marquee"
                 android:gravity="center"
-                android:marqueeRepeatLimit="marquee_forever"
-                android:paddingVertical="8dp"
-                android:scrollHorizontally="true"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
                 android:singleLine="true"
-                tools:text="Next: Something" />
+                android:textSize="11sp"
+                tools:text="Next: " />
         </FrameLayout>
 
         <androidx.fragment.app.FragmentContainerView
@@ -117,3 +114,4 @@
             tools:layout="@layout/fragment_album_cover_default" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
+

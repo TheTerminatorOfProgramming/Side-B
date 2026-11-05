@@ -27,10 +27,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
 import android.view.ViewConfiguration
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.Fragment
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
@@ -46,7 +48,6 @@ import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.applyColor
 import com.ttop.audiodeck.extensions.resources.setMarquee
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
-import com.ttop.audiodeck.ui.component.views.SquigglyProgress
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
@@ -77,7 +78,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     protected var playerFragment: AbsPlayerFragment? = null
     protected open val playPauseFab: FloatingActionButton? = null
     protected open val progressSlider: Slider? = null
-    protected open val seekBar: SeekBar? = null
     protected open val repeatButton: MaterialButton? = null
     protected open val shuffleButton: MaterialButton? = null
     protected open val songTotalTime: TextView? = null
@@ -134,8 +134,6 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.isPlayingFlow.collect { isPlaying ->
                 onUpdatePlayPause(isPlaying)
-                (seekBar?.progressDrawable as? SquigglyProgress)?.animate = isPlaying
-
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -197,6 +195,54 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         setUpProgressSlider()
     }
 
+    protected fun setupWaveformSeekBar() {
+        val waveformSeekBarView =
+            view?.findViewById<androidx.compose.ui.platform.ComposeView>(R.id.waveformSeekBarView)
+                ?: return
+
+        waveformSeekBarView.setViewCompositionStrategy(
+            androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        waveformSeekBarView.setContent {
+            com.ttop.audiodeck.ui.theme.AudioDeckTheme {
+                val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
+                val progress by playerViewModel.progressFlow.collectAsState(0L)
+                val isPlaying by playerViewModel.isPlayingFlow.collectAsState(false)
+
+                val songDuration = (currentSong?.duration ?: 0L).takeIf { it > 0L }
+                    ?: playerViewModel.duration.coerceAtLeast(0L)
+                val safeProgress = progress.coerceAtLeast(0L)
+                val fraction = if (songDuration > 0L) (safeProgress.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f) else 0f
+
+                val colorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+                    initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+                )
+                val primaryColor = colorScheme.primary
+
+                com.ttop.audiodeck.ui.component.compose.WaveformSeekBar(
+                    progress = fraction,
+                    isPlaying = isPlaying,
+                    songId = currentSong?.id ?: 0L,
+                    onProgressChange = { newFraction ->
+                        if (songDuration > 0L) {
+                            val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
+                            songCurrentProgress?.text = target.durationStr()
+                            songTotalTime?.text = (songDuration - target).coerceAtLeast(0L).durationStr()
+                        }
+                    },
+                    onSeek = { newFraction ->
+                        if (songDuration > 0L) {
+                            val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
+                            playerViewModel.seekTo(target)
+                        }
+                    },
+                    progressColor = primaryColor,
+                    waveColor = primaryColor.copy(alpha = 0.35f)
+                )
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         val isShown = (activity as? MainActivity)?.panelState == STATE_EXPANDED
@@ -205,6 +251,9 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         } else {
             onHide()
         }
+
+
+        setupWaveformSeekBar()
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(
@@ -269,32 +318,14 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
                 playerViewModel.seekTo(slider.value.toLong())
             }
         })
-
-        seekBar?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (fromUser) {
-                    onUpdateSlider(progress.toLong(), playerViewModel.duration)
-                }
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                playerViewModel.seekTo(seekBar?.progress!!.toLong())
-            }
-        })
     }
 
     private fun onUpdateSlider(progress: Long, total: Long) {
-        if (seekBar == null) {
-            progressSlider?.valueTo = total.toFloat()
-            progressSlider?.value = progress.toFloat()
-        }else {
-            seekBar?.progress = progress.toInt()
-            seekBar?.max = total.toInt()
-        }
-        songCurrentProgress?.text = progress.durationStr()
-        songTotalTime?.text = (total - progress).coerceAtLeast(0L).durationStr()
+        val safeProgress = progress.coerceAtLeast(0L)
+        val songDuration = (playerViewModel.currentSong.duration.toLong()).takeIf { it > 0L }
+            ?: total.coerceAtLeast(0L)
+        songCurrentProgress?.text = safeProgress.durationStr()
+        songTotalTime?.text = (songDuration - safeProgress).coerceAtLeast(0L).durationStr()
     }
 
     protected abstract fun onSongInfoChanged(currentSong: Song, nextSong: Song)
@@ -398,6 +429,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
                     onExtraInfoChanged(extraInfo)
                 }
             }
+
         }
     }
 

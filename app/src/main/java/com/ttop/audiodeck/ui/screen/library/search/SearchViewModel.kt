@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class SearchViewModel(private val repository: Repository) : ViewModel() {
 
@@ -30,7 +31,7 @@ class SearchViewModel(private val repository: Repository) : ViewModel() {
     init {
         @OptIn(FlowPreview::class)
         combine(searchQuery, searchFilter) { query, filter -> query to filter }
-            .debounce(300)
+            .debounce(300.milliseconds)
             .distinctUntilChanged()
             .onEach { (query, filter) ->
                 val result = repository.search(query, filter)

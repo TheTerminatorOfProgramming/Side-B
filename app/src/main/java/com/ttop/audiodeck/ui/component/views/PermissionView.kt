@@ -26,6 +26,7 @@ import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.toColorStateList
+import androidx.core.content.withStyledAttributes
 
 class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
 
@@ -43,14 +44,14 @@ class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayou
     private var mGranted: Boolean = false
 
     init {
-        val a = context.obtainStyledAttributes(attrs, R.styleable.PermissionView)
-        mTitle = a.getString(R.styleable.PermissionView_permissionTitle)
-        mDescription = a.getString(R.styleable.PermissionView_permissionDescription)
-        mButtonIcon = a.getDrawable(R.styleable.PermissionView_buttonIcon)
-        mButtonText = a.getString(R.styleable.PermissionView_buttonText)
-        mNumber = a.getInteger(R.styleable.PermissionView_number, mNumber)
-        mGranted = a.getBoolean(R.styleable.PermissionView_granted, mGranted)
-        a.recycle()
+        context.withStyledAttributes(attrs, R.styleable.PermissionView) {
+            mTitle = getString(R.styleable.PermissionView_permissionTitle)
+            mDescription = getString(R.styleable.PermissionView_permissionDescription)
+            mButtonIcon = getDrawable(R.styleable.PermissionView_buttonIcon)
+            mButtonText = getString(R.styleable.PermissionView_buttonText)
+            mNumber = getInteger(R.styleable.PermissionView_number, mNumber)
+            mGranted = getBoolean(R.styleable.PermissionView_granted, mGranted)
+        }
 
         val contentView = inflate(getContext(), R.layout.permission_view, null)
         mNumberView = contentView.findViewById(R.id.number)
@@ -66,16 +67,9 @@ class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayou
         setGranted(mGranted)
     }
 
-    fun isGranted(): Boolean = mGranted
-
     fun setGranted(isGranted: Boolean) {
         this.mGranted = isGranted
         updateButton()
-    }
-
-    fun setNumber(number: Int) {
-        mNumber = number
-        mNumberView?.text = number.toString()
     }
 
     fun setTitle(title: String?) {
@@ -96,10 +90,6 @@ class PermissionView(context: Context, attrs: AttributeSet? = null) : FrameLayou
     fun setButtonText(text: String?) {
         this.mButtonText = text
         updateButton()
-    }
-
-    fun setButtonOnClickListener(onClickListener: OnClickListener) {
-        mButton?.setOnClickListener(onClickListener)
     }
 
     private fun updateButton() {

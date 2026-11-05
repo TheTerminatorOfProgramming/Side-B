@@ -168,17 +168,13 @@ object Preferences : KoinComponent {
         }
         set(value) = preferences.edit { putInt(CROSSFADE_DURATION, (value / 1000L).toInt()) }
 
-    var isQueueLocked: Boolean
-        get() = preferences.getBoolean(LOCKED_QUEUE, true)
-        set(value) = preferences.edit { putBoolean(LOCKED_QUEUE, value) }
+    var enablePauseFade: Boolean
+        get() = preferences.getBoolean(ENABLE_PAUSE_FADE, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_PAUSE_FADE, value) }
 
     var dashboardKeepAwake: Boolean
         get() = preferences.getBoolean(DASHBOARD_KEEP_AWAKE, true)
         set(value) = preferences.edit { putBoolean(DASHBOARD_KEEP_AWAKE, value) }
-
-    var enableDashboard: Boolean
-        get() = preferences.getBoolean(ENABLE_DASHBOARD, false)
-        set(value) = preferences.edit { putBoolean(ENABLE_DASHBOARD, value) }
 
     var rotationLock: String?
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
@@ -548,10 +544,10 @@ const val USE_GLOBAL_LYRICS_DELAY = "use_global_lyrics_delay"
 const val ENABLE_VOLUME_NORMALIZATION = "enable_volume_normalization"
 const val ENABLE_CROSSFADE = "enable_crossfade"
 const val CROSSFADE_DURATION = "crossfade_duration"
+const val ENABLE_PAUSE_FADE = "enable_pause_fade"
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"
 const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
-const val ENABLE_DASHBOARD = "enable_dashboard"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"

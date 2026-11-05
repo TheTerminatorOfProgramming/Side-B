@@ -73,11 +73,7 @@ class FolderChooserDialog : BottomSheetDialogFragment() {
         var parentContents by mutableStateOf<Array<File>?>(null)
 
         fun checkIfCanGoUp(folder: File?) {
-            canGoUp = if (folder == null || isEmulatedDir(folder)) {
-                false
-            } else {
-                folder.parentFile != null
-            }
+            canGoUp = !(folder == null || isEmulatedDir(folder)) && folder.parentFile != null
         }
 
         fun listFiles(folder: File?): Array<File>? {
@@ -203,8 +199,7 @@ class FolderChooserDialog : BottomSheetDialogFragment() {
             .create()
 
     private fun isEmulatedDir(folder: File?): Boolean {
-        if (folder == null) return false
-        return StorageUtil.storageVolumes.any { it.file.parent == folder.canonicalPath }
+        return folder != null && StorageUtil.storageVolumes.any { it.file.parent == folder.canonicalPath }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

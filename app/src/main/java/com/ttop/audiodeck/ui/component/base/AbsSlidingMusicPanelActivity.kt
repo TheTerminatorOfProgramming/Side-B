@@ -675,41 +675,29 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         val prefsPatch = Preferences.lastAppVersionPatch
 
 
-        if (BuildConfig.BUILD_TYPE == "alpha") {
+        if (BuildConfig.BUILD_TYPE.equals("alpha", ignoreCase = true)) {
             showToast("$major.$minor.$patch")
             showToast("$prefsMajor.$prefsMinor.$prefsPatch")
         }
 
-        if (Preferences.lastAppVersionMajor == -1 && Preferences.lastAppVersionMinor == -1 && Preferences.lastAppVersionPatch == -1){
+        if (prefsMajor == -1 && prefsMinor == -1 && prefsPatch == -1){
             Preferences.lastAppVersionMajor = major
             Preferences.lastAppVersionMinor = minor
             Preferences.lastAppVersionPatch = patch
-            return true
+            return false
         }
 
-        if (major > prefsMajor) {
-            versionNumbers?.get(0)?.let {
-                if (it > Preferences.lastAppVersionMajor) {
-                    Preferences.lastAppVersionMajor = major
-                }
-            }
+        val hasUpdated = when {
+            major > prefsMajor -> true
+            major == prefsMajor && minor > prefsMinor -> true
+            major == prefsMajor && minor == prefsMinor && patch > prefsPatch -> true
+            else -> false
+        }
 
-            return true
-        }else if (major > prefsMinor) {
-            versionNumbers?.get(1)?.let {
-                if (it > Preferences.lastAppVersionMajor) {
-                    Preferences.lastAppVersionMinor = minor
-                }
-            }
-
-            return true
-        } else if (patch > prefsPatch) {
-            versionNumbers?.get(2)?.let {
-                if (it > Preferences.lastAppVersionMajor) {
-                    Preferences.lastAppVersionPatch = patch
-                }
-            }
-
+        if (hasUpdated) {
+            Preferences.lastAppVersionMajor = major
+            Preferences.lastAppVersionMinor = minor
+            Preferences.lastAppVersionPatch = patch
             return true
         }
 

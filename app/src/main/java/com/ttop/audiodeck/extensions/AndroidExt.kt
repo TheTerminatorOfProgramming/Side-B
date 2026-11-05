@@ -21,16 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.ResolveInfoFlags
-import android.os.Build
 import androidx.core.text.HtmlCompat
-
-fun hasU() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-
-fun hasVanillaIceCream() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
-
-fun hasBaklava() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
-
-fun hasCinnamonBun() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
 
 fun PackageManager.packageInfo(context: Context, packageName: String = context.packageName) =
     runCatching {

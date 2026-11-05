@@ -105,8 +105,8 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
 
     private fun showMusicBrainzSearchDialog() {
         val binding = DialogMusicbrainzSearchBinding.inflate(layoutInflater)
-        binding.title.setText(songBinding.title.text)
-        binding.artist.setText(songBinding.artist.text)
+        binding.title.text = songBinding.title.text
+        binding.artist.text = songBinding.artist.text
 
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.musicbrainz_search_title)

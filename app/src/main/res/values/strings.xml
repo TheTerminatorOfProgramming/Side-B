@@ -301,6 +301,8 @@
     <string name="crossfade_title">Crossfade</string>
     <string name="crossfade_duration_summary">Duration of audio crossfade</string>
     <string name="crossfade_duration_title">Crossfade Duration</string>
+    <string name="pause_fade_title">Play/Pause Fade</string>
+    <string name="pause_fade_summary">Smoothly fade in when resuming and fade out when pausing</string>
     <string name="play_on_headset_plug_title">Play on Headset Plug</string>
     <string name="play_on_headset_plug_summary">Automatically start playing music when a wired headset is plugged in</string>
     <string name="play_on_bluetooth_connect_title">Play on Bluetooth Connect</string>
@@ -359,8 +361,6 @@
     <string name="voice_search_title">Voice Search As Default</string>
 
     <!-- Experimental preferences -->
-    <string name="dashboard_summary">Enable the use of dashboard</string>
-    <string name="dashboard_title">Dashboard</string>
 
     <!-- Update preferences -->
     <string name="auto_update_title">Auto Update Search</string>
@@ -570,6 +570,7 @@
     <string name="create_new_backup">Create backup</string>
     <string name="created_playlist_x">Created playlist \'%1$s\'</string>
     <string name="custom_theme">Custom</string>
+    <string name="dashboard_title">Dashboard</string>
     <string name="data_restored_successfully">Data restored successfully</string>
     <string name="delete_action">Delete</string>
     <string name="delete_playlist_title">Delete playlist</string>
@@ -593,7 +594,7 @@
     <string name="follow_system_md3">MD3</string>
     <string name="full">Full</string>
     <string name="gate">Gate</string>
-    <string name="generative_ai">Some features in this project were developed with the assistance of generative AI tools. Any AI-generated content was thoroughly reviewed, tested, and edited to ensure quality, security, and correctness</string>
+    <string name="generative_ai">Some features were developed with generative AI assistance and thoroughly reviewed for quality.</string>
     <string name="genre">Genre</string>
     <string name="genres_label">Genres</string>
     <string name="get_started">Get Started</string>

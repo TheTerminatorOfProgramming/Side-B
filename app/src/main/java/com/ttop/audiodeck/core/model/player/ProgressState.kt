@@ -14,11 +14,6 @@ class ProgressState(val progress: Long, val total: Long) {
         0f
     }
 
-    val remainingTime: Long = (total - progress).coerceAtLeast(0L)
-
-    val remainingTimeAsString: String
-        get() = remainingTime.asReadableDuration()
-
     val progressAsString: String
         get() = progress.asReadableDuration()
 

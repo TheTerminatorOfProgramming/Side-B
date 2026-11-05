@@ -25,8 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -81,11 +79,10 @@ sealed class SleepTimerWaitingFor {
 }
 
 sealed class SleepTimerEvent {
-    class Set(val minutes: Long) : SleepTimerEvent()
+    data object Set : SleepTimerEvent()
     object Canceled : SleepTimerEvent()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SleepTimerBottomSheet(
     playerViewModel: PlayerViewModel = koinActivityViewModel(),

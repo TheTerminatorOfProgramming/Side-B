@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.screen.player.styles.simplestyle
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
@@ -35,7 +34,6 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
-import com.ttop.audiodeck.extensions.resources.backgroundColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
@@ -53,9 +51,6 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
 
     override val shuffleButton: MaterialButton?
         get() = _binding?.shuffleButton
-
-    override val seekBar: SeekBar?
-        get() = _binding?.progressSlider
 
     override val songCurrentProgress: TextView?
         get() = _binding?.songCurrentProgress
@@ -78,6 +73,8 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
         _binding = FragmentSimplePlayerPlaybackControlsBinding.bind(view)
         binding.shuffleButton.setOnClickListener(this)
         binding.repeatButton.setOnClickListener(this)
+
+        setupWaveformSeekBar()
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.extraInfoFlow.collect {
@@ -149,7 +146,6 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
             }
         }
 
-        val oldSliderColor = binding.progressSlider.backgroundColor
         val oldPrimaryTextColor = binding.title.currentTextColor
         val oldSecondaryTextColor = binding.text.currentTextColor
 
@@ -167,7 +163,6 @@ class SimplePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment
         )
 
         return listOfNotNull(
-            oldSliderColor.let { binding.progressSlider.tintTarget(it, scheme.toolbarColor) },
             binding.songCurrentProgress.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.songTotalTime.tintTarget(oldSecondaryTextColor, scheme.toolbarColor),
             binding.shuffleButton.iconButtonTintTarget(oldShuffleColor, newShuffleColor),

@@ -107,18 +107,18 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
         when (response.type) {
             "Syllable" -> {
                 val isMultiPerson = lines.any { it.oppositeTurn }
-                for (line in lines) {
-                    syncedLyrics.append("[${line.timestamp.toLrcTimestamp()}]")
+                for ((timestamp, _, _, _, text, background, backgroundText, oppositeTurn) in lines) {
+                    syncedLyrics.append("[${timestamp.toLrcTimestamp()}]")
 
                     if (isMultiPerson) {
-                        syncedLyrics.append(if (line.oppositeTurn) "v2:" else "v1:")
+                        syncedLyrics.append(if (oppositeTurn) "v2:" else "v1:")
                     }
 
-                    formatSyllableToLrc(syncedLyrics, line.text)
+                    formatSyllableToLrc(syncedLyrics, text)
 
-                    if (line.background) {
+                    if (background) {
                         syncedLyrics.append("\n[bg:")
-                        formatSyllableToLrc(syncedLyrics, line.backgroundText)
+                        formatSyllableToLrc(syncedLyrics, backgroundText)
                         syncedLyrics.append("]")
                     }
                     syncedLyrics.append("\n")
@@ -126,8 +126,8 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
             }
 
             "Line" -> {
-                for (line in lines) {
-                    syncedLyrics.append("[${line.timestamp.toLrcTimestamp()}] ${line.text[0].text}\n")
+                for ((timestamp, _, _, _, text) in lines) {
+                    syncedLyrics.append("[${timestamp.toLrcTimestamp()}] ${text[0].text}\n")
                 }
             }
         }

@@ -28,6 +28,8 @@ import androidx.core.util.Consumer;
 
 import com.ttop.audiodeck.R;
 
+import java.util.Objects;
+
 public class PopupStyles {
 
     private PopupStyles() {}
@@ -43,8 +45,8 @@ public class PopupStyles {
         layoutParams.setMarginEnd(resources.getDimensionPixelOffset(R.dimen.afs_popup_margin_end));
         popupView.setLayoutParams(layoutParams);
         Context context = popupView.getContext();
-        popupView.setBackground(new AutoMirrorDrawable(Utils.getGradientDrawableWithTintAttr(
-                R.drawable.afs_popup_background, android.R.attr.colorControlActivated, context)));
+        popupView.setBackground(new AutoMirrorDrawable(Objects.requireNonNull(Utils.getGradientDrawableWithTintAttr(
+                R.drawable.afs_popup_background, android.R.attr.colorControlActivated, context))));
         popupView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         popupView.setGravity(Gravity.CENTER);
         popupView.setIncludeFontPadding(false);

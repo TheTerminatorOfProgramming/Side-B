@@ -65,7 +65,14 @@
 -keepattributes *Annotation*, Signature, Exception
 -keepnames class androidx.navigation.fragment.NavHostFragment
 -keep class * extends androidx.fragment.app.Fragment{}
--keepnames class * extends android.os.Parcelable
+-keep class * implements android.os.Parcelable {
+    public static final android.os.Parcelable$Creator *;
+}
+-keepclassmembers class * implements android.os.Parcelable {
+    <fields>;
+    <methods>;
+}
+-keep class com.ttop.audiodeck.data.local.EditTarget** { *; }
 -keepnames class * extends java.io.Serializable
 -keep class com.google.android.material.bottomsheet.** { *; }
 -keep class com.google.android.material.transition.** { *; }

@@ -263,11 +263,11 @@ private val dataModule = module {
 
 private val viewModule = module {
     viewModel {
-        LibraryViewModel(repository = get(), inclExclDao = get(), customPlaylistImageManager = get())
+        LibraryViewModel(repository = get(), customPlaylistImageManager = get())
     }
 
     viewModel {
-        PlayerViewModel(preferences = get(), queueStateHolder = get(), repository = get())
+        PlayerViewModel(queueStateHolder = get())
     }
 
     viewModel {

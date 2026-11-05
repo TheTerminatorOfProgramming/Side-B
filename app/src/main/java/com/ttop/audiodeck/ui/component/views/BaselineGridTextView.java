@@ -93,37 +93,6 @@ public class BaselineGridTextView extends MaterialTextView {
         return super.getCompoundPaddingTop() + extraTopPadding;
     }
 
-    public @FontRes int getFontResId() {
-        return fontResId;
-    }
-
-    public float getLineHeightHint() {
-        return lineHeightHint;
-    }
-
-    public void setLineHeightHint(float lineHeightHint) {
-        this.lineHeightHint = lineHeightHint;
-        computeLineHeight();
-    }
-
-    public float getLineHeightMultiplierHint() {
-        return lineHeightMultiplierHint;
-    }
-
-    public void setLineHeightMultiplierHint(float lineHeightMultiplierHint) {
-        this.lineHeightMultiplierHint = lineHeightMultiplierHint;
-        computeLineHeight();
-    }
-
-    public boolean getMaxLinesByHeight() {
-        return maxLinesByHeight;
-    }
-
-    public void setMaxLinesByHeight(boolean maxLinesByHeight) {
-        this.maxLinesByHeight = maxLinesByHeight;
-        requestLayout();
-    }
-
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         extraTopPadding = 0;
@@ -146,7 +115,7 @@ public class BaselineGridTextView extends MaterialTextView {
         }
 
         int textHeight = height - getCompoundPaddingTop() - getCompoundPaddingBottom();
-        int completeLines = (int) Math.floor(textHeight / getLineHeight());
+        int completeLines = (int) Math.floor((double) textHeight / getLineHeight());
         setMaxLines(completeLines);
     }
 

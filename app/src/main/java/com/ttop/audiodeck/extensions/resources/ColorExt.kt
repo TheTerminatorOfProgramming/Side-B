@@ -78,11 +78,6 @@ fun Int.lighten(factor: Float): Int {
     return ColorUtils.HSLToColor(hsl) and 0x00FFFFFF or (this and 0xFF000000.toInt())
 }
 
-fun Fragment.accentColor() = requireContext().accentColor()
-
-@ColorInt
-fun Context.accentColor() = getColorCompat(R.color.m3_primary)
-
 @ColorInt
 fun Fragment.primaryColor() = requireContext().primaryColor()
 

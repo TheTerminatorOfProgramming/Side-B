@@ -83,19 +83,19 @@ sealed class SortMode(
     }
 
     fun sortItemSelected(menuItem: MenuItem): Boolean {
-        if (items.isEmpty()) return false
-
-        return when(val selectedItem = items.find { it.id == menuItem.itemId }) {
+        return items.isNotEmpty() && when(val selectedItem = items.find { it.id == menuItem.itemId }) {
             is KeySortItem -> {
                 menuItem.isChecked = true
                 selectedKey = selectedItem.key
                 true
             }
+
             is DescendingItem -> {
                 menuItem.isChecked = !menuItem.isChecked
                 selectedDescending = menuItem.isChecked
                 true
             }
+
             else -> false
         }
     }

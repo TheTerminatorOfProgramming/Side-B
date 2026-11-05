@@ -87,10 +87,7 @@ object M3UWriter : KoinComponent {
             }
             if (scopedStorageResult.resultCode == MediaStoreWriter.Result.Code.NO_SCOPED_STORAGE) {
                 val directory = FileUtil.playlistsDirectory()
-                if (directory != null) {
-                    return writeToDirectory(directory, playlist).isFile
-                }
-                return false
+                return directory != null && writeToDirectory(directory, playlist).isFile
             }
             return scopedStorageResult.resultCode == MediaStoreWriter.Result.Code.SUCCESS
         }

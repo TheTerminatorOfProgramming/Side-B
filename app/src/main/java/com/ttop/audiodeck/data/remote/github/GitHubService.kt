@@ -25,7 +25,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import kotlin.time.ExperimentalTime
 
 class GitHubService(private val context: Context, private val client: HttpClient, private val authToken: String? = null) {
 
@@ -40,7 +39,6 @@ class GitHubService(private val context: Context, private val client: HttpClient
     private suspend fun fetchStableRelease(user: String, repo: String): GitHubRelease =
         get("${GITHUB_API_URL}repos/$user/$repo/releases/latest").body()
 
-    @OptIn(ExperimentalTime::class)
     suspend fun latestRelease(user: String = DEFAULT_USER, repo: String = DEFAULT_REPO): GitHubRelease {
         val stableRelease = fetchStableRelease(user, repo)
         if (stableRelease.hasApk && stableRelease.isNewer(context)) {

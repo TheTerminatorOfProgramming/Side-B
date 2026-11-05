@@ -42,8 +42,7 @@ open class Playlist(val id: Long, val name: String) : Parcelable, KoinComponent 
         if (this === other) return true
         if (other == null || javaClass != other.javaClass) return false
         val playlist = other as Playlist
-        if (id != playlist.id) return false
-        return name == playlist.name
+        return id == playlist.id && name == playlist.name
     }
 
     override fun hashCode(): Int {

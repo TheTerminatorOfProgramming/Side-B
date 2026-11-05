@@ -17,26 +17,18 @@
 
 package com.ttop.audiodeck.ui.screen.tageditor
 
-import android.content.DialogInterface
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.toBitmap
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.databinding.TagEditorArtistFieldBinding
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.views.getPlaceholderDrawable
@@ -91,29 +83,13 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
     }
 
     override fun selectImage() {
-        val title = SpannableString(ContextCompat.getString(this, R.string.update_image))
-        title.setSpan(
-            ForegroundColorSpan(primaryColor()),
-            0,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        val items = arrayOf(
-            getString(R.string.set_artist_image),
-            getString(R.string.web_search),
-            getString(R.string.reset_artist_image)
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setItems(items) { _: DialogInterface, which: Int ->
-                when (which) {
-                    0 -> startImagePicker()
-                    1 -> searchOnlineImage()
-                    2 -> deleteImage()
-                }
+        TagEditorImageBottomSheet.show(supportFragmentManager, isArtist = true) { which ->
+            when (which) {
+                0 -> startImagePicker()
+                1 -> searchOnlineImage()
+                2 -> deleteImage()
             }
-            .show()
+        }
     }
 
     override fun downloadOnlineImage() {}

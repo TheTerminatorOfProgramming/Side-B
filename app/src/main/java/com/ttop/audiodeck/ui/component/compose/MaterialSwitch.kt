@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MaterialSwitch(
     title: String,

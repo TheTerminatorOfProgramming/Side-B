@@ -131,7 +131,6 @@ class LyricsViewModel(
             if (uiState is LyricsEditorUiState.Visible) {
                 val providerParams = LyricsProviderParams(
                     providers = providers,
-                    ignoreWifiSetting = true,
                     ignoreProviderSetting = true
                 )
                 val onlineLyrics = repository.downloadLyrics(song, title, artist, providerParams)

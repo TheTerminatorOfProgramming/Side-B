@@ -67,7 +67,7 @@ class UpdateViewModel(private val updateService: GitHubService): ViewModel() {
 
     fun downloadUpdate(context: Context, release: GitHubRelease) =
         viewModelScope.launch(Dispatchers.IO + ioHandler) {
-            val downloadRequest = release.getDownloadRequest(context)
+            val downloadRequest = release.getDownloadRequest()
             if (downloadRequest != null) {
                 val downloadManager = context.getSystemService<DownloadManager>()
                 if (downloadManager != null) {

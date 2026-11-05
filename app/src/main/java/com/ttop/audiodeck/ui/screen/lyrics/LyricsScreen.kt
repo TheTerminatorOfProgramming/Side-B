@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -187,7 +186,7 @@ fun CoverLyricsScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(25.dp, 0.dp, 0.dp, 4.dp)
+                    .padding(25.dp, 0.dp, 0.dp, 8.dp)
                     .size(42.dp)
                     .clip(CircleShape)
                     .background(playerColorScheme.primary, CircleShape)
@@ -216,7 +215,7 @@ fun CoverLyricsScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(0.dp, 0.dp, 25.dp, 4.dp)
+                    .padding(0.dp, 0.dp, 25.dp, 8.dp)
                     .size(42.dp)
                     .clip(CircleShape)
                     .background(playerColorScheme.primary, CircleShape)
@@ -261,7 +260,7 @@ fun CoverLyricsScreen(
                     modifier = Modifier
                         .wrapContentSize()
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 0.dp)
+                        .padding(bottom = 5.dp)
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() }
@@ -442,7 +441,6 @@ private fun HoldableIconButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LyricsSurface(
     playerViewModel: PlayerViewModel,

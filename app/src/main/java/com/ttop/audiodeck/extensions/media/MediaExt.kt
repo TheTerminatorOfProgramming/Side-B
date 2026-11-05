@@ -127,7 +127,7 @@ fun String.normalizeForSorting(
 ): String {
     return if (ignoreArticles) {
         val regex = ARTICLES_REGEX_BY_LANGUAGE[language] ?: return this
-        return trim().replace(regex, "")
+        trim().replace(regex, "")
     } else {
         this
     }

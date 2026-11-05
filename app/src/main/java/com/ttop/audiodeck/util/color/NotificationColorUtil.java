@@ -122,7 +122,7 @@ public class NotificationColorUtil {
     public static int changeColorLightness(int baseColor, int amount) {
         final double[] result = ColorUtilsFromCompat.getTempDouble3Array();
         ColorUtilsFromCompat.colorToLAB(baseColor, result);
-        result[0] = Math.max(Math.min(100, result[0] + amount), 0);
+        result[0] = Math.clamp(result[0] + amount, 0, 100);
         return ColorUtilsFromCompat.LABToColor(result[0], result[1], result[2]);
     }
 

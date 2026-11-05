@@ -32,7 +32,6 @@ import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.isActivated
 import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.albumCountStr
-import com.ttop.audiodeck.extensions.media.artistInfo
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.media.songCountStr
@@ -95,10 +94,6 @@ open class ArtistAdapter(
 
     private fun getArtistTitle(artist: Artist): String {
         return artist.displayName()
-    }
-
-    private fun getArtistText(holder: ViewHolder, artist: Artist): String {
-        return artist.artistInfo(holder.itemView.context)
     }
 
     override fun getItemCount(): Int {

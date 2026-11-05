@@ -139,7 +139,7 @@ class RealLyricsRepository(
         return ParsedLyrics.Empty
     }
 
-    private suspend fun getUserOffset(songId: Long): Long? {
+    private suspend fun getUserOffset(songId: Long): Long {
         val cachedOffset = cachedUserOffsets[songId]
         if (cachedOffset == null) {
             val offset = lyricsDao.getOffset(songId) ?: 0
@@ -167,7 +167,7 @@ class RealLyricsRepository(
         val customOffset = if (useGlobal) {
             preferences.getLong(GLOBAL_LYRICS_DELAY, 0L)
         } else {
-            userOffset ?: getUserOffset(song.id) ?: 0L
+            userOffset ?: getUserOffset(song.id)
         }
 
         for (parser in lyricsParsers) {

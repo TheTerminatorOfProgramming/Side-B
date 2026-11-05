@@ -20,12 +20,9 @@ import android.view.View
 import android.view.View.OnLongClickListener
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.ViewModel
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.ttop.audiodeck.R
-import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 open class MediaEntryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView),
     View.OnClickListener, OnLongClickListener {
@@ -45,10 +42,6 @@ open class MediaEntryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemVi
     init {
         itemView.setOnLongClickListener(this)
         itemView.setOnClickListener(this)
-    }
-
-    protected inline fun <reified T : ViewModel> getViewModel(): T? {
-        return (itemView.context as? FragmentActivity)?.getViewModel<T>()
     }
 
     override fun onLongClick(view: View): Boolean {

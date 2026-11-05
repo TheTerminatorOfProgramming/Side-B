@@ -23,7 +23,6 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
@@ -60,6 +59,7 @@ import com.ttop.audiodeck.ui.adapters.WikiAdapter
 import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
 import com.ttop.audiodeck.ui.adapters.song.SimpleSongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
@@ -252,16 +252,18 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
     }
 
     private fun createSortOrderMenu(view: View, sortMode: SortMode, onChanged: () -> Unit) {
-        val popupMenu = PopupMenu(view.context, view).apply {
-            sortMode.createMenu(menu, hasSubMenu = false)
-            setOnMenuItemClickListener { item ->
+        val fragmentActivity = activity ?: return
+        MenuBottomSheetDialog.show(
+            fragmentActivity.supportFragmentManager,
+            0,
+            onPrepareMenu = { menu -> sortMode.createMenu(menu, hasSubMenu = false) },
+            onMenuItemSelected = { item ->
                 if (sortMode.sortItemSelected(item)) {
                     onChanged()
                     true
                 } else false
             }
-        }
-        popupMenu.show()
+        )
     }
 
     private fun showAlbum(album: Album) {

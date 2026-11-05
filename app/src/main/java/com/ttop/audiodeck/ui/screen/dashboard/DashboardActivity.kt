@@ -19,7 +19,6 @@ package com.ttop.audiodeck.ui.screen.dashboard
 
 import android.content.pm.ActivityInfo
 import android.os.Bundle
-import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -46,7 +45,6 @@ class DashboardActivity : ComponentActivity(), MediaController.Listener {
     private lateinit var mediaControllerOwner: MediaControllerOwner
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         requestedOrientation = if (resources.isTablet || isDeviceFoldable()) {
             ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
@@ -110,18 +108,9 @@ class DashboardActivity : ComponentActivity(), MediaController.Listener {
         }
     }
 
-    @Suppress("DEPRECATION")
     fun hideSystemBars() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insetsController.hide(WindowInsetsCompat.Type.systemBars())
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_FULLSCREEN
-            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        )
     }
 }

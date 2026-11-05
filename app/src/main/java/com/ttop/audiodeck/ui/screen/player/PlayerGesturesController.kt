@@ -53,21 +53,17 @@ class PlayerGesturesController(
                 val diffX = e2.x - e1.x
 
                 if (abs(diffX) > abs(diffY)) {
-                    if (abs(diffX) > 0 && abs(velocityX) > 0) {
-                        if (diffX > 0) {
-                            consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT))
-                        } else {
-                            consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_LEFT))
-                        }
-                    } else false
+                    abs(diffX) > 0 && abs(velocityX) > 0 && if (diffX > 0) {
+                        consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT))
+                    } else {
+                        consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_LEFT))
+                    }
                 } else {
-                    if (abs(diffY) > 0 && abs(velocityY) > 0) {
-                        if (diffY < 0) {
-                            consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_UP))
-                        } else {
-                            consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_BOTTOM))
-                        }
-                    } else false
+                    abs(diffY) > 0 && abs(velocityY) > 0 && if (diffY < 0) {
+                        consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_UP))
+                    } else {
+                        consumeGesture(GestureType.Fling(GestureType.Fling.DIRECTION_BOTTOM))
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to detect fling gesture", e)
@@ -97,10 +93,7 @@ class PlayerGesturesController(
     }
 
     private fun consumeGesture(gestureType: GestureType): Boolean {
-        if (acceptedGestures.contains(gestureType)) {
-            return listener.gestureDetected(gestureType)
-        }
-        return false
+        return acceptedGestures.contains(gestureType) && listener.gestureDetected(gestureType)
     }
 
     sealed class GestureType {

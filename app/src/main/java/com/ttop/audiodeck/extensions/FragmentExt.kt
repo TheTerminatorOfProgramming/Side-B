@@ -27,7 +27,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.doOnPreDraw
-import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -38,17 +37,9 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.transition.Fade
 import com.google.android.material.transition.MaterialSharedAxis
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.resources.createAudioDeckBalloon
-import com.skydoves.balloon.Balloon
 import com.ttop.audiodeck.App.Companion.appContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-
-fun DialogFragment.getAlertDialog() = dialog as? AlertDialog
-
-fun DialogFragment.requireAlertDialog() = requireNotNull(getAlertDialog()) {
-    "There is not an AlertDialog attached to this DialogFragment"
-}
 
 fun AlertDialog.Builder.create(onShow: (AlertDialog) -> Unit) =
     create().onShow(onShow)
@@ -76,8 +67,6 @@ fun isTablet(): Boolean {
     return appContext.resources.isTablet
 }
 
-fun Context.isLandscapeTablet() = resources.isTablet && resources.isLandscape
-
 fun Fragment.defaultGridColumns() = intRes(R.integer.default_grid_columns)
 
 inline fun <R> Fragment.requestActivity(crossinline consumer: (AppCompatActivity) -> R) =
@@ -88,11 +77,6 @@ inline fun <R> Fragment.requestContext(crossinline consumer: (Context) -> R) =
 
 inline fun <T : Fragment> T.withArgs(argsBuilder: Bundle.() -> Unit): T =
     this.apply { arguments = Bundle().apply(argsBuilder) }
-
-inline fun Fragment.createAudioDeckBalloon(
-    tooltipId: String,
-    crossinline block: Balloon.Builder.() -> Unit
-) = requestContext { it.createAudioDeckBalloon(tooltipId, viewLifecycleOwner, block = block) }
 
 fun Fragment.plurals(resId: Int, quantity: Int) = requireContext().plurals(resId, quantity)
 

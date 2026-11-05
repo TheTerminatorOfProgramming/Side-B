@@ -57,7 +57,6 @@ import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment.ColorReceiver
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.FlowPreview
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
@@ -164,7 +163,6 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         }
     }
 
-    @OptIn(FlowPreview::class)
     private fun setupEventObserver() {
         viewPager.addOnPageChangeListener(this)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {

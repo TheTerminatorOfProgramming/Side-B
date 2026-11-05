@@ -21,16 +21,9 @@ import java.io.InputStream
 
 object FileTypeVerifier {
     private val JPEG_HEADER = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
-    private val TTF_HEADER  = byteArrayOf(0x00, 0x01, 0x00, 0x00)
-    private val OTF_HEADER  = byteArrayOf(0x4F, 0x54, 0x54, 0x4F) // 'O', 'T', 'T', 'O'
 
     fun InputStream.isJpegImage(): Boolean {
         val header = ByteArray(3)
         return read(header) == 3 && header.contentEquals(JPEG_HEADER)
-    }
-
-    fun InputStream.isFontFile(): Boolean {
-        val header = ByteArray(4)
-        return read(header) == 4 && (header.contentEquals(TTF_HEADER) || header.contentEquals(OTF_HEADER))
     }
 }

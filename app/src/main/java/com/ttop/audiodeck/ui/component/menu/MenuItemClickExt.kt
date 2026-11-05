@@ -59,10 +59,7 @@ fun Song.onSongMenu(
     isFromPlayer: Boolean,
     sharedElements: Array<Pair<View, String>>? = null
 ): Boolean {
-    if (id == -1L) {
-        return false
-    }
-    return when (menuItem.itemId) {
+    return id != -1L && when (menuItem.itemId) {
         R.id.action_play_next -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
             playerViewModel.queueNext(this)
@@ -142,10 +139,7 @@ fun Song.onSongMenu(
 }
 
 fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
-    if (isEmpty()) {
-        return false
-    }
-    return when (menuItem.itemId) {
+    return isNotEmpty() && when (menuItem.itemId) {
 
         R.id.action_play -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()

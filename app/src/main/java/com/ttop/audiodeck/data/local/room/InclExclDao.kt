@@ -23,7 +23,6 @@ import androidx.room.*
 interface InclExclDao {
     companion object {
         const val WHITELIST = 0
-        const val BLACKLIST = 1
     }
 
     @Query("SELECT * FROM InclExclEntity WHERE type = :type")

@@ -206,10 +206,7 @@ class RealPlaylistRepository(
 
     override suspend fun isSongFavorite(songId: Long): Boolean {
         val favorites = playlistDao.playlist(context.getString(R.string.favorites_label)).firstOrNull()
-        if (favorites != null) {
-            return playlistDao.checkSongExistInPlaylist(favorites.playListId, songId)
-        }
-        return false
+        return favorites != null && playlistDao.checkSongExistInPlaylist(favorites.playListId, songId)
     }
 
     override suspend fun findSongsInFavorites(songs: List<Song>): List<SongEntity> {

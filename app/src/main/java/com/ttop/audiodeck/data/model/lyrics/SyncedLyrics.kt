@@ -8,12 +8,11 @@ data class SyncedLyrics(
     val offset: Long = 0,
     val provider: String? = null
 ) {
-    val hasContent = lines.isNotEmpty()
 
     init {
-        for (line in lines) {
-            require(line.start >= 0) { "startAt in the LyricsLine must >= 0" }
-            require(line.duration >= 0) { "durationMillis in the LyricsLine >= 0" }
+        for ((start, _, duration) in lines) {
+            require(start >= 0) { "startAt in the LyricsLine must >= 0" }
+            require(duration >= 0) { "durationMillis in the LyricsLine >= 0" }
         }
     }
 
@@ -65,8 +64,6 @@ data class SyncedLyrics(
         val backgroundSyllables = syllables.filter { it.isBackground }
 
         val hasBackgroundSyllables = backgroundSyllables.isNotEmpty() && !backgroundContent.isNullOrBlank()
-
-        fun getSyllables(background: Boolean) = if (background) backgroundSyllables else mainSyllables
 
         fun getText(background: Boolean) = if (background) backgroundContent.orEmpty() else content
     }

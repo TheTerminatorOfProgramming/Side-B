@@ -54,8 +54,4 @@ class SwitchWithButtonPreference @JvmOverloads constructor(
         button = null
         listener = null
     }
-
-    fun setButtonPressedListener(listener: OnButtonPressedListener) {
-        this.listener = listener
-    }
 }

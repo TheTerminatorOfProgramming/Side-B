@@ -46,7 +46,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +60,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -146,7 +146,6 @@ private enum class ProfilesMode(@StringRes val nameRes: Int) {
     AutoEq(R.string.autoeq_profiles_title)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EqualizerScreen(
     onBackClick: () -> Unit,
@@ -966,13 +965,19 @@ fun EqualizerScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
+                                    val virtualizerSliderState = rememberSliderState(
+                                        virtualizerStrength,
+                                        trackRange = virtualizer.strengthRange.start..virtualizer.strengthRange.endInclusive
+                                    )
+                                    LaunchedEffect(virtualizerStrength) {
+                                        virtualizerSliderState.value = virtualizerStrength
+                                    }
                                     Slider(
-                                        value = virtualizerStrength,
+                                        state = virtualizerSliderState,
                                         onValueChange = { virtualizerStrength = it },
                                         onValueChangeFinished = {
                                             eqViewModel.setVirtualizer(strength = virtualizerStrength)
                                         },
-                                        valueRange = virtualizer.strengthRange.start..virtualizer.strengthRange.endInclusive,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -984,7 +989,8 @@ fun EqualizerScreen(
                                             disabledActiveTrackColor = playerColorScheme.surface.copy(0.5f),
                                             disabledActiveTickColor = playerColorScheme.primary.copy(0.5f),
                                             disabledInactiveTrackColor = playerColorScheme.primary.copy(0.5f),
-                                            disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)),
+                                            disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)
+                                        ),
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -1047,13 +1053,19 @@ fun EqualizerScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
+                                    val bassBoostSliderState = rememberSliderState(
+                                        bassBoostStrength,
+                                        trackRange = bassBoost.strengthRange.start..bassBoost.strengthRange.endInclusive
+                                    )
+                                    LaunchedEffect(bassBoostStrength) {
+                                        bassBoostSliderState.value = bassBoostStrength
+                                    }
                                     Slider(
-                                        value = bassBoostStrength,
+                                        state = bassBoostSliderState,
                                         onValueChange = { bassBoostStrength = it },
                                         onValueChangeFinished = {
                                             eqViewModel.setBassBoost(strength = bassBoostStrength)
                                         },
-                                        valueRange = bassBoost.strengthRange.start..bassBoost.strengthRange.endInclusive,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1065,7 +1077,8 @@ fun EqualizerScreen(
                                             disabledActiveTrackColor = playerColorScheme.surface.copy(0.5f),
                                             disabledActiveTickColor = playerColorScheme.primary.copy(0.5f),
                                             disabledInactiveTrackColor = playerColorScheme.primary.copy(0.5f),
-                                            disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)),
+                                            disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)
+                                        ),
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -1128,15 +1141,21 @@ fun EqualizerScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(cardContentPadding)
                                 ) {
+                                    val loudnessSliderState = rememberSliderState(
+                                        loudnessGainValue,
+                                        trackRange = loudnessGain.gainRange.start..loudnessGain.gainRange.endInclusive
+                                    )
+                                    LaunchedEffect(loudnessGainValue) {
+                                        loudnessSliderState.value = loudnessGainValue
+                                    }
                                     Slider(
-                                        value = loudnessGainValue,
+                                        state = loudnessSliderState,
                                         onValueChange = {
                                             loudnessGainValue = it
                                         },
                                         onValueChangeFinished = {
                                             eqViewModel.setLoudnessGain(gain = loudnessGainValue)
                                         },
-                                        valueRange = loudnessGain.gainRange.start..loudnessGain.gainRange.endInclusive,
                                         enabled = eqState.isUsable,
                                         colors = SliderDefaults.colors(
                                             thumbColor = playerColorScheme.surface,
@@ -1148,7 +1167,8 @@ fun EqualizerScreen(
                                             disabledActiveTrackColor = playerColorScheme.surface.copy(0.5f),
                                             disabledActiveTickColor = playerColorScheme.primary.copy(0.5f),
                                             disabledInactiveTrackColor = playerColorScheme.primary.copy(0.5f),
-                                            disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)),
+                                            disabledInactiveTickColor = playerColorScheme.primary.copy(0.5f)
+                                        ),
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -1478,6 +1498,11 @@ private fun EQBandSlider(
     var bandLevel by remember(band.value) {
         mutableFloatStateOf(band.value)
     }
+    val bandSliderState = rememberSliderState(bandLevel, trackRange = band.valueRange)
+    LaunchedEffect(band.value) {
+        bandLevel = band.value
+        bandSliderState.value = band.value
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1495,13 +1520,12 @@ private fun EQBandSlider(
         )
 
         Slider(
-            value = bandLevel,
+            state = bandSliderState,
             onValueChange = {
                 bandLevel = it
                 onValueChange(it)
             },
             onValueChangeFinished = { onValueChangeFinished(bandLevel) },
-            valueRange = band.valueRange,
             enabled = enabled,
             colors = SliderDefaults.colors(
                 thumbColor = playerColorScheme.surface,
@@ -1525,7 +1549,7 @@ private fun EQBandSlider(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileSelectorDialog(
     profiles: List<EqProfile>,
@@ -2033,7 +2057,6 @@ private fun ProfileAssociationView(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EqualizerProfileItem(
     profile: EqProfile,
@@ -2109,7 +2132,6 @@ private fun EqualizerProfileItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AutoEqProfileItem(
     profile: AutoEqProfile,
@@ -2162,7 +2184,6 @@ private fun AutoEqProfileItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RemoteAutoEqProfileItem(
     entity: AutoEqEntity,
@@ -2287,7 +2308,6 @@ private fun EngineSelectorDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ReplayGainModeSelector(
     playerColorScheme: PlayerColorScheme,
@@ -2341,6 +2361,11 @@ private fun ParameterSlider(
     var paramLevel by remember(value) {
         mutableFloatStateOf(value)
     }
+    val paramSliderState = rememberSliderState(paramLevel, trackRange = range)
+    LaunchedEffect(value) {
+        paramLevel = value
+        paramSliderState.value = value
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(vertical = 8.dp)
@@ -2357,10 +2382,9 @@ private fun ParameterSlider(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Slider(
-                value = paramLevel,
+                state = paramSliderState,
                 onValueChange = { paramLevel = it },
                 onValueChangeFinished = { onValueChangeFinished(paramLevel) },
-                valueRange = range,
                 enabled = enabled,
                 colors = SliderDefaults.colors(
                     thumbColor = playerColorScheme.surface,

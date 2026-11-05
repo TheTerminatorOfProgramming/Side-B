@@ -40,10 +40,9 @@ class Utils {
     @Nullable
     public static ColorStateList getColorStateListFromAttrRes(@AttrRes int attrRes,
                                                               @NonNull Context context) {
-        TypedArray a = context.obtainStyledAttributes(new int[] { attrRes });
-        int resId;
+        TypedArray a = context.obtainStyledAttributes(new int[]{attrRes});
         try {
-            resId = a.getResourceId(0, 0);
+            int resId = a.getResourceId(0, 0);
             if (resId != 0) {
                 return AppCompatResources.getColorStateList(context, resId);
             }

@@ -41,7 +41,6 @@ import com.ttop.audiodeck.databinding.FragmentCompactPlayerBinding
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.FlowPreview
 
 /**
  * @author Christians M. A. (mardous)
@@ -68,7 +67,6 @@ open class CompactPlayerFragment : AbsPlayerFragment(R.layout.fragment_compact_p
 
     private var primaryControlColor: Int = 0
 
-    @OptIn(FlowPreview::class)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCompactPlayerBinding.bind(view)

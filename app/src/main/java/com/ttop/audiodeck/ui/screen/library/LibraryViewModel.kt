@@ -56,7 +56,6 @@ import kotlin.coroutines.resume
 
 class LibraryViewModel(
     private val repository: Repository,
-    private val inclExclDao: InclExclDao,
     private val customPlaylistImageManager: CustomPlaylistImageManager
 ) : ViewModel() {
 
@@ -330,14 +329,14 @@ class LibraryViewModel(
 
             var success = true
             val playlists = state.playlists.filter { playlistsIds.contains(it.playlistEntity.playListId) }
-            for (playlist in playlists) {
+            for ((playlistEntity) in playlists) {
                 val checkedSongs = songs.filterNot {
-                    repository.checkSongExistInPlaylist(playlist.playlistEntity, it)
+                    repository.checkSongExistInPlaylist(playlistEntity, it)
                 }
                 val result = runCatching {
                     insertSongs(
                         songs = checkedSongs.map {
-                            it.toSongEntity(playListId = playlist.playlistEntity.playListId)
+                            it.toSongEntity(playListId = playlistEntity.playListId)
                         }
                     )
                 }
@@ -381,8 +380,8 @@ class LibraryViewModel(
     }
 
     fun deletePlaylists(playlists: List<PlaylistEntity>) = viewModelScope.launch(IO) {
-        for (playlist in playlists) {
-            playlist.customCoverUri?.let {
+        for ((_, _, customCoverUri) in playlists) {
+            customCoverUri?.let {
                 customPlaylistImageManager.deleteImage(it.toUri())
             }
         }
@@ -475,10 +474,6 @@ class LibraryViewModel(
         } else {
             emit(ImportResult.error(context, playlist))
         }
-    }
-
-    fun deleteSongs(songs: List<Song>) = viewModelScope.launch(IO) {
-        repository.deleteSongs(songs)
     }
 
     private suspend fun initializeWhitelist() {

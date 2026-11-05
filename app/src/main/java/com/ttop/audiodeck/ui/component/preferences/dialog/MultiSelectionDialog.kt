@@ -1,14 +1,45 @@
+/*
+ * Copyright (c) 2026 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 package com.ttop.audiodeck.ui.component.preferences.dialog
 
 import android.R as AndroidR
 import android.app.Dialog
 import android.os.Bundle
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +57,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.withArgs
+import com.ttop.audiodeck.ui.component.compose.DialogListItemWithCheckBox
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
@@ -36,9 +68,13 @@ class MultiSelectionDialog : BottomSheetDialogFragment() {
     }
 
     private val multiSelectListPreference: MultiSelectListPreference?
-        get() = (targetFragment as? PreferenceFragmentCompat)?.findPreference(preferenceKey)
-            ?: (parentFragment as? PreferenceFragmentCompat)?.findPreference(preferenceKey)
-            ?: (activity as? PreferenceFragmentCompat)?.findPreference(preferenceKey)
+        get() {
+            (parentFragment as? PreferenceFragmentCompat)?.findPreference<MultiSelectListPreference>(preferenceKey)?.let { return it }
+            (parentFragmentManager.fragments.firstOrNull { it is PreferenceFragmentCompat } as? PreferenceFragmentCompat)?.findPreference<MultiSelectListPreference>(preferenceKey)?.let { return it }
+            (activity?.supportFragmentManager?.fragments?.firstOrNull { it is PreferenceFragmentCompat } as? PreferenceFragmentCompat)?.findPreference<MultiSelectListPreference>(preferenceKey)?.let { return it }
+            @Suppress("DEPRECATION")
+            return (targetFragment as? PreferenceFragmentCompat)?.findPreference(preferenceKey)
+        }
 
     private var entries: Array<CharSequence>? = null
     private var entryValues: Array<CharSequence>? = null
@@ -67,7 +103,7 @@ class MultiSelectionDialog : BottomSheetDialogFragment() {
                             values = entryValues?.map { it.toString() }.orEmpty(),
                             selectedValues = selectedValues,
                             onSelectionChanged = { newSelection ->
-                                selectedValues = newSelection
+                                selectedValues = newSelection.toMutableSet()
                             },
                             onConfirm = {
                                 multiSelectListPreference?.let { pref ->
@@ -96,12 +132,12 @@ class MultiSelectionDialog : BottomSheetDialogFragment() {
     private fun DialogView(
         titles: List<String>,
         values: List<String>,
-        selectedValues: MutableSet<String>,
-        onSelectionChanged: (MutableSet<String>) -> Unit,
+        selectedValues: Set<String>,
+        onSelectionChanged: (Set<String>) -> Unit,
         onConfirm: () -> Unit,
         onCancel: () -> Unit
     ) {
-        var selection by remember { mutableStateOf(selectedValues) }
+        var selection by remember(selectedValues) { mutableStateOf(selectedValues.toSet()) }
         val context = LocalContext.current
         val primaryColor = Color(context.primaryColor())
         val surfaceColor = Color(context.surfaceColor())
@@ -129,50 +165,18 @@ class MultiSelectionDialog : BottomSheetDialogFragment() {
                 itemsIndexed(titles) { index, title ->
                     val value = values.getOrNull(index) ?: return@itemsIndexed
                     val isChecked = selection.contains(value)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val checked = !isChecked
-                                val newSet = selection.toMutableSet()
-                                if (checked) newSet.add(value) else newSet.remove(value)
-                                selection = newSet
-                                onSelectionChanged(newSet)
+                    DialogListItemWithCheckBox(
+                        textColor = primaryColor,
+                        title = title,
+                        isSelected = isChecked,
+                        onClick = {
+                            val newSet = selection.toMutableSet().apply {
+                                if (isChecked) remove(value) else add(value)
                             }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = primaryColor
-                        )
-                        Checkbox(
-                            checked = isChecked,
-                            colors = CheckboxColors(
-                                checkedCheckmarkColor = Color(context.surfaceColor()),
-                                uncheckedCheckmarkColor = Color.Transparent,
-                                disabledCheckmarkColor = Color(context.surfaceColor()).copy(0.5f),
-                                checkedBoxColor = Color(context.primaryColor()),
-                                uncheckedBoxColor = Color.Transparent,
-                                disabledCheckedBoxColor = Color(context.surfaceColor()).copy(0.5f),
-                                disabledUncheckedBoxColor = Color.Transparent,
-                                disabledIndeterminateBoxColor = Color(context.primaryColor()),
-                                checkedBorderColor = Color(context.primaryColor()),
-                                uncheckedBorderColor = Color(context.primaryColor()),
-                                disabledBorderColor = Color(context.primaryColor()),
-                                disabledUncheckedBorderColor = Color(context.primaryColor()),
-                                disabledIndeterminateBorderColor = Color(context.primaryColor()),
-                            ),
-                            onCheckedChange = { checked ->
-                                val newSet = selection.toMutableSet()
-                                if (checked) newSet.add(value) else newSet.remove(value)
-                                selection = newSet
-                                onSelectionChanged(newSet)
-                            }
-                        )
-                    }
+                            selection = newSet
+                            onSelectionChanged(newSet)
+                        }
+                    )
                 }
             }
 

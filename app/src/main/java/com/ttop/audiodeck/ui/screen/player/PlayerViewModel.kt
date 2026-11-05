@@ -1,7 +1,6 @@
 package com.ttop.audiodeck.ui.screen.player
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -16,7 +15,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
-import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
@@ -28,9 +26,6 @@ import com.ttop.audiodeck.core.model.shuffle.ShuffleOperationState
 import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.data.repository.Repository
-import com.ttop.audiodeck.data.local.room.PlaylistEntity
-import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.ProgressObserver
@@ -43,11 +38,9 @@ import com.ttop.audiodeck.util.Preferences.getExtraInfoContent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.guava.await
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -55,24 +48,15 @@ private fun List<Song>.toMediaItems() = mapNotNull { songs ->
     songs.toMediaItem().takeUnless { item -> item == MediaItem.EMPTY }
 }
 
-@OptIn(FlowPreview::class, ExperimentalAtomicApi::class)
+@OptIn(FlowPreview::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerViewModel(
-    private val preferences: SharedPreferences,
-    private val repository: Repository,
     queueStateHolder: QueueStateHolder
 ) : ViewModel(), Player.Listener {
 
     private val progressObserver = ProgressObserver()
     private val shuffleManager = ShuffleManager()
     private var mediaController: MediaController? = null
-
-    private val _mediaEvent = MutableSharedFlow<MediaEvent>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val mediaEvent = _mediaEvent.asSharedFlow()
 
     val queueFlow = queueStateHolder.queue
     val queue get() = queueFlow.value
@@ -95,7 +79,6 @@ class PlayerViewModel(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = Song.emptySong
     )
-    val nextSong get() = nextSongFlow.value
 
     private val _isPlayingFlow = MutableStateFlow(false)
     val isPlayingFlow = _isPlayingFlow.asStateFlow()
@@ -141,7 +124,6 @@ class PlayerViewModel(
         progressObserver.stop()
     }
 
-    @OptIn(FlowPreview::class)
     fun setMediaController(mediaController: MediaController?) {
         if (this.mediaController == mediaController) return
         this.mediaController = mediaController
@@ -152,10 +134,6 @@ class PlayerViewModel(
                 _durationFlow.value = mediaController.contentDuration
             }
         }
-    }
-
-    fun submitEvent(mediaEvent: MediaEvent) {
-        _mediaEvent.tryEmit(mediaEvent)
     }
 
     private fun setIsPlaying(isPlaying: Boolean) {
@@ -263,7 +241,7 @@ class PlayerViewModel(
         }
     }
 
-    fun playMediaItem(mediaItem: MediaItem, shuffleMode: Boolean = false) {
+    fun playMediaItem(mediaItem: MediaItem) {
         mediaController?.let { controller ->
             controller.setMediaItem(mediaItem, true)
             controller.prepare()
@@ -271,12 +249,11 @@ class PlayerViewModel(
         }
     }
 
-    fun playMediaId(mediaId: String, shuffleMode: Boolean = false) {
+    fun playMediaId(mediaId: String) {
         playMediaItem(
             mediaItem = MediaItem.Builder()
                 .setMediaId(mediaId)
-                .build(),
-            shuffleMode = shuffleMode
+                .build()
         )
     }
 
@@ -370,17 +347,6 @@ class PlayerViewModel(
             }
             _shuffleOperationState.value = ShuffleOperationState()
         }
-    }
-
-    fun openPlaylist(
-        playlist: PlaylistEntity,
-        startPlaying: Boolean = true,
-        shuffleMode: OpenShuffleMode = OpenShuffleMode.Off
-    ) = viewModelScope.launch {
-        val songs = withContext(IO) {
-            repository.playlistSongs(playlist.playListId).toSongs()
-        }
-        openQueue(songs, startPlaying = startPlaying, shuffleMode = shuffleMode)
     }
 
     var currentSourceScreen: String? = null
@@ -534,34 +500,6 @@ class PlayerViewModel(
             }
         }
     }
-
-    @androidx.annotation.OptIn(UnstableApi::class)
-    fun stopAtAlt(stopPosition: Int) = liveData {
-        mediaController?.let { controller ->
-            if (stopPosition >= 0 && stopPosition < controller.mediaItemCount) {
-                val stopIndex = position.getIndexForPosition(stopPosition)
-                val mediaItem = controller.getMediaItemAt(stopIndex)
-                val resultFuture = controller.sendCustomCommand(
-                    SessionCommand(
-                        Playback.SET_STOP_POSITION,
-                        Bundle().apply {
-                            putInt("index", stopIndex)
-                        }
-                    ),
-                    Bundle.EMPTY
-                )
-                val result = runCatching { resultFuture.await() }
-                    .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
-                if (result.resultCode == SessionResult.RESULT_SUCCESS) {
-                    val canceled = result.extras.getBoolean("canceled", false)
-                    emit(mediaItem.mediaMetadata.title to canceled)
-                } else {
-                    emit(null to false)
-                }
-            }
-        }
-    }
-
 
     fun moveSong(fromPosition: Int, toPosition: Int) {
         mediaController?.moveMediaItem(

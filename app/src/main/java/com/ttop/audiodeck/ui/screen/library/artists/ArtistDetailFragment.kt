@@ -23,7 +23,6 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
@@ -291,16 +290,18 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     }
 
     private fun createSortOrderMenu(view: View, sortMode: SortMode) {
-        val popupMenu = PopupMenu(view.context, view).apply {
-            sortMode.createMenu(menu, hasSubMenu = false)
-            setOnMenuItemClickListener { item ->
+        val fragmentActivity = activity ?: return
+        MenuBottomSheetDialog.show(
+            fragmentActivity.supportFragmentManager,
+            0,
+            onPrepareMenu = { menu -> sortMode.createMenu(menu, hasSubMenu = false) },
+            onMenuItemSelected = { item ->
                 if (sortMode.sortItemSelected(item)) {
                     detailViewModel.loadArtistDetail()
                     true
                 } else false
             }
-        }
-        popupMenu.show()
+        )
     }
 
     private fun showArtist(artist: Artist) {
@@ -424,10 +425,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         menuItem: MenuItem,
         sharedElements: Array<Pair<View, String>>?
     ): Boolean {
-        if (menuItem.itemId == R.id.action_go_to_artist) {
-            return true
-        }
-        return song.onSongMenu(this, menuItem, false)
+        return menuItem.itemId == R.id.action_go_to_artist || song.onSongMenu(this, menuItem, false)
     }
 
     override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {

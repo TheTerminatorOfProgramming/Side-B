@@ -79,7 +79,7 @@ class SleepTimerViewModel(
             fadeDuration = uiState.value.fadeOutDuration.toLong() * 1000
         )
         _sleepTimerEvent.send(
-            SleepTimerEvent.Set(uiState.value.timerValue.toLong())
+            SleepTimerEvent.Set
         )
     }
 
