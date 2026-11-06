@@ -33,6 +33,9 @@ import androidx.annotation.LayoutRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.lifecycleScope
+import com.ttop.audiodeck.extensions.showToast
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.os.postDelayed
 import androidx.core.view.isGone
@@ -56,6 +59,12 @@ import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.repository.LyricsRepository
+import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -106,8 +115,10 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     val playerViewModel: PlayerViewModel by activityViewModel()
     val libraryViewModel: LibraryViewModel by activityViewModel()
+    val lyricsViewModel: LyricsViewModel by activityViewModel()
 
     protected val mediaEventBus: MediaEventBus by inject()
+    protected val lyricsRepository: LyricsRepository by inject()
 
     private var gesturesController: PlayerGesturesController? = null
     private var coverFragment: CoverPagerFragment? = null
@@ -213,6 +224,16 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                             R.menu.menu_now_playing,
                             primaryColor = playerViewModel.colorScheme.primaryColor,
                             surfaceColor = playerViewModel.colorScheme.surfaceColor,
+                            onPrepareMenu = { menu ->
+                                menu.removeItem(R.id.action_sleep_timer)
+                                menu.removeItem(R.id.action_equalizer)
+                                menu.removeItem(R.id.action_style)
+                                menu.removeItem(R.id.action_favorite)
+
+                                val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
+                                val alwaysSkip = Preferences.alwaysSkipToFirstVocal
+                                menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
+                            },
                             onMenuItemSelected = { onMenuItemClick(it) }
                         )
                     }
@@ -225,6 +246,16 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                         R.menu.menu_now_playing,
                         primaryColor = playerViewModel.colorScheme.primaryColor,
                         surfaceColor = playerViewModel.colorScheme.surfaceColor,
+                        onPrepareMenu = { menu ->
+                            menu.removeItem(R.id.action_sleep_timer)
+                            menu.removeItem(R.id.action_equalizer)
+                            menu.removeItem(R.id.action_style)
+                            menu.removeItem(R.id.action_favorite)
+
+                            val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
+                            val alwaysSkip = Preferences.alwaysSkipToFirstVocal
+                            menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
+                        },
                         onMenuItemSelected = { onMenuItemClick(it) }
                     )
                 }
@@ -233,7 +264,11 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         return null
     }
 
-    protected open fun onMenuInflated(menu: Menu) {}
+    protected open fun onMenuInflated(menu: Menu) {
+        val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
+        val alwaysSkip = Preferences.alwaysSkipToFirstVocal
+        menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
+    }
 
     protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM) {
         findItem(itemId)?.setShowAsAction(mode)
@@ -307,7 +342,40 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
+            R.id.action_skip_to_first_vocal -> {
+                skipToFirstVocal()
+                true
+            }
+
             else -> currentSong.onSongMenu(this, menuItem, true)
+        }
+    }
+
+    private fun skipToFirstVocal() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val song = playerViewModel.currentSong
+            if (song == Song.emptySong) return@launch
+
+            val rawLyrics = lyricsRepository.fileLyrics(song)
+                ?: lyricsRepository.embeddedLyrics(song)
+                ?: lyricsRepository.storedLyrics(song, true)
+
+            if (rawLyrics != null) {
+                when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
+                    is ParsedLyrics.Synced -> {
+                        val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
+                            ?: parsed.lyrics.lines.firstOrNull()?.start
+                        if (firstLineStart != null) {
+                            val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
+                            withContext(Dispatchers.Main) {
+                                playerViewModel.seekTo(targetPos)
+                                showToast(R.string.skipped_to_first_vocal)
+                            }
+                        }
+                    }
+                    else -> {}
+                }
+            }
         }
     }
 

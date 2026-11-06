@@ -113,7 +113,6 @@ import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
-import com.ttop.audiodeck.util.LYRIC_PROVIDERS_ENABLED
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -236,8 +235,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            ENABLE_EXPERIMENTAL,
-            LYRIC_PROVIDERS_ENABLED -> requireActivity().recreate()
+            ENABLE_EXPERIMENTAL -> requireActivity().recreate()
         }
     }
 
@@ -362,7 +360,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
-        findPreference<Preference>("lyric_providers")?.isVisible = Preferences.enableLyricProviders
 
         findPreference<Preference>(UNIFIED_NPS)?.isVisible = isDeviceFoldable()
 
@@ -583,11 +580,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(LYRIC_PROVIDERS_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }

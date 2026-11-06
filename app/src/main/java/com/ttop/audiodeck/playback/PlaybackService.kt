@@ -62,6 +62,8 @@ import com.ttop.audiodeck.core.model.queue.QueuePosition
 import com.ttop.audiodeck.data.local.MediaStoreObserver
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.repository.Repository
+import com.ttop.audiodeck.data.repository.LyricsRepository
+import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.network.NetworkFeature
@@ -115,6 +117,7 @@ class PlaybackService :
     private val equalizerManager: EqualizerManager by inject()
     private val audioOutputObserver: AudioOutputObserver by inject()
     private val repository: Repository by inject()
+    private val lyricsRepository: LyricsRepository by inject()
 
     private val queueStateHolder: QueueStateHolder by inject()
     private val isInTimelineUpdate = AtomicBoolean(false)
@@ -870,6 +873,36 @@ class PlaybackService :
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (!Preferences.enableCrossfade) {
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
+        }
+
+        if (Preferences.alwaysSkipToFirstVocal) {
+            val currentPos = player.currentPosition
+            serviceScope.launch(IO) {
+                val song = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
+                if (song != Song.emptySong) {
+                    val rawLyrics = lyricsRepository.fileLyrics(song)
+                        ?: lyricsRepository.embeddedLyrics(song)
+                        ?: lyricsRepository.storedLyrics(song, true)
+
+                    if (rawLyrics != null) {
+                        when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
+                            is ParsedLyrics.Synced -> {
+                                val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
+                                    ?: parsed.lyrics.lines.firstOrNull()?.start
+                                if (firstLineStart != null) {
+                                    val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
+                                    if (currentPos < 1000L) {
+                                        withContext(Main) {
+                                            player.seekTo(targetPos)
+                                        }
+                                    }
+                                }
+                            }
+                            else -> {}
+                        }
+                    }
+                }
+            }
         }
 
         val isPlaying = player.isPlaying

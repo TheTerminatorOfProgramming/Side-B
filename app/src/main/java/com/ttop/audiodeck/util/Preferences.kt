@@ -138,6 +138,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(LYRICS_ON_COVER, false)
         set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
 
+    var alwaysSkipToFirstVocal: Boolean
+        get() = preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
+        set(value) = preferences.edit { putBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, value) }
+
     var showSyncedLyricsDelayControls: Boolean
         get() = preferences.getBoolean(SHOW_SYNCED_LYRICS_DELAY_CONTROLS, false)
         set(value) = preferences.edit { putBoolean(SHOW_SYNCED_LYRICS_DELAY_CONTROLS, value) }
@@ -375,10 +379,6 @@ object Preferences : KoinComponent {
         get() = preferences.getLong(LAST_UPDATE_ID, -1)
         set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
 
-    var enableLyricProviders: Boolean
-        get() = preferences.getBoolean(LYRIC_PROVIDERS_ENABLED, false)
-        set(value) = preferences.edit { putBoolean(LYRIC_PROVIDERS_ENABLED, value) }
-
     var navRailExpanded: Boolean
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
@@ -491,6 +491,7 @@ const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val NOW_PLAYING_SCREEN_FOLDABLE = "now_playing_screen_foldable"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
+const val ALWAYS_SKIP_TO_FIRST_VOCAL = "always_skip_to_first_vocal"
 const val ENABLE_SCROLLING_TEXT = "enable_scrolling_text"
 const val DISPLAY_EXTRA_INFO = "display_extra_info"
 const val EXTRA_INFO = "now_playing_extra_info"
@@ -528,7 +529,6 @@ const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
 const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
-const val LYRIC_PROVIDERS_ENABLED = "lyric_providers_enabled"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"

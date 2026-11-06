@@ -59,8 +59,8 @@
             app:iconSpaceReserved="true"
             app:key="mark_instrumental_tracks_by_title"
             app:layout="@layout/list_item_view_switch"
-            app:title="@string/detect_instrumental_tracks_title"
-            app:summary="@string/detect_instrumental_tracks_summary" />
+            app:summary="@string/detect_instrumental_tracks_summary"
+            app:title="@string/detect_instrumental_tracks_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="true"
@@ -73,17 +73,16 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:key="lyric_providers_enabled"
+            app:key="always_skip_to_first_vocal"
             app:layout="@layout/list_item_view_switch"
-            app:summary="@string/use_lyric_providers_summary"
-            app:title="@string/use_lyric_providers_title" />
+            app:summary="@string/always_skip_to_first_vocal_summary"
+            app:title="@string/always_skip_to_first_vocal_title" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
-        app:title="@string/lyrics_providers_title"
-        app:key="lyric_providers">
+        app:title="@string/lyrics_providers_title">
 
         <SwitchPreferenceCompat
             app:defaultValue="false"

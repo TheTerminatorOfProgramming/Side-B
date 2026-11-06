@@ -280,8 +280,6 @@
     <string name="use_betterlyrics_provider_title">Use BetterLyrics Provider</string>
     <string name="use_lrclib_provider_summary">Community-driven lyrics database</string>
     <string name="use_lrclib_provider_title">Use LRCLib Provider</string>
-    <string name="use_lyric_providers_summary">Enable the use of lyric providers</string>
-    <string name="use_lyric_providers_title">Use Lyric Providers</string>
     <string name="use_lyrically_provider_summary">Rich lyrics API with karaoke &amp; multi-person support</string>
     <string name="use_lyrically_provider_title">Use Lyrically Provider</string>
 
@@ -334,6 +332,8 @@
     <string name="volume_normalization_title">Volume Normalization</string>
 
     <!-- Lyrics/Metadata preferences -->
+    <string name="always_skip_to_first_vocal_title">Always skip to first vocal</string>
+    <string name="always_skip_to_first_vocal_summary">Automatically skip intro instrumentals and start playing at the first vocal line</string>
     <string name="detect_instrumental_tracks_summary">Automatically identify instrumental tracks based on their title.</string>
     <string name="detect_instrumental_tracks_title">Detect Instrumental Tracks From Title</string>
     <string name="dialog_bottom_radius_summary">Set the bottom corner radius for the bottom sheets</string>
@@ -475,6 +475,7 @@
     <string name="action_share">Share</string>
     <string name="action_shuffle_advanced">Advanced Shuffle</string>
     <string name="action_shuffle_play">Shuffle play</string>
+    <string name="action_skip_to_first_vocal">Skip to first vocal</string>
     <string name="action_sort_order">Sort by</string>
     <string name="action_tag_editor">Tag editor</string>
     <string name="action_toggle_playlist_lock">Lock/unlock playlist</string>
@@ -783,6 +784,7 @@
     <string name="simple">Simple</string>
     <string name="size">File size</string>
     <string name="skipped">Skipped</string>
+    <string name="skipped_to_first_vocal">Skipped to first vocal line</string>
     <string name="song_stat_label">played %1$d times, last was on %2$s</string>
     <string name="song_stat_never_label">never played</string>
     <string name="song_stat_one_time_label">played one time on %s</string>

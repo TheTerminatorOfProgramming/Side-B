@@ -34,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import com.google.android.material.button.MaterialButton
@@ -146,27 +147,32 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
                 onUpdateShuffleMode(shuffleMode)
             }
         }
-        // Observe queue, position, and repeat mode to disable the next button when playing
-        // the last song and the previous button when playing the first song (when repeat mode is off).
+        // Observe queue, position, repeat mode, and progress to disable the next button when playing
+        // the last song and the previous button when playing the first song (when repeat mode is off
+        // and disabled for the first 5 seconds only, then enabled to allow restarting the current track).
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(
                 playerViewModel.queueFlow,
                 playerViewModel.positionFlow,
-                playerViewModel.repeatModeFlow
-            ) { queue, position, repeatMode ->
-                Triple(queue, position, repeatMode)
-            }.collect { (queue, position, repeatMode) ->
+                playerViewModel.repeatModeFlow,
+                playerViewModel.progressFlow
+            ) { queue, position, repeatMode, progress ->
                 val isOff = repeatMode == Player.REPEAT_MODE_OFF
                 val isLast = isOff && (queue.isEmpty() || position.current >= queue.size - 1)
                 val isFirst = isOff && (queue.isEmpty() || position.current <= 0)
 
+                val currentProgress = if (progress == C.TIME_UNSET) 0L else progress
+                val isPreviousDisabled = isFirst && currentProgress <= 5000L
+
+                Pair(isLast, isPreviousDisabled)
+            }.collect { (isLast, isPreviousDisabled) ->
                 nextButton?.let { button ->
                     button.isEnabled = !isLast
                     button.alpha = if (!isLast) 1.0f else 0.38f
                 }
                 previousButton?.let { button ->
-                    button.isEnabled = !isFirst
-                    button.alpha = if (!isFirst) 1.0f else 0.38f
+                    button.isEnabled = !isPreviousDisabled
+                    button.alpha = if (!isPreviousDisabled) 1.0f else 0.38f
                 }
             }
         }
