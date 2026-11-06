@@ -576,7 +576,13 @@ private fun ControlsStepContent(
         Triple(R.string.guide_item_miniplayer_title, R.string.guide_item_miniplayer_desc, R.drawable.ic_music_note_24dp),
         Triple(R.string.guide_item_menu_fab_title, R.string.guide_item_menu_fab_desc, R.drawable.ic_more_vert_24dp),
         Triple(R.string.guide_item_dashboard_title, R.string.guide_item_dashboard_desc, R.drawable.ic_dashboard_24dp),
-        Triple(R.string.guide_item_queue_title, R.string.guide_item_queue_desc, R.drawable.ic_queue_music_24dp)
+        Triple(R.string.guide_item_queue_title, R.string.guide_item_queue_desc, R.drawable.ic_queue_music_24dp),
+        Triple(R.string.always_skip_to_first_vocal_title, R.string.always_skip_to_first_vocal_summary, R.drawable.ic_mic_24dp),
+        Triple(R.string.pause_fade_title, R.string.pause_fade_summary, R.drawable.ic_play_circle_24dp),
+        Triple(R.string.volume_normalization_title, R.string.volume_normalization_summary, R.drawable.ic_volume_up_24dp),
+        Triple(R.string.crossfade_title, R.string.crossfade_summary, R.drawable.ic_speed_24dp),
+        Triple(R.string.waveform_seekbar_title, R.string.waveform_seekbar_summary, R.drawable.ic_squiggly_seekbar_24dp),
+        Triple(R.string.waveform_progress_title, R.string.waveform_progress_summary, R.drawable.ic_graphic_eq_24dp)
     )
 
     OnboardSurface(

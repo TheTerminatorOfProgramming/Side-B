@@ -830,6 +830,10 @@
     <string name="view_type_card">Card</string>
     <string name="view_type_colored_card">Colored card</string>
     <string name="view_type_normal">Normal</string>
+    <string name="waveform_seekbar_summary">Interactive waveform virtualization for precise track seeking</string>
+    <string name="waveform_seekbar_title">Waveform Seekbar</string>
+    <string name="waveform_progress_summary">Real-time waveform progress animation in the miniplayer</string>
+    <string name="waveform_progress_title">Waveform Progress Indicator</string>
     <string name="web_search">Web Search</string>
     <string name="weekly">Weekly</string>
     <string name="welcome_to_x">Welcome to %s</string>
