@@ -22,6 +22,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.ViewGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.R
@@ -86,6 +87,20 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
         _songBinding = TagEditorSongFieldBinding.inflate(inflater, parent, true).apply {
             genreTextInputLayout.setEndIconOnClickListener {
                 selectDefaultGenre()
+            }
+            lyrics.setOnTouchListener { v, event ->
+                v.parent?.requestDisallowInterceptTouchEvent(true)
+                if (event.action == MotionEvent.ACTION_UP) {
+                    v.performClick()
+                }
+                false
+            }
+            comment.setOnTouchListener { v, event ->
+                v.parent?.requestDisallowInterceptTouchEvent(true)
+                if (event.action == MotionEvent.ACTION_UP) {
+                    v.performClick()
+                }
+                false
             }
         }
     }

@@ -119,13 +119,15 @@ class CrossfadeManager(
      */
     private fun executeCrossfade(nextIndex: Int, fadeDuration: Long) {
         isCrossfading = true
-        val nextMediaItem = primaryPlayer.getMediaItemAt(nextIndex)
+        val currentMediaItem = primaryPlayer.currentMediaItem ?: return
+        val currentPosition = primaryPlayer.currentPosition
+        val currentVolume = primaryPlayer.volume
 
         scope.launch {
             val targetVolume = equalizerManager.soundSettings.value.volume.currentVolume
 
-            // Secondary player takes over playing the INCOMING track (Track B) starting from 0L at 0f volume.
-            // handleAudioFocus = false prevents Android AudioManager from ducking or pausing audio during handover.
+            // Setup secondary player to take over playing the OUTGOING track (Track A)
+            // from currentPosition at currentVolume, ensuring Track A continues uninterrupted.
             val audioAttributes = AudioAttributes.Builder()
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .setUsage(C.USAGE_MEDIA)
@@ -135,16 +137,28 @@ class CrossfadeManager(
                 .setAudioAttributes(audioAttributes, false)
                 .build().also {
                     secondaryExoPlayer = it
-                    it.setMediaItem(nextMediaItem)
+                    it.setMediaItem(currentMediaItem)
                     it.prepare()
-                    it.seekTo(0L)
-                    it.volume = 0f
+                    it.seekTo(currentPosition)
+                    it.volume = currentVolume
                     it.playWhenReady = primaryPlayer.isPlaying
                 }
 
-            // Wait until the secondary player is fully READY and outputting audio to hardware
+            // Wait until secondary player is fully READY and outputting Track A audio
             var waited = 0
             while ((secondary.playbackState != Player.STATE_READY || !secondary.isPlaying) && waited < 1000 && isCrossfading) {
+                delay(10.milliseconds)
+                waited += 10
+            }
+
+            // Now that secondary is smoothly playing Track A, switch primaryPlayer to the INCOMING track (Track B)
+            primaryPlayer.seekTo(nextIndex, 0L)
+            primaryPlayer.volume = 0f
+            primaryPlayer.play()
+
+            // Wait until primaryPlayer is ready playing Track B
+            waited = 0
+            while ((primaryPlayer.playbackState != Player.STATE_READY || !primaryPlayer.isPlaying) && waited < 1000 && isCrossfading) {
                 delay(10.milliseconds)
                 waited += 10
             }
@@ -155,30 +169,24 @@ class CrossfadeManager(
             var progress = 0f
 
             // Equal-power crossfade loop:
-            // Outgoing track (primaryPlayer) fades out using cosine curve (targetVolume -> 0f)
-            // Incoming track (secondary) fades in using sine curve (0f -> targetVolume)
-            // Maintains 100% constant acoustic power throughout the transition.
+            // Outgoing track (secondary) fades out using cosine curve (currentVolume -> 0f)
+            // Incoming track (primaryPlayer) fades in using sine curve (0f -> targetVolume)
             while (progress < 1f && isCrossfading) {
-                if (primaryPlayer.isPlaying) {
-                    progress = (progress + delta).coerceAtMost(1f)
-                    val angle = progress * (Math.PI / 2.0)
-                    val primVol = (cos(angle).toFloat() * targetVolume).coerceIn(0f, targetVolume)
-                    val secVol = (sin(angle).toFloat() * targetVolume).coerceIn(0f, targetVolume)
+                progress = (progress + delta).coerceAtMost(1f)
+                val angle = progress * (Math.PI / 2.0)
+                val secVol = (cos(angle).toFloat() * currentVolume).coerceIn(0f, currentVolume)
+                val primVol = (sin(angle).toFloat() * targetVolume).coerceIn(0f, targetVolume)
 
-                    primaryPlayer.volume = primVol
-                    if (secondary.playbackState != Player.STATE_ENDED) {
-                        secondary.volume = secVol
-                    }
+                if (secondary.playbackState != Player.STATE_ENDED) {
+                    secondary.volume = secVol
                 }
+                primaryPlayer.volume = primVol
                 delay(interval.milliseconds)
             }
 
-            // Cleanup: Crossfade complete. Hand over playback to primary player on the incoming track.
-            val finalSecondaryPos = secondary.currentPosition
+            // Cleanup: Crossfade complete. Primary player is already playing Track B natively at full targetVolume.
+            // NO SEEK AT THE END! This prevents any pause, gap, or screen-change crossfade anomaly.
             primaryPlayer.volume = targetVolume
-            primaryPlayer.seekTo(nextIndex, finalSecondaryPos)
-            primaryPlayer.play()
-
             secondary.stop()
             secondary.release()
             secondaryExoPlayer = null

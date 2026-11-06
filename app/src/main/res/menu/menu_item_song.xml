@@ -11,7 +11,9 @@
     <item
         android:id="@+id/action_add_to_playlist"
         android:title="@string/action_add_to_playlist" />
-    <item android:title="@string/go_to_label">
+    <item
+        android:title="@string/go_to_label"
+        android:icon="@drawable/ic_arrow_forward_24dp">
         <menu>
             <item
                 android:id="@+id/action_go_to_album"
