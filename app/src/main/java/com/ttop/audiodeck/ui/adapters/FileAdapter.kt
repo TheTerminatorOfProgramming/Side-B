@@ -37,13 +37,16 @@ import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.coil.placeholderDrawableRes
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
+import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.core.model.filesystem.StorageDevice
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.FileSortMode
 import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.isActivated
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.songInfo
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
 import com.ttop.audiodeck.extensions.plurals
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
@@ -64,7 +67,14 @@ open class FileAdapter(
     private var sortMode: FileSortMode,
     var songClickBehavior: SongClickBehavior,
     private val callback: IFileCallback?,
-) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_media_selection, recyclerView, margin) {
+) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_media_selection, recyclerView, margin),
+    PopupTextProvider {
+
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        val file = files.getOrNull(position) ?: return ""
+        if (file is FileSystemQuery.GoUpFileSystemItem) return ""
+        return file.fileName.asSectionName()
+    }
 
     var files: List<FileSystemItem> = files
         private set
@@ -144,6 +154,7 @@ open class FileAdapter(
     private fun getFileIcon(holder: ViewHolder, file: FileSystemItem): Drawable? {
         val iconRes = when (file) {
             is StorageDevice -> file.iconRes
+            is FileSystemQuery.GoUpFileSystemItem -> R.drawable.ic_back_24dp
             else -> R.drawable.ic_folder_24dp
         }
         if (iconRes != 0) {
@@ -159,7 +170,7 @@ open class FileAdapter(
     override fun getItemViewType(position: Int): Int {
         return when(files[position]) {
             is Song -> VIEW_TYPE_SONG
-            is Folder -> VIEW_TYPE_FOLDER
+            is Folder, is FileSystemQuery.GoUpFileSystemItem -> VIEW_TYPE_FOLDER
             else -> VIEW_TYPE_OTHER
         }
     }

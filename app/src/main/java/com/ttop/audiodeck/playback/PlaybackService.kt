@@ -906,7 +906,7 @@ class PlaybackService :
         }
 
         val isPlaying = player.isPlaying
-        if (replayGainProcessor.mode.isOn || Preferences.enableVolumeNormalization) submitReplayGain(mediaItem)
+        if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
 
         serviceScope.launch(IO) {
             val newSong = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
@@ -961,7 +961,7 @@ class PlaybackService :
 
     /** Warms the next item's tags so the audio processor can peek instead of reading files. */
     private fun prefetchNextReplayGain() {
-        if (!replayGainProcessor.mode.isOn && !Preferences.enableVolumeNormalization) return
+        if (!replayGainProcessor.mode.isOn) return
         val nextIndex = player.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
         val uri = player.getMediaItemAt(nextIndex).contentUri ?: return

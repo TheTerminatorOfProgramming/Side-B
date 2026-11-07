@@ -48,6 +48,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getGenres().observe(viewLifecycleOwner) { genres ->
+            hasObservedData = true
             adapter?.dataSet = genres
         }
 

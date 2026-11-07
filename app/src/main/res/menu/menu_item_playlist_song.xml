@@ -2,44 +2,57 @@
       xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_play"
-        android:title="@string/action_play"/>
+        android:title="@string/action_play"
+        android:icon="@drawable/ic_play_24dp"/>
     <item
         android:id="@+id/action_play_next"
         android:title="@string/action_queue_next"
+        android:icon="@drawable/ic_queue_play_next_24dp"
         app:showAsAction="never"/>
     <item
         android:id="@+id/action_add_to_playing_queue"
-        android:title="@string/action_add_to_playing_queue" />
+        android:title="@string/action_add_to_playing_queue"
+        android:icon="@drawable/ic_library_add_24dp" />
     <item
         android:id="@+id/action_add_to_playlist"
-        android:title="@string/action_add_to_playlist" />
-    <item android:title="@string/go_to_label">
+        android:title="@string/action_add_to_playlist"
+        android:icon="@drawable/ic_playlist_add_24dp" />
+    <item
+        android:title="@string/go_to_label"
+        android:icon="@drawable/ic_arrow_forward_24dp">
         <menu>
             <item
                 android:id="@+id/action_go_to_album"
-                android:title="@string/album"/>
+                android:title="@string/album"
+                android:icon="@drawable/ic_album_24dp"/>
             <item
                 android:id="@+id/action_go_to_artist"
-                android:title="@string/artist"/>
+                android:title="@string/artist"
+                android:icon="@drawable/ic_artist_24dp"/>
             <item
                 android:id="@+id/action_go_to_genre"
-                android:title="@string/genre"/>
+                android:title="@string/genre"
+                android:icon="@drawable/ic_radio_24dp"/>
         </menu>
     </item>
     <item
         android:id="@+id/action_tag_editor"
         android:title="@string/action_tag_editor"
+        android:icon="@drawable/ic_edit_24dp"
         app:showAsAction="never"/>
     <item
         android:id="@+id/action_share"
         android:title="@string/action_share"
+        android:icon="@drawable/ic_share_24dp"
         app:showAsAction="never"/>
     <item
         android:id="@+id/action_remove_from_playlist"
         android:title="@string/action_remove_from_playlist"
+        android:icon="@drawable/ic_remove_from_queue_24dp"
         app:showAsAction="never"/>
     <item
         android:id="@+id/action_details"
         android:title="@string/action_details"
+        android:icon="@drawable/ic_info_24dp"
         app:showAsAction="never"/>
 </menu>

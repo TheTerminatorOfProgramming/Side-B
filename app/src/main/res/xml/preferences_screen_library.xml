@@ -75,14 +75,6 @@
             app:summary="@string/dialog_bottom_radius_summary"
             app:title="@string/dialog_bottom_radius_title" />
 
-        <MultiSelectListPreference
-            app:entries="@array/pref_recursive_folder_action_entries"
-            app:entryValues="@array/pref_recursive_folder_action_values"
-            app:key="recursive_folder_actions"
-            app:layout="@layout/list_item_view"
-            app:summary="@string/recursive_folder_actions_summary"
-            app:title="@string/recursive_folder_actions_title" />
-
     </PreferenceCategory>
 
 </PreferenceScreen>

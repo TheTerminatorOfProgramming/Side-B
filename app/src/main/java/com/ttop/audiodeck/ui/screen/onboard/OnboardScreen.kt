@@ -19,6 +19,7 @@
 
 package com.ttop.audiodeck.ui.screen.onboard
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +38,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,7 +64,6 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
@@ -115,6 +116,7 @@ import com.ttop.audiodeck.extensions.getNearbyDevicesPermissions
 import com.ttop.audiodeck.extensions.getNotificationsPermission
 import com.ttop.audiodeck.extensions.getStoragePermissions
 import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.showToast
@@ -579,7 +581,6 @@ private fun ControlsStepContent(
         Triple(R.string.guide_item_queue_title, R.string.guide_item_queue_desc, R.drawable.ic_queue_music_24dp),
         Triple(R.string.always_skip_to_first_vocal_title, R.string.always_skip_to_first_vocal_summary, R.drawable.ic_mic_24dp),
         Triple(R.string.pause_fade_title, R.string.pause_fade_summary, R.drawable.ic_play_circle_24dp),
-        Triple(R.string.volume_normalization_title, R.string.volume_normalization_summary, R.drawable.ic_volume_up_24dp),
         Triple(R.string.crossfade_title, R.string.crossfade_summary, R.drawable.ic_speed_24dp),
         Triple(R.string.waveform_seekbar_title, R.string.waveform_seekbar_summary, R.drawable.ic_squiggly_seekbar_24dp),
         Triple(R.string.waveform_progress_title, R.string.waveform_progress_summary, R.drawable.ic_graphic_eq_24dp)
@@ -649,6 +650,7 @@ private fun ConfigurationStepContent(
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
+    val isLandscape = LocalConfiguration.current.isLandscape
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
@@ -657,6 +659,20 @@ private fun ConfigurationStepContent(
     val backupSelectorLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri?.let(viewModel::restoreBackup)
+        }
+
+    val folderSelectorLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            uri?.let { treeUri ->
+                try {
+                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    context.contentResolver.takePersistableUriPermission(treeUri, flags)
+                    preferences.edit { putString("backup_directory", treeUri.toString()) }
+                    context.showToast(R.string.backup_successful)
+                } catch (_: Exception) {
+                    context.showToast(R.string.backup_failed)
+                }
+            }
         }
 
     ObserveAsEvent(viewModel.restoreFailedEvent) {
@@ -671,9 +687,6 @@ private fun ConfigurationStepContent(
         onContinueClick = onFinish,
         title = stringResource(R.string.initial_configuration_title),
         description = stringResource(R.string.initial_configuration_subtitle),
-        secondaryAction = {
-            RestoreBackupButton(onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) })
-        },
         modifier = modifier
     ) {
         sectionHeader(R.string.appearance)
@@ -763,6 +776,48 @@ private fun ConfigurationStepContent(
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
 
+        sectionHeader(R.string.backup_restore_title)
+        if (!isTablet()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    SelectBackupFolderButton(
+                        onClick = { folderSelectorLauncher.launch(null) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    RestoreBackupButton(
+                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }else {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    SelectBackupFolderButton(
+                        onClick = { folderSelectorLauncher.launch(null) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    RestoreBackupButton(
+                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        item { Spacer(modifier = Modifier.height(24.dp)) }
         item {
             Text(
                 text = stringResource(R.string.initial_configuration_note),
@@ -785,37 +840,48 @@ private fun LazyListScope.sectionHeader(@StringRes text: Int) = item {
 }
 
 @Composable
-private fun RestoreBackupButton(onClick: () -> Unit) {
-    if (LocalConfiguration.current.isLandscape) {
-        FilledTonalIconButton(
-            onClick = onClick,
-            colors = IconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
-            ),
-            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize())
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
-                contentDescription = stringResource(R.string.restore_from_backup),
-                modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-            )
-        }
-    } else {
-        FilledTonalButton(
-            onClick = onClick,
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
-            colors = ButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
-            )
-        ) {
-            Text(stringResource(R.string.restore_from_backup))
-        }
+private fun RestoreBackupButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
+        onClick = onClick,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+        colors = ButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+            disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(stringResource(R.string.restore_from_backup), maxLines = 1)
+    }
+}
+
+@Composable
+private fun SelectBackupFolderButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
+        onClick = onClick,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+        colors = ButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
+            disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_folder_24dp),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(stringResource(R.string.select_backup_folder), maxLines = 1)
     }
 }
 
@@ -879,6 +945,7 @@ private fun OnboardSurface(
     }
     val actions: @Composable () -> Unit = {
         secondaryAction()
+        Spacer(modifier = Modifier.height(16.dp))
         ContinueButton(
             onClick = onContinueClick,
             text = stringResource(R.string.continue_action),
@@ -906,7 +973,13 @@ private fun OnboardSurface(
                     .weight(1f),
                 content = body
             )
-            actions()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.width(IntrinsicSize.Max)
+            ) {
+                actions()
+            }
         }
     } else {
         val density = LocalDensity.current

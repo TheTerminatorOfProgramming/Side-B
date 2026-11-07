@@ -29,7 +29,6 @@ import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
-import com.ttop.audiodeck.core.model.action.isPresent
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.core.sort.FileSortMode
@@ -81,6 +80,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { fileSystem ->
+            hasObservedData = true
             showFolders(fileSystem)
         }
 
@@ -151,7 +151,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     }
 
     override fun fileMenuItemClick(file: FileSystemItem, menuItem: MenuItem): Boolean {
-        val recursiveActions = Preferences.recursiveFolderActions
         return when (file) {
             is Folder -> {
                 when (menuItem.itemId) {
@@ -172,11 +171,10 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                         if (isFlatView) {
                             file.songs.onSongsMenu(this, menuItem)
                         } else {
-                            val isRecursive = recursiveActions.isPresent(menuItem.itemId)
                             libraryViewModel.songs(
                                 file.musicFiles,
-                                includeFolders = isRecursive,
-                                deepListing = isRecursive
+                                includeFolders = true,
+                                deepListing = false
                             ).observe(viewLifecycleOwner) {
                                 it.onSongsMenu(this, menuItem)
                             }
@@ -218,7 +216,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             libraryViewModel.songs(
                 selection,
                 includeFolders = true,
-                deepListing = Preferences.recursiveFolderActions.isPresent(menuItem.itemId)
+                deepListing = false
             ).observe(viewLifecycleOwner) { songs ->
                 songs.onSongsMenu(this, menuItem)
             }
@@ -231,11 +229,20 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         inflater.inflate(R.menu.menu_folders, menu)
         menu.removeItem(R.id.action_view_type)
         menu.findItem(R.id.action_hierarchy_view)?.isChecked = Preferences.hierarchyFolderView
-    }
-
-    override fun onPrepareMenu(menu: Menu) {
-        super.onPrepareMenu(menu)
         sortMode.createMenu(menu)
+
+        menu.findItem(R.id.action_grid_size)?.subMenu?.let {
+            when (this.gridSize) {
+                1 -> it.findItem(R.id.action_grid_size_1)?.isChecked = true
+                2 -> it.findItem(R.id.action_grid_size_2)?.isChecked = true
+                3 -> it.findItem(R.id.action_grid_size_3)?.isChecked = true
+                4 -> it.findItem(R.id.action_grid_size_4)?.isChecked = true
+                5 -> it.findItem(R.id.action_grid_size_5)?.isChecked = true
+                6 -> it.findItem(R.id.action_grid_size_6)?.isChecked = true
+                7 -> it.findItem(R.id.action_grid_size_7)?.isChecked = true
+                8 -> it.findItem(R.id.action_grid_size_8)?.isChecked = true
+            }
+        }
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
@@ -302,8 +309,20 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     }
 
     override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit {
-            putInt(FOLDERS_GRID_SIZE_KEY, newGridSize)
+        if (isDeviceFoldable()) {
+            if (resources.isTablet) {
+                sharedPreferences.edit {
+                    putInt(FOLDERS_GRID_SIZE_KEY_FOLDABLE, newGridSize)
+                }
+            }else {
+                sharedPreferences.edit {
+                    putInt(FOLDERS_GRID_SIZE_KEY, newGridSize)
+                }
+            }
+        }else {
+            sharedPreferences.edit {
+                putInt(FOLDERS_GRID_SIZE_KEY, newGridSize)
+            }
         }
     }
 

@@ -27,7 +27,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPS
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
-import com.ttop.audiodeck.core.model.action.FolderAction
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
@@ -158,10 +157,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_CROSSFADE, false)
         set(value) = preferences.edit { putBoolean(ENABLE_CROSSFADE, value) }
 
-    var enableVolumeNormalization: Boolean
-        get() = preferences.getBoolean(ENABLE_VOLUME_NORMALIZATION, false)
-        set(value) = preferences.edit { putBoolean(ENABLE_VOLUME_NORMALIZATION, value) }
-
     var crossfadeDuration: Long
         get() {
             val intVal = preferences.getInt(CROSSFADE_DURATION, -1)
@@ -291,15 +286,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ONLY_ALBUM_ARTISTS, true)
         set(value) = preferences.edit { putBoolean(ONLY_ALBUM_ARTISTS, value) }
 
-    val recursiveFolderActions: Set<FolderAction>
-        get() {
-            val notNullSet = mutableSetOf<FolderAction>()
-            preferences.getStringSet(RECURSIVE_FOLDER_ACTIONS, null)
-                ?.mapNotNullTo(notNullSet) { string ->
-                    FolderAction.entries.firstOrNull { it.preferenceValue == string }
-                }
-            return notNullSet
-        }
 
     fun getLastAddedCutoff(context: Context): Cutoff =
         getCutoff(context, true)
@@ -507,7 +493,6 @@ const val IGNORE_MEDIA_STORE = "ignore_media_store"
 const val USE_FOLDER_ART = "use_folder_art"
 const val PREFERRED_IMAGE_SIZE = "preferred_image_size"
 const val ONLY_ALBUM_ARTISTS = "only_album_artists"
-const val RECURSIVE_FOLDER_ACTIONS = "recursive_folder_actions"
 const val IGNORE_SINGLES = "ignore_singles"
 const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val ALBUM_MINIMUM_SONGS = "album_minimum_songs"
@@ -541,7 +526,6 @@ const val UNIFIED_NPS = "unified_nps"
 const val SHOW_SYNCED_LYRICS_DELAY_CONTROLS = "show_synced_lyrics_delay_controls"
 const val GLOBAL_LYRICS_DELAY = "global_lyrics_delay"
 const val USE_GLOBAL_LYRICS_DELAY = "use_global_lyrics_delay"
-const val ENABLE_VOLUME_NORMALIZATION = "enable_volume_normalization"
 const val ENABLE_CROSSFADE = "enable_crossfade"
 const val CROSSFADE_DURATION = "crossfade_duration"
 const val ENABLE_PAUSE_FADE = "enable_pause_fade"

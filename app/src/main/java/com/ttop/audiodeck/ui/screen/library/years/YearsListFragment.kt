@@ -41,12 +41,14 @@ import com.ttop.audiodeck.ui.screen.library.ReloadType
 class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, GridLayoutManager>(),
     IYearCallback {
 
+    override val isYearIndexBar: Boolean = true
     override val titleRes: Int = R.string.release_years_label
     override val isShuffleVisible: Boolean = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getYears().observe(viewLifecycleOwner) { releaseYears ->
+            hasObservedData = true
             adapter?.dataSet = releaseYears
         }
 

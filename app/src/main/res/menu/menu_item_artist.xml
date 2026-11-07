@@ -1,20 +1,26 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/action_play"
-        android:title="@string/action_play"/>
+        android:title="@string/action_play"
+        android:icon="@drawable/ic_play_24dp"/>
     <item
         android:id="@+id/action_shuffle_play"
-        android:title="@string/action_shuffle_play"/>
+        android:title="@string/action_shuffle_play"
+        android:icon="@drawable/ic_shuffle_24dp"/>
     <item
         android:id="@+id/action_play_next"
-        android:title="@string/action_queue_next"/>
+        android:title="@string/action_queue_next"
+        android:icon="@drawable/ic_queue_play_next_24dp"/>
     <item
         android:id="@+id/action_add_to_playing_queue"
-        android:title="@string/action_add_to_playing_queue" />
+        android:title="@string/action_add_to_playing_queue"
+        android:icon="@drawable/ic_library_add_24dp" />
     <item
         android:id="@+id/action_add_to_playlist"
-        android:title="@string/action_add_to_playlist" />
+        android:title="@string/action_add_to_playlist"
+        android:icon="@drawable/ic_playlist_add_24dp" />
     <item
         android:id="@+id/action_tag_editor"
-        android:title="@string/action_tag_editor"/>
+        android:title="@string/action_tag_editor"
+        android:icon="@drawable/ic_edit_24dp"/>
 </menu>

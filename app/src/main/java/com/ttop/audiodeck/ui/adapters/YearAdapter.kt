@@ -31,6 +31,7 @@ import com.ttop.audiodeck.extensions.loadPaletteImage
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.ui.IYearCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -47,7 +48,12 @@ open class YearAdapter(
     @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IYearCallback?,
-) : AbsMultiSelectAdapter<YearAdapter.ViewHolder, ReleaseYear>(activity, R.menu.menu_media_selection, recyclerView, margin) {
+) : AbsMultiSelectAdapter<YearAdapter.ViewHolder, ReleaseYear>(activity, R.menu.menu_media_selection, recyclerView, margin),
+    PopupTextProvider {
+
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        return dataSet.getOrNull(position)?.name ?: ""
+    }
 
     var dataSet: List<ReleaseYear> by Delegates.observable(dataSet) { _: KProperty<*>, _: List<ReleaseYear>, _: List<ReleaseYear> ->
         notifyDataSetChanged()

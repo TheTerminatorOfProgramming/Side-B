@@ -104,7 +104,6 @@ import com.ttop.audiodeck.util.ENABLE_CROSSFADE
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_PAUSE_FADE
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
-import com.ttop.audiodeck.util.ENABLE_VOLUME_NORMALIZATION
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
@@ -560,11 +559,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
             findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = newValue as Boolean
 
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(ENABLE_VOLUME_NORMALIZATION)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 

@@ -171,12 +171,11 @@ class EqualizerManager(
         soundSettings.map { it.replayGain }
             .filterNot { it == ReplayGainState.Unspecified }
             .onEach { state ->
-                val normEnabled = com.ttop.audiodeck.util.Preferences.enableVolumeNormalization
-                val activeMode = if (normEnabled && !state.mode.isOn) ReplayGainMode.Track else state.mode
+                val activeMode = if (!state.mode.isOn) ReplayGainMode.Track else state.mode
                 if (activeMode.isOn) {
                     replayGainProcessor.mode = activeMode
                     replayGainProcessor.preAmpGain = state.preamp
-                    replayGainProcessor.preAmpGainWithoutTag = if (normEnabled && state.preampWithoutGain == 0f) -3f else state.preampWithoutGain
+                    replayGainProcessor.preAmpGainWithoutTag = if (state.preampWithoutGain == 0f) -3f else state.preampWithoutGain
                 } else {
                     replayGainProcessor.mode = ReplayGainMode.Off
                     replayGainProcessor.preAmpGain = 0f

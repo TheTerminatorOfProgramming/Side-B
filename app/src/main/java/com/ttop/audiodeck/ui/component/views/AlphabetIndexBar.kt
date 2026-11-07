@@ -54,6 +54,11 @@ class AlphabetIndexBar @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setAvailableItems(items: List<String>) {
+        activeLetters = items
+        invalidate()
+    }
+
     fun setSelectedLetter(letter: String) {
         val index = activeLetters.indexOf(letter)
         if (selectedIndex != index) {
@@ -105,11 +110,19 @@ class AlphabetIndexBar @JvmOverloads constructor(
         val singleHeight = height / activeLetters.size
 
         for (i in activeLetters.indices) {
+            val text = activeLetters[i]
             val x = width / 2f
-            val paintToUse = if (i == selectedIndex) selectedPaint else normalPaint
-            val y = singleHeight * (i + 1) - (singleHeight / 2f) - ((paintToUse.descent() + paintToUse.ascent()) / 2f)
+            val basePaint = if (i == selectedIndex) selectedPaint else normalPaint
+            val textSizeSp = if (text.length > 2) {
+                if (i == selectedIndex) selectedTextSize * 0.7f else normalTextSize * 0.7f
+            } else {
+                if (i == selectedIndex) selectedTextSize else normalTextSize
+            }
+            basePaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, textSizeSp, context.resources.displayMetrics)
 
-            canvas.drawText(activeLetters[i], x, y, paintToUse)
+            val y = singleHeight * (i + 1) - (singleHeight / 2f) - ((basePaint.descent() + basePaint.ascent()) / 2f)
+
+            canvas.drawText(text, x, y, basePaint)
         }
     }
 

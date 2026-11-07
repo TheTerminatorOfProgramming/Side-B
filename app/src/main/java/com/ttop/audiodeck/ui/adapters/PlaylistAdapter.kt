@@ -26,8 +26,10 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.playlistImage
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
@@ -47,7 +49,13 @@ open class PlaylistAdapter(
     @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IPlaylistCallback? = null
-) : AbsMultiSelectAdapter<PlaylistAdapter.ViewHolder, PlaylistWithSongs>(activity, R.menu.menu_playlists_selection, recyclerView, margin) {
+) : AbsMultiSelectAdapter<PlaylistAdapter.ViewHolder, PlaylistWithSongs>(activity, R.menu.menu_playlists_selection, recyclerView, margin),
+    PopupTextProvider {
+
+    override fun getPopupText(view: View, position: Int): CharSequence {
+        val playlist = dataSet.getOrNull(position) ?: return ""
+        return playlist.playlistEntity.playlistName.asSectionName()
+    }
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Any>, _: List<Any> ->
         notifyDataSetChanged()

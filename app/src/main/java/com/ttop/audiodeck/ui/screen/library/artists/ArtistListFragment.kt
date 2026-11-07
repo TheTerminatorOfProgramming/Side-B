@@ -47,7 +47,6 @@ import com.ttop.audiodeck.util.Preferences
 class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, GridLayoutManager>(),
     IArtistCallback {
 
-    override val useAlphabetIndexBar: Boolean = true
     override val titleRes: Int = R.string.artists_label
     override val isShuffleVisible: Boolean = true
     override val emptyMessageRes: Int
@@ -56,6 +55,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getArtists().observe(viewLifecycleOwner) { artists ->
+            hasObservedData = true
             adapter?.dataSet = artists
         }
 
@@ -129,6 +129,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         menu.add(0, R.id.action_album_artist, 0, R.string.show_album_artists).apply {
             isCheckable = true
             isChecked = Preferences.onlyAlbumArtists
+            setIcon(R.drawable.ic_artist_24dp)
         }
     }
 

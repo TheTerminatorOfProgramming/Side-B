@@ -47,8 +47,6 @@ import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.ttop.audiodeck.extensions.resources.createFastScroller
-import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
@@ -59,14 +57,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     AbsMainActivityFragment(R.layout.fragment_main_recycler), IScrollHelper, MenuProvider
     , SharedPreferences.OnSharedPreferenceChangeListener {
 
-    open val useAlphabetIndexBar: Boolean = false
+    open val isYearIndexBar: Boolean = false
+    protected var hasObservedData: Boolean = false
 
     private var _binding: FragmentMainRecyclerBinding? = null
     private val binding get() = _binding!!
 
     protected var adapter: A? = null
     protected var layoutManager: LM? = null
-    private var fastScroller: FastScroller? = null
     private var adapterDataObserver: RecyclerView.AdapterDataObserver? = null
 
     lateinit var popup: PopupMenu
@@ -212,39 +210,48 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             adapter = this@AbsRecyclerViewFragment.adapter
         }
 
-        if (useAlphabetIndexBar) {
-            binding.alphabetIndexBar.isVisible = true
-            updateAlphabetIndex()
+        binding.alphabetIndexBar.isVisible = true
+        updateAlphabetIndex()
 
-            binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    super.onScrolled(recyclerView, dx, dy)
-                    updateAlphabetIndexSelection()
-                }
-            })
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                updateAlphabetIndexSelection()
+            }
+        })
 
-            binding.alphabetIndexBar.onTouchInteractionListener = { isInteracting ->
-                val currentBinding = _binding
-                if (currentBinding != null) {
-                    if (isInteracting) {
-                        currentBinding.menuFab.hide()
-                    } else {
-                        currentBinding.menuFab.show()
-                    }
+        binding.alphabetIndexBar.onTouchInteractionListener = { isInteracting ->
+            val currentBinding = _binding
+            if (currentBinding != null) {
+                if (isInteracting) {
+                    currentBinding.menuFab.hide()
+                } else {
+                    currentBinding.menuFab.show()
                 }
             }
+        }
 
-            binding.alphabetIndexBar.onIndexChangedListener = { letter, _ ->
-                val currentBinding = _binding
-                if (currentBinding != null) {
-                    val adapter = currentBinding.recyclerView.adapter
-                    val popupProvider = adapter as? PopupTextProvider
-                    var targetPosition = -1
-                    if (adapter != null) {
-                        for (i in 0 until adapter.itemCount) {
-                            val text = popupProvider?.getPopupText(currentBinding.recyclerView, i)?.toString()
-                                ?.uppercase() ?: ""
-                            val firstChar = if (text.isNotEmpty()) text[0].toString() else "#"
+        binding.alphabetIndexBar.onIndexChangedListener = { letter, _ ->
+            val currentBinding = _binding
+            if (currentBinding != null) {
+                val adapter = currentBinding.recyclerView.adapter
+                val popupProvider = adapter as? PopupTextProvider
+                var targetPosition = -1
+                if (adapter != null) {
+                    for (i in 0 until adapter.itemCount) {
+                        val text =
+                            popupProvider?.getPopupText(currentBinding.recyclerView, i)?.toString()
+                                ?: ""
+                        if (isYearIndexBar) {
+                            val yearInt = text.toIntOrNull() ?: -1
+                            if (yearInt.toDecadeLabel() == letter) {
+                                targetPosition = i
+                                break
+                            }
+                        } else {
+                            val textUpper = text.uppercase()
+                            val firstChar =
+                                if (textUpper.isNotEmpty()) textUpper[0].toString() else "#"
                             if (letter == "#") {
                                 if (!firstChar[0].isLetter()) {
                                     targetPosition = i
@@ -258,15 +265,15 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                             }
                         }
                     }
-                    if (targetPosition != -1) {
-                        (currentBinding.recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(targetPosition, 0)
-                            ?: currentBinding.recyclerView.scrollToPosition(targetPosition)
-                    }
+                }
+                if (targetPosition != -1) {
+                    (currentBinding.recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
+                        targetPosition,
+                        0
+                    )
+                        ?: currentBinding.recyclerView.scrollToPosition(targetPosition)
                 }
             }
-        } else {
-            binding.alphabetIndexBar.isVisible = false
-            fastScroller = binding.recyclerView.createFastScroller()
         }
     }
 
@@ -279,32 +286,67 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
         val adapter = recyclerView.adapter
         val popupProvider = adapter as? PopupTextProvider
-        val text = popupProvider?.getPopupText(recyclerView, firstPos)?.toString()?.uppercase() ?: ""
-        val firstChar = if (text.isNotEmpty()) text[0].toString() else "#"
-        val letter = if (firstChar[0].isLetter()) firstChar[0].uppercaseChar().toString() else "#"
+        val text = popupProvider?.getPopupText(recyclerView, firstPos)?.toString() ?: ""
 
-        currentBinding.alphabetIndexBar.setSelectedLetter(letter)
+        val label = if (isYearIndexBar) {
+            val yearInt = text.toIntOrNull() ?: -1
+            yearInt.toDecadeLabel()
+        } else {
+            val textUpper = text.uppercase()
+            val firstChar = if (textUpper.isNotEmpty()) textUpper[0].toString() else "#"
+            if (firstChar[0].isLetter()) firstChar[0].uppercaseChar().toString() else "#"
+        }
+
+        currentBinding.alphabetIndexBar.setSelectedLetter(label)
     }
 
     private fun updateAlphabetIndex() {
         val currentBinding = _binding ?: return
         val adapter = currentBinding.recyclerView.adapter
         val popupProvider = adapter as? PopupTextProvider
-        val availableLetters = mutableSetOf<String>()
         if (adapter != null) {
-            for (i in 0 until adapter.itemCount) {
-                val text =
-                    popupProvider?.getPopupText(currentBinding.recyclerView, i)?.toString()?.uppercase()
-                        ?: ""
-                val firstChar = if (text.isNotEmpty()) text[0].toString() else "#"
-                if (firstChar[0].isLetter()) {
-                    availableLetters.add(firstChar[0].uppercaseChar().toString())
-                } else {
-                    availableLetters.add("#")
+            val totalSections = if (isYearIndexBar) {
+                val availableDecades = mutableSetOf<Pair<Int, String>>()
+                for (i in 0 until adapter.itemCount) {
+                    val text = popupProvider?.getPopupText(currentBinding.recyclerView, i)?.toString() ?: ""
+                    val yearInt = text.toIntOrNull() ?: -1
+                    if (yearInt > 0) {
+                        val decade = (yearInt / 10) * 10
+                        availableDecades.add(decade to yearInt.toDecadeLabel())
+                    } else {
+                        availableDecades.add(-1 to "#")
+                    }
                 }
+                val sortedDecades = availableDecades.toList()
+                    .sortedWith(Comparator { a, b ->
+                        when {
+                            a.first == -1 -> 1
+                            b.first == -1 -> -1
+                            else -> a.first.compareTo(b.first)
+                        }
+                    })
+                    .map { it.second }
+                currentBinding.alphabetIndexBar.setAvailableItems(sortedDecades)
+                sortedDecades.size
+            } else {
+                val availableLetters = mutableSetOf<String>()
+                for (i in 0 until adapter.itemCount) {
+                    val text = popupProvider?.getPopupText(currentBinding.recyclerView, i)?.toString()?.uppercase() ?: ""
+                    if (text.isEmpty()) continue
+                    val firstChar = text[0].toString()
+                    if (firstChar[0].isLetter()) {
+                        availableLetters.add(firstChar[0].uppercaseChar().toString())
+                    } else {
+                        availableLetters.add("#")
+                    }
+                }
+                currentBinding.alphabetIndexBar.setAvailableLetters(availableLetters)
+                availableLetters.size
             }
+            currentBinding.alphabetIndexBar.isVisible = hasObservedData && adapter.itemCount > 0 && totalSections > 1
+        } else {
+            currentBinding.alphabetIndexBar.isVisible = false
         }
-        currentBinding.alphabetIndexBar.setAvailableLetters(availableLetters)
     }
 
     private fun initAdapter() {
@@ -349,14 +391,9 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         val currentAdapter = adapter ?: return
         currentBinding.emptyText.setText(emptyMessageRes)
         currentBinding.emptyText.setTextColor(primaryColor())
-        val isEmpty = currentAdapter.itemCount == 0
+        val isEmpty = hasObservedData && currentAdapter.itemCount == 0
         currentBinding.empty.isVisible = isEmpty
-        if (useAlphabetIndexBar) {
-            currentBinding.alphabetIndexBar.isVisible = !isEmpty
-            updateAlphabetIndex()
-        } else {
-            currentBinding.alphabetIndexBar.isVisible = false
-        }
+        updateAlphabetIndex()
     }
 
     private fun initLayoutManager() {
@@ -433,5 +470,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                 }
             }
         }
+    }
+}
+
+private fun Int.toDecadeLabel(): String {
+    if (this <= 0) return "#"
+    val decade = (this / 10) * 10
+    return when {
+        decade in 1900..2099 -> "'${(decade % 100).toString().padStart(2, '0')}s"
+        else -> "#"
     }
 }
