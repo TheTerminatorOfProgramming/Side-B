@@ -312,13 +312,19 @@ object ColorPalette {
         val hsv2 = FloatArray(3)
         Color.colorToHSV(p1.first, hsv1)
         Color.colorToHSV(p2.first, hsv2)
-        when {
-            hsv1[0] != hsv2[0] -> hsv1[0].compareTo(hsv2[0])
-            hsv1[1] != hsv2[1] -> hsv1[1].compareTo(hsv2[1])
-            else -> hsv1[2].compareTo(hsv2[2])
-        }
-    })
 
-    val colorChoices = sortedColorPairs.map { it.first }.toIntArray()
-    val colorNames = sortedColorPairs.map { it.second }.toTypedArray()
+        val isNeutral1 = hsv1[1] < 0.15f || hsv1[2] < 0.1f
+        val isNeutral2 = hsv2[1] < 0.15f || hsv2[2] < 0.1f
+
+        when {
+            isNeutral1 != isNeutral2 -> if (isNeutral1) 1 else -1
+            isNeutral1 -> hsv1[2].compareTo(hsv2[2])
+            hsv1[0] != hsv2[0] -> hsv1[0].compareTo(hsv2[0])
+            hsv1[1] != hsv2[1] -> hsv2[1].compareTo(hsv1[1])
+            else -> hsv2[2].compareTo(hsv1[2])
+        }
+    }).toTypedArray()
+
+    val colorChoices = sortedColorPairs.map { p -> p.first }.toIntArray()
+    val colorNames = sortedColorPairs.map { p -> p.second }.toTypedArray()
 }

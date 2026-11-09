@@ -40,6 +40,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         app:cardElevation="6dp"
+        app:strokeColor="?colorPrimary"
         app:cardCornerRadius="28dp">
 
         <LinearLayout

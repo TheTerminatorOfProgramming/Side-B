@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -482,10 +483,6 @@ fun QueueScreen(
                                 targetValue = if (isPlaying && isCurrentSong) 50.dp else 12.dp,
                                 animationSpec = tween(400)
                             )
-                            val imageCornerRadius by animateDpAsState(
-                                targetValue = if (isPlaying && isCurrentSong) 50.dp else 8.dp,
-                                animationSpec = tween(400)
-                            )
 
                             Surface(
                                 onClick = {
@@ -509,7 +506,7 @@ fun QueueScreen(
                                         targetState = isPlaying && isCurrentSong,
                                         modifier = Modifier
                                             .size(48.dp)
-                                            .clip(RoundedCornerShape(imageCornerRadius))
+                                            .clip(CircleShape)
                                     ) { isPlayingSong ->
                                         if (isPlayingSong) {
                                             Box(

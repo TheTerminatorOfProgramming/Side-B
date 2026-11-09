@@ -848,4 +848,6 @@
     <string name="zoom_out">Zoom Out</string>
     <string name="hide_search_bar_title">Hide Search Bar</string>
     <string name="hide_search_bar_summary">Hide the search bar from the settings screen</string>
+    <string name="mini_player_album_colors_title">Mini Player Album Colors</string>
+    <string name="mini_player_album_colors_summary">Use album art colors for the mini player background and controls</string>
 </resources>

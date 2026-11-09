@@ -16,6 +16,14 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
+            app:key="mini_player_album_colors"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/mini_player_album_colors_summary"
+            app:title="@string/mini_player_album_colors_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
             app:key="enable_scrolling_text"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/scrolling_text_summary"

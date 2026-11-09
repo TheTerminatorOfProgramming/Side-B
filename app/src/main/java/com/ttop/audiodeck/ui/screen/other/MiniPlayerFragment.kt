@@ -25,7 +25,6 @@ import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.compose.runtime.*
@@ -41,22 +40,17 @@ import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
-import com.ttop.audiodeck.core.model.player.ProgressState
 import com.ttop.audiodeck.databinding.FragmentMiniPlayerBinding
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.requestContext
-import com.ttop.audiodeck.extensions.resources.installWavyAnimatorCleanup
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.setAnimatedWave
-import com.ttop.audiodeck.extensions.resources.setWavy
 import com.ttop.audiodeck.extensions.resources.textColorPrimary
 import com.ttop.audiodeck.extensions.resources.textColorSecondary
 import com.ttop.audiodeck.extensions.resources.toForegroundColorSpan
-import com.ttop.audiodeck.extensions.resources.withAlpha
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
@@ -67,10 +61,11 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
+import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import android.content.res.ColorStateList
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
@@ -95,8 +90,11 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMiniPlayerBinding.bind(view)
-        binding.progressBar.installWavyAnimatorCleanup()
-        binding.progressBar.trackColor = requireContext().primaryColor().withAlpha(0.5f)
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.colorSchemeFlow.collect { scheme ->
+                updateMiniPlayerColors(scheme)
+            }
+        }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
                 disposable = binding.image.songImage(currentSong)
@@ -115,27 +113,8 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
         }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            combine(
-                playerViewModel.progressFlow,
-                playerViewModel.durationFlow
-            ) { progress, duration -> ProgressState(progress, duration) }
-                .filter { progress -> progress.mayUpdateUI }
-                .collectLatest {
-                    binding.progressBar.max = it.total.toInt()
-                    binding.progressBar.setProgressCompat(it.progress.toInt(), true)
-                }
-        }
-
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.isPlayingFlow.collect { _ ->
-                setUpProgressStyle()
-            }
-        }
-
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.queueFlow.collect { queue ->
                 if (queue.isEmpty()) {
-                    binding.progressBar.visibility = View.GONE
                     binding.waveformProgressView.visibility = View.GONE
                     binding.songTotalTime.visibility = View.GONE
                     binding.songCurrentProgress.visibility = View.GONE
@@ -166,7 +145,6 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
 
         primaryColorSpan = textColorPrimary().toForegroundColorSpan()
         secondaryColorSpan = textColorSecondary().toForegroundColorSpan()
-        setUpProgressStyle()
 
         binding.queue.setOnClickListener {
             goToDestination(
@@ -206,11 +184,6 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
         }
 
         setupImageStyle()
-    }
-
-    fun setUpProgressStyle() {
-        binding.progressBar.setAnimatedWave(playerViewModel.isPlaying)
-        binding.progressBar.setWavy(playerViewModel.isPlaying)
     }
 
     override fun onSkipButtonHold(direction: Int) {
@@ -299,9 +272,7 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
     }
 
     private fun setupWaveformProgress() {
-        binding.progressBar.isInvisible = true
         binding.waveformProgressView.isVisible = true
-
         binding.waveformProgressView.setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
         )
@@ -310,9 +281,13 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
                 val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
                 val progress by playerViewModel.progressFlow.collectAsState(0L)
                 val duration by playerViewModel.durationFlow.collectAsState(playerViewModel.duration)
+                val colorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+                    initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+                )
                 val fraction = if (duration > 0L) (progress.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
                 val context = LocalContext.current
-                val primaryColor = Color(context.primaryColor())
+                val useAlbumColors = Preferences.miniPlayerAlbumColors
+                val primaryColor = Color(if (useAlbumColors) colorScheme.primaryColor else context.primaryColor())
 
                 WaveformProgressIndicator(
                     progress = fraction,
@@ -327,6 +302,30 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
         }
     }
 
+    private fun updateMiniPlayerColors(scheme: PlayerColorScheme?) {
+        val context = context ?: return
+        val useAlbumColors = Preferences.miniPlayerAlbumColors
+        val surface = if (useAlbumColors && scheme != null) scheme.surfaceColor else context.surfaceColor()
+        val primary = if (useAlbumColors && scheme != null) scheme.primaryColor else context.primaryColor()
+
+        binding.miniPlayerView.setCardBackgroundColor(surface)
+        binding.miniPlayerView.strokeColor = primary
+
+        binding.songTitle.setTextColor(primary)
+        binding.songArtist.setTextColor(primary)
+        binding.songCurrentProgress.setTextColor(primary)
+        binding.songTotalTime.setTextColor(primary)
+        binding.emptyQueue.setTextColor(primary)
+        binding.emptyQueue2.setTextColor(primary)
+
+        binding.previous.backgroundTintList = ColorStateList.valueOf(primary)
+        binding.previous.iconTint = ColorStateList.valueOf(surface)
+        binding.queue.backgroundTintList = ColorStateList.valueOf(primary)
+        binding.queue.iconTint = ColorStateList.valueOf(surface)
+        binding.next.backgroundTintList = ColorStateList.valueOf(primary)
+        binding.next.iconTint = ColorStateList.valueOf(surface)
+    }
+
     override fun onDestroyView() {
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroyView()
@@ -337,6 +336,10 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
         when (key) {
             BOTTOM_SHEET_CORNER_RADIUS,
             BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> checkRounded()
+            MINI_PLAYER_ALBUM_COLORS -> {
+                updateMiniPlayerColors(playerViewModel.colorScheme)
+                setupWaveformProgress()
+            }
         }
     }
 }

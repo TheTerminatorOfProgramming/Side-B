@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -106,6 +107,16 @@ fun ColorPickerContent(
 
     val colorPairs = remember { ColorPalette.sortedColorPairs }
 
+    val selectedIndex = remember(initialColor, colorPairs) {
+        colorPairs.indexOfFirst { (0xFFFFFF and it.first) == (0xFFFFFF and initialColor) }.coerceAtLeast(0)
+    }
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(Unit) {
+        if (selectedIndex >= 0) {
+            gridState.scrollToItem(selectedIndex)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -125,6 +136,7 @@ fun ColorPickerContent(
         // Preset Colors Grid (Round circles)
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
+            state = gridState,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(340.dp),

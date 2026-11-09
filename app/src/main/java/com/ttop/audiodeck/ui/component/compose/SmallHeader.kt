@@ -1,7 +1,7 @@
 package com.ttop.audiodeck.ui.component.compose
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +40,7 @@ fun SmallHeader(
                 model = imageModel,
                 placeholderIcon = imagePlaceholderIconRes,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(CircleShape)
                     .size(72.dp)
             )
         }

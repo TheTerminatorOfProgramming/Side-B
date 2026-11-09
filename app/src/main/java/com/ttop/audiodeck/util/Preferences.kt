@@ -336,6 +336,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(HIDE_SEARCH_BAR, false)
         set(value) = preferences.edit { putBoolean(HIDE_SEARCH_BAR, value) }
 
+    var miniPlayerAlbumColors: Boolean
+        get() = preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
+        set(value) = preferences.edit { putBoolean(MINI_PLAYER_ALBUM_COLORS, value) }
+
     var enableExperimentalSettings: Boolean
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
@@ -539,4 +543,5 @@ const val CUSTOM_HIGHLIGHT = "custom_highlight"
 const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
 const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
+const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"

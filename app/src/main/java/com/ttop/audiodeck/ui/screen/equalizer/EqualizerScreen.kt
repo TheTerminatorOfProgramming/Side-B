@@ -1913,8 +1913,12 @@ private fun ProfileCheckDialog(
                 contentDescription = null
             )
         },
-        title = { Text(text = title,
-            color = playerColorScheme.primary) },
+        title = {
+            Text(
+                text = title,
+                color = playerColorScheme.primary
+            )
+        },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -1966,6 +1970,12 @@ private fun ProfileCheckDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(selectedProfiles) },
+                colors = ButtonColors(
+                    containerColor = playerColorScheme.primary,
+                    contentColor = playerColorScheme.surface,
+                    disabledContainerColor = playerColorScheme.primary.copy(0.5f),
+                    disabledContentColor = playerColorScheme.surface.copy(0.5f),
+                ),
                 enabled = selectedProfiles.isNotEmpty()
             ) {
                 Text(confirmButton, color = playerColorScheme.surface)
@@ -1973,7 +1983,10 @@ private fun ProfileCheckDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+                Text(
+                    text = stringResource(android.R.string.cancel),
+                    color = playerColorScheme.primary
+                )
             }
         },
         onDismissRequest = onDismiss

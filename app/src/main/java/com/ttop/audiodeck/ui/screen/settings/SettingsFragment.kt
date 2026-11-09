@@ -21,6 +21,7 @@ import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothManager
 import android.os.ParcelUuid
 import android.content.Intent
+import android.content.Context
 import androidx.core.content.getSystemService
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
@@ -55,6 +56,7 @@ import com.ttop.audiodeck.ui.component.preferences.dialog.MultiSelectionDialog
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
+import org.xmlpull.v1.XmlPullParser
 import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -153,9 +155,23 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         binding.bottomSearchCard?.isVisible = !Preferences.hideSearchBar
 
         binding.searchEditText?.doAfterTextChanged { text ->
+            val q = text?.toString()?.trim().orEmpty().lowercase()
+            val categoryContainer = view?.findViewById<View>(R.id.settingsCategoryList)
+            val isTabletLayout = categoryContainer != null
+
+            if (isTabletLayout && q.isNotEmpty()) {
+                val categories = getCategoriesList()
+                for ((index, category) in categories.withIndex()) {
+                    if (categoryContainsQuery(requireContext(), category.xmlRes, q)) {
+                        selectCategory(index, category.xmlRes)
+                        break
+                    }
+                }
+            }
+
             val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
             if (currentFragment is PreferenceScreenFragment) {
-                currentFragment.filterPreferences(text?.toString())
+                currentFragment.filterPreferences(q)
             }
         }
 
@@ -274,11 +290,10 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         }
     }
 
-    private fun setupTwoPaneSettings(savedInstanceState: Bundle?) {
-        val categoryContainer = view?.findViewById<LinearLayout>(R.id.settingsCategoryList) ?: return
-        categoryContainer.removeAllViews()
+    private var currentSelectedIndex = 0
 
-        val categories = buildList {
+    private fun getCategoriesList(): List<SettingsCategory> {
+        return buildList {
             add(SettingsCategory(R.string.library_title, R.xml.preferences_screen_library))
             add(SettingsCategory(R.string.now_playing_title, R.xml.preferences_screen_now_playing))
             add(SettingsCategory(R.string.playback_title, R.xml.preferences_screen_playback))
@@ -292,14 +307,66 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
             add(SettingsCategory(R.string.update_title, R.xml.preferences_screen_update))
             add(SettingsCategory(R.string.help_header, R.xml.preferences_screen_about))
         }
+    }
 
-        var selectedIndex = 0
+    private fun selectCategory(index: Int, @XmlRes xmlRes: Int) {
+        val categoryContainer = view?.findViewById<LinearLayout>(R.id.settingsCategoryList)
+        if (categoryContainer != null && currentSelectedIndex != index) {
+            val prevView = categoryContainer.getChildAt(currentSelectedIndex)
+            prevView?.isActivated = false
+            currentSelectedIndex = index
+            val newView = categoryContainer.getChildAt(index)
+            newView?.isActivated = true
+            loadPreferenceFragment(xmlRes)
+        }
+    }
+
+    private fun categoryContainsQuery(context: Context, @XmlRes xmlRes: Int, q: String): Boolean {
+        val parser = context.resources.getXml(xmlRes)
+        try {
+            var eventType = parser.eventType
+            while (eventType != XmlPullParser.END_DOCUMENT) {
+                if (eventType == XmlPullParser.START_TAG) {
+                    for (i in 0 until parser.attributeCount) {
+                        val attrName = parser.getAttributeName(i)
+                        if (attrName == "title" || attrName == "summary") {
+                            val attrValue = parser.getAttributeValue(i)
+                            val resolvedText = if (attrValue.startsWith("@")) {
+                                try {
+                                    context.getString(attrValue.substring(1).toInt())
+                                } catch (_: Exception) {
+                                    attrValue
+                                }
+                            } else {
+                                attrValue
+                            }
+                            if (resolvedText.lowercase().contains(q)) {
+                                return true
+                            }
+                        }
+                    }
+                }
+                eventType = parser.next()
+            }
+        } catch (_: Exception) {
+        } finally {
+            parser.close()
+        }
+        return false
+    }
+
+    private fun setupTwoPaneSettings(savedInstanceState: Bundle?) {
+        val categoryContainer = view?.findViewById<LinearLayout>(R.id.settingsCategoryList) ?: return
+        categoryContainer.removeAllViews()
+
+        val categories = getCategoriesList()
+        currentSelectedIndex = 0
 
         val inflater = LayoutInflater.from(requireContext())
         categories.forEachIndexed { index, category ->
             val itemView = inflater.inflate(R.layout.item_settings_category, categoryContainer, false) as TextView
             itemView.text = getString(category.titleRes)
-            itemView.isActivated = (index == selectedIndex)
+            itemView.isActivated = (index == currentSelectedIndex)
 
             val params = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -309,10 +376,10 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
             itemView.layoutParams = params
 
             itemView.setOnClickListener {
-                if (selectedIndex != index) {
-                    val prevView = categoryContainer.getChildAt(selectedIndex)
+                if (currentSelectedIndex != index) {
+                    val prevView = categoryContainer.getChildAt(currentSelectedIndex)
                     prevView?.isActivated = false
-                    selectedIndex = index
+                    currentSelectedIndex = index
                     itemView.isActivated = true
                     loadPreferenceFragment(category.xmlRes)
                 }

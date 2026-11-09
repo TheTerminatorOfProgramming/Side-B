@@ -79,20 +79,6 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:text="@tools:sample/date/hhmm" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/progress_bar"
-            style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            app:indicatorColor="?colorPrimary"
-            app:layout_constraintBottom_toBottomOf="@+id/songCurrentProgress"
-            app:layout_constraintEnd_toStartOf="@+id/songTotalTime"
-            app:layout_constraintStart_toEndOf="@+id/songCurrentProgress"
-            app:layout_constraintTop_toTopOf="@+id/songCurrentProgress"
-            app:trackStopIndicatorSize="0dp"
-            tools:progress="75" />
-
         <androidx.compose.ui.platform.ComposeView
             android:id="@+id/waveformProgressView"
             android:layout_width="0dp"

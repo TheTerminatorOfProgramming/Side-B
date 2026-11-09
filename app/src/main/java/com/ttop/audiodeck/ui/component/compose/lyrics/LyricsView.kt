@@ -13,7 +13,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +31,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.util.Preferences
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -78,7 +82,9 @@ fun LyricsView(
     fadingEdges: FadingEdges,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    onSeekTo: (Long) -> Unit
+    onSeekTo: (Long) -> Unit,
+    onDoubleTap: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null
 ) {
     val textStyle = settings.syncedStyle
 
@@ -119,11 +125,23 @@ fun LyricsView(
 
     val hapticFeedback = LocalHapticFeedback.current
 
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
+
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(50.dp),
         modifier = modifier
+            .pointerInput(isFloatPlayer) {
+                detectTapGestures(
+                    onDoubleTap = if (onDoubleTap != null) {
+                        { _ -> onDoubleTap() }
+                    } else null,
+                    onLongPress = if (onLongPress != null) {
+                        { _ -> onLongPress() }
+                    } else null
+                )
+            }
             .nestedScroll(rememberNestedScrollInteropConnection())
             .fadingEdges(edges = fadingEdges)
             .fillMaxSize()
@@ -142,7 +160,9 @@ fun LyricsView(
                 onClick = {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onSeekTo(line.start - (state.lyrics?.offset ?: 0))
-                }
+                },
+                onDoubleTap = onDoubleTap,
+                onLongPress = onLongPress
             )
         }
     }
@@ -157,7 +177,9 @@ private fun LyricsLineView(
     textStyle: TextStyle,
     lineSpacing: Dp,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDoubleTap: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null
 ) {
     val scale by animateFloatAsState(
         targetValue = if (selectedLine) 1.1f else 1f,
@@ -178,15 +200,23 @@ private fun LyricsLineView(
         else -> PaddingValues(horizontal = 32.dp)
     }
 
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .clickable(
-                    indication = null,
-                    interactionSource = null,
-                    onClick = onClick
-                )
+                .pointerInput(isFloatPlayer) {
+                    detectTapGestures(
+                        onTap = { onClick() },
+                        onDoubleTap = if (onDoubleTap != null) {
+                            { _ -> onDoubleTap() }
+                        } else null,
+                        onLongPress = if (onLongPress != null) {
+                            { _ -> onLongPress() }
+                        } else null
+                    )
+                }
                 .padding(paddingValues)
         ) {
             if (line.isEmpty) {

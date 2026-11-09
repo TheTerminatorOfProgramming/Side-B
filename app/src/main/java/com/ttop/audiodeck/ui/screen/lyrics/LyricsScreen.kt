@@ -202,6 +202,14 @@ fun CoverLyricsScreen(
                 onSeekTo = { position ->
                     playerViewModel.seekTo(position)
                 },
+                onDoubleTap = if (isFloatPlayer) {
+                    {
+                        onDoubleTap?.invoke()
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        controlsVisible = !controlsVisible
+                    }
+                } else null,
+                onLongPress = { onLongPress?.invoke() },
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -476,11 +484,26 @@ private fun LyricsSurface(
     textAlign: TextAlign?,
     isPlaying: Boolean,
     onSeekTo: (Long) -> Unit,
+    onDoubleTap: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val contentColor = contentColor
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
 
-    Box(modifier) {
+    Box(
+        modifier = modifier
+            .pointerInput(isFloatPlayer) {
+                detectTapGestures(
+                    onDoubleTap = if (onDoubleTap != null) {
+                        { _ -> onDoubleTap() }
+                    } else null,
+                    onLongPress = if (onLongPress != null) {
+                        { _ -> onLongPress() }
+                    } else null
+                )
+            }
+    ) {
         when (uiState) {
             is LyricsUiState.Empty -> {
                 Text(
@@ -522,6 +545,16 @@ private fun LyricsSurface(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .pointerInput(isFloatPlayer) {
+                            detectTapGestures(
+                                onDoubleTap = if (onDoubleTap != null) {
+                                    { _ -> onDoubleTap() }
+                                } else null,
+                                onLongPress = if (onLongPress != null) {
+                                    { _ -> onLongPress() }
+                                } else null
+                            )
+                        }
                         .nestedScroll(rememberNestedScrollInteropConnection())
                         .fadingEdges(fadingEdges)
                         .verticalScroll(scrollState)
@@ -567,7 +600,9 @@ private fun LyricsSurface(
                     contentPadding = contentPadding,
                     fadingEdges = fadingEdges,
                     contentColor = contentColor,
-                    onSeekTo = onSeekTo
+                    onSeekTo = onSeekTo,
+                    onDoubleTap = onDoubleTap,
+                    onLongPress = onLongPress
                 )
             }
         }

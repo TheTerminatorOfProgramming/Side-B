@@ -300,7 +300,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         if (bottomSheetBehavior.state == STATE_EXPANDED) {
             setMiniPlayerAlphaProgress(1f)
         }
-        miniPlayerFragment?.setUpProgressStyle()
     }
 
     override fun onPause() {
@@ -594,7 +593,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                                     ViewGroup.LayoutParams.MATCH_PARENT
                                 }
                         }
-                        miniPlayerFragment?.setUpProgressStyle()
                     }
                 }
             }
