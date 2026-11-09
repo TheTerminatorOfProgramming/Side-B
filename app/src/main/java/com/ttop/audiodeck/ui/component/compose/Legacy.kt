@@ -17,6 +17,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,16 +83,31 @@ fun BottomSheetDialogSurface(
     content: @Composable BottomSheetDialogScope.() -> Unit
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
+    LaunchedEffect(view) {
+        try {
+            var current: View? = view
+            while (current != null && current.parent is View) {
+                val parent = current.parent as View
+                if (parent is CoordinatorLayout) {
+                    current.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    break
+                }
+                current = parent
+            }
+        } catch (_: Exception) {}
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
         border = BorderStroke(4.dp, if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())),
-        shape = if (context.isTablet()) {
-            RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp, topStart = 20.dp, topEnd = 20.dp)
-        }else {
-            RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp, topStart = 20.dp, topEnd = 20.dp)
-        },
+        shape = RoundedCornerShape(
+            bottomStart = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
+            bottomEnd = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
+            topStart = 28.dp,
+            topEnd = 28.dp
+        ),
     ) {
         val bottomSheetBehavior = rememberBottomSheetBehavior()
         CompositionLocalProvider(LocalBottomSheetBehavior provides bottomSheetBehavior) {
@@ -194,15 +210,31 @@ fun ShuffleBottomSheetDialogSurface(
     ),
     content: @Composable BottomSheetDialogScope.() -> Unit
 ) {
+    val view = LocalView.current
+    LaunchedEffect(view) {
+        try {
+            var current: View? = view
+            while (current != null && current.parent is View) {
+                val parent = current.parent as View
+                if (parent is CoordinatorLayout) {
+                    current.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    break
+                }
+                current = parent
+            }
+        } catch (_: Exception) {}
+    }
+
     Surface(
         modifier = modifier,
         color = Color(context.surfaceColor()),
         border = BorderStroke(4.dp, Color(context.primaryColor())),
-        shape = if (context.isTablet()) {
-            RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp, topStart = 20.dp, topEnd = 20.dp)
-        }else {
-            RoundedCornerShape(bottomStart = Preferences.bottomSheetCornerRadius.dp, bottomEnd = Preferences.bottomSheetCornerRadius.dp, topStart = 20.dp, topEnd = 20.dp)
-        },
+        shape = RoundedCornerShape(
+            bottomStart = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
+            bottomEnd = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
+            topStart = 28.dp,
+            topEnd = 28.dp
+        ),
     ) {
         val bottomSheetBehavior = rememberBottomSheetBehavior()
         CompositionLocalProvider(LocalBottomSheetBehavior provides bottomSheetBehavior) {

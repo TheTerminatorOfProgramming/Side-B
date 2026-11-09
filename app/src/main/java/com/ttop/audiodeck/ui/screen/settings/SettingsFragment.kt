@@ -43,6 +43,8 @@ import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
@@ -62,8 +64,10 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
+import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
 import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.dip
+import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
@@ -140,10 +144,35 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
     SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentSettingsBinding? = null
+    private val binding get() = _binding!!
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        _binding = FragmentSettingsBinding.bind(view)
         preferences.registerOnSharedPreferenceChangeListener(this)
+        binding.bottomSearchCard?.isVisible = !Preferences.hideSearchBar
+
+        binding.searchEditText?.doAfterTextChanged { text ->
+            val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
+            if (currentFragment is PreferenceScreenFragment) {
+                currentFragment.filterPreferences(text?.toString())
+            }
+        }
+
+        binding.bottomSearchCard?.let { card ->
+            ViewCompat.setOnApplyWindowInsetsListener(card) { v, windowInsets ->
+                val imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+                val rootBottomMargin = (view.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+                v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    bottomMargin = if (imeInsets.bottom > 0) {
+                        maxOf(16.dp(requireContext()), imeInsets.bottom - rootBottomMargin + 16.dp(requireContext()))
+                    } else {
+                        16.dp(requireContext())
+                    }
+                }
+                windowInsets
+            }
+        }
 
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()
@@ -226,15 +255,22 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean = false
 
-    override fun onDestroy() {
+    override fun onDestroyView() {
         _binding = null
-        super.onDestroy()
+        super.onDestroyView()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
     }
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             ENABLE_EXPERIMENTAL -> requireActivity().recreate()
+            HIDE_SEARCH_BAR -> {
+                binding.bottomSearchCard?.isVisible = !Preferences.hideSearchBar
+                val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
+                if (currentFragment is PreferenceScreenFragment) {
+                    currentFragment.updateListPadding()
+                }
+            }
         }
     }
 
@@ -372,26 +408,10 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = Preferences.enableCrossfade && Preferences.enableExperimentalSettings
 
-        if (resources.isTablet) {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
+        applyConditionalVisibility()
 
-            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = false
-            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = true
-
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = false
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = true
-
-        } else {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = true
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = false
-
-            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = true
-            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = false
-
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = false
-        }
+        allPreferences.clear()
+        cacheAllPreferences(preferenceScreen)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -404,8 +424,23 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         onUpdateNowPlayingScreen()
         onUpdateQueuePreferences()
 
+        val parentView = parentFragment?.view
+        val searchCard = parentView?.findViewById<View>(R.id.bottomSearchCard)
+        searchCard?.animate()?.cancel()
+        searchCard?.translationY = 0f
+
+        updateListPadding()
+    }
+
+    fun updateListPadding() {
         if (listView != null) {
             listView.isVerticalScrollBarEnabled = false
+            if (!isTablet()) {
+                listView.clipToPadding = false
+                listView.updatePadding(bottom = if (Preferences.hideSearchBar) 0 else 56.dp(requireContext()))
+            } else {
+                listView.updatePadding(bottom = 0)
+            }
         }
     }
 
@@ -441,6 +476,11 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         findPreference<SwitchPreferenceCompat>(IGNORE_ARTICLES_WHEN_SORTING)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(HIDE_SEARCH_BAR)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
@@ -845,6 +885,84 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             ROTATION_LOCK -> autoRotate()
             ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
         }
+    }
+
+    private val allPreferences = mutableListOf<Preference>()
+
+    private fun cacheAllPreferences(group: androidx.preference.PreferenceGroup) {
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            allPreferences.add(pref)
+            if (pref is androidx.preference.PreferenceGroup) {
+                cacheAllPreferences(pref)
+            }
+        }
+    }
+
+    private fun applyConditionalVisibility() {
+        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
+        findPreference<Preference>(UNIFIED_NPS)?.isVisible = isDeviceFoldable()
+        findPreference<Preference>(EXTRA_INFO)?.isVisible = Preferences.displayExtraInfo
+        findPreference<Preference>(CUSTOM_PRIMARY)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
+        findPreference<Preference>(CUSTOM_SURFACE)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
+        findPreference<Preference>(CUSTOM_HIGHLIGHT)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
+        findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = Preferences.playOnBluetoothConnect
+        findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = Preferences.enableCrossfade && Preferences.enableExperimentalSettings
+
+        if (resources.isTablet) {
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
+
+            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = false
+            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = true
+
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = false
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = true
+
+        } else {
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = true
+            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = false
+
+            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = true
+            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = false
+
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
+            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = false
+        }
+    }
+
+    fun filterPreferences(query: String?) {
+        val q = query?.trim().orEmpty().lowercase()
+        if (q.isEmpty()) {
+            applyConditionalVisibility()
+        } else {
+            filterGroup(preferenceScreen, q)
+        }
+    }
+
+    private fun filterGroup(group: androidx.preference.PreferenceGroup, q: String): Boolean {
+        var hasVisibleChild = false
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            if (pref is androidx.preference.PreferenceGroup) {
+                val groupVisible = filterGroup(pref, q)
+                val categoryMatches = pref.title?.toString()?.lowercase().orEmpty().contains(q)
+                val isVisible = groupVisible || categoryMatches
+                pref.isVisible = isVisible
+                if (isVisible) {
+                    hasVisibleChild = true
+                }
+            } else {
+                val title = pref.title?.toString()?.lowercase().orEmpty()
+                val summary = pref.summary?.toString()?.lowercase().orEmpty()
+                val matches = title.contains(q) || summary.contains(q)
+                pref.isVisible = matches
+                if (matches) {
+                    hasVisibleChild = true
+                }
+            }
+        }
+        return hasVisibleChild
     }
 
     override fun onDestroyView() {

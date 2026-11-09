@@ -19,10 +19,15 @@
 		android:id="@+id/action_style"
 		android:title="@string/now_playing_screen_title"
 		android:icon="@drawable/ic_settings_applications_24dp"
-		app:showAsAction="always"/>
+		app:showAsAction="never"/>
 	<item
 		android:id="@+id/action_equalizer"
 		android:title="@string/equalizer_label"
+		android:icon="@drawable/ic_equalizer_24dp"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_sound_settings"
+		android:title="@string/sound_settings"
 		android:icon="@drawable/ic_equalizer_24dp"
 		app:showAsAction="never"/>
 	<item
@@ -65,5 +70,5 @@
 		android:id="@+id/action_details"
 		android:title="@string/action_details"
 		android:icon="@drawable/ic_info_24dp"
-		app:showAsAction="always"/>
+		app:showAsAction="never"/>
 </menu>

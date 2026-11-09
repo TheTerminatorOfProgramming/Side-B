@@ -289,6 +289,12 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             }
             isShowLyricsOnCover = true
             _binding?.coverLyricsFragment?.isVisible = true
+            if (nps == NowPlayingScreen.Float) {
+                generateSequence(parentFragment) { it.parentFragment }
+                    .filterIsInstance<com.ttop.audiodeck.ui.screen.player.styles.floatstyle.FloatPlayerFragment>()
+                    .firstOrNull()
+                    ?.setControlsVisible(false)
+            }
         }
         callbacks?.onLyricsVisibilityChange(animatorSet, true)
         animatorSet.start()
@@ -323,6 +329,12 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             _binding?.coverLyricsFragment?.isVisible = false
             isAnimatingLyrics = false
             it.removeAllListeners()
+            if (nps == NowPlayingScreen.Float) {
+                generateSequence(parentFragment) { it.parentFragment }
+                    .filterIsInstance<com.ttop.audiodeck.ui.screen.player.styles.floatstyle.FloatPlayerFragment>()
+                    .firstOrNull()
+                    ?.setControlsVisible(true)
+            }
         }
         callbacks?.onLyricsVisibilityChange(animatorSet, false)
         animatorSet.start()

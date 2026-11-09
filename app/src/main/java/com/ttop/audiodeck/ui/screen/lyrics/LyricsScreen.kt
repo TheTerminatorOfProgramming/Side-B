@@ -3,6 +3,7 @@ package com.ttop.audiodeck.ui.screen.lyrics
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import kotlinx.coroutines.delay
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -149,6 +151,8 @@ fun CoverLyricsScreen(
     onEditorClick: () -> Unit,
     onTagClick: () -> Unit,
     onCloseClick: () -> Unit,
+    onDoubleTap: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -165,13 +169,32 @@ fun CoverLyricsScreen(
         initial = PlayerColorScheme.themeColorScheme(context)
     )
 
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
+    var controlsVisible by remember { mutableStateOf(false) }
+    val effectiveControlsVisible = if (isFloatPlayer) controlsVisible else false
+
     PlayerTheme(playerColorScheme) {
-        Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .pointerInput(isFloatPlayer) {
+                    detectTapGestures(
+                        onDoubleTap = if (isFloatPlayer) {
+                            {
+                                onDoubleTap?.invoke()
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                controlsVisible = !controlsVisible
+                            }
+                        } else null,
+                        onLongPress = { onLongPress?.invoke() }
+                    )
+                }
+        ) {
             LyricsSurface(
                 uiState = uiState,
                 playerViewModel = playerViewModel,
                 settings = lyricsViewSettings,
-                contentPadding = PaddingValues(vertical = 96.dp, horizontal = 16.dp),
+                contentPadding = PaddingValues(top = 96.dp, bottom = 125.dp, start = 16.dp, end = 16.dp),
                 contentColor = if (Preferences.nowPlayingScreen == NowPlayingScreen.Simple && playerColorScheme.mode == Mode.VibrantGradient) playerColorScheme.surface else playerColorScheme.primary,
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
@@ -182,70 +205,71 @@ fun CoverLyricsScreen(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            val interactionSource1 = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(25.dp, 0.dp, 0.dp, 8.dp)
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(playerColorScheme.primary, CircleShape)
-                    .combinedClickable(
-                        interactionSource = interactionSource1,
-                        indication = ripple(color = playerColorScheme.primary),
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            onEditorClick()
-                        },
-                        onLongClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onTagClick()
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit_note_24dp),
-                    contentDescription = stringResource(R.string.action_lyrics_editor),
-                    tint = playerColorScheme.surface
-                )
-            }
-
-            val interactionSource2 = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(0.dp, 0.dp, 25.dp, 8.dp)
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(playerColorScheme.primary, CircleShape)
-                    .combinedClickable(
-                        interactionSource = interactionSource2,
-                        indication = ripple(color = playerColorScheme.primary),
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            onCloseClick()
-                        },
-                        onLongClick = {
-                            if (uiState is LyricsUiState.Synced) {
-                                showDelayControls = !showDelayControls
-                                Preferences.showSyncedLyricsDelayControls = showDelayControls
-                                hapticFeedback.performHapticFeedback(
-                                    if (showDelayControls) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-                                )
+            if (!effectiveControlsVisible) {
+                val interactionSource1 = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(25.dp, 0.dp, 0.dp, 25.dp)
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(playerColorScheme.primary, CircleShape)
+                        .combinedClickable(
+                            interactionSource = interactionSource1,
+                            indication = ripple(color = playerColorScheme.primary),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                onEditorClick()
+                            },
+                            onLongClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onTagClick()
                             }
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close_24dp),
-                    contentDescription = stringResource(R.string.action_hide_lyrics),
-                    tint = playerColorScheme.surface
-                )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_edit_note_24dp),
+                        contentDescription = stringResource(R.string.action_lyrics_editor),
+                        tint = playerColorScheme.surface
+                    )
+                }
             }
 
-            if (uiState is LyricsUiState.Synced && showDelayControls) {
+            if (!effectiveControlsVisible) {
+                val interactionSource2 = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(0.dp, 0.dp, 25.dp, 25.dp)
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(playerColorScheme.primary, CircleShape)
+                        .combinedClickable(
+                            interactionSource = interactionSource2,
+                            indication = ripple(color = playerColorScheme.primary),
+                            onClick = {
+                                if (uiState is LyricsUiState.Synced) {
+                                    showDelayControls = !showDelayControls
+                                    Preferences.showSyncedLyricsDelayControls = showDelayControls
+                                    hapticFeedback.performHapticFeedback(
+                                        if (showDelayControls) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                    )
+                                }
+                            },
+                            onLongClick = {}
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_timer_24dp),
+                        contentDescription = stringResource(R.string.action_lyrics_delay),
+                        tint = playerColorScheme.surface
+                    )
+                }
+            }
+
+            if (!effectiveControlsVisible && uiState is LyricsUiState.Synced && showDelayControls) {
                 var isGlobalDelay by remember { mutableStateOf(Preferences.useGlobalLyricsDelay) }
                 var delayMs by remember(uiState, isGlobalDelay) {
                     mutableLongStateOf(
@@ -260,7 +284,7 @@ fun CoverLyricsScreen(
                     modifier = Modifier
                         .wrapContentSize()
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 5.dp)
+                        .padding(bottom = 22.dp)
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() }

@@ -217,7 +217,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 }
                 view.post {
                     val overflowButton = findOverflowButton(view)
-                    overflowButton?.setOnClickListener {
+                    overflowButton?.setOnClickListener { v ->
+                        v.performHapticFeedback()
                         val fragmentActivity = activity ?: return@setOnClickListener
                         MenuBottomSheetDialog.show(
                             fragmentActivity.supportFragmentManager,
@@ -225,10 +226,27 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                             primaryColor = playerViewModel.colorScheme.primaryColor,
                             surfaceColor = playerViewModel.colorScheme.surfaceColor,
                             onPrepareMenu = { menu ->
-                                menu.removeItem(R.id.action_sleep_timer)
-                                menu.removeItem(R.id.action_equalizer)
-                                menu.removeItem(R.id.action_style)
-                                menu.removeItem(R.id.action_favorite)
+                                when (Preferences.nowPlayingScreen) {
+                                    NowPlayingScreen.Classic,
+                                    NowPlayingScreen.Simple -> {
+                                        menu.removeItem(R.id.action_sleep_timer)
+                                        menu.removeItem(R.id.action_equalizer)
+                                        menu.removeItem(R.id.action_style)
+                                        menu.removeItem(R.id.action_favorite)
+                                        menu.removeItem(R.id.action_details)
+                                        menu.removeItem(R.id.action_sound_settings)
+                                    }
+                                    NowPlayingScreen.Float -> {
+                                        menu.removeItem(R.id.action_favorite)
+                                    }
+                                    NowPlayingScreen.Full,
+                                    NowPlayingScreen.Compact -> {
+                                        menu.removeItem(R.id.action_favorite)
+                                        menu.removeItem(R.id.action_sleep_timer)
+                                        menu.removeItem(R.id.action_style)
+                                        menu.removeItem(R.id.action_sound_settings)
+                                    }
+                                }
 
                                 val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
                                 val alwaysSkip = Preferences.alwaysSkipToFirstVocal
@@ -239,7 +257,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                     }
                 }
             } else {
-                view.setOnClickListener {
+                view.setOnClickListener { v ->
+                    v.performHapticFeedback()
                     val fragmentActivity = activity ?: return@setOnClickListener
                     MenuBottomSheetDialog.show(
                         fragmentActivity.supportFragmentManager,
@@ -247,10 +266,27 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                         primaryColor = playerViewModel.colorScheme.primaryColor,
                         surfaceColor = playerViewModel.colorScheme.surfaceColor,
                         onPrepareMenu = { menu ->
-                            menu.removeItem(R.id.action_sleep_timer)
-                            menu.removeItem(R.id.action_equalizer)
-                            menu.removeItem(R.id.action_style)
-                            menu.removeItem(R.id.action_favorite)
+                            when (Preferences.nowPlayingScreen) {
+                                NowPlayingScreen.Classic,
+                                NowPlayingScreen.Simple -> {
+                                    menu.removeItem(R.id.action_sleep_timer)
+                                    menu.removeItem(R.id.action_equalizer)
+                                    menu.removeItem(R.id.action_style)
+                                    menu.removeItem(R.id.action_favorite)
+                                    menu.removeItem(R.id.action_details)
+                                    menu.removeItem(R.id.action_sound_settings)
+                                }
+                                NowPlayingScreen.Float -> {
+                                    menu.removeItem(R.id.action_favorite)
+                                }
+                                NowPlayingScreen.Full,
+                                NowPlayingScreen.Compact -> {
+                                    menu.removeItem(R.id.action_favorite)
+                                    menu.removeItem(R.id.action_sleep_timer)
+                                    menu.removeItem(R.id.action_style)
+                                    menu.removeItem(R.id.action_sound_settings)
+                                }
+                            }
 
                             val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
                             val alwaysSkip = Preferences.alwaysSkipToFirstVocal
@@ -339,6 +375,11 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                             .toBundle()
                     )
                 }
+                true
+            }
+
+            R.id.action_sound_settings -> {
+                onQuickActionEvent(NowPlayingAction.SoundSettings)
                 true
             }
 
@@ -459,6 +500,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                 }
                             }
 
+                            NowPlayingScreen.Float,
                             NowPlayingScreen.Full -> {
                                 goToDestination(
                                     activity = requireActivity(),

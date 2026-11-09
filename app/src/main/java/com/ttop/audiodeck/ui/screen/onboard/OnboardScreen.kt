@@ -61,6 +61,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
@@ -119,6 +120,8 @@ import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.openAppDetailsSettings
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
@@ -575,15 +578,47 @@ private fun ControlsStepContent(
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
-        Triple(R.string.guide_item_miniplayer_title, R.string.guide_item_miniplayer_desc, R.drawable.ic_music_note_24dp),
-        Triple(R.string.guide_item_menu_fab_title, R.string.guide_item_menu_fab_desc, R.drawable.ic_more_vert_24dp),
-        Triple(R.string.guide_item_dashboard_title, R.string.guide_item_dashboard_desc, R.drawable.ic_dashboard_24dp),
-        Triple(R.string.guide_item_queue_title, R.string.guide_item_queue_desc, R.drawable.ic_queue_music_24dp),
-        Triple(R.string.always_skip_to_first_vocal_title, R.string.always_skip_to_first_vocal_summary, R.drawable.ic_mic_24dp),
-        Triple(R.string.pause_fade_title, R.string.pause_fade_summary, R.drawable.ic_play_circle_24dp),
+        Triple(
+            R.string.guide_item_miniplayer_title,
+            R.string.guide_item_miniplayer_desc,
+            R.drawable.ic_music_note_24dp
+        ),
+        Triple(
+            R.string.guide_item_menu_fab_title,
+            R.string.guide_item_menu_fab_desc,
+            R.drawable.ic_more_vert_24dp
+        ),
+        Triple(
+            R.string.guide_item_dashboard_title,
+            R.string.guide_item_dashboard_desc,
+            R.drawable.ic_dashboard_24dp
+        ),
+        Triple(
+            R.string.guide_item_queue_title,
+            R.string.guide_item_queue_desc,
+            R.drawable.ic_queue_music_24dp
+        ),
+        Triple(
+            R.string.always_skip_to_first_vocal_title,
+            R.string.always_skip_to_first_vocal_summary,
+            R.drawable.ic_mic_24dp
+        ),
+        Triple(
+            R.string.pause_fade_title,
+            R.string.pause_fade_summary,
+            R.drawable.ic_play_circle_24dp
+        ),
         Triple(R.string.crossfade_title, R.string.crossfade_summary, R.drawable.ic_speed_24dp),
-        Triple(R.string.waveform_seekbar_title, R.string.waveform_seekbar_summary, R.drawable.ic_squiggly_seekbar_24dp),
-        Triple(R.string.waveform_progress_title, R.string.waveform_progress_summary, R.drawable.ic_graphic_eq_24dp)
+        Triple(
+            R.string.waveform_seekbar_title,
+            R.string.waveform_seekbar_summary,
+            R.drawable.ic_squiggly_seekbar_24dp
+        ),
+        Triple(
+            R.string.waveform_progress_title,
+            R.string.waveform_progress_summary,
+            R.drawable.ic_graphic_eq_24dp
+        )
     )
 
     OnboardSurface(
@@ -650,7 +685,6 @@ private fun ConfigurationStepContent(
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
-    val isLandscape = LocalConfiguration.current.isLandscape
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
@@ -665,7 +699,8 @@ private fun ConfigurationStepContent(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let { treeUri ->
                 try {
-                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    val flags =
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     context.contentResolver.takePersistableUriPermission(treeUri, flags)
                     preferences.edit { putString("backup_directory", treeUri.toString()) }
                     context.showToast(R.string.backup_successful)
@@ -799,7 +834,7 @@ private fun ConfigurationStepContent(
                     )
                 }
             }
-        }else {
+        } else {
             item {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -904,11 +939,28 @@ private fun RestoreDialog(state: RestoreState, onRestart: () -> Unit) {
         )
 
         RestoreState.Restored -> AlertDialog(
+            containerColor = Color(LocalContext.current.surfaceColor()),
             onDismissRequest = {},
-            title = { Text(text = stringResource(R.string.data_restored_successfully)) },
-            text = { Text(text = stringResource(R.string.restart_app_message)) },
+            title = {
+                Text(
+                    text = stringResource(R.string.data_restored_successfully),
+                    color = Color(LocalContext.current.primaryColor())
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.restart_app_message),
+                    color = Color(LocalContext.current.primaryColor())
+                )
+            },
             confirmButton = {
-                TextButton(onClick = onRestart) {
+                TextButton(
+                    onClick = onRestart,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(LocalContext.current.primaryColor()),
+                        contentColor = Color(LocalContext.current.surfaceColor()),
+                    ),
+                ) {
                     Text(stringResource(android.R.string.ok))
                 }
             }

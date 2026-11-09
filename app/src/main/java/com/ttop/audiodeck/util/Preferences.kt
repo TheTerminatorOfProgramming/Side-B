@@ -332,6 +332,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
 
+    var hideSearchBar: Boolean
+        get() = preferences.getBoolean(HIDE_SEARCH_BAR, false)
+        set(value) = preferences.edit { putBoolean(HIDE_SEARCH_BAR, value) }
+
     var enableExperimentalSettings: Boolean
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
@@ -533,5 +537,6 @@ const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"
 const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
+const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"

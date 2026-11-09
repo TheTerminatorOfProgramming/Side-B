@@ -73,6 +73,7 @@ import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import androidx.core.view.get
 
 data class MenuOptionItem(
     val menuItem: MenuItem,
@@ -364,6 +365,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_sleep_timer -> R.drawable.ic_timer_24dp
             R.id.action_style -> R.drawable.ic_settings_applications_24dp
             R.id.action_equalizer -> R.drawable.ic_equalizer_24dp
+            R.id.action_sound_settings -> R.drawable.ic_equalizer_24dp
             R.id.action_add_to_playlist -> R.drawable.ic_playlist_add_24dp
             R.id.action_play_next -> R.drawable.ic_queue_play_next_24dp
             R.id.action_add_to_playing_queue -> R.drawable.ic_queue_music_24dp
@@ -382,7 +384,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
     private fun extractItems(menu: Menu): List<MenuOptionItem> {
         val items = mutableListOf<MenuOptionItem>()
         for (i in 0 until menu.size()) {
-            val item = menu.getItem(i)
+            val item = menu[i]
             if (item.isVisible && !isShowAsAction(item)) {
                 items.add(
                     MenuOptionItem(

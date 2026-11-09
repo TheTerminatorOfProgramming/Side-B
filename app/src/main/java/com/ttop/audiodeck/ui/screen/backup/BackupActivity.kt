@@ -220,15 +220,25 @@ class BackupActivity : AbsThemeActivity() {
 
         if (showRestartDialog) {
             AlertDialog(
+                containerColor = Color(LocalContext.current.surfaceColor()),
                 onDismissRequest = { showRestartDialog = false },
-                title = { Text(text = stringResource(R.string.data_restored_successfully)) },
-                text = { Text(text = stringResource(R.string.restart_app_message)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.data_restored_successfully),
+                        color = Color(LocalContext.current.primaryColor())
+                    )
+                },
+                text = { Text(text = stringResource(R.string.restart_app_message), color = Color(LocalContext.current.primaryColor())) },
                 confirmButton = {
                     Button(
                         onClick = {
                             showRestartDialog = false
                             activity?.let { App.restart(it) }
-                        }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(LocalContext.current.primaryColor()),
+                            contentColor = Color(LocalContext.current.surfaceColor()),
+                        ),
                     ) {
                         Text(text = stringResource(android.R.string.ok))
                     }
@@ -750,7 +760,7 @@ class BackupActivity : AbsThemeActivity() {
             if (!metadata.appVersionName.isNullOrEmpty()) {
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        containerColor = Color(LocalContext.current.primaryColor())
                     ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -815,13 +825,13 @@ class BackupActivity : AbsThemeActivity() {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Color(LocalContext.current.surfaceColor())
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = Color(LocalContext.current.surfaceColor())
             )
         }
     }

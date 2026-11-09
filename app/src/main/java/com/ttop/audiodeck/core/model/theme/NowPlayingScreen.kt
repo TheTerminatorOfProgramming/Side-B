@@ -37,28 +37,35 @@ enum class NowPlayingScreen(
     val supportsCustomCornerRadius: Boolean
 ) {
     Classic(
-        R.string.classic,
+        R.string.player_traditional_split,
         R.drawable.classic,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
     Compact(
-        R.string.compact,
+        R.string.player_compact_card,
         R.drawable.compact,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
+    Float(
+        R.string.player_floating_overlay,
+        R.drawable.full,
+        R.layout.fragment_album_cover,
+        supportsCoverLyrics = true,
+        supportsCustomCornerRadius = false
+    ),
     Full(
-        R.string.full,
+        R.string.player_immersive_fullscreen,
         R.drawable.full,
         R.layout.fragment_album_cover,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = false
     ),
     Simple(
-        R.string.simple,
+        R.string.player_top_controls,
         R.drawable.simple,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
@@ -66,10 +73,17 @@ enum class NowPlayingScreen(
     );
 
     val defaultColorScheme: PlayerColorSchemeMode
-        get() = PlayerColorSchemeMode.AppTheme
+        get() = when (this) {
+            Float -> PlayerColorSchemeMode.VibrantColor
+            else -> PlayerColorSchemeMode.AppTheme
+        }
 
     val supportedColorSchemes: PlayerColorSchemeList
         get() = when (this) {
+            Float -> listOf(
+                PlayerColorSchemeMode.VibrantColor
+            )
+
             Full -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.VibrantColor
@@ -94,6 +108,7 @@ enum class NowPlayingScreen(
         get() = when (this) {
             Classic,
             Full,
+            Float,
             Compact,
             Simple -> listOf(
                 PlayerTransition.Carousel,

@@ -49,6 +49,14 @@
         app:summary="@string/ignore_articles_when_sorting_summary"
         app:title="@string/ignore_articles_when_sorting_title" />
 
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="hide_search_bar"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/hide_search_bar_summary"
+        app:title="@string/hide_search_bar_title" />
+
     <com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
         android:max="30"
         app:defaultValue="0"

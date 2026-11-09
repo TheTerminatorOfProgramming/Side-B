@@ -1,3 +1,20 @@
+/*
+ * Copyright (c) 2025 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 package com.ttop.audiodeck.ui.screen.player.cover
 
 import android.content.Intent
@@ -9,16 +26,14 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.screen.lyrics.CoverLyricsScreen
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
-import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -29,8 +44,6 @@ class CoverLyricsFragment : Fragment() {
 
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
     private val playerViewModel: PlayerViewModel by activityViewModel()
-
-    private var gesturesController: PlayerGesturesController? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -63,36 +76,23 @@ class CoverLyricsFragment : Fragment() {
                         onCloseClick = {
                             view?.performHapticFeedback()
                             Preferences.showLyricsOnCover = !Preferences.showLyricsOnCover
-                        })
+                        },
+                        onDoubleTap = {
+                            if (Preferences.nowPlayingScreen == NowPlayingScreen.Float) {
+                                view?.performHapticFeedback()
+                                val floatPlayerFrag = generateSequence(parentFragment) { it.parentFragment }
+                                    .filterIsInstance<com.ttop.audiodeck.ui.screen.player.styles.floatstyle.FloatPlayerFragment>()
+                                    .firstOrNull()
+                                floatPlayerFrag?.toggleControlsVisibility()
+                            }
+                        },
+                        onLongPress = {
+                            view?.performHapticFeedback()
+                            Preferences.showLyricsOnCover = !Preferences.showLyricsOnCover
+                        }
+                    )
                 }
             }
         }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val gesturesListener = generateSequence(parentFragment) { it.parentFragment }
-            .filterIsInstance<AbsPlayerFragment>()
-            .firstOrNull()
-
-        if (gesturesListener != null) {
-            gesturesController = PlayerGesturesController(
-                context = view.context,
-                acceptedGestures = setOf(
-                    GestureType.Fling(GestureType.Fling.DIRECTION_UP),
-                    GestureType.Fling(GestureType.Fling.DIRECTION_LEFT),
-                    GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT)
-                ),
-                listener = gesturesListener
-            )
-            view.setOnTouchListener(gesturesController)
-        }
-    }
-
-    override fun onDestroyView() {
-        view?.setOnTouchListener(null)
-        gesturesController?.release()
-        gesturesController = null
-        super.onDestroyView()
     }
 }
