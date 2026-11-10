@@ -125,7 +125,7 @@ fun LyricsView(
 
     val hapticFeedback = LocalHapticFeedback.current
 
-    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Card
 
     LazyColumn(
         state = listState,
@@ -200,7 +200,7 @@ private fun LyricsLineView(
         else -> PaddingValues(horizontal = 32.dp)
     }
 
-    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Card
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(

@@ -523,6 +523,7 @@
     <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck</string>
     <string name="cannot_share_this_backup">Cannot share this backup</string>
+    <string name="card">Card</string>
     <string name="carousel">Carousel</string>
     <string name="cascading">Cascading</string>
     <string name="changes_saved_successfully">Changes saved successfully</string>
@@ -540,11 +541,6 @@
     <string name="check_radius">Check radius</string>
     <string name="choose_library_folders_title">Choose Library Folders</string>
     <string name="choose_library_folders_summary">Select folders on your device to include in your music library</string>
-    <string name="player_traditional_split">Split</string>
-    <string name="player_compact_card">Compact</string>
-    <string name="player_floating_overlay">Floating</string>
-    <string name="player_immersive_fullscreen">Immersive</string>
-    <string name="player_top_controls">Inverted</string>
     <string name="classic">Classic</string>
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>

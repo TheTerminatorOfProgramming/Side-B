@@ -78,10 +78,10 @@ class CoverLyricsFragment : Fragment() {
                             Preferences.showLyricsOnCover = !Preferences.showLyricsOnCover
                         },
                         onDoubleTap = {
-                            if (Preferences.nowPlayingScreen == NowPlayingScreen.Float) {
+                            if (Preferences.nowPlayingScreen == NowPlayingScreen.Card) {
                                 view?.performHapticFeedback()
                                 val floatPlayerFrag = generateSequence(parentFragment) { it.parentFragment }
-                                    .filterIsInstance<com.ttop.audiodeck.ui.screen.player.styles.floatstyle.FloatPlayerFragment>()
+                                    .filterIsInstance<com.ttop.audiodeck.ui.screen.player.styles.cardstyle.CardPlayerFragment>()
                                     .firstOrNull()
                                 floatPlayerFrag?.toggleControlsVisibility()
                             }

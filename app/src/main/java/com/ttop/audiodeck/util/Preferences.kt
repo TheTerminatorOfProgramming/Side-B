@@ -113,12 +113,12 @@ object Preferences : KoinComponent {
 
     var nowPlayingScreen: NowPlayingScreen
         get() = if (unifiedNps) {
-            preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Classic)
+            preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
         }else {
             if (isTablet()) {
-                preferences.enumValue(NOW_PLAYING_SCREEN_FOLDABLE, NowPlayingScreen.Classic)
+                preferences.enumValue(NOW_PLAYING_SCREEN_FOLDABLE, NowPlayingScreen.Card)
             } else {
-                preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Classic)
+                preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
             }
         }
         set(value) {

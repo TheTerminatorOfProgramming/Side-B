@@ -91,7 +91,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.floatstyle.FloatPlayerFragment
+import com.ttop.audiodeck.ui.screen.player.styles.cardstyle.CardPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
@@ -555,7 +555,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     setLightStatusBar(isColorLight)
                     setLightNavigationBar(isColorLight)
                 }
-                NowPlayingScreen.Float,
+                NowPlayingScreen.Card,
                 NowPlayingScreen.Full -> {
                     setLightNavigationBar(isColorLight)
                     setLightStatusBar(false)
@@ -648,7 +648,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
         val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
             NowPlayingScreen.Compact -> CompactPlayerFragment()
-            NowPlayingScreen.Float -> FloatPlayerFragment()
+            NowPlayingScreen.Card -> CardPlayerFragment()
             NowPlayingScreen.Full -> FullPlayerFragment()
             NowPlayingScreen.Simple -> SimplePlayerFragment()
             else -> ClassicPlayerFragment()

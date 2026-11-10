@@ -36,36 +36,36 @@ enum class NowPlayingScreen(
     val supportsCoverLyrics: Boolean,
     val supportsCustomCornerRadius: Boolean
 ) {
+    Card(
+        R.string.card,
+        R.drawable.full,
+        R.layout.fragment_album_cover,
+        supportsCoverLyrics = true,
+        supportsCustomCornerRadius = false
+    ),
     Classic(
-        R.string.player_traditional_split,
+        R.string.classic,
         R.drawable.classic,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
     Compact(
-        R.string.player_compact_card,
+        R.string.compact,
         R.drawable.compact,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
-    Float(
-        R.string.player_floating_overlay,
-        R.drawable.full,
-        R.layout.fragment_album_cover,
-        supportsCoverLyrics = true,
-        supportsCustomCornerRadius = false
-    ),
     Full(
-        R.string.player_immersive_fullscreen,
+        R.string.full,
         R.drawable.full,
         R.layout.fragment_album_cover,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = false
     ),
     Simple(
-        R.string.player_top_controls,
+        R.string.simple,
         R.drawable.simple,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
@@ -74,13 +74,13 @@ enum class NowPlayingScreen(
 
     val defaultColorScheme: PlayerColorSchemeMode
         get() = when (this) {
-            Float -> PlayerColorSchemeMode.VibrantColor
+            Card -> PlayerColorSchemeMode.VibrantColor
             else -> PlayerColorSchemeMode.AppTheme
         }
 
     val supportedColorSchemes: PlayerColorSchemeList
         get() = when (this) {
-            Float -> listOf(
+            Card -> listOf(
                 PlayerColorSchemeMode.VibrantColor
             )
 
@@ -108,7 +108,7 @@ enum class NowPlayingScreen(
         get() = when (this) {
             Classic,
             Full,
-            Float,
+            Card,
             Compact,
             Simple -> listOf(
                 PlayerTransition.Carousel,

@@ -15,13 +15,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.floatstyle
+package com.ttop.audiodeck.ui.screen.player.styles.cardstyle
 
 import android.animation.AnimatorSet
 import android.os.Bundle
-import android.view.Menu
 import android.view.View
-import androidx.core.view.isVisible
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
@@ -31,25 +29,25 @@ import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
-import com.ttop.audiodeck.databinding.FragmentFloatPlayerBinding
+import com.ttop.audiodeck.databinding.FragmentCardPlayerBinding
 import com.ttop.audiodeck.util.Preferences
 
-class FloatPlayerFragment : AbsPlayerFragment(R.layout.fragment_float_player) {
+class CardPlayerFragment : AbsPlayerFragment(R.layout.fragment_card_player) {
 
-    private var _binding: FragmentFloatPlayerBinding? = null
+    private var _binding: FragmentCardPlayerBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var controlsFragment: FloatPlayerControlsFragment
+    private lateinit var controlsFragment: CardPlayerControlsFragment
 
     override val colorSchemeMode: PlayerColorSchemeMode
-        get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Float)
+        get() = Preferences.getNowPlayingColorSchemeMode(NowPlayingScreen.Card)
 
     override val playerControlsFragment: AbsPlayerControlsFragment
         get() = controlsFragment
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentFloatPlayerBinding.bind(view)
+        _binding = FragmentCardPlayerBinding.bind(view)
     }
 
     override fun onIsFavoriteChanged(isFavorite: Boolean, withAnimation: Boolean) {

@@ -169,7 +169,7 @@ fun CoverLyricsScreen(
         initial = PlayerColorScheme.themeColorScheme(context)
     )
 
-    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Card
     var controlsVisible by remember { mutableStateOf(false) }
     val effectiveControlsVisible = if (isFloatPlayer) controlsVisible else false
 
@@ -489,7 +489,7 @@ private fun LyricsSurface(
     modifier: Modifier = Modifier
 ) {
     val contentColor = contentColor
-    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Float
+    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Card
 
     Box(
         modifier = modifier

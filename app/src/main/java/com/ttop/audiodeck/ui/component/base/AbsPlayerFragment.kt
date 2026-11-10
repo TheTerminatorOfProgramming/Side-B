@@ -236,7 +236,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                         menu.removeItem(R.id.action_details)
                                         menu.removeItem(R.id.action_sound_settings)
                                     }
-                                    NowPlayingScreen.Float -> {
+                                    NowPlayingScreen.Card -> {
                                         menu.removeItem(R.id.action_favorite)
                                     }
                                     NowPlayingScreen.Full,
@@ -276,7 +276,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                     menu.removeItem(R.id.action_details)
                                     menu.removeItem(R.id.action_sound_settings)
                                 }
-                                NowPlayingScreen.Float -> {
+                                NowPlayingScreen.Card -> {
                                     menu.removeItem(R.id.action_favorite)
                                 }
                                 NowPlayingScreen.Full,
@@ -500,7 +500,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                 }
                             }
 
-                            NowPlayingScreen.Float,
+                            NowPlayingScreen.Card,
                             NowPlayingScreen.Full -> {
                                 goToDestination(
                                     activity = requireActivity(),

@@ -27,7 +27,7 @@
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/playbackControlsFragment"
-            android:name="com.ttop.audiodeck.ui.screen.player.styles.floatstyle.FloatPlayerControlsFragment"
+            android:name="com.ttop.audiodeck.ui.screen.player.styles.cardstyle.CardPlayerControlsFragment"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_margin="30dp"
@@ -35,7 +35,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            tools:layout="@layout/fragment_float_player_playback_controls" />
+            tools:layout="@layout/fragment_card_player_playback_controls" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/coverLyricsFragment"

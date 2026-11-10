@@ -27,7 +27,6 @@ import android.graphics.drawable.ColorDrawable
 import android.text.TextUtils
 import android.view.*
 import android.view.animation.AnimationUtils
-import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.annotation.ColorInt
@@ -58,7 +57,6 @@ import com.skydoves.balloon.BalloonAnimation
 import com.skydoves.balloon.BalloonSizeSpec
 import com.skydoves.balloon.createBalloon
 import com.ttop.audiodeck.extensions.resolveColor
-import com.google.android.material.progressindicator.BaseProgressIndicator
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.extensions.dip
@@ -69,7 +67,6 @@ import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.html.HtmlPlugin
-import com.google.android.material.R as M3R
 
 const val AUDIODECK_ANIM_TIME = 350L
 

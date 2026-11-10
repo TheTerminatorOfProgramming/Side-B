@@ -15,7 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.ttop.audiodeck.ui.screen.player.styles.floatstyle
+package com.ttop.audiodeck.ui.screen.player.styles.cardstyle
 
 import android.annotation.SuppressLint
 import android.graphics.Color
@@ -41,15 +41,15 @@ import com.ttop.audiodeck.ui.component.base.SkipButtonTouchHandler.Companion.DIR
 import com.ttop.audiodeck.core.model.player.iconButtonTintTarget
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
-import com.ttop.audiodeck.databinding.FragmentFloatPlayerPlaybackControlsBinding
+import com.ttop.audiodeck.databinding.FragmentCardPlayerPlaybackControlsBinding
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.resources.withAlpha
 
-class FloatPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_float_player_playback_controls) {
+class CardPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_card_player_playback_controls) {
 
-    private var _binding: FragmentFloatPlayerPlaybackControlsBinding? = null
+    private var _binding: FragmentCardPlayerPlaybackControlsBinding? = null
     private val binding get() = _binding!!
 
     override val repeatButton: MaterialButton?
@@ -84,7 +84,7 @@ class FloatPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentFloatPlayerPlaybackControlsBinding.bind(view)
+        _binding = FragmentCardPlayerPlaybackControlsBinding.bind(view)
         setupListeners()
         setViewAction(binding.favorite, NowPlayingAction.ToggleFavoriteState)
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
