@@ -122,6 +122,7 @@ import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
+import com.ttop.audiodeck.util.OPEN_PLAYER_ON_LAUNCH
 import com.ttop.audiodeck.util.PLAY_ON_BLUETOOTH_CONNECT
 import com.ttop.audiodeck.util.PREFERRED_BLUETOOTH_DEVICE
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
@@ -590,6 +591,11 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         //NOW PLAYING
+        findPreference<SwitchPreferenceCompat>(OPEN_PLAYER_ON_LAUNCH)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
         findPreference<SwitchPreferenceCompat>(UNIFIED_NPS)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true

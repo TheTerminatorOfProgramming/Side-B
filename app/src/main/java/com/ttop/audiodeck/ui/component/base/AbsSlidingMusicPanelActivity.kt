@@ -133,6 +133,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     private var playerFragment: AbsPlayerFragment? = null
     private var paletteColor: Int = 0
+    private var isAppStopped = false
 
     var panelState: Int
         get() = bottomSheetBehavior.state
@@ -215,7 +216,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         chooseFragmentForTheme()
         setupNavigationView()
         setupSlidingUpPanel()
-        setupBottomSheet()
+        setupBottomSheet(savedInstanceState)
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
@@ -293,12 +294,20 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         outState.putBoolean(BOTTOM_SHEET_HIDDEN, isBottomSheetHidden)
     }
 
+    override fun onStop() {
+        super.onStop()
+        isAppStopped = true
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onResume() {
         super.onResume()
         Preferences.registerOnSharedPreferenceChangeListener(this)
         if (bottomSheetBehavior.state == STATE_EXPANDED) {
             setMiniPlayerAlphaProgress(1f)
+        } else if (Preferences.openPlayerOnLaunch && isAppStopped && playerViewModel.queue.isNotEmpty()) {
+            isAppStopped = false
+            expandPanel()
         }
     }
 
@@ -322,11 +331,15 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
     }
 
-    private fun setupBottomSheet() {
+    private fun setupBottomSheet(savedInstanceState: Bundle?) {
         bottomSheetBehavior = from(binding.sheetView)
         bottomSheetBehavior.addBottomSheetCallback(bottomSheetCallback)
         bottomSheetBehavior.significantVelocityThreshold = 300
         setMiniPlayerAlphaProgress(0F)
+        if (savedInstanceState == null) {
+            bottomSheetBehavior.state = STATE_COLLAPSED
+            Preferences.panelState = STATE_COLLAPSED
+        }
     }
 
     private fun setupSlidingUpPanel() {

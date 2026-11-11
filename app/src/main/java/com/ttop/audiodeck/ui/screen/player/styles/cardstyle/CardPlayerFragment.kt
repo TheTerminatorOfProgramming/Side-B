@@ -30,9 +30,13 @@ import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
 import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.databinding.FragmentCardPlayerBinding
+import android.content.SharedPreferences
+import androidx.core.view.updateLayoutParams
+import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
+import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.Preferences
 
-class CardPlayerFragment : AbsPlayerFragment(R.layout.fragment_card_player) {
+class CardPlayerFragment : AbsPlayerFragment(R.layout.fragment_card_player), SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var _binding: FragmentCardPlayerBinding? = null
     private val binding get() = _binding!!
@@ -48,6 +52,34 @@ class CardPlayerFragment : AbsPlayerFragment(R.layout.fragment_card_player) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCardPlayerBinding.bind(view)
+        updateControlsHeight()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Preferences.registerOnSharedPreferenceChangeListener(this)
+        updateControlsHeight()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        if (key == DISPLAY_EXTRA_INFO || key == EXTRA_INFO) {
+            view?.post { updateControlsHeight() }
+        }
+    }
+
+    private fun updateControlsHeight() {
+        if (_binding == null) return
+        val heightDp = if (isExtraInfoEnabled()) 320 else 275
+        val heightPx = (heightDp * resources.displayMetrics.density).toInt()
+        binding.playbackControlsFragment.updateLayoutParams {
+            height = heightPx
+        }
+        binding.colorBackground.requestLayout()
     }
 
     override fun onIsFavoriteChanged(isFavorite: Boolean, withAnimation: Boolean) {

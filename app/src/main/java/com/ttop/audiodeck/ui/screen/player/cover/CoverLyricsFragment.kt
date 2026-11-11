@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
@@ -72,19 +72,6 @@ class CoverLyricsFragment : Fragment() {
                                 Intent(requireContext(), SongTagEditorActivity::class.java)
                             tagEditorIntent.putExtra(AbsTagEditorActivity.EXTRA_TARGET, EditTarget.song(playerViewModel.currentSong))
                             startActivity(tagEditorIntent)
-                        },
-                        onCloseClick = {
-                            view?.performHapticFeedback()
-                            Preferences.showLyricsOnCover = !Preferences.showLyricsOnCover
-                        },
-                        onDoubleTap = {
-                            if (Preferences.nowPlayingScreen == NowPlayingScreen.Card) {
-                                view?.performHapticFeedback()
-                                val floatPlayerFrag = generateSequence(parentFragment) { it.parentFragment }
-                                    .filterIsInstance<com.ttop.audiodeck.ui.screen.player.styles.cardstyle.CardPlayerFragment>()
-                                    .firstOrNull()
-                                floatPlayerFrag?.toggleControlsVisibility()
-                            }
                         },
                         onLongPress = {
                             view?.performHapticFeedback()

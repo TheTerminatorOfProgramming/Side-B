@@ -63,6 +63,7 @@ import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.libraries.fastscroll.FastScroller
 import com.ttop.audiodeck.libraries.fastscroll.FastScrollerBuilder
+import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
@@ -325,7 +326,9 @@ fun ViewGroup.createFastScroller(disablePopup: Boolean = false): FastScroller {
         fastScrollerBuilder.setTrackDrawable(trackDrawable)
     }
     if (disablePopup) {
-        fastScrollerBuilder.setPopupTextProvider { _, _ -> "" }
+        fastScrollerBuilder.setPopupTextProvider(object : PopupTextProvider {
+            override fun getPopupText(view: android.view.View, position: Int): CharSequence = ""
+        })
     }
     fastScrollerBuilder.setPadding(0, 10,0,10)
     fastScrollerBuilder.disableScrollbarAutoHide()

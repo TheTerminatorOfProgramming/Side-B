@@ -283,6 +283,8 @@
     <string name="use_lyrically_provider_title">Use Lyrically Provider</string>
 
     <!-- Now playing preferences -->
+    <string name="open_player_on_launch_summary">Open the player screen automatically when launching the app</string>
+    <string name="open_player_on_launch_title">Open Player on Launch</string>
     <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc</string>
     <string name="display_extra_info_title">Display Extra Info</string>
     <string name="scrolling_text_summary">Scrolls track titles when too long to fit. May use slightly more battery</string>

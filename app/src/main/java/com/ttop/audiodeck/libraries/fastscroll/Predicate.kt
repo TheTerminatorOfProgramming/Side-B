@@ -13,11 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.ttop.audiodeck.libraries.fastscroll
 
-package com.ttop.audiodeck.libraries.fastscroll;
-
-@FunctionalInterface
-public interface Predicate<T> {
-
-    boolean test(T t);
+fun interface Predicate<T> {
+    fun test(t: T?): Boolean
 }

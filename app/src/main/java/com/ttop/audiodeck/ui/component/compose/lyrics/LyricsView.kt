@@ -125,14 +125,14 @@ fun LyricsView(
 
     val hapticFeedback = LocalHapticFeedback.current
 
-    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Card
+
 
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(50.dp),
         modifier = modifier
-            .pointerInput(isFloatPlayer) {
+            .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = if (onDoubleTap != null) {
                         { _ -> onDoubleTap() }
@@ -206,7 +206,7 @@ private fun LyricsLineView(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .pointerInput(isFloatPlayer) {
+                .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { onClick() },
                         onDoubleTap = if (onDoubleTap != null) {

@@ -13,15 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.ttop.audiodeck.libraries.fastscroll
 
-package com.ttop.audiodeck.libraries.fastscroll;
+import android.view.View
 
-import android.view.View;
-
-import androidx.annotation.NonNull;
-
-public interface PopupTextProvider {
-
-    @NonNull
-    CharSequence getPopupText(@NonNull View view, int position);
+interface PopupTextProvider {
+    fun getPopupText(view: View, position: Int): CharSequence
 }

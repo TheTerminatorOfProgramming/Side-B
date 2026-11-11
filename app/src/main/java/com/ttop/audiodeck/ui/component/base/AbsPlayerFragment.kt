@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.ui.component.base
 
 import android.animation.AnimatorSet
+
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -170,6 +171,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 }
         }
     }
+
+
 
     @CallSuper
     protected open fun onCreateChildFragments() {

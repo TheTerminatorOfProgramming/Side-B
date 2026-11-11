@@ -90,9 +90,15 @@ fun WaveformSeekBar(
 
         val itemWidth = barWidthPx + barGapPx
         val targetBarCount = if (widthPx > 0f && itemWidth > 0f) {
-            (widthPx / itemWidth).toInt().coerceAtLeast(45)
+            ((widthPx + barGapPx) / itemWidth).toInt().coerceAtLeast(45)
         } else {
             45
+        }
+
+        val actualBarGapPx = if (targetBarCount > 1) {
+            ((widthPx - (targetBarCount * barWidthPx)) / (targetBarCount - 1)).coerceAtLeast(0f)
+        } else {
+            0f
         }
 
         val samples = remember(songId, targetBarCount) {
@@ -153,7 +159,7 @@ fun WaveformSeekBar(
             val progressX = width * currentProgress.coerceIn(0f, 1f)
 
             samples.forEachIndexed { index, amplitude ->
-                val barX = index * (barWidthPx + barGapPx)
+                val barX = index * (barWidthPx + actualBarGapPx)
                 if (barX > width) return@forEachIndexed
 
                 val barHeight = (amplitude.coerceIn(0.05f, 1f) * height).coerceAtLeast(6f)

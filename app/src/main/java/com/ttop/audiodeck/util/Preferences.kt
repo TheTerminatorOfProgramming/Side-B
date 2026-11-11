@@ -401,6 +401,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(UNIFIED_NPS, false)
         set(value) = preferences.edit { putBoolean(UNIFIED_NPS, value) }
 
+    var openPlayerOnLaunch: Boolean
+        get() = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false)
+        set(value) = preferences.edit { putBoolean(OPEN_PLAYER_ON_LAUNCH, value) }
+
     var customColorPrimary: Int
         get() = preferences.getInt(CUSTOM_PRIMARY, "#DC143C".toColorInt())
         set(value) = preferences.edit { putInt(CUSTOM_PRIMARY, value) }
@@ -545,3 +549,4 @@ const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
+const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"

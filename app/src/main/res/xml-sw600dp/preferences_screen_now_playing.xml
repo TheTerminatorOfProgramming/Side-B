@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="open_player_on_launch"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/open_player_on_launch_summary"
+        app:title="@string/open_player_on_launch_title" />
+
     <SwitchPreferenceCompat
         app:defaultValue="false"
         app:iconSpaceReserved="true"

@@ -95,9 +95,15 @@
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
+    <style name="BottomSheetDialogAnimation">
+        <item name="android:windowEnterAnimation">@anim/slide_in_bottom</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_bottom</item>
+    </style>
+
     <!--BOTTOM-SHEET-DIALOG-THEME-->
     <style name="BottomSheetDialogTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/ModalBottomSheetStyle</item>
+        <item name="android:windowAnimationStyle">@style/BottomSheetDialogAnimation</item>
     </style>
 
     <!--ACTION-MODE-STYLE-->
