@@ -20,6 +20,8 @@ package com.ttop.audiodeck.data.repository
 import android.content.Context
 import android.database.Cursor
 import android.provider.MediaStore.Audio.AudioColumns
+import androidx.room.withTransaction
+import com.ttop.audiodeck.core.AudioDeckDatabase
 import com.ttop.audiodeck.data.local.MediaQueryDispatcher
 import com.ttop.audiodeck.data.local.room.HistoryDao
 import com.ttop.audiodeck.data.local.room.HistoryEntity
@@ -74,6 +76,7 @@ class RealSmartRepository(
     private val artistRepository: RealArtistRepository,
     private val historyDao: HistoryDao,
     private val playCountDao: PlayCountDao,
+    private val database: AudioDeckDatabase,
 ) : SmartRepository {
 
     override suspend fun topAlbums(): List<Album> =
@@ -153,11 +156,28 @@ class RealSmartRepository(
         }
     }
 
-    override suspend fun insetOrIncrementPlayCount(song: Song, timePlayed: Long) =
-        playCountDao.insertOrIncrementPlayCount(song, timePlayed)
+    override suspend fun insetOrIncrementPlayCount(song: Song, timePlayed: Long) {
+        database.withTransaction {
+            val playCountEntity = playCountDao.findSongExistInPlayCount(song.id)
+                ?: song.toPlayCount(timePlayed = timePlayed)
 
-    override suspend fun insetOrIncrementSkipCount(song: Song) =
-        playCountDao.insertOrIncrementSkipCount(song)
+            playCountDao.upsertSongInPlayCount(
+                playCountEntity.copy(
+                    playCount = playCountEntity.playCount + 1,
+                    timePlayed = timePlayed
+                )
+            )
+        }
+    }
+
+    override suspend fun insetOrIncrementSkipCount(song: Song) {
+        database.withTransaction {
+            val playCountEntity = playCountDao.findSongExistInPlayCount(song.id)
+                ?: song.toPlayCount()
+
+            playCountDao.upsertSongInPlayCount(playCountEntity.copy(skipCount = playCountEntity.skipCount + 1))
+        }
+    }
 
     override suspend fun clearPlayCount() {
         playCountDao.clearPlayCount()

@@ -228,7 +228,8 @@ private val dataModule = module {
             albumRepository = get(),
             artistRepository = get(),
             historyDao = get(),
-            playCountDao = get()
+            playCountDao = get(),
+            database = get()
         )
     } bind SmartRepository::class
 

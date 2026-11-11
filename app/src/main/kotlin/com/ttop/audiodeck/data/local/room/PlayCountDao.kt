@@ -16,10 +16,7 @@ package com.ttop.audiodeck.data.local.room
 
 import androidx.room.Dao
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Upsert
-import com.ttop.audiodeck.data.mapper.toPlayCount
-import com.ttop.audiodeck.data.model.Song
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -46,26 +43,7 @@ interface PlayCountDao {
     @Query("SELECT * FROM PlayCountEntity WHERE id =:songId LIMIT 1")
     suspend fun findSongExistInPlayCount(songId: Long): PlayCountEntity?
 
-    @Transaction
-    suspend fun insertOrIncrementPlayCount(song: Song, timePlayed: Long) {
-        val playCountEntity = findSongExistInPlayCount(song.id)
-            ?: song.toPlayCount(timePlayed = timePlayed)
 
-        upsertSongInPlayCount(
-            playCountEntity.copy(
-                playCount = playCountEntity.playCount + 1,
-                timePlayed = timePlayed
-            )
-        )
-    }
-
-    @Transaction
-    suspend fun insertOrIncrementSkipCount(song: Song) {
-        val playCountEntity = findSongExistInPlayCount(song.id)
-            ?: song.toPlayCount()
-
-        upsertSongInPlayCount(playCountEntity.copy(skipCount = playCountEntity.skipCount + 1))
-    }
 
     @Query("SELECT * FROM PlayCountEntity WHERE play_count > 0 ORDER BY play_count DESC LIMIT :limit")
     suspend fun playCountSongs(limit: Int = PLAY_COUNT_LIMIT): List<PlayCountEntity>
