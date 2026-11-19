@@ -24,6 +24,14 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
+            app:key="always_show_lyrics"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/always_show_lyrics_summary"
+            app:title="@string/always_show_lyrics_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
             app:key="mini_player_album_colors"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/mini_player_album_colors_summary"

@@ -103,7 +103,12 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         navController?.addOnDestinationChangedListener(this)
         setupPageTransformer()
         setupEventObserver()
-        viewPager.setAllowSwiping(true)
+        if (isShowLyricsOnCover) {
+            viewPager.setAllowSwiping(false)
+            viewPager.setOnTouchListener(null)
+        } else {
+            viewPager.setAllowSwiping(true)
+        }
         Preferences.registerOnSharedPreferenceChangeListener(this)
     }
 
@@ -289,6 +294,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             }
             isShowLyricsOnCover = true
             _binding?.coverLyricsFragment?.isVisible = true
+            viewPager.setAllowSwiping(false)
+            viewPager.setOnTouchListener(null)
 
         }
         callbacks?.onLyricsVisibilityChange(animatorSet, true)
@@ -308,6 +315,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         animatorSet.duration = AUDIODECK_ANIM_TIME
         animatorSet.doOnStart {
             _binding?.viewPager?.isInvisible = false
+            viewPager.setAllowSwiping(true)
+            viewPager.setOnTouchListener(gesturesController)
         }
         animatorSet.doOnEnd {
             coverLyricsFragment?.let { fragment ->

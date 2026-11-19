@@ -12,6 +12,11 @@
         android:icon="@drawable/ic_queue_play_next_24dp"
         app:showAsAction="never"/>
     <item
+        android:id="@+id/action_sync_folder_playlist"
+        android:title="@string/sync_folder_playlist_title"
+        android:icon="@drawable/ic_playlist_add_24dp"
+        app:showAsAction="never"/>
+    <item
         android:title="@string/add_to_label"
         android:icon="@drawable/ic_playlist_add_24dp"
         app:showAsAction="never">

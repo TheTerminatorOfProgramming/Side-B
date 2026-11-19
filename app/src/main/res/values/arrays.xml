@@ -47,22 +47,6 @@
         <item>small</item>
     </string-array>
 
-    <string-array name="pref_recursive_folder_action_entries">
-        <item>@string/action_play</item>
-        <item>@string/action_shuffle_play</item>
-        <item>@string/action_queue_next</item>
-        <item>@string/action_add_to_playing_queue</item>
-        <item>@string/action_add_to_playlist</item>
-    </string-array>
-
-    <string-array name="pref_recursive_folder_action_values">
-        <item>play</item>
-        <item>shuffle_play</item>
-        <item>queue_next</item>
-        <item>queue</item>
-        <item>add_to_playlist</item>
-    </string-array>
-
     <string-array name="pref_rotation_lock_entries">
         <item>@string/disabled</item>
         <item>@string/use_device_rotation</item>

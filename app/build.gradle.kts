@@ -31,6 +31,8 @@ android {
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
         versionName = "3.0.0"
+        buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
+        buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -90,6 +92,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "true")
+            buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "false")
         }
         create("githubRelease") {
             initWith(getByName("release"))

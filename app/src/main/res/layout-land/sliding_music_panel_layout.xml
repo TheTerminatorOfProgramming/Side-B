@@ -41,6 +41,17 @@
 
     </FrameLayout>
 
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/transitionCoverImageView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:clickable="false"
+        android:focusable="false"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:elevation="20dp" />
+
     <com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
         android:id="@+id/navigationView"
         style="@style/Widget.Material3.BottomNavigationView"

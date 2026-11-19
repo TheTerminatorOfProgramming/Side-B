@@ -27,7 +27,9 @@ import com.ttop.audiodeck.data.local.room.PlayCountEntity
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.local.room.SongEntity
+import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.model.*
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.data.model.network.LoginParams
 import com.ttop.audiodeck.data.model.network.LoginState
 import com.ttop.audiodeck.data.model.network.ScrobblingResult
@@ -82,6 +84,7 @@ interface Repository {
     suspend fun updatePlaylist(playlist: PlaylistEntity)
     suspend fun insertSongsInPlaylist(songs: List<SongEntity>)
     suspend fun deleteSongsInPlaylist(songs: List<SongEntity>)
+    suspend fun syncFolderAsPlaylist(folderPath: String, folderName: String, songs: List<Song>): Boolean
     suspend fun deleteSong(songId: Long): Song
     suspend fun deleteSongs(songs: List<Song>)
     fun updatePlaylistsContainingIds(songIds: List<Long>)
@@ -261,6 +264,40 @@ class RealRepository(
 
     override suspend fun deleteSongsInPlaylist(songs: List<SongEntity>) =
         playlistRepository.deleteSongsFromPlaylist(songs)
+
+    override suspend fun syncFolderAsPlaylist(folderPath: String, folderName: String, songs: List<Song>): Boolean {
+        val mappings = Preferences.folderPlaylistMappings.toMutableMap()
+        val existingPlaylistId = mappings[folderPath]
+
+        val isCreated: Boolean
+        val playlistId = if (existingPlaylistId != null) {
+            val existing = try { devicePlaylist(existingPlaylistId) } catch (_: Exception) { null }
+            if (existing != null && existing != Playlist.EmptyPlaylist) {
+                val oldSongs = playlistSongs(existingPlaylistId)
+                if (oldSongs.isNotEmpty()) {
+                    deleteSongsInPlaylist(oldSongs)
+                }
+                isCreated = false
+                existingPlaylistId
+            } else {
+                val newId = createPlaylist(PlaylistEntity(playlistName = folderName))
+                mappings[folderPath] = newId
+                Preferences.folderPlaylistMappings = mappings
+                isCreated = true
+                newId
+            }
+        } else {
+            val newId = createPlaylist(PlaylistEntity(playlistName = folderName))
+            mappings[folderPath] = newId
+            Preferences.folderPlaylistMappings = mappings
+            isCreated = true
+            newId
+        }
+
+        val songEntities = songs.map { it.toSongEntity(playlistId) }
+        insertSongsInPlaylist(songEntities)
+        return isCreated
+    }
 
     override suspend fun deleteSong(songId: Long): Song {
         val song = songRepository.song(songId)

@@ -115,6 +115,11 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        view.isClickable = true
+        view.isFocusable = true
+        view.setOnClickListener {
+            // Consume background touches so they do not fall through to lyrics/cover behind
+        }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { _ ->
                 getLastPlaybackControlsColors()

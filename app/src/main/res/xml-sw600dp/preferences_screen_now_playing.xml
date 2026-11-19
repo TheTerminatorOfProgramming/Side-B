@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
-
     <SwitchPreferenceCompat
-        app:defaultValue="false"
+        app:defaultValue="true"
         app:iconSpaceReserved="true"
         app:key="open_player_on_launch"
         app:layout="@layout/list_item_view_switch"
@@ -17,6 +16,14 @@
         app:layout="@layout/list_item_view_switch"
         app:summary="@string/unified_nps_summary"
         app:title="@string/unified_nps_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="always_show_lyrics"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/always_show_lyrics_summary"
+        app:title="@string/always_show_lyrics_title" />
 
     <SwitchPreferenceCompat
         app:defaultValue="false"

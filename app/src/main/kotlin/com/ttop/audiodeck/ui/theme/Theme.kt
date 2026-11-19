@@ -14,6 +14,7 @@ import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 
 private val lightScheme = lightColorScheme(
     primary = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
@@ -46,9 +47,10 @@ fun AudioDeckTheme(
 ) {
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(App.appContext) }
     val generalTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
+    val isCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
 
     MaterialTheme(
-        typography = defaultTypography,
+        typography = if (isCustomFont) customTypography else defaultTypography,
         colorScheme = when (generalTheme) {
             GeneralTheme.MD3 -> {
                 if (isSystemInDarkTheme()) {

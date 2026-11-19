@@ -346,7 +346,7 @@ private fun WelcomeAppContent(
 
         Spacer(modifier = Modifier.height(36.dp))
 
-        val appName = stringResource(R.string.app_name)
+        val appName = stringResource(R.string.app_name_short)
         val parts = stringResource(R.string.welcome_to_x).split(PLACEHOLDER, limit = 2)
         val beforeName = parts[0].trim()
         val afterName = parts.getOrElse(1) { "" }.trim()
@@ -368,7 +368,7 @@ private fun WelcomeAppContent(
         }
 
         Text(
-            text = appName.take(9),
+            text = appName,
             style = MaterialTheme.typography.displayMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -608,7 +608,11 @@ private fun ControlsStepContent(
             R.string.pause_fade_summary,
             R.drawable.ic_play_circle_24dp
         ),
-        Triple(R.string.crossfade_title, R.string.crossfade_summary, R.drawable.ic_speed_24dp),
+        Triple(
+            R.string.crossfade_title,
+            R.string.crossfade_summary,
+            R.drawable.ic_speed_24dp
+        ),
         Triple(
             R.string.waveform_seekbar_title,
             R.string.waveform_seekbar_summary,
@@ -618,6 +622,16 @@ private fun ControlsStepContent(
             R.string.waveform_progress_title,
             R.string.waveform_progress_summary,
             R.drawable.ic_graphic_eq_24dp
+        ),
+        Triple(
+            R.string.guide_item_lyrics_gesture_title,
+            R.string.guide_item_lyrics_gesture_desc,
+            R.drawable.ic_lyrics_outline_24dp
+        ),
+        Triple(
+            R.string.folder_playlist_sync_guide_title,
+            R.string.folder_playlist_sync_guide_desc,
+            R.drawable.ic_playlist_add_24dp
         )
     )
 

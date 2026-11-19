@@ -97,6 +97,7 @@ import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
+import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
@@ -598,6 +599,14 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<SwitchPreferenceCompat>(UNIFIED_NPS)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(ALWAYS_SHOW_LYRICS)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            if (newValue as Boolean) {
+                Preferences.showLyricsOnCover = true
+            }
             true
         }
 

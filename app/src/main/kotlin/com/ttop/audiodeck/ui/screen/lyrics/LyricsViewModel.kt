@@ -24,6 +24,7 @@ import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
+import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import kotlinx.coroutines.Dispatchers.IO
@@ -63,6 +64,9 @@ class LyricsViewModel(
 
     private val _playerLyricsViewSettings = MutableStateFlow(createViewSettings())
     val playerLyricsViewSettings = _playerLyricsViewSettings.asStateFlow()
+
+    private val _lyricsGestureDoubleTap = MutableStateFlow(preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false))
+    val lyricsGestureDoubleTap = _lyricsGestureDoubleTap.asStateFlow()
 
     private var lyricsJob: Job? = null
 
@@ -277,6 +281,9 @@ class LyricsViewModel(
                 currentSong?.let { song ->
                     updateSong(song, showLoading = false)
                 }
+            }
+            LYRICS_GESTURE_DOUBLE_TAP -> {
+                _lyricsGestureDoubleTap.value = preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false)
             }
         }
     }

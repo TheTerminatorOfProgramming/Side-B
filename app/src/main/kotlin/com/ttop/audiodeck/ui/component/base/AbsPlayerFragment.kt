@@ -76,7 +76,6 @@ import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
@@ -90,10 +89,9 @@ import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController
 import com.ttop.audiodeck.ui.screen.player.PlayerGesturesController.GestureType
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
+import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -184,7 +182,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         gesturesController = PlayerGesturesController(
             context = view.context,
             acceptedGestures = setOf(
-                GestureType.Fling(GestureType.Fling.DIRECTION_UP),
                 GestureType.Fling(GestureType.Fling.DIRECTION_LEFT),
                 GestureType.Fling(GestureType.Fling.DIRECTION_RIGHT)
             ),
@@ -424,6 +421,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     }
 
     override fun gestureDetected(gestureType: GestureType): Boolean {
+        val isDoubleTapLyrics = Preferences.lyricsGestureDoubleTap
         return when (gestureType) {
             is GestureType.Tap -> {
                 view?.performHapticFeedback()
@@ -432,96 +430,22 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             is GestureType.LongPress -> {
                 view?.performHapticFeedback()
-                onQuickActionEvent(NowPlayingAction.Lyrics)
+                !isDoubleTapLyrics && onQuickActionEvent(NowPlayingAction.Lyrics)
             }
 
             is GestureType.DoubleTap -> {
                 when (gestureType.type) {
                     GestureType.DoubleTap.TYPE_LEFT_EDGE -> onQuickActionEvent(NowPlayingAction.SeekBackward)
-
                     GestureType.DoubleTap.TYPE_RIGHT_EDGE -> onQuickActionEvent(NowPlayingAction.SeekForward)
-
-                    GestureType.DoubleTap.TYPE_CENTER -> onQuickActionEvent(NowPlayingAction.ToggleFavoriteState)
-
+                    GestureType.DoubleTap.TYPE_CENTER -> {
+                        view?.performHapticFeedback()
+                        isDoubleTapLyrics && onQuickActionEvent(NowPlayingAction.Lyrics)
+                    }
                     else -> false
                 }
             }
 
-            is GestureType.Fling -> {
-                view?.performHapticFeedback()
-                when (gestureType.direction) {
-                    GestureType.Fling.DIRECTION_LEFT -> {
-                        playerViewModel.seekToNext()
-                        true
-                    }
-
-                    GestureType.Fling.DIRECTION_RIGHT -> {
-                        playerViewModel.seekToPrevious()
-                        true
-                    }
-
-                    GestureType.Fling.DIRECTION_UP -> {
-                        when (Preferences.nowPlayingScreen) {
-                            NowPlayingScreen.Classic -> {
-                                if (requireContext().resources.isTablet) {
-                                    if (!requireContext().resources.isLandscape) {
-                                        goToDestination(
-                                            activity = requireActivity(),
-                                            destinationId = R.id.nav_queue,
-                                            args = QueueFragmentArgs.Builder()
-                                                .setFromPlayer(true)
-                                                .build()
-                                                .toBundle(),
-                                            hidePlayer = false
-                                        )
-                                    }
-                                } else {
-                                    goToDestination(
-                                        activity = requireActivity(),
-                                        destinationId = R.id.nav_queue,
-                                        args = QueueFragmentArgs.Builder()
-                                            .setFromPlayer(true)
-                                            .build()
-                                            .toBundle(),
-                                        hidePlayer = false
-                                    )
-                                }
-                            }
-
-                            NowPlayingScreen.Compact,
-                            NowPlayingScreen.Simple -> {
-                                if (!requireContext().resources.isTablet) {
-                                    goToDestination(
-                                        activity = requireActivity(),
-                                        destinationId = R.id.nav_queue,
-                                        args = QueueFragmentArgs.Builder()
-                                            .setFromPlayer(true)
-                                            .build()
-                                            .toBundle(),
-                                        hidePlayer = false
-                                    )
-                                }
-                            }
-
-                            NowPlayingScreen.Card,
-                            NowPlayingScreen.Full -> {
-                                goToDestination(
-                                    activity = requireActivity(),
-                                    destinationId = R.id.nav_queue,
-                                    args = QueueFragmentArgs.Builder()
-                                        .setFromPlayer(true)
-                                        .build()
-                                        .toBundle(),
-                                    hidePlayer = false
-                                )
-                            }
-                        }
-                        true
-                    }
-
-                    else -> false
-                }
-            }
+            else -> false
         }
     }
 
@@ -671,7 +595,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 if (coverFragment?.isAllowedToLoadLyrics == true) {
                     coverFragment?.toggleLyrics()
                 }
-
                 true
             }
 

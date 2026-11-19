@@ -23,12 +23,9 @@
     <dimen name="list_item_image_size_large">56dp</dimen>
     <dimen name="list_item_image_icon_padding">12dp</dimen>
     <dimen name="list_pref_guideline_begin">56dp</dimen>
-    <dimen name="list_queue_padding_vertical">6dp</dimen>
     <dimen name="grid_item_margin">4dp</dimen>
     <dimen name="grid_item_album_margin">8dp</dimen>
     <dimen name="grid_item_horizontal_margin">16dp</dimen>
-
-    <dimen name="m3e_progress_indicator_animation_speed">2.5dp</dimen>
 
     <dimen name="afs_min_touch_target_size">48dp</dimen>
 

@@ -48,6 +48,11 @@ import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import androidx.lifecycle.lifecycleScope
+import com.ttop.audiodeck.extensions.showToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -171,6 +176,17 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
             item.itemId == android.R.id.home -> {
                 findNavController().navigateUp()
+                true
+            }
+
+            item.itemId == R.id.action_sync_folder_playlist -> {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val isCreated = libraryViewModel.syncFolderAsPlaylist(folder.filePath, folder.fileName, folder.songs)
+                    val messageRes = if (isCreated) R.string.folder_playlist_created else R.string.folder_playlist_synced
+                    withContext(Dispatchers.Main) {
+                        showToast(messageRes)
+                    }
+                }
                 true
             }
 

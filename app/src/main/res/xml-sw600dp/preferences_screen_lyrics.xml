@@ -2,6 +2,14 @@
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="lyrics_gesture_double_tap"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/lyrics_gesture_switch_summary"
+        app:title="@string/lyrics_gesture_switch_title" />
+
     <SeekBarPreference
         android:max="@integer/lyrics_font_size_max"
         app:defaultValue="24"

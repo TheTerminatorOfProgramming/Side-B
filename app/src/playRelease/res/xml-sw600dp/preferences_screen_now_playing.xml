@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="open_player_on_launch"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/open_player_on_launch_summary"
+        app:title="@string/open_player_on_launch_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="unified_nps"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/unified_nps_summary"
+        app:title="@string/unified_nps_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="always_show_lyrics"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/always_show_lyrics_summary"
+        app:title="@string/always_show_lyrics_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="enable_scrolling_text"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/scrolling_text_summary"
+        app:title="@string/scrolling_text_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="true"
+        app:iconSpaceReserved="true"
+        app:key="display_extra_info"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/display_extra_info_summary"
+        app:title="@string/display_extra_info_title" />
+
+    <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
+        app:dependency="display_extra_info"
+        app:iconSpaceReserved="true"
+        app:key="now_playing_extra_info"
+        app:layout="@layout/list_item_view"
+        app:persistent="false"
+        app:summary="@string/select_extra_info_summary"
+        app:title="@string/select_extra_info_title" />
+</PreferenceScreen>

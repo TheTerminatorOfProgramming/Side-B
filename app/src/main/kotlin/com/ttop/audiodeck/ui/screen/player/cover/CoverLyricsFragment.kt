@@ -73,7 +73,7 @@ class CoverLyricsFragment : Fragment() {
                             tagEditorIntent.putExtra(AbsTagEditorActivity.EXTRA_TARGET, EditTarget.song(playerViewModel.currentSong))
                             startActivity(tagEditorIntent)
                         },
-                        onLongPress = {
+                        onToggleLyrics = {
                             view?.performHapticFeedback()
                             Preferences.showLyricsOnCover = !Preferences.showLyricsOnCover
                         }

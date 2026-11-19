@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <Preference
+        app:key="backup_and_restore"
+        app:layout="@layout/list_item_view"
+        app:persistent="false"
+        app:summary="@string/backup_restore_summary"
+        app:title="@string/backup_restore_title" />
+
+    <Preference
+        app:key="about"
+        app:layout="@layout/list_item_view"
+        app:persistent="false"
+        app:summary="@string/about_summary"
+        app:title="@string/about_title" />
+
+</PreferenceScreen>

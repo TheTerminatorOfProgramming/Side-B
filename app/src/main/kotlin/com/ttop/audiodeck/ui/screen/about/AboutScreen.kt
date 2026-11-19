@@ -111,7 +111,7 @@ fun AboutHeader(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.app_name).take(9),
+                text = stringResource(R.string.app_name_short),
                 color = composeColor1,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,

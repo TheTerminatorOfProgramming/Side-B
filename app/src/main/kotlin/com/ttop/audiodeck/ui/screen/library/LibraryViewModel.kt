@@ -435,6 +435,9 @@ class LibraryViewModel(
 
     suspend fun insertSongs(songs: List<SongEntity>) = repository.insertSongsInPlaylist(songs)
 
+    suspend fun syncFolderAsPlaylist(folderPath: String, folderName: String, songs: List<Song>): Boolean =
+        repository.syncFolderAsPlaylist(folderPath, folderName, songs)
+
     private suspend fun checkPlaylistExists(playlistName: String): List<PlaylistEntity> =
         repository.checkPlaylistExists(playlistName)
 

@@ -19,7 +19,6 @@
     <color name="vibrant_shadow_black">#80000000</color>
 
     <color name="icon_bg">#E57373</color>
-    <color name="icon_bg_stable">#b82727</color>
 
     <!-- 300 Named Colors -->
     <color name="maroon">#800000</color>

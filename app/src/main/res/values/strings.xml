@@ -172,9 +172,8 @@
     <string name="volume_label">Volume</string>
 
     <!-- Lyrics viewer -->
-    <string name="action_hide_lyrics">Hide lyrics</string>
-    <string name="action_show_lyrics">Show lyrics</string>
     <string name="action_lyrics_delay">Lyrics delay</string>
+    <string name="action_show_lyrics">Show lyrics</string>
     <string name="choose_lyrics">Choose the type of lyrics</string>
     <string name="download_lyrics">Download lyrics</string>
     <string name="downloaded_lyrics">Downloaded</string>
@@ -283,14 +282,16 @@
     <string name="use_lyrically_provider_title">Use Lyrically Provider</string>
 
     <!-- Now playing preferences -->
-    <string name="open_player_on_launch_summary">Open the player screen automatically when launching the app</string>
-    <string name="open_player_on_launch_title">Open Player on Launch</string>
+    <string name="always_show_lyrics_summary">Hide the album cover to always show the lyrics</string>
+    <string name="always_show_lyrics_title">Always Show Lyrics</string>
     <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc</string>
     <string name="display_extra_info_title">Display Extra Info</string>
     <string name="scrolling_text_summary">Scrolls track titles when too long to fit. May use slightly more battery</string>
     <string name="scrolling_text_title">Enable Scrolling Text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel</string>
     <string name="select_extra_info_title">Extra Info</string>
+    <string name="open_player_on_launch_summary">Open the player screen automatically when launching the app</string>
+    <string name="open_player_on_launch_title">Open Player on Launch</string>
     <string name="unified_nps_summary">Use the same now playing screen for both screens</string>
     <string name="unified_nps_title">Unified Now Playing Screen</string>
 
@@ -590,7 +591,6 @@
     <string name="favorites_label">Favorites</string>
     <string name="file_label">File</string>
     <string name="file_lyrics">File</string>
-    <string name="float_player">Float</string>
     <string name="folders_label">Folders</string>
     <string name="follow_system">Auto</string>
     <string name="follow_system_md3">MD3</string>
@@ -620,6 +620,13 @@
     <string name="guide_item_menu_fab_title">Quick Menu Button</string>
     <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
     <string name="guide_item_queue_title">Playing Queue</string>
+    <string name="guide_item_lyrics_gesture_title">Lyrics Gesture</string>
+    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to show or hide lyrics</string>
+    <string name="sync_folder_playlist_title">Create / Sync Playlist from Folder</string>
+    <string name="folder_playlist_created">Playlist created successfully</string>
+    <string name="folder_playlist_synced">Playlist synced successfully</string>
+    <string name="folder_playlist_sync_guide_title">Folder Playlist Sync</string>
+    <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
     <string name="history_label">History</string>
@@ -848,4 +855,6 @@
     <string name="hide_search_bar_summary">Hide the search bar from the settings screen</string>
     <string name="mini_player_album_colors_title">Mini Player Album Colors</string>
     <string name="mini_player_album_colors_summary">Use album art colors for the mini player background and controls</string>
+    <string name="lyrics_gesture_switch_title">Double Tap for Lyrics</string>
+    <string name="lyrics_gesture_switch_summary">Use double tap instead of long press to show or hide lyrics</string>
 </resources>

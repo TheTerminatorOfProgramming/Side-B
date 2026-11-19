@@ -51,7 +51,7 @@ versioncompare = "1.5.0"
 commons-text = "1.15.0"
 browser = "1.8.0"
 
-datastore = "1.2.0"
+datastore = "1.2.1"
 uiGraphics = "1.11.0"
 
 [libraries]

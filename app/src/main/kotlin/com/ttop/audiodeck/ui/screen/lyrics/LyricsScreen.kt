@@ -152,7 +152,7 @@ fun CoverLyricsScreen(
     playerViewModel: PlayerViewModel = koinActivityViewModel(),
     onEditorClick: () -> Unit,
     onTagClick: () -> Unit,
-    onLongPress: (() -> Unit)? = null,
+    onToggleLyrics: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -169,15 +169,20 @@ fun CoverLyricsScreen(
         initial = PlayerColorScheme.themeColorScheme(context)
     )
 
-
+    val isDoubleTapLyrics by lyricsViewModel.lyricsGestureDoubleTap.collectAsStateWithLifecycle()
 
     PlayerTheme(playerColorScheme) {
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(isDoubleTapLyrics) {
                     detectTapGestures(
-                        onLongPress = { onLongPress?.invoke() }
+                        onDoubleTap = if (isDoubleTapLyrics) {
+                            { _ -> onToggleLyrics?.invoke() }
+                        } else null,
+                        onLongPress = if (!isDoubleTapLyrics) {
+                            { onToggleLyrics?.invoke() }
+                        } else null
                     )
                 }
         ) {
@@ -233,7 +238,12 @@ fun CoverLyricsScreen(
                 onSeekTo = { position ->
                     playerViewModel.seekTo(position)
                 },
-                onLongPress = { onLongPress?.invoke() },
+                onDoubleTap = if (isDoubleTapLyrics) {
+                    { onToggleLyrics?.invoke() }
+                } else null,
+                onLongPress = if (!isDoubleTapLyrics) {
+                    { onToggleLyrics?.invoke() }
+                } else null,
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -509,7 +519,6 @@ private fun LyricsSurface(
     modifier: Modifier = Modifier
 ) {
     val contentColor = contentColor
-    val isFloatPlayer = Preferences.nowPlayingScreen == NowPlayingScreen.Card
 
     Box(
         modifier = modifier

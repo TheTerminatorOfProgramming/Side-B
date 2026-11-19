@@ -24,6 +24,7 @@ import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.edit
 import androidx.core.graphics.toColorInt
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
@@ -134,8 +135,12 @@ object Preferences : KoinComponent {
         }
 
     var showLyricsOnCover: Boolean
-        get() = preferences.getBoolean(LYRICS_ON_COVER, false)
-        set(value) = preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
+        get() = alwaysShowLyrics || preferences.getBoolean(LYRICS_ON_COVER, false)
+        set(value) {
+            if (!alwaysShowLyrics) {
+                preferences.edit { putBoolean(LYRICS_ON_COVER, value) }
+            }
+        }
 
     var alwaysSkipToFirstVocal: Boolean
         get() = preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
@@ -168,8 +173,22 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putInt(CROSSFADE_DURATION, (value / 1000L).toInt()) }
 
     var enablePauseFade: Boolean
-        get() = preferences.getBoolean(ENABLE_PAUSE_FADE, false)
+        get() = preferences.getBoolean(ENABLE_PAUSE_FADE, BuildConfig.ENABLE_PAUSE_FADE)
         set(value) = preferences.edit { putBoolean(ENABLE_PAUSE_FADE, value) }
+
+    var folderPlaylistMappings: Map<String, Long>
+        get() = preferences.getString("folder_playlist_mappings", null)?.let { json ->
+            try {
+                org.json.JSONObject(json).let { obj ->
+                    obj.keys().asSequence().associateWith { obj.getLong(it) }
+                }
+            } catch (_: Exception) { emptyMap() }
+        } ?: emptyMap()
+        set(value) {
+            val obj = org.json.JSONObject()
+            value.forEach { (k, v) -> obj.put(k, v) }
+            preferences.edit { putString("folder_playlist_mappings", obj.toString()) }
+        }
 
     var dashboardKeepAwake: Boolean
         get() = preferences.getBoolean(DASHBOARD_KEEP_AWAKE, true)
@@ -238,7 +257,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, false)
+        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO)
 
     var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -421,6 +440,14 @@ object Preferences : KoinComponent {
         get() = preferences.enumValueByOrdinal(ON_CLEAR_QUEUE_ACTION, QueueClearingBehavior.RemoveAllSongs)
         set(value) = preferences.edit { putInt(ON_CLEAR_QUEUE_ACTION, value.ordinal) }
 
+    var alwaysShowLyrics: Boolean
+        get() = preferences.getBoolean(ALWAYS_SHOW_LYRICS, false)
+        set(value) = preferences.edit { putBoolean(ALWAYS_SHOW_LYRICS, value) }
+
+    var lyricsGestureDoubleTap: Boolean
+        get() = preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false)
+        set(value) = preferences.edit { putBoolean(LYRICS_GESTURE_DOUBLE_TAP, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -550,3 +577,5 @@ const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
+const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
+const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"

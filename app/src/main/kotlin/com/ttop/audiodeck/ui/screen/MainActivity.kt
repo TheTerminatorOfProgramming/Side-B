@@ -9,6 +9,14 @@ import android.provider.MediaStore
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
 import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.lifecycle.lifecycleScope
+import com.ttop.audiodeck.data.mapper.toSongEntity
+import com.ttop.audiodeck.data.model.Folder
+import com.ttop.audiodeck.data.model.Playlist
+import com.ttop.audiodeck.data.repository.Repository
+import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -44,7 +52,6 @@ import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateDialog
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
-import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
@@ -56,6 +63,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     private val updateViewModel: UpdateViewModel by viewModel()
     private val mediaEventBus: MediaEventBus by inject()
+    private val repository: Repository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +71,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         updateTabs()
         setupNavigationController()
+        autoSyncFolderPlaylists()
 
         val shortcutManager = getSystemService<ShortcutManager>()
         shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
@@ -215,6 +224,27 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     animate = true
                 )
             }
+        }
+    }
+
+    private fun autoSyncFolderPlaylists() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val mappings = Preferences.folderPlaylistMappings
+                for ((folderPath, playlistId) in mappings) {
+                    val folder = repository.folderByPath(folderPath)
+                    if (folder != Folder.empty && folder.songs.isNotEmpty()) {
+                        val existing = try { repository.devicePlaylist(playlistId) } catch (_: Exception) { null }
+                        if (existing != null && existing != Playlist.EmptyPlaylist) {
+                            val oldSongs = repository.playlistSongs(playlistId)
+                            if (oldSongs.isNotEmpty()) {
+                                repository.deleteSongsInPlaylist(oldSongs)
+                            }
+                            repository.insertSongsInPlaylist(folder.songs.map { it.toSongEntity(playlistId) })
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
         }
     }
 
