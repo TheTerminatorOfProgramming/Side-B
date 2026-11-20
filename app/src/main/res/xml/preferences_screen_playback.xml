@@ -32,7 +32,7 @@
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
-            app:defaultValue="false"
+            app:defaultValue="true"
             app:iconSpaceReserved="true"
             app:key="enable_pause_fade"
             app:layout="@layout/list_item_view_switch"

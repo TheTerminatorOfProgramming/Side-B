@@ -19,9 +19,11 @@ package com.ttop.audiodeck.ui.component.base
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
+import androidx.annotation.MenuRes
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.isGone
@@ -33,6 +35,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.MediaEventBus
 import com.ttop.audiodeck.core.model.MediaEvent
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.isLandscape
@@ -131,5 +134,38 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                 }
             }
         }
+    }
+
+    protected fun setupToolbarBottomSheet(toolbar: androidx.appcompat.widget.Toolbar, @MenuRes menuRes: Int, onMenuItemSelected: (MenuItem) -> Boolean) {
+        toolbar.setOnMenuItemClickListener { item ->
+            onMenuItemSelected(item)
+        }
+        toolbar.post {
+            val overflowButton = findOverflowButton(toolbar)
+            overflowButton?.setOnClickListener {
+                val fragmentActivity = activity ?: return@setOnClickListener
+                MenuBottomSheetDialog.show(
+                    fragmentActivity.supportFragmentManager,
+                    menuRes,
+                    onPrepareMenu = { _ -> },
+                    onMenuItemSelected = { item -> onMenuItemSelected(item) }
+                )
+            }
+        }
+    }
+
+    private fun findOverflowButton(viewGroup: ViewGroup): View? {
+        for (i in 0 until viewGroup.childCount) {
+            val child = viewGroup.getChildAt(i)
+            if (child.javaClass.name.contains("ActionMenuPresenter\$OverflowMenuButton") ||
+                child.contentDescription == "More options" ||
+                child.javaClass.name.contains("OverflowMenuButton")) {
+                return child
+            }
+            if (child is ViewGroup) {
+                findOverflowButton(child)?.let { return it }
+            }
+        }
+        return null
     }
 }

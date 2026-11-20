@@ -108,6 +108,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentAlbumDetailBinding.bind(view)
         setSupportActionBar(binding.toolbar, "")
+        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_album_detail) { item -> onMenuItemSelected(item) }
         materialSharedAxis(view, prepareTransition = false)
 
         view.applyHorizontalWindowInsets()

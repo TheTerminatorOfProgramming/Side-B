@@ -76,7 +76,7 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
         _binding = FragmentDetailListBinding.bind(view)
         materialSharedAxis(view)
         setSupportActionBar(binding.toolbar)
-
+        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_folder_detail) { item -> onMenuItemSelected(item) }
         view.applyHorizontalWindowInsets()
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {

@@ -18,6 +18,10 @@
 package com.ttop.audiodeck.ui.screen.library.folders
 
 import android.annotation.SuppressLint
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -165,6 +169,18 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                             .observe(viewLifecycleOwner) {
                                 showToast(R.string.scan_finished)
                             }
+                    }
+
+                    R.id.action_sync_folder_playlist -> {
+                        if (file is Folder) {
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                val isCreated = libraryViewModel.syncFolderAsPlaylist(file.filePath, file.fileName, file.songs)
+                                val messageRes = if (isCreated) R.string.folder_playlist_created else R.string.folder_playlist_synced
+                                withContext(Dispatchers.Main) {
+                                    showToast(messageRes)
+                                }
+                            }
+                        }
                     }
 
                     else -> {

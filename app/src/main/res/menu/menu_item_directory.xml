@@ -34,4 +34,9 @@
         android:title="@string/action_scan"
         android:icon="@drawable/ic_restart_alt_24dp"
         app:showAsAction="never"/>
+    <item
+        android:id="@+id/action_sync_folder_playlist"
+        android:title="@string/sync_folder_playlist_title"
+        android:icon="@drawable/ic_playlist_add_24dp"
+        app:showAsAction="never"/>
 </menu>

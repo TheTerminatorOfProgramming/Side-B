@@ -111,6 +111,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentArtistDetailBinding.bind(view)
         setSupportActionBar(binding.toolbar, "")
+        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_artist_detail) { item -> onMenuItemSelected(item) }
         materialSharedAxis(view, prepareTransition = false)
 
         view.applyHorizontalWindowInsets()

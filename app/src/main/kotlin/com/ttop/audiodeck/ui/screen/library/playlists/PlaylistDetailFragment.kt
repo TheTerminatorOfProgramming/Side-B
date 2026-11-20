@@ -101,7 +101,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         view.applyHorizontalWindowInsets()
 
         setSupportActionBar(binding.toolbar)
-
+        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_playlist_detail) { item -> onMenuItemSelected(item) }
         detailViewModel.getPlaylist().observe(viewLifecycleOwner) { playlistWithSongs ->
             playlist = playlistWithSongs
             if (!resources.isTablet) {

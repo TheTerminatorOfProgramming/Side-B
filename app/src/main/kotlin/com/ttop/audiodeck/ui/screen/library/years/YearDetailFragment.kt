@@ -72,8 +72,8 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDetailListBinding.bind(view)
-
         setSupportActionBar(binding.toolbar)
+        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_genre_detail) { item -> onMenuItemSelected(item) }
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()
 

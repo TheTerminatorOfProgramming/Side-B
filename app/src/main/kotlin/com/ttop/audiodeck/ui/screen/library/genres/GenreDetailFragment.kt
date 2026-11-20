@@ -72,7 +72,7 @@ class GenreDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_lis
 
         materialSharedAxis(view)
         setSupportActionBar(binding.toolbar)
-
+        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_genre_detail) { item -> onMenuItemSelected(item) }
         view.applyHorizontalWindowInsets()
 
         binding.collapsingAppBarLayout.title = genre.name

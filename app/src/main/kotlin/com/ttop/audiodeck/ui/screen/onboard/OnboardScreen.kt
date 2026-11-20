@@ -703,6 +703,8 @@ private fun ConfigurationStepContent(
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
+    val backupDirectory by preferences.observeKeyAsState("backup_directory", "")
+    val isBackupFolderSelected = !backupDirectory.isNullOrEmpty()
 
     val backupSelectorLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -731,9 +733,22 @@ private fun ConfigurationStepContent(
     val restoreState by viewModel.restoreState.collectAsStateWithLifecycle()
     RestoreDialog(state = restoreState, onRestart = onRestartRequired)
 
+    LaunchedEffect(Unit) {
+        if (!isBackupFolderSelected) {
+            context.showToast(R.string.select_backup_folder_required)
+        }
+    }
+
     OnboardSurface(
         onBackClick = onBackClick,
-        onContinueClick = onFinish,
+        onContinueClick = {
+            if (isBackupFolderSelected) {
+                onFinish()
+            } else {
+                context.showToast(R.string.select_backup_folder_required)
+            }
+        },
+        canGoForward = isBackupFolderSelected,
         title = stringResource(R.string.initial_configuration_title),
         description = stringResource(R.string.initial_configuration_subtitle),
         modifier = modifier

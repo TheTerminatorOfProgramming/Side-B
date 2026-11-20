@@ -622,11 +622,12 @@
     <string name="guide_item_queue_title">Playing Queue</string>
     <string name="guide_item_lyrics_gesture_title">Lyrics Gesture</string>
     <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to show or hide lyrics</string>
-    <string name="sync_folder_playlist_title">Create / Sync Playlist from Folder</string>
+    <string name="sync_folder_playlist_title">Sync Folder as Playlist</string>
     <string name="folder_playlist_created">Playlist created successfully</string>
     <string name="folder_playlist_synced">Playlist synced successfully</string>
     <string name="folder_playlist_sync_guide_title">Folder Playlist Sync</string>
     <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app</string>
+    <string name="select_backup_folder_required">Please select a backup folder to continue</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
     <string name="history_label">History</string>
