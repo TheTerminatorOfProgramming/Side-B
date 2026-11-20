@@ -506,7 +506,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             listView.isVerticalScrollBarEnabled = false
             if (!isTablet()) {
                 listView.clipToPadding = false
-                listView.updatePadding(bottom = if (Preferences.hideSearchBar) 0 else 56.dp(requireContext()))
+                listView.updatePadding(bottom = if (Preferences.hideSearchBar) 0 else 80.dp(requireContext()))
             } else {
                 listView.updatePadding(bottom = 0)
             }
