@@ -19,6 +19,7 @@ package com.ttop.audiodeck.ui.component.base
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -136,22 +137,43 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
         }
     }
 
-    protected fun setupToolbarBottomSheet(toolbar: androidx.appcompat.widget.Toolbar, @MenuRes menuRes: Int, onMenuItemSelected: (MenuItem) -> Boolean) {
+    protected fun setupToolbarBottomSheet(
+        toolbar: androidx.appcompat.widget.Toolbar,
+        @MenuRes menuRes: Int,
+        onPrepareMenu: ((Menu) -> Unit)? = null,
+        onMenuItemSelected: (MenuItem) -> Boolean
+    ) {
         toolbar.setOnMenuItemClickListener { item ->
             onMenuItemSelected(item)
         }
-        toolbar.post {
-            val overflowButton = findOverflowButton(toolbar)
-            overflowButton?.setOnClickListener {
-                val fragmentActivity = activity ?: return@setOnClickListener
-                MenuBottomSheetDialog.show(
-                    fragmentActivity.supportFragmentManager,
-                    menuRes,
-                    onPrepareMenu = { _ -> },
-                    onMenuItemSelected = { item -> onMenuItemSelected(item) }
-                )
+
+        val layoutListener = object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                val overflowButton = findOverflowButton(toolbar)
+                if (overflowButton != null) {
+                    overflowButton.setOnClickListener {
+                        val fragmentActivity = activity ?: return@setOnClickListener
+                        MenuBottomSheetDialog.show(
+                            fragmentActivity.supportFragmentManager,
+                            menuRes,
+                            onPrepareMenu = { menu ->
+                                onPrepareMenu?.invoke(menu)
+                            },
+                            onMenuItemSelected = { item -> onMenuItemSelected(item) }
+                        )
+                    }
+                }
             }
         }
+        toolbar.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
+        toolbar.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) {
+                try {
+                    toolbar.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
+                } catch (_: Exception) {}
+            }
+        })
     }
 
     private fun findOverflowButton(viewGroup: ViewGroup): View? {

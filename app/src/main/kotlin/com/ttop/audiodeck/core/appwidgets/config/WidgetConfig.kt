@@ -8,12 +8,15 @@ data class WidgetConfig(
     val showControls: Boolean = true,
     val showArtist: Boolean = true,
     val showNavigation: Boolean = true,
+    val transparentBackground: Boolean = false,
+    val showBottomSection: Boolean = true,
     val leading: WidgetAction = WidgetAction.None,
     val trailing: WidgetAction = WidgetAction.None,
     val source: SongSource = SongSource.Recent,
     val page: Int = 0
 ) {
     fun dataNeeds(settings: List<WidgetSetting>): Set<WidgetData> = buildSet {
+        add(WidgetData.Palette)
         for (setting in settings) when (setting) {
             is WidgetSetting.Switch -> if (setting.read(this@WidgetConfig)) {
                 setting.requires?.let(::add)

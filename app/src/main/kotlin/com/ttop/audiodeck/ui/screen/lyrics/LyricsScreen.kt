@@ -285,7 +285,7 @@ fun CoverLyricsScreen(
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(playerColorScheme.primary, CircleShape)
-                        .combinedClickable(
+                        .clickable(
                             interactionSource = interactionSource2,
                             indication = ripple(color = playerColorScheme.primary),
                             onClick = {
@@ -294,8 +294,7 @@ fun CoverLyricsScreen(
                                 hapticFeedback.performHapticFeedback(
                                     if (showDelayControls) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
                                 )
-                            },
-                            onLongClick = {}
+                            }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -316,7 +315,7 @@ fun CoverLyricsScreen(
                     )
                 }
                 var dropdownExpanded by remember { mutableStateOf(false) }
-                val delayOptions = remember { (-500L..500L step 50L).toList() }
+                val delayOptions = remember { (-1000L..1000L step 50L).toList() }
 
                 Column(
                     modifier = Modifier
@@ -352,15 +351,15 @@ fun CoverLyricsScreen(
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         HoldableIconButton(
-                            enabled = delayMs > -500L,
+                            enabled = delayMs > -1000L,
                             containerColor = playerColorScheme.primary,
                             contentColor = playerColorScheme.surface,
                             onClick = {
-                                delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
+                                delayMs = (delayMs - 50L).coerceIn(-1000L, 1000L)
                                 if (isGlobalDelay) {
                                     lyricsViewModel.setGlobalOffset(currentSong, delayMs)
                                 } else {
@@ -368,7 +367,7 @@ fun CoverLyricsScreen(
                                 }
                             },
                             onHold = {
-                                delayMs = (delayMs - 50L).coerceIn(-500L, 500L)
+                                delayMs = (delayMs - 50L).coerceIn(-1000L, 1000L)
                                 if (isGlobalDelay) {
                                     lyricsViewModel.setGlobalOffset(currentSong, delayMs)
                                 } else {
@@ -390,7 +389,7 @@ fun CoverLyricsScreen(
                                         dropdownExpanded = true
                                     }
                                     .padding(horizontal = 14.dp, vertical = 10.dp)
-                                    .width(65.dp),
+                                    .width(75.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -432,11 +431,11 @@ fun CoverLyricsScreen(
                         }
 
                         HoldableIconButton(
-                            enabled = delayMs < 500L,
+                            enabled = delayMs < 1000L,
                             containerColor = playerColorScheme.primary,
                             contentColor = playerColorScheme.surface,
                             onClick = {
-                                delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
+                                delayMs = (delayMs + 50L).coerceIn(-1000L, 1000L)
                                 if (isGlobalDelay) {
                                     lyricsViewModel.setGlobalOffset(currentSong, delayMs)
                                 } else {
@@ -444,7 +443,7 @@ fun CoverLyricsScreen(
                                 }
                             },
                             onHold = {
-                                delayMs = (delayMs + 50L).coerceIn(-500L, 500L)
+                                delayMs = (delayMs + 50L).coerceIn(-1000L, 1000L)
                                 if (isGlobalDelay) {
                                     lyricsViewModel.setGlobalOffset(currentSong, delayMs)
                                 } else {

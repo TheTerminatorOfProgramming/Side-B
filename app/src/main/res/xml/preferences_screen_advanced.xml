@@ -17,6 +17,15 @@
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
+            app:key="navigation_rail_gravity"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/navigation_rail_gravity_summary"
+            app:title="@string/navigation_rail_gravity_title" />
+
+        <SwitchPreferenceCompat
             app:defaultValue="true"
             app:iconSpaceReserved="true"
             app:key="use_app_browser"

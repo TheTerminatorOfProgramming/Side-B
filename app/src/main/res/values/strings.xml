@@ -413,6 +413,10 @@
     <string name="app_widget_grid_desc">Artwork, play &amp; the skip controls in four cells</string>
     <string name="app_widget_library">Library</string>
     <string name="app_widget_library_desc">A grid of covers from a list you choose</string>
+    <string name="app_widget_card_library">Card &amp; Library</string>
+    <string name="app_widget_card_library_desc">Player card on top, scrollable song list in the middle, and recent songs at the bottom</string>
+    <string name="preview_sample_song_title">Sample Song Title</string>
+    <string name="preview_sample_track_title">Another Sample Track</string>
     <string name="app_widget_nothing_playing">Nothing playing</string>
     <string name="app_widget_tap_to_play">Tap to open AudioDeck</string>
     <string name="widget_action_favourite">Favorite</string>
@@ -436,6 +440,12 @@
     <string name="widget_source_recent">Recent</string>
     <string name="widget_source_title">Show</string>
     <string name="widget_trailing_action_title">Right button</string>
+    <string name="widget_transparent_background_title">Transparent Background</string>
+    <string name="widget_transparent_background_summary">Make the widget background transparent</string>
+    <string name="widget_show_bottom_section_title">Show recent section</string>
+    <string name="navigation_rail_gravity_title">Align Navigation Rail to Top</string>
+    <string name="navigation_rail_gravity_summary">Align navigation rail menu items to the top</string>
+    <string name="widget_show_bottom_section_summary">Display the recent songs section at the bottom of the widget</string>
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -512,6 +522,7 @@
     <string name="backup_content_settings">App settings</string>
     <string name="backup_deleted_successfully">Backup deleted successfully</string>
     <string name="backup_failed">Backup failed</string>
+    <string name="backup_folder_selected_successfully">Backup folder selected successfully</string>
     <string name="backup_file_name">File name (optional)</string>
     <string name="backup_recent_list">Recent backups</string>
     <string name="backup_successful">Backup successful!</string>
@@ -627,6 +638,8 @@
     <string name="folder_playlist_synced">Playlist synced successfully</string>
     <string name="folder_playlist_sync_guide_title">Folder Playlist Sync</string>
     <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app</string>
+    <string name="guide_item_nav_rail_gravity_title">Navigation Rail Gravity</string>
+    <string name="guide_item_nav_rail_gravity_desc">Configure navigation rail menu items to align to the top or center in tablet mode</string>
     <string name="select_backup_folder_required">Please select a backup folder to continue</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>

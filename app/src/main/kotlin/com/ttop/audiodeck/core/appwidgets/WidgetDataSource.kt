@@ -13,6 +13,7 @@ import com.ttop.audiodeck.core.palette.PaletteProcessor
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.playback.library.LibraryProvider
+import com.ttop.audiodeck.playback.library.MediaIDs
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -31,9 +32,25 @@ internal object WidgetDataSource : KoinComponent {
     @Volatile
     private var cachedSeed: Pair<Long, Int?>? = null
 
+    @Volatile
+    private var cachedAllSongIds: List<Long>? = null
+
+    @Volatile
+    private var cachedSongTitles: Map<Long, String>? = null
+
+    @Volatile
+    private var cachedSongArtists: Map<Long, String>? = null
+
+    @Volatile
+    private var cachedSongAlbums: Map<Long, String>? = null
+
     fun invalidate() {
         cachedSong = null
         cachedSeed = null
+        cachedAllSongIds = null
+        cachedSongTitles = null
+        cachedSongArtists = null
+        cachedSongAlbums = null
     }
 
     /** Carries the data that [needs] demands */
@@ -42,16 +59,44 @@ internal object WidgetDataSource : KoinComponent {
             .filter { it.requires in needs }
             .associateWith { library.getPlayableSongIds(it.mediaId, LibraryWidget.POOL) }
 
-        val songId = base.songId
-            ?: return base.copy(seedColor = null, isFavorite = false, songIds = songIds)
+        val allSongIds = cachedAllSongIds ?: run {
+            try {
+                val allPlayableIds = library.getPlayableSongIds(MediaIDs.SONGS, Int.MAX_VALUE)
+                val allSongs = allPlayableIds.mapNotNull { id ->
+                    try { repository.songById(id) } catch (_: Exception) { null }
+                }.sortedBy { it.title.lowercase() }
+                val ids = allSongs.map { it.id }
+                val titles = allSongs.associate { it.id to it.title }
+                val artists = allSongs.associate { it.id to it.artistName }
+                val albums = allSongs.associate { it.id to it.albumName }
+                cachedAllSongIds = ids
+                cachedSongTitles = titles
+                cachedSongArtists = artists
+                cachedSongAlbums = albums
+                ids
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
 
-        val song = songFor(songId)
+        val songTitles = cachedSongTitles.orEmpty()
+        val songArtists = cachedSongArtists.orEmpty()
+        val songAlbums = cachedSongAlbums.orEmpty()
+
+        val songId = base.songId
+            ?: return base.copy(seedColor = null, isFavorite = false, songIds = songIds, allSongIds = allSongIds, songTitles = songTitles, songArtists = songArtists, songAlbums = songAlbums)
+
+        val song = try { songFor(songId) } catch (_: Exception) { Song.emptySong }
         return base.copy(
             currentTitle = song.title,
             currentArtist = song.artistName,
-            seedColor = if (WidgetData.Palette in needs) seedColorFor(context, song) else null,
-            isFavorite = WidgetData.Favourite in needs && repository.isSongFavorite(songId),
-            songIds = songIds
+            seedColor = if (WidgetData.Palette in needs && song != Song.emptySong) seedColorFor(context, song) else null,
+            isFavorite = WidgetData.Favourite in needs && song != Song.emptySong && repository.isSongFavorite(songId),
+            songIds = songIds,
+            allSongIds = allSongIds,
+            songTitles = songTitles,
+            songArtists = songArtists,
+            songAlbums = songAlbums
         )
     }
 

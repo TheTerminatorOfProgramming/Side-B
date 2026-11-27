@@ -9,5 +9,6 @@ enum class WidgetData {
 
     RecentSongs,
     FavouriteSongs,
-    TopSongs
+    TopSongs,
+    AllSongs
 }

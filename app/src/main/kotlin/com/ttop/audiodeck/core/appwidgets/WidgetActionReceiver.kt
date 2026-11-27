@@ -34,6 +34,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         var command: String? = null
         when (val action = intent.action) {
+            ACTION_TOGGLE_PLAY_PAUSE -> command = "TOGGLE_PLAY_PAUSE"
             ACTION_TOGGLE_FAVORITE -> command = Playback.TOGGLE_FAVORITE
             ACTION_TOGGLE_SHUFFLE -> command = Playback.TOGGLE_SHUFFLE
             ACTION_CYCLE_REPEAT -> command = Playback.CYCLE_REPEAT
@@ -46,6 +47,14 @@ class WidgetActionReceiver : BroadcastReceiver() {
             try {
                 withSessionController(appContext) { controller ->
                     when (command) {
+                        "TOGGLE_PLAY_PAUSE" -> {
+                            if (controller.isPlaying) {
+                                controller.pause()
+                            } else {
+                                controller.play()
+                            }
+                            WidgetUpdater.refresh(appContext)
+                        }
                         Playback.TOGGLE_FAVORITE,
                         Playback.TOGGLE_SHUFFLE,
                         Playback.CYCLE_REPEAT -> {
@@ -67,11 +76,16 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         else -> {
                             val songId = intent.getLongExtra(EXTRA_SONG_ID, -1L)
                             if (songId != -1L) {
-                                val source = intent.getStringExtra(EXTRA_SONG_SOURCE)
-                                    ?.toEnum<SongSource>() ?: SongSource.Recent
+                                val sourceStr = intent.getStringExtra(EXTRA_SONG_SOURCE) ?: MediaIDs.SONGS
+                                val mediaPathId = if (sourceStr == MediaIDs.SONGS) {
+                                    MediaIDs.getPathId(MediaIDs.SONGS, songId)
+                                } else {
+                                    val source = sourceStr.toEnum<SongSource>() ?: SongSource.Recent
+                                    MediaIDs.getPathId(source.mediaId, songId)
+                                }
 
                                 controller.setMediaItem(
-                                    buildPlayableMediaItem(MediaIDs.getPathId(source.mediaId, songId))
+                                    buildPlayableMediaItem(mediaPathId)
                                 )
                                 controller.prepare()
                                 controller.play()
@@ -116,6 +130,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val EXTRA_SONG_ID = "${PACKAGE_NAME}.extra.SONG_ID"
         const val EXTRA_SONG_SOURCE = "${PACKAGE_NAME}.extra.SONG_SOURCE"
 
+        const val ACTION_TOGGLE_PLAY_PAUSE = "$PACKAGE_NAME.widget.TOGGLE_PLAY_PAUSE"
         const val ACTION_TOGGLE_FAVORITE = "$PACKAGE_NAME.widget.TOGGLE_FAVORITE"
         const val ACTION_TOGGLE_SHUFFLE = "$PACKAGE_NAME.widget.TOGGLE_SHUFFLE"
         const val ACTION_CYCLE_REPEAT = "$PACKAGE_NAME.widget.CYCLE_REPEAT"

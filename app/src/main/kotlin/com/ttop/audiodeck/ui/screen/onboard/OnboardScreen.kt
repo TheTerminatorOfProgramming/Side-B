@@ -116,6 +116,7 @@ import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getNearbyDevicesPermissions
 import com.ttop.audiodeck.extensions.getNotificationsPermission
 import com.ttop.audiodeck.extensions.getStoragePermissions
+import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.observeKeyAsState
@@ -129,6 +130,7 @@ import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import org.koin.androidx.compose.koinViewModel
 
 private const val PLACEHOLDER = "%s"
@@ -243,7 +245,7 @@ fun OnboardScreen(
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.PERMISSIONS, onBackToExit)
+                                goToStep(OnboardStep.CONTROLS, onBackToExit)
                             },
                             onRestartRequired = onRestartRequired
                         )
@@ -577,63 +579,96 @@ private fun ControlsStepContent(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val items = listOf(
-        Triple(
-            R.string.guide_item_miniplayer_title,
-            R.string.guide_item_miniplayer_desc,
-            R.drawable.ic_music_note_24dp
-        ),
-        Triple(
-            R.string.guide_item_menu_fab_title,
-            R.string.guide_item_menu_fab_desc,
-            R.drawable.ic_more_vert_24dp
-        ),
-        Triple(
-            R.string.guide_item_dashboard_title,
-            R.string.guide_item_dashboard_desc,
-            R.drawable.ic_dashboard_24dp
-        ),
-        Triple(
-            R.string.guide_item_queue_title,
-            R.string.guide_item_queue_desc,
-            R.drawable.ic_queue_music_24dp
-        ),
-        Triple(
-            R.string.always_skip_to_first_vocal_title,
-            R.string.always_skip_to_first_vocal_summary,
-            R.drawable.ic_mic_24dp
-        ),
-        Triple(
-            R.string.pause_fade_title,
-            R.string.pause_fade_summary,
-            R.drawable.ic_play_circle_24dp
-        ),
-        Triple(
-            R.string.crossfade_title,
-            R.string.crossfade_summary,
-            R.drawable.ic_speed_24dp
-        ),
-        Triple(
-            R.string.waveform_seekbar_title,
-            R.string.waveform_seekbar_summary,
-            R.drawable.ic_squiggly_seekbar_24dp
-        ),
-        Triple(
-            R.string.waveform_progress_title,
-            R.string.waveform_progress_summary,
-            R.drawable.ic_graphic_eq_24dp
-        ),
-        Triple(
-            R.string.guide_item_lyrics_gesture_title,
-            R.string.guide_item_lyrics_gesture_desc,
-            R.drawable.ic_lyrics_outline_24dp
-        ),
-        Triple(
-            R.string.folder_playlist_sync_guide_title,
-            R.string.folder_playlist_sync_guide_desc,
-            R.drawable.ic_playlist_add_24dp
-        )
-    )
+    val items = remember {
+        buildList {
+            add(
+                Triple(
+                    R.string.guide_item_miniplayer_title,
+                    R.string.guide_item_miniplayer_desc,
+                    R.drawable.ic_music_note_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_menu_fab_title,
+                    R.string.guide_item_menu_fab_desc,
+                    R.drawable.ic_more_vert_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_dashboard_title,
+                    R.string.guide_item_dashboard_desc,
+                    R.drawable.ic_dashboard_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_queue_title,
+                    R.string.guide_item_queue_desc,
+                    R.drawable.ic_queue_music_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.always_skip_to_first_vocal_title,
+                    R.string.always_skip_to_first_vocal_summary,
+                    R.drawable.ic_mic_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.pause_fade_title,
+                    R.string.pause_fade_summary,
+                    R.drawable.ic_play_circle_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.crossfade_title,
+                    R.string.crossfade_summary,
+                    R.drawable.ic_speed_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.waveform_seekbar_title,
+                    R.string.waveform_seekbar_summary,
+                    R.drawable.ic_squiggly_seekbar_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.waveform_progress_title,
+                    R.string.waveform_progress_summary,
+                    R.drawable.ic_graphic_eq_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_lyrics_gesture_title,
+                    R.string.guide_item_lyrics_gesture_desc,
+                    R.drawable.ic_lyrics_outline_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.folder_playlist_sync_guide_title,
+                    R.string.folder_playlist_sync_guide_desc,
+                    R.drawable.ic_playlist_add_24dp
+                )
+            )
+            if (isTablet() || isDeviceFoldable()) {
+                add(
+                    Triple(
+                        R.string.guide_item_nav_rail_gravity_title,
+                        R.string.guide_item_nav_rail_gravity_desc,
+                        R.drawable.ic_grid_24dp
+                    )
+                )
+            }
+        }
+    }
 
     OnboardSurface(
         onBackClick = onBackClick,
@@ -702,6 +737,7 @@ private fun ConfigurationStepContent(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
+    val useCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
     val backupDirectory by preferences.observeKeyAsState("backup_directory", "")
     val isBackupFolderSelected = !backupDirectory.isNullOrEmpty()
@@ -719,7 +755,7 @@ private fun ConfigurationStepContent(
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     context.contentResolver.takePersistableUriPermission(treeUri, flags)
                     preferences.edit { putString("backup_directory", treeUri.toString()) }
-                    context.showToast(R.string.backup_successful)
+                    context.showToast(R.string.backup_folder_selected_successfully)
                 } catch (_: Exception) {
                     context.showToast(R.string.backup_failed)
                 }
@@ -795,13 +831,44 @@ private fun ConfigurationStepContent(
                             .padding(bottom = 8.dp)
                     )
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 1).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 1).shape
+                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
+                )
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.custom_font_title),
+                summary = stringResource(R.string.custom_font_summary),
+                checked = useCustomFont,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    } else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) }
+                },
+                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
                 )
             )
         }

@@ -111,7 +111,15 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentArtistDetailBinding.bind(view)
         setSupportActionBar(binding.toolbar, "")
-        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_artist_detail) { item -> onMenuItemSelected(item) }
+        setupToolbarBottomSheet(
+            binding.toolbar,
+            R.menu.menu_artist_detail,
+            onPrepareMenu = { menu ->
+                menu.findItem(R.id.action_horizontal_albums)?.isChecked = Preferences.horizontalArtistAlbums
+                menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked = Preferences.compactArtistSongView
+                menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
+            }
+        ) { item -> onMenuItemSelected(item) }
         materialSharedAxis(view, prepareTransition = false)
 
         view.applyHorizontalWindowInsets()
@@ -212,7 +220,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         }
         albumGridAdapter = SimpleAlbumAdapter(
             requireActivity(),
-            getArtist().sortedAlbums,
+            if (Preferences.horizontalArtistAlbums) getArtist().sortedAlbums else getArtist().albums,
             R.layout.item_album,
             callback = this
         )
@@ -248,12 +256,13 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         // Wiki
         wikiAdapter = WikiAdapter()
 
-        val spanCount = defaultGridColumns()
-        val layoutManager = GridLayoutManager(requireContext(), spanCount)
+        val targetSpanCount = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+        val layoutManager = GridLayoutManager(requireContext(), targetSpanCount)
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int {
                 val adapterAndPosition = concatAdapter.getWrappedAdapterAndPosition(position)
-                return if (adapterAndPosition.first == albumGridAdapter && !Preferences.horizontalArtistAlbums) 1 else spanCount
+                val currentSpan = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+                return if (adapterAndPosition.first == albumGridAdapter && !Preferences.horizontalArtistAlbums) 1 else currentSpan
             }
         }
 
@@ -287,6 +296,17 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         concatAdapter = ConcatAdapter(config, adapters)
         if (_binding != null) {
             binding.recyclerView.adapter = concatAdapter
+            (binding.recyclerView.layoutManager as? GridLayoutManager)?.let { layoutManager ->
+                val targetSpanCount = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+                layoutManager.spanCount = targetSpanCount
+                layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int): Int {
+                        val adapterAndPosition = concatAdapter.getWrappedAdapterAndPosition(position)
+                        val currentSpan = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+                        return if (adapterAndPosition.first == albumGridAdapter && !Preferences.horizontalArtistAlbums) 1 else currentSpan
+                    }
+                }
+            }
         }
     }
 
@@ -323,7 +343,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         songAdapter.dataSet = artist.sortedSongs
 
         albumHeaderAdapter.updateTitle(albumText)
-        albumGridAdapter.dataSet = artist.sortedAlbums
+        albumGridAdapter.dataSet = if (Preferences.horizontalArtistAlbums) artist.sortedAlbums else artist.albums
 
         albumHorizontalAdapter.updateTitle(albumText)
         (albumHorizontalAdapter.innerAdapter as SimpleAlbumAdapter).dataSet = artist.sortedAlbums
@@ -435,9 +455,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         menuInflater.inflate(R.menu.menu_artist_detail, menu)
-        if (!isLandscape()) {
-            menu.removeItem(R.id.action_search)
-        }
         menu.findItem(R.id.action_horizontal_albums)?.isChecked = Preferences.horizontalArtistAlbums
         menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
         menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked = Preferences.compactArtistSongView
@@ -450,11 +467,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 true
             }
 
-            R.id.action_search -> {
-                goToSearch()
-                true
-            }
-
             R.id.action_play_info -> {
                 goToPlayInfo()
                 true
@@ -464,6 +476,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 val isChecked = !menuItem.isChecked
                 Preferences.horizontalArtistAlbums = isChecked
                 menuItem.isChecked = isChecked
+                albumGridAdapter.dataSet = if (isChecked) getArtist().sortedAlbums else getArtist().albums
                 updateAlbumsVisibility()
                 updateConcatAdapter()
                 true

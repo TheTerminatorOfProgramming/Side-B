@@ -81,6 +81,7 @@ class CardPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_c
 
     private var isFavorite: Boolean = false
     private var popupMenu: PopupMenu? = null
+    private var pendingLyricsVisible: Boolean? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -101,6 +102,11 @@ class CardPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_c
         binding.queueInfo.isSelected = true
 
         setupWaveformSeekBar()
+
+        pendingLyricsVisible?.let {
+            setLyricsMode(it)
+            pendingLyricsVisible = null
+        }
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
@@ -232,6 +238,25 @@ class CardPlayerControlsFragment : AbsPlayerControlsFragment(R.layout.fragment_c
                     it.start()
                 }
             }
+        }
+    }
+
+    internal fun setLyricsMode(lyricsVisible: Boolean) {
+        if (_binding == null) {
+            pendingLyricsVisible = lyricsVisible
+            return
+        }
+        if (lyricsVisible) {
+            binding.favorite.setIconResource(R.drawable.ic_arrow_drop_down_24dp)
+            binding.favorite.setOnClickListener {
+                it.performHapticFeedback()
+                playerFragment?.onHide()
+                (activity as? com.ttop.audiodeck.ui.screen.MainActivity)?.collapsePanel()
+            }
+        } else {
+            val iconRes = if (isFavorite) R.drawable.ic_favorite_24dp else R.drawable.ic_favorite_outline_24dp
+            binding.favorite.setIconResource(iconRes)
+            setViewAction(binding.favorite, NowPlayingAction.ToggleFavoriteState)
         }
     }
 

@@ -5,9 +5,8 @@ import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfigStore
+import com.ttop.audiodeck.core.appwidgets.widget.CardLibraryWidget
 import com.ttop.audiodeck.core.appwidgets.widget.CardWidget
-import com.ttop.audiodeck.core.appwidgets.widget.CircleWidget
-import com.ttop.audiodeck.core.appwidgets.widget.CookieWidget
 import com.ttop.audiodeck.core.appwidgets.widget.GridWidget
 import com.ttop.audiodeck.core.appwidgets.widget.LibraryWidget
 
@@ -34,20 +33,17 @@ abstract class AudioDeckWidgetReceiver : GlanceAppWidgetReceiver() {
 
 class CardWidgetReceiver : AudioDeckWidgetReceiver()
 
-class CircleWidgetReceiver : AudioDeckWidgetReceiver()
-
-class CookieWidgetReceiver : AudioDeckWidgetReceiver()
-
 class GridWidgetReceiver : AudioDeckWidgetReceiver()
 
 class LibraryWidgetReceiver : AudioDeckWidgetReceiver()
 
+class CardLibraryWidgetReceiver : AudioDeckWidgetReceiver()
+
 internal val widgetsByReceiver: Map<String, AudioDeckWidget> = mapOf(
     CardWidgetReceiver::class.java.name to CardWidget(),
-    CircleWidgetReceiver::class.java.name to CircleWidget(),
-    CookieWidgetReceiver::class.java.name to CookieWidget(),
     GridWidgetReceiver::class.java.name to GridWidget(),
-    LibraryWidgetReceiver::class.java.name to LibraryWidget()
+    LibraryWidgetReceiver::class.java.name to LibraryWidget(),
+    CardLibraryWidgetReceiver::class.java.name to CardLibraryWidget()
 )
 
 internal fun widgetFor(receiver: AudioDeckWidgetReceiver): GlanceAppWidget =

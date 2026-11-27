@@ -8,6 +8,7 @@ import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.util.Preferences
 
 class TintedNavigationRailView @JvmOverloads constructor(
     context: Context,
@@ -19,6 +20,7 @@ class TintedNavigationRailView @JvmOverloads constructor(
         if (!isInEditMode) {
             elevation = 0f
             outlineProvider = null
+            menuGravity = if (Preferences.navigationRailGravity) android.view.Gravity.TOP else android.view.Gravity.CENTER
             val iconColor = context.colorControlHighlight()
             val iconColor1 = context.primaryColor()
 

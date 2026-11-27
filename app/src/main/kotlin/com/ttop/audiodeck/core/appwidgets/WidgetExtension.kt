@@ -16,6 +16,7 @@ import androidx.glance.appwidget.action.actionStartActivity as actionStartActivi
 import androidx.glance.appwidget.action.actionStartService
 import com.ttop.audiodeck.core.appwidgets.config.SongSource
 import com.ttop.audiodeck.playback.PlaybackService
+import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.ui.screen.MainActivity
 
 fun playbackAction(context: Context, mediaKeyCode: Int): Action {
@@ -24,6 +25,9 @@ fun playbackAction(context: Context, mediaKeyCode: Int): Action {
     intent.putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, mediaKeyCode))
     return actionStartService(intent, true)
 }
+
+fun togglePlayPauseAction(context: Context): Action =
+    widgetAction(context, WidgetActionReceiver.ACTION_TOGGLE_PLAY_PAUSE)
 
 fun toggleShuffleAction(context: Context): Action =
     widgetAction(context, WidgetActionReceiver.ACTION_TOGGLE_SHUFFLE)
@@ -66,5 +70,18 @@ private fun playSongAction(context: Context, songId: Long, source: SongSource): 
     intent.putExtra(WidgetActionReceiver.EXTRA_SONG_SOURCE, source.name)
     // Distinct data prevents PendingIntent reuse across covers
     intent.data = "audiodeck://widget/play/${source.name}/$songId".toUri()
+    return actionSendBroadcast(intent)
+}
+
+@Composable
+fun GlanceModifier.playLibrarySong(songId: Long): GlanceModifier =
+    clickable(playLibrarySongAction(LocalContext.current, songId))
+
+private fun playLibrarySongAction(context: Context, songId: Long): Action {
+    val intent = Intent(WidgetActionReceiver.ACTION_PLAY_SONG)
+    intent.component = ComponentName(context, WidgetActionReceiver::class.java)
+    intent.putExtra(WidgetActionReceiver.EXTRA_SONG_ID, songId)
+    intent.putExtra(WidgetActionReceiver.EXTRA_SONG_SOURCE, MediaIDs.SONGS)
+    intent.data = "audiodeck://widget/play/songs/$songId".toUri()
     return actionSendBroadcast(intent)
 }

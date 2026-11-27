@@ -105,6 +105,7 @@ class CardPlayerFragment : AbsPlayerFragment(R.layout.fragment_card_player), Sha
     }
 
     override fun onLyricsVisibilityChange(animatorSet: AnimatorSet, lyricsVisible: Boolean) {
+        controlsFragment.setLyricsMode(lyricsVisible)
     }
 
     internal fun toggleControlsVisibility() {

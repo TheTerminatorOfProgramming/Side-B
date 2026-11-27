@@ -14,6 +14,7 @@ import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
+import androidx.core.graphics.createBitmap
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.appwidgets.WidgetColors
@@ -69,6 +70,43 @@ fun WavyProgress(
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             colorFilter = ColorFilter.tint(colors.accent),
+            modifier = GlanceModifier.fillMaxSize()
+        )
+    }
+}
+
+@Composable
+fun WaveformProgress(
+    playbackState: PlaybackState,
+    colors: WidgetColors,
+    trackWidth: Dp,
+    modifier: GlanceModifier = GlanceModifier
+) {
+    val context = LocalContext.current
+    val resources = context.resources
+    val density = resources.displayMetrics.density
+    val widthPx = trackWidth.value.dp(resources).coerceAtLeast(50)
+    val heightPx = TRACK_HEIGHT.value.dp(resources).coerceAtLeast(10)
+
+    val waveform = androidx.compose.runtime.remember(widthPx, heightPx, playbackState.progress) {
+        val drawable = com.ttop.audiodeck.ui.component.views.WaveformProgress().apply {
+            level = (playbackState.progress * 10000).toInt().coerceIn(0, 10000)
+        }
+        val bitmap = createBitmap(widthPx, heightPx)
+        val canvas = android.graphics.Canvas(bitmap)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
+        bitmap
+    }
+
+    Box(
+        modifier = modifier.fillMaxWidth().height(TRACK_HEIGHT),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(waveform),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
             modifier = GlanceModifier.fillMaxSize()
         )
     }

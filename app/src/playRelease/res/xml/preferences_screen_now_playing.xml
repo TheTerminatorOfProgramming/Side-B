@@ -16,6 +16,7 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
+            app:isPreferenceVisible="@bool/is_foldable"
             app:key="unified_nps"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/unified_nps_summary"

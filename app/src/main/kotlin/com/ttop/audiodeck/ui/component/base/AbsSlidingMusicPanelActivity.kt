@@ -97,6 +97,7 @@ import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
+import com.ttop.audiodeck.util.NAVIGATION_RAIL_GRAVITY
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
@@ -652,7 +653,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             CUSTOM_PRIMARY,
             CUSTOM_SURFACE,
-            CUSTOM_HIGHLIGHT -> recreate()
+            CUSTOM_HIGHLIGHT,
+            NAVIGATION_RAIL_GRAVITY -> recreate()
         }
     }
 

@@ -180,12 +180,12 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         binding.bottomSearchCard?.let { card ->
             ViewCompat.setOnApplyWindowInsetsListener(card) { v, windowInsets ->
                 val imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-                val rootBottomMargin = (view.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+                val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
                 v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                     bottomMargin = if (imeInsets.bottom > 0) {
-                        maxOf(16.dp(requireContext()), imeInsets.bottom - rootBottomMargin + 16.dp(requireContext()))
+                        imeInsets.bottom + 16.dp(requireContext())
                     } else {
-                        16.dp(requireContext())
+                        16.dp(requireContext()) + systemBars.bottom
                     }
                 }
                 windowInsets
@@ -433,13 +433,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
     @Suppress("UNCHECKED_CAST")
     override fun onCreateLayoutManager(): RecyclerView.LayoutManager {
-        return if (isTablet()) {
-            LinearLayoutManager(requireContext()).apply {
-                stackFromEnd = true
-            }
-        } else {
-            LinearLayoutManager(requireContext())
-        }
+        return LinearLayoutManager(requireContext())
     }
 
     override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {

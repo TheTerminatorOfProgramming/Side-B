@@ -256,7 +256,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     @Suppress("DEPRECATION")
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
         val isNotificationOrExternal = (intent.action != null && intent.action != Intent.ACTION_MAIN) || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)
-        if (Preferences.openPlayerOnLaunch && isNotificationOrExternal) {
+        if (Preferences.openPlayerOnLaunch && isNotificationOrExternal && playerViewModel.queue.isNotEmpty()) {
             expandPanel()
         }
         when (intent.action) {

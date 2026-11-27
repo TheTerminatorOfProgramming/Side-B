@@ -225,22 +225,18 @@ class PersistentStorage(
      *
      * This operation is debounced to avoid writing too frequently.
      */
-    fun saveState(savePlaylist: Boolean = false) {
+    fun saveState(savePlaylist: Boolean = false, immediate: Boolean = false) {
         // Avoid writing while restoring
         if (restorationState == RestorationState.Restoring)
             return
 
         // Save playlist requests have higher priority
-        if (!savePlaylist && saveJob?.isActive == true)
+        if (!savePlaylist && !immediate && saveJob?.isActive == true)
             return
 
         saveJob?.cancel()
-        saveJob = coroutineScope.launch {
+        if (immediate) {
             try {
-                // Small delay to prevent race conditions (e.g. fast track changes)
-                delay(500.milliseconds)
-
-                // Read player state (on main thread)
                 val repeatMode = player.repeatMode
                 val shuffleModeEnabled = player.shuffleModeEnabled
                 val position = player.currentMediaItemIndex
@@ -251,32 +247,71 @@ class PersistentStorage(
                     else -> null
                 }
 
-                // Write state asynchronously
-                withContext(Dispatchers.IO) {
-                    if (isActive) {
-                        preferences.edit(commit = true) {
-                            putInt(REPEAT_MODE, repeatMode)
-                            putBoolean(SHUFFLE_MODE, shuffleModeEnabled)
-                            putString(SHUFFLE_ORDER, shuffleOrder?.toString())
-                            putInt(LAST_INDEX, position)
-                            putLong(POSITION_IN_TRACK, positionInTrack)
-                        }
+                preferences.edit(commit = true) {
+                    putInt(REPEAT_MODE, repeatMode)
+                    putBoolean(SHUFFLE_MODE, shuffleModeEnabled)
+                    putString(SHUFFLE_ORDER, shuffleOrder?.toString())
+                    putInt(LAST_INDEX, position)
+                    putLong(POSITION_IN_TRACK, positionInTrack)
+                }
 
-                        // Optionally save playlist order
-                        if (savePlaylist) {
-                            val queueItems = mediaItems.mapIndexedNotNull { index, item ->
-                                if (item.mediaMetadata.extras?.getBoolean(RESOLVED_FROM_FILE) != true)
-                                    QueueEntity(id = item.mediaId, order = index)
-                                else null
-                            }
-                            if (isActive) {
-                                queueDao.replaceQueue(queueItems)
-                            }
-                        }
+                if (savePlaylist) {
+                    val queueItems = mediaItems.mapIndexedNotNull { index, item ->
+                        if (item.mediaMetadata.extras?.getBoolean(RESOLVED_FROM_FILE) != true)
+                            QueueEntity(id = item.mediaId, order = index)
+                        else null
+                    }
+                    runBlocking(Dispatchers.IO) {
+                        queueDao.replaceQueue(queueItems)
                     }
                 }
             } catch (e: Throwable) {
-                Log.e(TAG, "Failed to write current state to disk", e)
+                Log.e(TAG, "Failed to write current state immediately", e)
+            }
+        } else {
+            saveJob = coroutineScope.launch {
+                try {
+                    // Small delay to prevent race conditions (e.g. fast track changes)
+                    delay(500.milliseconds)
+
+                    // Read player state (on main thread)
+                    val repeatMode = player.repeatMode
+                    val shuffleModeEnabled = player.shuffleModeEnabled
+                    val position = player.currentMediaItemIndex
+                    val positionInTrack = player.currentPosition
+                    val mediaItems = player.mediaItems
+                    val shuffleOrder = when (val shuffleOrder = player.exoPlayer.shuffleOrder) {
+                        is ImprovedShuffleOrder -> SerializedOrder.serializedFromOrder(shuffleOrder)
+                        else -> null
+                    }
+
+                    // Write state asynchronously
+                    withContext(Dispatchers.IO) {
+                        if (isActive) {
+                            preferences.edit(commit = true) {
+                                putInt(REPEAT_MODE, repeatMode)
+                                putBoolean(SHUFFLE_MODE, shuffleModeEnabled)
+                                putString(SHUFFLE_ORDER, shuffleOrder?.toString())
+                                putInt(LAST_INDEX, position)
+                                putLong(POSITION_IN_TRACK, positionInTrack)
+                            }
+
+                            // Optionally save playlist order
+                            if (savePlaylist) {
+                                val queueItems = mediaItems.mapIndexedNotNull { index, item ->
+                                    if (item.mediaMetadata.extras?.getBoolean(RESOLVED_FROM_FILE) != true)
+                                        QueueEntity(id = item.mediaId, order = index)
+                                    else null
+                                }
+                                if (isActive) {
+                                    queueDao.replaceQueue(queueItems)
+                                }
+                            }
+                        }
+                    }
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Failed to write current state to disk", e)
+                }
             }
         }
     }

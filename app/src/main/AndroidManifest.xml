@@ -205,31 +205,7 @@
                 android:resource="@xml/widget_card_info"/>
         </receiver>
 
-        <receiver
-            android:name=".core.appwidgets.CircleWidgetReceiver"
-            android:label="@string/app_widget_circle"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
 
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_circle_info"/>
-        </receiver>
-
-        <receiver
-            android:name=".core.appwidgets.CookieWidgetReceiver"
-            android:label="@string/app_widget_cookie"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_cookie_info"/>
-        </receiver>
 
         <receiver
             android:name=".core.appwidgets.GridWidgetReceiver"
@@ -255,6 +231,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_library_info"/>
+        </receiver>
+
+        <receiver
+            android:name=".core.appwidgets.CardLibraryWidgetReceiver"
+            android:label="@string/app_widget_card_library"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_card_library_info"/>
         </receiver>
         <!-- End: App Widgets -->
 

@@ -67,6 +67,26 @@ sealed class WidgetSetting(
             write = { config, value -> config.copy(showControls = value) }
         )
 
+        val TransparentBackground = Switch(
+            title = R.string.widget_transparent_background_title,
+            summary = R.string.widget_transparent_background_summary,
+            icon = R.drawable.ic_visibility_off_24dp,
+            key = "TransparentBackground",
+            default = false,
+            read = { it.transparentBackground },
+            write = { config, value -> config.copy(transparentBackground = value) }
+        )
+
+        val ShowBottomSection = Switch(
+            title = R.string.widget_show_bottom_section_title,
+            summary = R.string.widget_show_bottom_section_summary,
+            icon = R.drawable.ic_visibility_off_24dp,
+            key = "ShowBottomSection",
+            default = true,
+            read = { it.showBottomSection },
+            write = { config, value -> config.copy(showBottomSection = value) }
+        )
+
         val ShowArtist = Switch(
             title = R.string.widget_show_artist_title,
             summary = R.string.widget_show_artist_summary,

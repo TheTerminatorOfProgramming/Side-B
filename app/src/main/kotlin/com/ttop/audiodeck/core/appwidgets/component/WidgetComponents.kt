@@ -31,6 +31,7 @@ import com.ttop.audiodeck.core.appwidgets.config.WidgetAction
 import com.ttop.audiodeck.core.appwidgets.cycleRepeatAction
 import com.ttop.audiodeck.core.appwidgets.playbackAction
 import com.ttop.audiodeck.core.appwidgets.toggleFavoriteAction
+import com.ttop.audiodeck.core.appwidgets.togglePlayPauseAction
 import com.ttop.audiodeck.core.appwidgets.toggleShuffleAction
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.appwidgets.WidgetColors
@@ -214,7 +215,7 @@ fun PlayPauseButton(
     val context = LocalContext.current
     WidgetIconButton(
         modifier = modifier,
-        action = playbackAction(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
+        action = togglePlayPauseAction(context),
         backgroundColor = colors.accent,
         iconColor = colors.onAccent,
         icon = if (playbackState.isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp,

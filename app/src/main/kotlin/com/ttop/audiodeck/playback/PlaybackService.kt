@@ -464,6 +464,7 @@ class PlaybackService :
 
     override fun onDestroy() {
         super.onDestroy()
+        persistentStorage.saveState(savePlaylist = true, immediate = true)
         widgets.stop()
 
         eqStateHandler.removeCallbacksAndMessages(null)
@@ -850,7 +851,7 @@ class PlaybackService :
             val currentDurationMs = player.mediaMetadata.durationMs ?: 0
             if (currentDurationMs > 0) {
                 if (!player.currentTimeline.isEmpty) {
-                    persistentStorage.saveState()
+                    persistentStorage.saveState(immediate = true)
                 }
             }
         }

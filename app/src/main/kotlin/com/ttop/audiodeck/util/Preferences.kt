@@ -424,6 +424,18 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false)
         set(value) = preferences.edit { putBoolean(OPEN_PLAYER_ON_LAUNCH, value) }
 
+    var navigationRailGravity: Boolean
+        get() = try {
+            preferences.getBoolean(NAVIGATION_RAIL_GRAVITY, false)
+        } catch (_: ClassCastException) {
+            try {
+                preferences.getString(NAVIGATION_RAIL_GRAVITY, "center") == "top"
+            } catch (_: Exception) {
+                false
+            }
+        }
+        set(value) = preferences.edit { putBoolean(NAVIGATION_RAIL_GRAVITY, value) }
+
     var customColorPrimary: Int
         get() = preferences.getInt(CUSTOM_PRIMARY, "#DC143C".toColorInt())
         set(value) = preferences.edit { putInt(CUSTOM_PRIMARY, value) }
@@ -579,3 +591,4 @@ const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
 const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
 const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"
+const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
