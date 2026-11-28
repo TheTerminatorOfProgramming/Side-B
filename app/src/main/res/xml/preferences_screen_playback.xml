@@ -1,10 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.preference.PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
         app:title="@string/playback_title">
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="play_on_headset_plug"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/play_on_headset_plug_summary"
+            app:title="@string/play_on_headset_plug_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="play_on_bluetooth_connect"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/play_on_bluetooth_connect_summary"
+            app:title="@string/play_on_bluetooth_connect_title" />
+
+        <ListPreference
+            app:defaultValue=""
+            app:iconSpaceReserved="true"
+            app:key="preferred_bluetooth_device"
+            app:layout="@layout/list_item_view"
+            app:summary="@string/preferred_bluetooth_device_summary"
+            app:title="@string/preferred_bluetooth_device_title"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="true"
+            app:key="enable_pause_fade"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/pause_fade_summary"
+            app:title="@string/pause_fade_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="false"
@@ -22,12 +55,6 @@
             app:summary="@string/play_all_songs_when_searching_summary"
             app:title="@string/play_all_songs_when_searching_title" />
 
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/playing_queue_label">
-
         <ListPreference
             android:dialogTitle="@string/queue_next_mode_title"
             app:defaultValue="1"
@@ -38,18 +65,19 @@
             app:title="@string/queue_next_mode_title"
             app:useSimpleSummaryProvider="true" />
 
+        <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
+            app:icon="@drawable/ic_clear_all_24dp"
+            app:key="on_clear_queue_action"
+            app:layout="@layout/list_item_view"
+            app:title="@string/on_clear_queue_title"
+            app:useSimpleSummaryProvider="false" />
+
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:key="clear_queue_on_completion"
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/clear_queue_on_completion_summary"
             app:title="@string/clear_queue_on_completion_title" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/shuffle_mode_header">
 
         <ListPreference
             android:dialogTitle="@string/album_shuffle_mode_title"

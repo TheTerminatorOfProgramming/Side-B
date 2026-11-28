@@ -32,13 +32,6 @@
             app:title="@string/preferred_image_size_title"
             app:useSimpleSummaryProvider="true" />
 
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:isPreferenceVisible="false"
-        app:layout="@layout/preference_category_title"
-        app:title="@string/lastfm_title">
-
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:icon="@drawable/ic_person_24dp"
             app:key="lastfm_login"
@@ -63,13 +56,6 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/lastfm_now_playing_summary"
             app:title="@string/lastfm_now_playing_title" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:isPreferenceVisible="false"
-        app:layout="@layout/preference_category_title"
-        app:title="@string/listenbrainz_title">
 
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:icon="@drawable/ic_person_24dp"

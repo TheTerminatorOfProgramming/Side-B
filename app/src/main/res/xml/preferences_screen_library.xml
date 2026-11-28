@@ -4,7 +4,7 @@
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
-        app:title="@string/general_theme_title">
+        app:title="@string/library_title">
 
         <com.ttop.audiodeck.ui.component.preferences.ThemePreference
             app:key="general_theme"
@@ -12,11 +12,24 @@
             app:persistent="false"
             app:widgetLayout="@layout/preference_widget_general_theme" />
 
-    </PreferenceCategory>
+        <com.ttop.audiodeck.ui.component.preferences.ModernColorPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:key="custom_surface"
+            app:layout="@layout/list_item_view"
+            app:title="@string/custom_surface_title" />
 
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/library_title">
+        <com.ttop.audiodeck.ui.component.preferences.ModernColorPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:key="custom_primary"
+            app:layout="@layout/list_item_view"
+            app:title="@string/custom_primary_title" />
+
+        <com.ttop.audiodeck.ui.component.preferences.ModernColorPreferenceCompat
+            app:iconSpaceReserved="true"
+            app:key="custom_highlight"
+            app:layout="@layout/list_item_view"
+            app:title="@string/custom_highlight_title" />
+
         <com.ttop.audiodeck.ui.component.preferences.CustomDialogPreference
             app:key="library_categories"
             app:layout="@layout/list_item_view"
@@ -24,8 +37,13 @@
             app:summary="@string/library_categories_summary"
             app:title="@string/library_categories_title" />
 
-        <com.ttop.audiodeck.ui.component.preferences.ArtworkShapePreference
-            android:key="view_pager_pref" />
+        <com.ttop.audiodeck.ui.component.preferences.TwoButtonPreference
+            app:defaultValue="true"
+            app:icon="@drawable/ic_folder_24dp"
+            app:key="choose_library_folders"
+            app:layout="@layout/list_item_view_two_buttons"
+            app:summary="@string/choose_library_folders_summary"
+            app:title="@string/choose_library_folders_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="false"
@@ -38,10 +56,10 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:iconSpaceReserved="true"
-            app:key="compact_scrollbar"
+            app:key="hide_search_bar"
             app:layout="@layout/list_item_view_switch"
-            app:summary="@string/compact_scrollbar_summary"
-            app:title="@string/compact_scrollbar_title" />
+            app:summary="@string/hide_search_bar_summary"
+            app:title="@string/hide_search_bar_title" />
 
         <com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
             android:max="30"
@@ -64,55 +82,6 @@
             app:showSeekBarValue="true"
             app:summary="@string/dialog_bottom_radius_summary"
             app:title="@string/dialog_bottom_radius_title" />
-
-        <Preference
-            app:key="scan_media"
-            app:layout="@layout/list_item_view"
-            app:persistent="false"
-            app:summary="@string/scan_media_summary"
-            app:title="@string/scan_media_title" />
-
-        <SwitchPreferenceCompat
-            app:defaultValue="false"
-            app:key="trash_music_files"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/trash_music_summary"
-            app:title="@string/trash_music_title" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/folders_label">
-
-        <MultiSelectListPreference
-            app:entries="@array/pref_recursive_folder_action_entries"
-            app:entryValues="@array/pref_recursive_folder_action_values"
-            app:key="recursive_folder_actions"
-            app:layout="@layout/list_item_view"
-            app:summary="@string/recursive_folder_actions_summary"
-            app:title="@string/recursive_folder_actions_title" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/exclusion_header">
-
-        <com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
-            app:defaultValue="true"
-            app:icon="@drawable/ic_whitelist_24dp"
-            app:key="whitelist_enabled"
-            app:layout="@layout/list_item_view_switch_alt"
-            app:summary="@string/whitelist_summary"
-            app:title="@string/whitelist_title" />
-
-        <com.ttop.audiodeck.ui.component.preferences.SwitchWithButtonPreference
-            app:defaultValue="true"
-            app:icon="@drawable/ic_blacklist_24dp"
-            app:key="blacklist_enabled"
-            app:layout="@layout/list_item_view_switch_alt"
-            app:summary="@string/blacklist_summary"
-            app:title="@string/blacklist_title" />
 
     </PreferenceCategory>
 

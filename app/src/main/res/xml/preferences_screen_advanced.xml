@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
         app:layout="@layout/preference_category_title"
@@ -8,13 +8,22 @@
 
         <ListPreference
             android:dialogTitle="@string/rotation_lock_title"
-            app:defaultValue="sensor"
+            app:defaultValue="unspecified"
             app:entries="@array/pref_rotation_lock_entries"
             app:entryValues="@array/pref_rotation_lock_values"
             app:key="rotation_lock"
             app:layout="@layout/list_item_view"
             app:title="@string/rotation_lock_title"
             app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:isPreferenceVisible="false"
+            app:key="navigation_rail_gravity"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/navigation_rail_gravity_summary"
+            app:title="@string/navigation_rail_gravity_title" />
 
         <SwitchPreferenceCompat
             app:defaultValue="true"
@@ -39,12 +48,6 @@
             app:layout="@layout/list_item_view_switch"
             app:summary="@string/custom_font_summary"
             app:title="@string/custom_font_title" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:layout="@layout/preference_category_title"
-        app:title="@string/danger_zone_header">
 
         <SwitchPreferenceCompat
             app:defaultValue="false"

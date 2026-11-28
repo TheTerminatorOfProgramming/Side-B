@@ -18,8 +18,12 @@
 - [Key Features](#key-features)
 - [Screenshots](#screenshots)
   - [Phone](#phone)
-  - [Large Device Portrait](#large-device-portrait)
-  - [Large Device Landscape](#large-device-landscape)
+  - [Foldable](#foldable)
+    - [Foldable Portrait](#foldable-portrait)
+    - [Foldable Landscape](#foldable-landscape)
+  - [Tablet](#tablet)
+    - [Tablet Portrait](#tablet-portrait)
+    - [Tablet Landscape](#tablet-landscape)
 - [Roadmap](#roadmap)
 - [Credits](#credits)
 - [License](#license)
@@ -51,12 +55,24 @@
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-### Large Device Portrait
+### Foldable
+#### Foldable Portrait
 |<img src="images\3.converted\tablet\portrait\classic.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\compact.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\full.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|
 
-### Large Device Landscape
+#### Foldable Landscape
+|<img src="images\3.converted\tablet\landscape\classic.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\compact.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\full.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\simple.webp" width="200"/>|
+|:-----:	|:-----:	|:-----:	|:-----:	|
+| Classic 	| Compact 	| Full 	| Simple 	|
+
+### Tablet
+#### Tablet Portrait
+|<img src="images\3.converted\tablet\portrait\classic.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\compact.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\full.webp" width="200"/>|<img src="images\3.converted\tablet\portrait\simple.webp" width="200"/>|
+|:-----:	|:-----:	|:-----:	|:-----:	|
+| Classic 	| Compact 	| Full 	| Simple 	|
+
+#### Tablet Landscape
 |<img src="images\3.converted\tablet\landscape\classic.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\compact.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\full.webp" width="200"/>|<img src="images\3.converted\tablet\landscape\simple.webp" width="200"/>|
 |:-----:	|:-----:	|:-----:	|:-----:	|
 | Classic 	| Compact 	| Full 	| Simple 	|

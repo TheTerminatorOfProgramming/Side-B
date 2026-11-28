@@ -28,7 +28,7 @@
             android:layout_height="match_parent"
             android:background="?attr/colorSurface"
             app:defaultNavHost="true"
-            tools:layout="@layout/fragment_home" />
+            tools:layout="@layout/fragment_main_recycler" />
     </LinearLayout>
 
     <FrameLayout

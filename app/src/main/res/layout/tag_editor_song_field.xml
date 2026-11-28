@@ -293,9 +293,12 @@
             android:id="@+id/lyrics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:inputType="textMultiLine"
-            android:maxLines="15"
+            android:gravity="top"
+            android:inputType="textMultiLine|textLongMessage"
+            android:minLines="4"
+            android:maxLines="10"
+            android:scrollbars="vertical"
+            android:nestedScrollingEnabled="true"
             android:textColor="?colorPrimary"
             tools:ignore="Autofill" />
 
@@ -354,8 +357,12 @@
             android:id="@+id/comment"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:inputType="textMultiLine"
+            android:gravity="top"
+            android:inputType="textMultiLine|textLongMessage"
+            android:minLines="3"
+            android:maxLines="6"
+            android:scrollbars="vertical"
+            android:nestedScrollingEnabled="true"
             android:textColor="?colorPrimary"
             tools:ignore="Autofill" />
 

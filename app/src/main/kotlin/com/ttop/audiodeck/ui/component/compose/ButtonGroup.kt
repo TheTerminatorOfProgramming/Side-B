@@ -1,0 +1,82 @@
+package com.ttop.audiodeck.ui.component.compose
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonColors
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlin.collections.forEachIndexed
+import kotlin.collections.lastIndex
+import kotlin.let
+import kotlin.toString
+
+@Composable
+fun <T> ButtonGroup(
+    modifier: Modifier = Modifier,
+    onSelected: (T) -> Unit,
+    buttonItems: List<T>,
+    buttonStateResolver: (T) -> Boolean,
+    buttonIconResolver: @Composable (T, Boolean) -> Painter? = { _, _ -> null },
+    buttonTextResolver: @Composable (T) -> String = { it.toString() },
+    buttonContentPadding: PaddingValues = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+    enabled: Boolean = true,
+    borderColor: Color,
+    buttonColors: ToggleButtonColors
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        buttonItems.forEachIndexed { index, item ->
+            val isChecked = buttonStateResolver(item)
+            val buttonWeight = if (isChecked) 1.5f else 1f
+            FilledTonalToggleButton(
+                enabled = enabled,
+                checked = isChecked,
+                onCheckedChange = { onSelected(item) },
+                contentPadding = buttonContentPadding,
+                border = if (isChecked) BorderStroke(4.dp, borderColor) else null,
+                colors = buttonColors,
+                modifier = Modifier
+                    .weight(buttonWeight)
+                    .semantics { role = Role.RadioButton },
+                shapes =
+                    when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        buttonItems.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+            ) {
+                buttonIconResolver(item, isChecked)?.let {
+                    Icon(
+                        painter = it,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                }
+                Text(
+                    text = buttonTextResolver(item),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}

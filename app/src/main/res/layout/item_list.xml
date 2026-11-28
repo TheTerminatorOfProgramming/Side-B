@@ -4,7 +4,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="12dp"
     android:layout_marginBottom="10dp"
     android:background="@drawable/rect_selector_strong"
     android:clickable="true"
@@ -12,13 +11,30 @@
     android:orientation="horizontal"
     android:padding="4dp">
 
-    <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/image"
+    <FrameLayout
+        android:id="@+id/image_container"
         android:layout_width="73dp"
         android:layout_height="73dp"
-        android:layout_gravity="center_vertical"
-        android:scaleType="centerCrop"
-        tools:src="@tools:sample/avatars" />
+        android:layout_gravity="center_vertical">
+
+        <com.ttop.audiodeck.ui.component.views.AudioDeckShapeableImageView
+            android:id="@+id/image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            tools:src="@tools:sample/avatars" />
+
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/playing_eq_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+    </FrameLayout>
 
     <LinearLayout
         android:id="@+id/title_container"
@@ -77,7 +93,16 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/menu"
         style="@style/MenuButtonStyle"
-        android:layout_gravity="center_vertical" />
+        android:layout_width="32dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center_vertical"
+        android:insetLeft="0dp"
+        android:insetRight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:paddingStart="0dp"
+        android:paddingEnd="0dp"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp" />
 
 </LinearLayout>
-

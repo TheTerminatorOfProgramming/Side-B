@@ -1,10 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
         app:key="experimental"
-        app:layout="@layout/preference_category_title"
+        app:layout="@layout/preference_category_title_summary"
+        app:summary="@string/experimental_summary"
         app:title="@string/experimental_title">
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="enable_crossfade"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/crossfade_summary"
+            app:title="@string/crossfade_title" />
+
+        <com.ttop.audiodeck.ui.component.preferences.CrossfadeSeekBarPreference
+            android:max="10"
+            app:defaultValue="5"
+            app:iconSpaceReserved="true"
+            app:key="crossfade_duration"
+            app:layout="@layout/list_item_view_seekbar"
+            app:min="1"
+            app:showSeekBarValue="true"
+            app:summary="@string/crossfade_duration_summary"
+            app:title="@string/crossfade_duration_title" />
 
     </PreferenceCategory>
 </PreferenceScreen>

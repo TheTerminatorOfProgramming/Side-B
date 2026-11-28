@@ -17,7 +17,7 @@
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
-            app:defaultValue="false"
+            app:defaultValue="true"
             app:iconSpaceReserved="true"
             app:key="rerun_onboard_after_update"
             app:layout="@layout/list_item_view_switch"

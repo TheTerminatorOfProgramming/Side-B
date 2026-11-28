@@ -1,6 +1,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 	<item
+		android:id="@+id/action_dashboard"
+		android:title="@string/dashboard_title"
+		android:icon="@drawable/ic_dashboard_24dp"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_favorite"
 		android:title="@string/action_add_to_favorites"
 		android:icon="@drawable/ic_favorite_outline_24dp"
@@ -14,11 +19,21 @@
 		android:id="@+id/action_style"
 		android:title="@string/now_playing_screen_title"
 		android:icon="@drawable/ic_settings_applications_24dp"
-		app:showAsAction="always"/>
+		app:showAsAction="never"/>
 	<item
 		android:id="@+id/action_equalizer"
 		android:title="@string/equalizer_label"
 		android:icon="@drawable/ic_equalizer_24dp"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_sound_settings"
+		android:title="@string/sound_settings"
+		android:icon="@drawable/ic_volume_up_24dp"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_skip_to_first_vocal"
+		android:title="@string/action_skip_to_first_vocal"
+		android:icon="@drawable/ic_mic_24dp"
 		app:showAsAction="never"/>
 	<item
 		android:id="@+id/action_add_to_playlist"
@@ -27,6 +42,7 @@
 		app:showAsAction="never"/>
 	<item
         android:title="@string/go_to_label"
+		android:icon="@drawable/ic_arrow_forward_24dp"
 		app:showAsAction="never">
 		<menu>
 			<item
@@ -51,13 +67,8 @@
 		android:icon="@drawable/ic_language_24dp"
 		app:showAsAction="never"/>
 	<item
-		android:id="@+id/action_delete_from_device"
-		android:title="@string/action_delete_from_device"
-		android:icon="@drawable/ic_delete_24dp"
-		app:showAsAction="never"/>
-	<item
 		android:id="@+id/action_details"
 		android:title="@string/action_details"
 		android:icon="@drawable/ic_info_24dp"
-		app:showAsAction="always"/>
+		app:showAsAction="never"/>
 </menu>

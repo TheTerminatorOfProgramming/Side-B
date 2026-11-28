@@ -61,6 +61,17 @@
         app:layout_constraintTop_toBottomOf="@+id/text"
         tools:text="@tools:sample/lorem/random" />
 
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/waveformSeekBarView"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="12dp"
+        app:layout_constraintBottom_toTopOf="@id/shuffleButton"
+        app:layout_constraintEnd_toStartOf="@id/songTotalTime"
+        app:layout_constraintStart_toEndOf="@id/songCurrentProgress"
+        app:layout_constraintTop_toBottomOf="@id/songInfo" />
+
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/songCurrentProgress"
         android:layout_width="wrap_content"
@@ -70,22 +81,10 @@
         android:minWidth="40dp"
         android:singleLine="true"
         android:textColor="?android:attr/textColorSecondary"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSlider"
+        app:layout_constraintBottom_toBottomOf="@+id/waveformSeekBarView"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/progressSlider"
+        app:layout_constraintTop_toTopOf="@+id/waveformSeekBarView"
         tools:text="@tools:sample/date/hhmmss" />
-
-    <SeekBar
-        android:id="@+id/progressSlider"
-        style="@style/SquigglySlider"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginVertical="20dp"
-        app:layout_constraintEnd_toStartOf="@id/songTotalTime"
-        app:layout_constraintStart_toEndOf="@id/songCurrentProgress"
-        app:layout_constraintTop_toBottomOf="@id/songInfo"
-        app:layout_constraintBottom_toTopOf="@id/shuffleButton"
-        tools:progress="50" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/songTotalTime"
@@ -96,9 +95,9 @@
         android:minWidth="40dp"
         android:singleLine="true"
         android:textColor="?android:attr/textColorSecondary"
-        app:layout_constraintBottom_toBottomOf="@+id/progressSlider"
+        app:layout_constraintBottom_toBottomOf="@+id/waveformSeekBarView"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/progressSlider"
+        app:layout_constraintTop_toTopOf="@+id/waveformSeekBarView"
         tools:text="@tools:sample/date/hhmmss" />
 
     <com.google.android.material.button.MaterialButton
@@ -120,7 +119,6 @@
         app:icon="@drawable/ic_shuffle_24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@+id/guideline" />
-
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"

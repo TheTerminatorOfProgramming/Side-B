@@ -1,0 +1,231 @@
+package com.ttop.audiodeck.ui.component.base
+
+import android.annotation.SuppressLint
+import android.app.Dialog
+import android.content.DialogInterface
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Bundle
+import android.provider.MediaStore
+import android.view.LayoutInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
+import coil3.Image
+import coil3.SingletonImageLoader
+import coil3.dispose
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import coil3.target.Target
+import coil3.toBitmap
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.ttop.audiodeck.core.sort.sortedByName
+import com.ttop.audiodeck.data.local.EditTarget
+import com.ttop.audiodeck.databinding.ActivityTagEditorBinding
+import com.ttop.audiodeck.extensions.*
+import com.ttop.audiodeck.extensions.resources.iconTint
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.screen.tageditor.TagEditorImageBottomSheet
+import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
+import org.jaudiotagger.tag.reference.GenreTypes
+
+/**
+ * @author Christians M. A. (mardous)
+ */
+abstract class AbsTagEditorActivity : AbsBaseActivity(),
+    View.OnClickListener {
+
+    protected abstract val viewModel: TagEditorViewModel
+
+    protected lateinit var binding: ActivityTagEditorBinding
+    private lateinit var imagePickerLauncher: ActivityResultLauncher<PickVisualMediaRequest>
+    private lateinit var writeRequestLauncher: ActivityResultLauncher<IntentSenderRequest>
+
+    protected fun getEditTarget() =
+        IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, EditTarget::class.java) ?: EditTarget.Empty
+
+    protected abstract val placeholderDrawable: Drawable
+
+    @SuppressLint("InlinedApi")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        imagePickerLauncher =
+            registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { result ->
+                if (result != null) {
+                    loadImageFromFile(result)
+                }
+            }
+        writeRequestLauncher =
+            registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+                if (it.resultCode == RESULT_OK) {
+                    writeTags()
+                }
+            }
+
+        binding = ActivityTagEditorBinding.inflate(layoutInflater)
+        onWrapFieldViews(layoutInflater, binding.editorFieldContainer)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
+
+        binding.root.applyScrollableContentInsets(binding.container)
+        binding.actionSave.applyBottomWindowInsets()
+
+        binding.image.setOnClickListener(this@AbsTagEditorActivity)
+        binding.actionSave.setOnClickListener(this@AbsTagEditorActivity)
+        binding.appBar.setupStatusBarForeground()
+        binding.appBar.isLiftOnScroll = false
+
+        binding.actionSave.backgroundTintList = ColorStateList.valueOf(primaryColor())
+        binding.actionSave.iconTint(surfaceColor())
+    }
+
+    override fun onDestroy() {
+        (binding.image as ImageView).dispose()
+        super.onDestroy()
+    }
+
+    override fun onClick(view: View) {
+        when (view) {
+            binding.image -> selectImage()
+            binding.actionSave -> save()
+        }
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == android.R.id.home) {
+            onBackPressedDispatcher.onBackPressed()
+            return true
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
+    protected abstract fun onWrapFieldViews(inflater: LayoutInflater, parent: ViewGroup)
+
+    protected open fun onDefaultGenreSelection(genre: String) {}
+
+    protected abstract fun downloadOnlineImage()
+
+    protected abstract fun searchOnlineImage()
+
+    protected abstract fun restoreImage()
+
+    protected fun startImagePicker() {
+        imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    protected open fun selectImage() {
+        TagEditorImageBottomSheet.show(supportFragmentManager, isArtist = false) { which ->
+            when (which) {
+                0 -> downloadOnlineImage()
+                1 -> startImagePicker()
+                2 -> searchOnlineImage()
+                3 -> restoreImage()
+                4 -> deleteImage()
+            }
+        }
+    }
+
+    protected open fun deleteImage() {
+        setImageBitmap(null)
+        viewModel.setPictureDeleted(true)
+    }
+
+    protected open fun loadImageFromUrl(url: String?) {
+        SingletonImageLoader.get(this).enqueue(
+            ImageRequest.Builder(this)
+                .data(url)
+                .crossfade(false)
+                .target(imageViewTarget)
+                .build()
+        )
+    }
+
+    protected open fun loadImageFromFile(selectedFileUri: Uri) {
+        SingletonImageLoader.get(this).enqueue(
+            ImageRequest.Builder(this)
+                .data(selectedFileUri)
+                .crossfade(false)
+                .memoryCachePolicy(CachePolicy.READ_ONLY)
+                .target(imageViewTarget)
+                .build()
+        )
+    }
+
+    private val imageViewTarget: Target by lazy {
+        object : coil3.target.ImageViewTarget(binding.image as ImageView) {
+            override fun onError(error: Image?) {
+                super.onError(error)
+                setImageBitmap(null)
+            }
+
+            override fun onSuccess(result: Image) {
+                super.onSuccess(result)
+                val albumArtBitmap = result.toBitmap()
+                setImageBitmap(albumArtBitmap)
+                viewModel.setPictureBitmap(albumArtBitmap)
+            }
+        }
+    }
+
+    protected fun setImageBitmap(bitmap: Bitmap?) {
+        val imgView = binding.image as ImageView
+        if (bitmap == null) {
+            imgView.setImageDrawable(placeholderDrawable)
+        } else {
+            imgView.setImageBitmap(bitmap)
+        }
+    }
+
+    protected open fun save() {
+        hideSoftKeyboard()
+        val pendingIntent = MediaStore.createWriteRequest(contentResolver, viewModel.uris)
+        writeRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+    }
+
+    private fun writeTags() {
+        viewModel.write(this, propertyMap).observe(this) { result ->
+            if (result.isLoading) {
+                binding.actionSave.hide()
+                showToast(com.ttop.audiodeck.R.string.saving_changes)
+            } else {
+                binding.actionSave.show()
+                if (result.isSuccess) {
+                    showToast(com.ttop.audiodeck.R.string.changes_saved_successfully)
+                } else {
+                    showToast(com.ttop.audiodeck.R.string.could_not_save_some_changes)
+                }
+            }
+        }
+    }
+
+    protected abstract val propertyMap: Map<String, String?>
+
+    private val defaultGenreSelector: Dialog by lazy {
+        val titles = GenreTypes.getInstanceOf()
+            .idToValueMap.values.sortedByName { it }.toTypedArray()
+
+        MaterialAlertDialogBuilder(this)
+            .setItems(titles) { _: DialogInterface, i: Int -> onDefaultGenreSelection(titles[i]) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+    }
+
+    protected fun selectDefaultGenre() {
+        defaultGenreSelector.show()
+    }
+
+    companion object {
+        const val EXTRA_TARGET = "extra_target"
+    }
+}

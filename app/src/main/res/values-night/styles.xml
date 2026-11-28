@@ -6,24 +6,4 @@
         <item name="shapeAppearance">?shapeAppearanceCornerLarge</item>
     </style>
 
-    <style name="ModalBottomSheetStyle.EdgeToEdge">
-        <item name="paddingBottomSystemWindowInsets">false</item>
-    </style>
-
-    <style name="BottomSheetDialogTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <item name="bottomSheetStyle">@style/ModalBottomSheetStyle</item>
-    </style>
-
-    <style name="BottomSheetDialogTheme.EdgeToEdge">
-        <item name="bottomSheetStyle">@style/ModalBottomSheetStyle.EdgeToEdge</item>
-    </style>
-
-    <style name="Title.Panel.Size" parent="@style/MaterialAlertDialog.MaterialComponents.Title.Text">
-        <item name="android:textSize">25sp</item>
-    </style>
-
-    <style name="Title.Panel.Center" parent="MaterialAlertDialog.MaterialComponents.Title.Panel">
-        <item name="android:gravity">center_horizontal</item>
-    </style>
-
 </resources>

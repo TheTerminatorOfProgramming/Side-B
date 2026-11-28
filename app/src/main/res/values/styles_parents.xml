@@ -1,19 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="MaterialPopupMenuStyle" parent="Widget.Material3.PopupMenu">
-        <item name="colorControlHighlight">@android:color/transparent</item>
-    </style>
-
-    <style name="MaterialAlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="shapeAppearanceOverlay">@style/CustomDialogShapeAppearance</item>
-    </style>
-
-    <style name="CustomDialogShapeAppearance" parent="ShapeAppearance.Material3.LargeComponent">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">28dp</item>
-    </style>
-
     <style name="CarTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
         <!-- colorPrimaryDark is currently used in Android Auto for:
              - App background

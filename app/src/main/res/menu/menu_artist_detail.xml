@@ -1,39 +1,45 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
       xmlns:app="http://schemas.android.com/apk/res-auto">
-    <item
-        android:id="@+id/action_search"
-        android:icon="@drawable/ic_search_24dp"
-        android:title="@string/search_label"
-        app:showAsAction="ifRoom"/>
+
     <item
         android:id="@+id/action_play_next"
-        android:title="@string/action_queue_next"/>
-    <item android:title="@string/add_to_label">
+        android:title="@string/action_queue_next"
+        android:icon="@drawable/ic_queue_play_next_24dp"/>
+    <item
+        android:title="@string/add_to_label"
+        android:icon="@drawable/ic_playlist_add_24dp">
         <menu>
             <item
                 android:id="@+id/action_add_to_playing_queue"
-                android:title="@string/playing_queue_label"/>
+                android:title="@string/playing_queue_label"
+                android:icon="@drawable/ic_library_add_24dp"/>
             <item
                 android:id="@+id/action_add_to_playlist"
-                android:title="@string/playlist_label"/>
+                android:title="@string/playlist_label"
+                android:icon="@drawable/ic_playlist_add_24dp"/>
         </menu>
     </item>
     <item
         android:id="@+id/action_tag_editor"
-        android:title="@string/action_tag_editor"/>
+        android:title="@string/action_tag_editor"
+        android:icon="@drawable/ic_edit_24dp"/>
     <item
         android:id="@+id/action_play_info"
-        android:title="@string/play_info"/>
+        android:title="@string/play_info"
+        android:icon="@drawable/ic_info_24dp"/>
     <item
         android:id="@+id/action_horizontal_albums"
         android:title="@string/horizontal_albums"
+        android:icon="@drawable/ic_grid_24dp"
         android:checkable="true"/>
     <item
         android:id="@+id/action_toggle_compact_song_view"
         android:title="@string/compact_song_view"
+        android:icon="@drawable/ic_format_size_24dp"
         android:checkable="true"/>
     <item
         android:id="@+id/action_ignore_singles"
         android:title="@string/ignore_singles"
+        android:icon="@drawable/ic_visibility_off_24dp"
         android:checkable="true"/>
 </menu>

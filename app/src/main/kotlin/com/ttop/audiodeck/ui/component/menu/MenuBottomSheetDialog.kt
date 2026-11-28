@@ -1,0 +1,445 @@
+/*
+ * Copyright (c) 2026 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package com.ttop.audiodeck.ui.component.menu
+
+import android.app.Dialog
+import android.graphics.drawable.Drawable
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import androidx.annotation.MenuRes
+import androidx.appcompat.widget.PopupMenu
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.fragment.app.FragmentManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.extensions.resources.colorControlHighlight
+import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import androidx.core.view.get
+
+data class MenuOptionItem(
+    val menuItem: MenuItem,
+    val title: String,
+    val icon: Drawable?,
+    val isEnabled: Boolean,
+    val hasSubMenu: Boolean,
+    val isChecked: Boolean
+)
+
+data class MenuLevelData(
+    val title: String?,
+    val items: List<MenuOptionItem>
+)
+
+class MenuBottomSheetDialog : BottomSheetDialogFragment() {
+
+    var onPrepareMenuListener: ((Menu) -> Unit)? = null
+    var onMenuItemSelectedListener: ((MenuItem) -> Boolean)? = null
+    private var menuResId: Int = 0
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        val resId = arguments?.getInt(ARG_MENU_RES) ?: menuResId
+        val overridePrimaryColor = arguments?.getInt(ARG_PRIMARY_COLOR) ?: 0
+        val overrideSurfaceColor = arguments?.getInt(ARG_SURFACE_COLOR) ?: 0
+        val popupMenu = PopupMenu(requireContext(), View(requireContext()))
+        if (resId != 0) {
+            popupMenu.inflate(resId)
+        }
+        val rootMenu = popupMenu.menu
+        onPrepareMenuListener?.invoke(rootMenu)
+
+        val rootItems = extractItems(rootMenu)
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val defaultScheme = remember { PlayerColorScheme.themeColorScheme(context) }
+                    val scheme = remember(overridePrimaryColor, overrideSurfaceColor) {
+                        if (overridePrimaryColor != 0) {
+                            defaultScheme.copy(
+                                primaryColor = overridePrimaryColor,
+                                surfaceColor = if (overrideSurfaceColor != 0) overrideSurfaceColor else defaultScheme.surfaceColor
+                            )
+                        } else {
+                            defaultScheme
+                        }
+                    }
+                    val primaryColor = scheme.primary
+                    val surfaceColor = scheme.surface
+                    val isFromPlayer = overridePrimaryColor != 0
+
+                    val menuStack = remember {
+                        mutableStateListOf(MenuLevelData(title = null, items = rootItems))
+                    }
+
+                    if (isFromPlayer) {
+                        BottomSheetDialogSurface(
+                            playerColorScheme = scheme,
+                            isFromPlayer = true
+                        ) {
+                            MenuContent(
+                                currentLevel = menuStack.lastOrNull() ?: MenuLevelData(null, emptyList()),
+                                menuStack = menuStack,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                isFromPlayer = true
+                            )
+                        }
+                    } else {
+                        ShuffleBottomSheetDialogSurface {
+                            MenuContent(
+                                currentLevel = menuStack.lastOrNull() ?: MenuLevelData(null, emptyList()),
+                                menuStack = menuStack,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                isFromPlayer = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun MenuContent(
+        currentLevel: MenuLevelData,
+        menuStack: MutableList<MenuLevelData>,
+        primaryColor: Color,
+        surfaceColor: Color,
+        isFromPlayer: Boolean
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp)
+        ) {
+            if (menuStack.size > 1 && currentLevel.title != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (menuStack.size > 1) {
+                                menuStack.removeAt(menuStack.lastIndex)
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_back_24dp),
+                            contentDescription = "Back",
+                            tint = primaryColor
+                        )
+                    }
+                    Text(
+                        text = currentLevel.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor
+                    )
+                }
+            }
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 450.dp)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(currentLevel.items) { option ->
+                    MenuGridItem(
+                        option = option,
+                        primaryColor = primaryColor,
+                        surfaceColor = surfaceColor,
+                        isFromPlayer = isFromPlayer,
+                        onClick = {
+                            if (option.hasSubMenu && option.menuItem.subMenu != null) {
+                                val subMenu = option.menuItem.subMenu!!
+                                val subItems = extractItems(subMenu)
+                                menuStack.add(
+                                    MenuLevelData(
+                                        title = option.title,
+                                        items = subItems
+                                    )
+                                )
+                            } else {
+                                dismiss()
+                                onMenuItemSelectedListener?.invoke(option.menuItem)
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun MenuGridItem(
+        option: MenuOptionItem,
+        primaryColor: Color,
+        surfaceColor: Color,
+        isFromPlayer: Boolean,
+        onClick: () -> Unit
+    ) {
+        val context = LocalContext.current
+        val iconRes = resolveFallbackIconRes(option.menuItem.itemId)
+        val gridNumberText = when (option.menuItem.itemId) {
+            R.id.action_grid_size_1 -> "1"
+            R.id.action_grid_size_2 -> "2"
+            R.id.action_grid_size_3 -> "3"
+            R.id.action_grid_size_4 -> "4"
+            R.id.action_grid_size_5 -> "5"
+            R.id.action_grid_size_6 -> "6"
+            R.id.action_grid_size_7 -> "7"
+            R.id.action_grid_size_8 -> "8"
+            else -> null
+        }
+
+        val itemBgColor = if (isFromPlayer) {
+            primaryColor.copy(alpha = 0.12f)
+        } else {
+            Color(context.colorControlHighlight())
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (option.isChecked) primaryColor else itemBgColor,
+                onClick = onClick,
+                enabled = option.isEnabled,
+                modifier = Modifier.size(52.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (gridNumberText != null) {
+                        Text(
+                            text = gridNumberText,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (option.isChecked) surfaceColor else primaryColor
+                        )
+                    } else if (option.icon != null) {
+                        val bitmap = remember(option.icon) { option.icon.toBitmap() }
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = option.title,
+                            colorFilter = ColorFilter.tint(if (option.isChecked) surfaceColor else primaryColor),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else if (iconRes != 0) {
+                        val drawable = remember(iconRes, context) {
+                            try {
+                                androidx.core.content.ContextCompat.getDrawable(context, iconRes)
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                        val bitmap = remember(drawable) {
+                            try {
+                                drawable?.toBitmap()
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = option.title,
+                                colorFilter = ColorFilter.tint(if (option.isChecked) surfaceColor else primaryColor),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_music_note_24dp),
+                                contentDescription = option.title,
+                                tint = if (option.isChecked) surfaceColor else primaryColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_music_note_24dp),
+                            contentDescription = option.title,
+                            tint = if (option.isChecked) surfaceColor else primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = option.title,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (option.isEnabled) primaryColor else primaryColor.copy(alpha = 0.38f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+
+    private fun resolveFallbackIconRes(itemId: Int): Int {
+        return when (itemId) {
+            R.id.action_sort_order_name -> R.drawable.ic_sort_by_az_24dp
+            R.id.action_sort_order_artist -> R.drawable.ic_artist_24dp
+            R.id.action_sort_order_album -> R.drawable.ic_album_24dp
+            R.id.action_sort_order_year -> R.drawable.ic_event_24dp
+            R.id.action_sort_order_file_name -> R.drawable.file
+            R.id.action_sort_order_descending -> R.drawable.ic_sort_descending_24dp
+            R.id.action_shuffle -> R.drawable.ic_shuffle_24dp
+            R.id.action_shuffle_advanced -> R.drawable.ic_instant_mix_24dp
+            R.id.action_favorite -> R.drawable.ic_favorite_outline_24dp
+            R.id.action_dashboard -> R.drawable.ic_dashboard_24dp
+            R.id.action_sleep_timer -> R.drawable.ic_timer_24dp
+            R.id.action_style -> R.drawable.ic_settings_applications_24dp
+            R.id.action_equalizer -> R.drawable.ic_equalizer_24dp
+            R.id.action_sound_settings -> R.drawable.ic_equalizer_24dp
+            R.id.action_add_to_playlist -> R.drawable.ic_playlist_add_24dp
+            R.id.action_play_next -> R.drawable.ic_queue_play_next_24dp
+            R.id.action_add_to_playing_queue -> R.drawable.ic_library_add_24dp
+            R.id.action_go_to_album -> R.drawable.ic_album_24dp
+            R.id.action_go_to_artist -> R.drawable.ic_artist_24dp
+            R.id.action_go_to_genre -> R.drawable.ic_library_music_24dp
+            R.id.action_tag_editor -> R.drawable.ic_edit_24dp
+            R.id.action_web_search -> R.drawable.ic_language_24dp
+            R.id.action_details -> R.drawable.ic_info_24dp
+            R.id.action_share -> R.drawable.ic_share_24dp
+            R.id.action_delete_playlist -> R.drawable.ic_delete_24dp
+            else -> 0
+        }
+    }
+
+    private fun extractItems(menu: Menu): List<MenuOptionItem> {
+        val items = mutableListOf<MenuOptionItem>()
+        for (i in 0 until menu.size()) {
+            val item = menu[i]
+            if (item.isVisible) {
+                items.add(
+                    MenuOptionItem(
+                        menuItem = item,
+                        title = item.title?.toString() ?: "",
+                        icon = item.icon,
+                        isEnabled = item.isEnabled,
+                        hasSubMenu = item.hasSubMenu() && List(item.subMenu?.size() ?: 0) { item.subMenu!![it] }.any { it.isVisible },
+                        isChecked = item.isChecked
+                    )
+                )
+            }
+        }
+        return items
+    }
+
+    companion object {
+        private const val ARG_MENU_RES = "arg_menu_res"
+        private const val ARG_PRIMARY_COLOR = "arg_primary_color"
+        private const val ARG_SURFACE_COLOR = "arg_surface_color"
+
+        fun show(
+            fragmentManager: FragmentManager,
+            @MenuRes menuRes: Int,
+            overridePrimaryColor: Int = 0,
+            overrideSurfaceColor: Int = 0,
+            primaryColor: Int = overridePrimaryColor,
+            surfaceColor: Int = overrideSurfaceColor,
+            onPrepareMenu: ((Menu) -> Unit)? = null,
+            onMenuItemSelected: ((MenuItem) -> Boolean)? = null
+        ): MenuBottomSheetDialog {
+            val resolvedPrimary = if (primaryColor != 0) primaryColor else overridePrimaryColor
+            val resolvedSurface = if (surfaceColor != 0) surfaceColor else overrideSurfaceColor
+            val dialog = MenuBottomSheetDialog().apply {
+                arguments = Bundle().apply {
+                    putInt(ARG_MENU_RES, menuRes)
+                    putInt(ARG_PRIMARY_COLOR, resolvedPrimary)
+                    putInt(ARG_SURFACE_COLOR, resolvedSurface)
+                }
+                onPrepareMenuListener = onPrepareMenu
+                onMenuItemSelectedListener = onMenuItemSelected
+            }
+            dialog.show(fragmentManager, "MENU_BOTTOM_SHEET")
+            return dialog
+        }
+    }
+}

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="lyrics_gesture_double_tap"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/lyrics_gesture_switch_summary"
+        app:title="@string/lyrics_gesture_switch_title" />
+
+    <SeekBarPreference
+        android:max="@integer/lyrics_font_size_max"
+        app:defaultValue="24"
+        app:icon="@drawable/ic_format_size_24dp"
+        app:isPreferenceVisible="@bool/is_foldable"
+        app:key="synced_lyrics_font_size"
+        app:layout="@layout/list_item_view_seekbar"
+        app:min="@integer/lyrics_font_size_min"
+        app:showSeekBarValue="true"
+        app:summary="@string/synced_font_size_summary"
+        app:title="@string/synced_font_size_title" />
+
+    <SeekBarPreference
+        android:max="@integer/lyrics_font_size_max"
+        app:defaultValue="24"
+        app:icon="@drawable/ic_format_size_24dp"
+        app:isPreferenceVisible="@bool/is_foldable"
+        app:key="unsynced_lyrics_font_size"
+        app:layout="@layout/list_item_view_seekbar"
+        app:min="@integer/lyrics_font_size_min"
+        app:showSeekBarValue="true"
+        app:summary="@string/unsynced_font_size_summary"
+        app:title="@string/unsynced_font_size_title" />
+
+    <SeekBarPreference
+        android:max="@integer/lyrics_font_size_max"
+        app:defaultValue="30"
+        app:icon="@drawable/ic_format_size_24dp"
+        app:isPreferenceVisible="@bool/is_foldable"
+        app:key="synced_lyrics_font_size_foldable"
+        app:layout="@layout/list_item_view_seekbar"
+        app:min="@integer/lyrics_font_size_min"
+        app:showSeekBarValue="true"
+        app:summary="@string/synced_font_size_summary"
+        app:title="@string/synced_font_size_title" />
+
+    <SeekBarPreference
+        android:max="@integer/lyrics_font_size_max"
+        app:defaultValue="30"
+        app:icon="@drawable/ic_format_size_24dp"
+        app:isPreferenceVisible="@bool/is_foldable"
+        app:key="unsynced_lyrics_font_size_foldable"
+        app:layout="@layout/list_item_view_seekbar"
+        app:min="@integer/lyrics_font_size_min"
+        app:showSeekBarValue="true"
+        app:summary="@string/unsynced_font_size_summary"
+        app:title="@string/unsynced_font_size_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="mark_instrumental_tracks_by_title"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/detect_instrumental_tracks_summary"
+        app:title="@string/detect_instrumental_tracks_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="true"
+        app:iconSpaceReserved="true"
+        app:key="force_utf8_encoding_for_lyrics"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/treat_all_lyrics_files_as_utf8_summary"
+        app:title="@string/treat_all_lyrics_files_as_utf8_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="always_skip_to_first_vocal"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/always_skip_to_first_vocal_summary"
+        app:title="@string/always_skip_to_first_vocal_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="lrclib_enabled"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/use_lrclib_provider_summary"
+        app:title="@string/use_lrclib_provider_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="betterlyrics_enabled"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/use_betterlyrics_provider_summary"
+        app:title="@string/use_betterlyrics_provider_title" />
+
+    <SwitchPreferenceCompat
+        app:defaultValue="false"
+        app:iconSpaceReserved="true"
+        app:key="lyrically_enabled"
+        app:layout="@layout/list_item_view_switch"
+        app:summary="@string/use_lyrically_provider_summary"
+        app:title="@string/use_lyrically_provider_title" />
+
+    <Preference
+        app:icon="@drawable/ic_delete_24dp"
+        app:key="clear_lyrics"
+        app:layout="@layout/list_item_view"
+        app:summary="@string/delete_downloaded_lyrics_summary"
+        app:title="@string/delete_downloaded_lyrics_title" />
+
+</androidx.preference.PreferenceScreen>

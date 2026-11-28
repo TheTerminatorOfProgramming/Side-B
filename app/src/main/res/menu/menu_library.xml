@@ -4,6 +4,7 @@
     <item
         android:id="@+id/action_grid_size"
         android:title="@string/action_grid_size"
+        android:icon="@drawable/ic_grid_24dp"
         app:showAsAction="never">
         <menu>
             <group android:checkableBehavior="single">
@@ -37,27 +38,28 @@
     <item
         android:id="@+id/action_view_type"
         android:title="@string/action_view_type"
-        app:showAsAction="never">
+        android:icon="@drawable/ic_image_24dp">
         <menu>
-            <group>
+            <group android:checkableBehavior="single">
                 <item
                     android:id="@+id/action_view_type_normal"
                     android:title="@string/view_type_normal"
-                    app:showAsAction="never"/>
+                    android:icon="@drawable/ic_visibility_24dp" />
                 <item
                     android:id="@+id/action_view_type_card"
                     android:title="@string/view_type_card"
-                    app:showAsAction="never"/>
+                    android:icon="@drawable/ic_image_24dp" />
                 <item
                     android:id="@+id/action_view_type_colored_card"
                     android:title="@string/view_type_colored_card"
-                    app:showAsAction="never"/>
+                    android:icon="@drawable/ic_palette_24dp" />
             </group>
         </menu>
     </item>
     <item
         android:id="@+id/action_sort_order"
         android:title="@string/action_sort_order"
+        android:icon="@drawable/ic_sort_24dp"
         app:showAsAction="never">
         <menu>
         </menu>
@@ -65,16 +67,19 @@
     <item
         android:id="@+id/action_shuffle_menu"
         android:title="@string/shuffle_menu_action"
+        android:icon="@drawable/ic_shuffle_24dp"
         app:showAsAction="never">
         <menu>
             <group android:checkableBehavior="none">
                 <item
                     android:id="@+id/action_shuffle"
                     android:title="@string/shuffle_action"
+                    android:icon="@drawable/ic_shuffle_24dp"
                     app:showAsAction="never"/>
                 <item
                     android:id="@+id/action_shuffle_advanced"
                     android:title="@string/action_shuffle_advanced"
+                    android:icon="@drawable/ic_instant_mix_24dp"
                     app:showAsAction="never"/>
             </group>
         </menu>

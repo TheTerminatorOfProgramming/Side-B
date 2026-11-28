@@ -14,7 +14,7 @@
         android:background="?colorSurface"
         app:defaultNavHost="true"
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-        tools:layout="@layout/fragment_home" />
+        tools:layout="@layout/fragment_main_recycler" />
 
     <FrameLayout
         android:id="@+id/sheet_view"
@@ -40,6 +40,17 @@
             tools:layout="@layout/fragment_mini_player" />
 
     </FrameLayout>
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/transitionCoverImageView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:clickable="false"
+        android:focusable="false"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:elevation="20dp" />
 
     <com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
         android:id="@+id/navigationView"

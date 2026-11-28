@@ -30,7 +30,9 @@ android {
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = "2.7.0"
+        versionName = "3.0.0"
+        buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
+        buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -83,6 +85,19 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("playRelease") {
+            signingConfig = releaseSigning
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "true")
+            buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "false")
+        }
+        create("githubRelease") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
         }
     }
     buildFeatures {
@@ -157,6 +172,10 @@ androidComponents {
     beforeVariants(selector().withBuildType("debug")) { variantBuilder ->
         variantBuilder.enable = false
     }
+
+    beforeVariants(selector().withBuildType("release")) { variantBuilder ->
+        variantBuilder.enable = false
+    }
 }
 
 kotlin {
@@ -202,7 +221,7 @@ fun runGitCommand(command: String): String {
         providers.exec {
             commandLine(command.split(" "))
         }.standardOutput.asText.get().trim()
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         ""
     }
 }
