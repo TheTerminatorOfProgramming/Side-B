@@ -172,13 +172,11 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                     }
 
                     R.id.action_sync_folder_playlist -> {
-                        if (file is Folder) {
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                val isCreated = libraryViewModel.syncFolderAsPlaylist(file.filePath, file.fileName, file.songs)
-                                val messageRes = if (isCreated) R.string.folder_playlist_created else R.string.folder_playlist_synced
-                                withContext(Dispatchers.Main) {
-                                    showToast(messageRes)
-                                }
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            val isCreated = libraryViewModel.syncFolderAsPlaylist(file.filePath, file.fileName, file.songs)
+                            val messageRes = if (isCreated) R.string.folder_playlist_created else R.string.folder_playlist_synced
+                            withContext(Dispatchers.Main) {
+                                showToast(messageRes)
                             }
                         }
                     }

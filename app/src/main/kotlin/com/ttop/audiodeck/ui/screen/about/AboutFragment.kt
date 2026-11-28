@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme

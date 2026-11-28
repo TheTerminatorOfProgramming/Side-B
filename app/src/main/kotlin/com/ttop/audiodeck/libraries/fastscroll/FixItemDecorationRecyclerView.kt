@@ -86,7 +86,7 @@ class FixItemDecorationRecyclerView : RecyclerView {
             this.state = state
         }
 
-        @Suppress("deprecation")
+        @Deprecated("Deprecated in Java")
         override fun onDraw(c: Canvas, parent: RecyclerView) {
         }
 
@@ -96,11 +96,13 @@ class FixItemDecorationRecyclerView : RecyclerView {
         ) {
         }
 
-        @Suppress("deprecation")
+        @Deprecated("Deprecated in Java")
         override fun onDrawOver(c: Canvas, parent: RecyclerView) {
         }
 
-        @Suppress("deprecation")
+        @Deprecated("Deprecated in Java",
+            ReplaceWith("itemDecoration.getItemOffsets(outRect, itemPosition, parent)")
+        )
         override fun getItemOffsets(
             outRect: Rect, itemPosition: Int,
             parent: RecyclerView

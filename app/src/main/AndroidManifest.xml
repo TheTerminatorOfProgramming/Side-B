@@ -205,8 +205,6 @@
                 android:resource="@xml/widget_card_info"/>
         </receiver>
 
-
-
         <receiver
             android:name=".core.appwidgets.GridWidgetReceiver"
             android:label="@string/app_widget_grid"
@@ -234,8 +232,8 @@
         </receiver>
 
         <receiver
-            android:name=".core.appwidgets.CardLibraryWidgetReceiver"
-            android:label="@string/app_widget_card_library"
+            android:name=".core.appwidgets.TracklistWidgetReceiver"
+            android:label="@string/app_widget_tracklist"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
@@ -243,7 +241,7 @@
 
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_card_library_info"/>
+                android:resource="@xml/widget_tracklist_info"/>
         </receiver>
         <!-- End: App Widgets -->
 

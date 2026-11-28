@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.os.bundleOf
 import androidx.fragment.app.setFragmentResult
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.extensions.isTablet
@@ -66,7 +65,7 @@ class ColorPickerBottomSheet : BottomSheetDialogFragment() {
                             onConfirm = { color ->
                                 setFragmentResult(
                                     "color_picker_result_$preferenceKey",
-                                    bundleOf(RESULT_COLOR to color)
+                                    Bundle().apply { putInt(RESULT_COLOR, color) }
                                 )
                                 dismiss()
                             },
@@ -88,7 +87,11 @@ class ColorPickerBottomSheet : BottomSheetDialogFragment() {
 
         fun newInstance(key: String, color: Int, title: String = ""): ColorPickerBottomSheet {
             return ColorPickerBottomSheet().apply {
-                arguments = bundleOf(ARG_KEY to key, ARG_COLOR to color, ARG_TITLE to title)
+                arguments = Bundle().apply {
+                    putString(ARG_KEY, key)
+                    putInt(ARG_COLOR, color)
+                    putString(ARG_TITLE, title)
+                }
             }
         }
     }

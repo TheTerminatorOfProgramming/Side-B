@@ -154,11 +154,11 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSettingsBinding.bind(view)
         preferences.registerOnSharedPreferenceChangeListener(this)
-        binding.bottomSearchCard?.isVisible = !Preferences.hideSearchBar
+        binding.bottomSearchCard.isVisible = !Preferences.hideSearchBar
 
-        binding.searchEditText?.doAfterTextChanged { text ->
+        binding.searchEditText.doAfterTextChanged { text ->
             val q = text?.toString()?.trim().orEmpty().lowercase()
-            val categoryContainer = view?.findViewById<View>(R.id.settingsCategoryList)
+            val categoryContainer = view.findViewById<View>(R.id.settingsCategoryList)
             val isTabletLayout = categoryContainer != null
 
             if (isTabletLayout && q.isNotEmpty()) {

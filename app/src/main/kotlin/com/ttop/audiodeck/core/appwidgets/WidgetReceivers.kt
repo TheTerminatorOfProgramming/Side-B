@@ -5,10 +5,10 @@ import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfigStore
-import com.ttop.audiodeck.core.appwidgets.widget.CardLibraryWidget
 import com.ttop.audiodeck.core.appwidgets.widget.CardWidget
 import com.ttop.audiodeck.core.appwidgets.widget.GridWidget
 import com.ttop.audiodeck.core.appwidgets.widget.LibraryWidget
+import com.ttop.audiodeck.core.appwidgets.widget.TracklistWidget
 
 /** Refresh ony any change so Widgets dont go stale */
 abstract class AudioDeckWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -37,13 +37,13 @@ class GridWidgetReceiver : AudioDeckWidgetReceiver()
 
 class LibraryWidgetReceiver : AudioDeckWidgetReceiver()
 
-class CardLibraryWidgetReceiver : AudioDeckWidgetReceiver()
+class TracklistWidgetReceiver : AudioDeckWidgetReceiver()
 
 internal val widgetsByReceiver: Map<String, AudioDeckWidget> = mapOf(
     CardWidgetReceiver::class.java.name to CardWidget(),
     GridWidgetReceiver::class.java.name to GridWidget(),
     LibraryWidgetReceiver::class.java.name to LibraryWidget(),
-    CardLibraryWidgetReceiver::class.java.name to CardLibraryWidget()
+    TracklistWidgetReceiver::class.java.name to TracklistWidget()
 )
 
 internal fun widgetFor(receiver: AudioDeckWidgetReceiver): GlanceAppWidget =

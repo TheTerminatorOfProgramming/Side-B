@@ -333,7 +333,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     private fun onUpdateSlider(progress: Long, total: Long) {
         val safeProgress = progress.coerceAtLeast(0L)
-        val songDuration = (playerViewModel.currentSong.duration.toLong()).takeIf { it > 0L }
+        val songDuration = (playerViewModel.currentSong.duration).takeIf { it > 0L }
             ?: total.coerceAtLeast(0L)
         songCurrentProgress?.text = safeProgress.durationStr()
         songTotalTime?.text = (songDuration - safeProgress).coerceAtLeast(0L).durationStr()
