@@ -109,9 +109,11 @@ android {
         compose = true
     }
 
+    val isBuildingBundle = project.gradle.startParameter.taskNames.any { it.contains("Bundle", ignoreCase = true) }
+
     splits {
         abi {
-            isEnable = true
+            isEnable = !isBuildingBundle
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
             isUniversalApk = true
@@ -163,11 +165,13 @@ androidComponents {
             variant.outputs.forEach { output ->
                 val filter = output.filters.joinToString("-") { it.identifier }
                 val abi = filter.ifEmpty { "universal" }
-                if (output.versionName.get().contains("DEBUG")) {
-                    output.outputFileName = "AudioDeck-${output.versionName.get().replace("DEBUG", "ALPHA")}-$abi.apk"
-                }else {
-                    output.outputFileName = "AudioDeck-${output.versionName.get()}-$abi.apk"
+                val versionName = output.versionName.get()
+                val resolvedName = when {
+                    versionName.contains("DEBUG") -> versionName.replace("DEBUG", "ALPHA")
+                    variant.name.equals("playRelease", ignoreCase = true) -> "$versionName PLAY"
+                    else -> versionName
                 }
+                output.outputFileName = "AudioDeck-$resolvedName-$abi.apk"
             }
         }
 
