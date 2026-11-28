@@ -92,6 +92,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            isMinifyEnabled = true
+            isShrinkResources = true
             buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "true")
             buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "false")
         }
