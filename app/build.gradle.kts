@@ -30,7 +30,7 @@ android {
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = "3.0.0"
+        versionName = "3.1.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
     }
