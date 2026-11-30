@@ -170,20 +170,23 @@ fun CoverLyricsScreen(
     )
 
     val isDoubleTapLyrics by lyricsViewModel.lyricsGestureDoubleTap.collectAsStateWithLifecycle()
+    val alwaysShowLyrics by lyricsViewModel.alwaysShowLyrics.collectAsStateWithLifecycle()
 
     PlayerTheme(playerColorScheme) {
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .pointerInput(isDoubleTapLyrics) {
-                    detectTapGestures(
-                        onDoubleTap = if (isDoubleTapLyrics) {
-                            { _ -> onToggleLyrics?.invoke() }
-                        } else null,
-                        onLongPress = if (!isDoubleTapLyrics) {
-                            { onToggleLyrics?.invoke() }
-                        } else null
-                    )
+                .pointerInput(isDoubleTapLyrics, alwaysShowLyrics) {
+                    if (!alwaysShowLyrics) {
+                        detectTapGestures(
+                            onDoubleTap = if (isDoubleTapLyrics) {
+                                { _ -> onToggleLyrics?.invoke() }
+                            } else null,
+                            onLongPress = if (!isDoubleTapLyrics) {
+                                { onToggleLyrics?.invoke() }
+                            } else null
+                        )
+                    }
                 }
         ) {
             val paddingBottom = if (Preferences.nowPlayingScreen == NowPlayingScreen.Card) {
@@ -238,10 +241,10 @@ fun CoverLyricsScreen(
                 onSeekTo = { position ->
                     playerViewModel.seekTo(position)
                 },
-                onDoubleTap = if (isDoubleTapLyrics) {
+                onDoubleTap = if (!alwaysShowLyrics && isDoubleTapLyrics) {
                     { onToggleLyrics?.invoke() }
                 } else null,
-                onLongPress = if (!isDoubleTapLyrics) {
+                onLongPress = if (!alwaysShowLyrics && !isDoubleTapLyrics) {
                     { onToggleLyrics?.invoke() }
                 } else null,
                 modifier = Modifier.fillMaxSize(),
