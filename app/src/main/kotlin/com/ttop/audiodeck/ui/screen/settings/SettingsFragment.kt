@@ -120,6 +120,7 @@ import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
+import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
@@ -601,6 +602,11 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             if (newValue as Boolean) {
                 Preferences.showLyricsOnCover = true
             }
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(MINI_PLAYER_ALBUM_COLORS)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 

@@ -23,6 +23,7 @@ import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
 import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.Preferences
@@ -67,6 +68,9 @@ class LyricsViewModel(
 
     private val _lyricsGestureDoubleTap = MutableStateFlow(preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false))
     val lyricsGestureDoubleTap = _lyricsGestureDoubleTap.asStateFlow()
+
+    private val _alwaysShowLyrics = MutableStateFlow(preferences.getBoolean(ALWAYS_SHOW_LYRICS, false))
+    val alwaysShowLyrics = _alwaysShowLyrics.asStateFlow()
 
     private var lyricsJob: Job? = null
 
@@ -284,6 +288,9 @@ class LyricsViewModel(
             }
             LYRICS_GESTURE_DOUBLE_TAP -> {
                 _lyricsGestureDoubleTap.value = preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false)
+            }
+            ALWAYS_SHOW_LYRICS -> {
+                _alwaysShowLyrics.value = preferences.getBoolean(ALWAYS_SHOW_LYRICS, false)
             }
         }
     }
