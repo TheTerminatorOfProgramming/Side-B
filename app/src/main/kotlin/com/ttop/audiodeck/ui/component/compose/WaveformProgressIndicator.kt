@@ -48,7 +48,7 @@ fun WaveformProgressIndicator(
     barRadius: Dp = 1.dp
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val widthPx = constraints.maxWidth.toFloat()
+        val widthPx = if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else 0f
         val density = LocalDensity.current
         val barWidthPx = with(density) { barWidth.toPx() }
         val barGapPx = with(density) { barGap.toPx() }
@@ -56,7 +56,7 @@ fun WaveformProgressIndicator(
 
         val itemWidth = barWidthPx + barGapPx
         val targetBarCount = if (widthPx > 0f && itemWidth > 0f) {
-            (widthPx / itemWidth).toInt().coerceAtLeast(30)
+            (widthPx / itemWidth).toInt().coerceIn(30, 500)
         } else {
             30
         }

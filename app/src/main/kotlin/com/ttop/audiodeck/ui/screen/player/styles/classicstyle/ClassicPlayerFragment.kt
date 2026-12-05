@@ -84,6 +84,7 @@ class ClassicPlayerFragment : AbsPlayerFragment(R.layout.fragment_classic_player
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
                 playerToolbar.menu.findItem(R.id.action_favorite)?.iconTintList = ColorStateList.valueOf(scheme.toolbarColor)
+                tintMediaRouteButton(playerToolbar, scheme.toolbarColor)
             }
         }
 

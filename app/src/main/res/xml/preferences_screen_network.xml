@@ -6,14 +6,6 @@
         app:title="@string/network_title">
 
         <SwitchPreferenceCompat
-            app:defaultValue="true"
-            app:icon="@drawable/ic_artist_24dp"
-            app:key="allow_online_artist_images"
-            app:layout="@layout/list_item_view_switch"
-            app:summary="@string/online_artist_images_summary"
-            app:title="@string/online_artist_images_title" />
-
-        <SwitchPreferenceCompat
             app:defaultValue="false"
             app:icon="@drawable/ic_album_24dp"
             app:key="allow_online_album_covers"

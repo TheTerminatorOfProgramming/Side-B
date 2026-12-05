@@ -31,15 +31,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -120,6 +123,7 @@ fun QueueScreen(
     onShareClick: (Song) -> Unit,
     onDetailsClick: (Song) -> Unit,
     isFromPlayer: Boolean,
+    isSidePanel: Boolean = false,
     playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
@@ -152,7 +156,7 @@ fun QueueScreen(
         animationSpec = tween(200)
     )
 
-    val listState = rememberLazyListState(position.current)
+    val listState = rememberLazyListState(position.current.coerceAtLeast(0))
     val reorderableListState = rememberReorderableLazyListState(listState) { from, to ->
         hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 
@@ -191,7 +195,9 @@ fun QueueScreen(
         delay(QUEUE_DEBOUNCE.milliseconds)
         if (shouldLocateCurrentTrackOnUpdate ||
             listState.firstVisibleItemIndex == position.previous) {
-            listState.animateScrollToItem(position.current)
+            if (position.current >= 0) {
+                listState.animateScrollToItem(position.current)
+            }
             if (shouldLocateCurrentTrackOnUpdate) {
                 shouldLocateCurrentTrackOnUpdate = false
             }
@@ -201,15 +207,15 @@ fun QueueScreen(
     LaunchedEffect(listState) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo }
             .collect { itemInfos ->
-                showLocateCurrentTrack = itemInfos.none { it.index == position.current }
+                showLocateCurrentTrack = position.current >= 0 && itemInfos.none { it.index == position.current }
             }
     }
 
-    BottomSheetDialogSurface(
+    QueueContainer(
+        isSidePanel = isSidePanel,
         isFromPlayer = isFromPlayer,
         playerColorScheme = playerColorScheme,
-        columnGap = 8.dp,
-        title = {
+        header = {
             SmallHeader(
                 playerColorScheme = playerColorScheme,
                 isFromPlayer = isFromPlayer,
@@ -450,10 +456,10 @@ fun QueueScreen(
                         key = { _, item -> item.key }
                     ) { index, song ->
                         ReorderableItem(reorderableListState, key = song.key) {
-                            val isCurrentSong = remember(position) { index == position.current }
+                            val isCurrentSong = remember(position) { position.current >= 0 && index == position.current }
 
                             val alpha by animateFloatAsState(
-                                targetValue = if (isCurrentSong || index >= position.current) 1f else .5f
+                                targetValue = if (isCurrentSong || position.current < 0 || index >= position.current) 1f else .5f
                             )
                             val color by animateColorAsState(
                                 targetValue = if (isCurrentSong) {
@@ -626,7 +632,9 @@ fun QueueScreen(
                 Button(
                     onClick = {
                         coroutineScope.launch {
-                            listState.animateScrollToItem(position.current)
+                            if (position.current >= 0) {
+                                listState.animateScrollToItem(position.current)
+                            }
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -647,6 +655,49 @@ fun QueueScreen(
                     Text(stringResource(R.string.go_to_current_track))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QueueContainer(
+    isSidePanel: Boolean,
+    isFromPlayer: Boolean,
+    playerColorScheme: PlayerColorScheme,
+    header: @Composable ColumnScope.() -> Unit,
+    content: @Composable () -> Unit
+) {
+    if (isSidePanel) {
+        Surface(
+            color = playerColorScheme.surface,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(top = 12.dp)
+            ) {
+                header()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    content()
+                }
+            }
+        }
+    } else {
+        BottomSheetDialogSurface(
+            isFromPlayer = isFromPlayer,
+            playerColorScheme = playerColorScheme,
+            columnGap = 8.dp,
+            title = header
+        ) {
+            content()
         }
     }
 }

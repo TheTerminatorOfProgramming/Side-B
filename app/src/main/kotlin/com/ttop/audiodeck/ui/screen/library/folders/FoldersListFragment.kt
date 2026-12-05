@@ -59,18 +59,26 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
 
     override val titleRes: Int = R.string.folders_label
     override val isShuffleVisible: Boolean = false
+    override val supportsMasterDetail: Boolean
+        get() = !Preferences.hierarchyFolderView
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_folder
+    override val masterDetailGridSizeKey: String = "folders_grid_size_master_detail"
 
     override val defaultGridSize: Int
-        get() = resources.getInteger(R.integer.default_list_columns)
+        get() = if (isMasterDetailActive) 1 else resources.getInteger(R.integer.default_list_columns)
 
     override val maxGridSize: Int
-        get() = resources.getInteger(R.integer.default_grid_columns)
+        get() = if (isMasterDetailActive) {
+            if (isLandscape) 2 else 1
+        } else {
+            resources.getInteger(R.integer.default_grid_columns)
+        }
 
     override val maxGridSizeForList: Int
-        get() = gridSize
+        get() = effectiveGridSize
 
     override val itemLayoutRes: Int
-        get() = R.layout.item_folder
+        get() = if (isMasterDetailActive) R.layout.item_folder_master_detail else R.layout.item_folder
 
     private val sortMode: FileSortMode
         get() = if (isFlatView) FileSortMode.AllFolders else FileSortMode.AllFiles
@@ -107,7 +115,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     }
 
     override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireActivity(), gridSize)
+        return GridLayoutManager(requireActivity(), effectiveGridSize)
     }
 
     override fun createAdapter(): FileAdapter {
@@ -123,6 +131,15 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             songClickBehavior = SongClickBehavior.PlayWholeList,
             callback = this
         )
+    }
+
+    private fun folderDetailKey(folder: Folder) = "folder_${folder.filePath}"
+
+    private fun showFolderDetail(folder: Folder) {
+        val detailFragment = FolderDetailFragment().apply {
+            arguments = folderDetailArgs(folder)
+        }
+        showDetailFragment(detailFragment, folderDetailKey(folder))
     }
 
     override fun fileClick(file: FileSystemItem) {
@@ -148,7 +165,11 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                 if (Preferences.hierarchyFolderView) {
                     libraryViewModel.navigateToPath(file.filePath)
                 } else if (file is Folder) {
-                    findNavController().navigate(R.id.nav_folder_detail, folderDetailArgs(file))
+                    if (isMasterDetailActive) {
+                        showFolderDetail(file)
+                    } else {
+                        findNavController().navigate(R.id.nav_folder_detail, folderDetailArgs(file))
+                    }
                 }
             }
         }
@@ -244,19 +265,6 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
         menu.removeItem(R.id.action_view_type)
         menu.findItem(R.id.action_hierarchy_view)?.isChecked = Preferences.hierarchyFolderView
         sortMode.createMenu(menu)
-
-        menu.findItem(R.id.action_grid_size)?.subMenu?.let {
-            when (this.gridSize) {
-                1 -> it.findItem(R.id.action_grid_size_1)?.isChecked = true
-                2 -> it.findItem(R.id.action_grid_size_2)?.isChecked = true
-                3 -> it.findItem(R.id.action_grid_size_3)?.isChecked = true
-                4 -> it.findItem(R.id.action_grid_size_4)?.isChecked = true
-                5 -> it.findItem(R.id.action_grid_size_5)?.isChecked = true
-                6 -> it.findItem(R.id.action_grid_size_6)?.isChecked = true
-                7 -> it.findItem(R.id.action_grid_size_7)?.isChecked = true
-                8 -> it.findItem(R.id.action_grid_size_8)?.isChecked = true
-            }
-        }
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
@@ -269,6 +277,9 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                 val isChecked = !item.isChecked
                 Preferences.hierarchyFolderView = isChecked
                 item.isChecked = isChecked
+                setupMasterDetailPane()
+                invalidateLayoutManager()
+                invalidateAdapter()
                 libraryViewModel.forceReload(ReloadType.Folders)
                 return true
             }
@@ -303,7 +314,19 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
             it.findItem(R.id.action_go_to_start_directory)?.isVisible =
                 !fileSystem.isFlatView
         }
-        adapter?.submitList(fileSystem.getNavigableChildren(sortMode), sortMode)
+        val navigableChildren = fileSystem.getNavigableChildren(sortMode)
+        adapter?.submitList(navigableChildren, sortMode)
+        if (isMasterDetailActive && fileSystem.isFlatView) {
+            val folders = navigableChildren.filterIsInstance<Folder>()
+            if (folders.isEmpty()) {
+                clearDetailFragment()
+            } else {
+                val currentSelected = folders.firstOrNull { folderDetailKey(it) == selectedDetailKey }
+                if (currentSelected == null) {
+                    showFolderDetail(folders.first())
+                }
+            }
+        }
     }
 
     override fun getSavedViewType(): GridViewType = GridViewType.Normal

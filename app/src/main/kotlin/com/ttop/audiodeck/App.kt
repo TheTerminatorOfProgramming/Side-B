@@ -22,6 +22,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.os.Process
 import android.os.StrictMode
 import android.os.StrictMode.ThreadPolicy
@@ -77,6 +78,38 @@ class App : Application(), SingletonImageLoader.Factory {
             .errorActivity(ErrorActivity::class.java)
             .restartActivity(MainActivity::class.java)
             .apply()
+
+        registerActivityLifecycleCallbacks(appLifecycleCallbacks)
+    }
+
+    private val appLifecycleCallbacks = object : ActivityLifecycleCallbacks {
+        private var startedActivities = 0
+        private var isAppInBackground = false
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+        override fun onActivityStarted(activity: Activity) {
+            if (startedActivities == 0 && isAppInBackground) {
+                isAppInBackground = false
+                pendingOpenPlayerOnResume = activity is MainActivity
+            }
+            startedActivities++
+        }
+
+        override fun onActivityResumed(activity: Activity) = Unit
+
+        override fun onActivityPaused(activity: Activity) = Unit
+
+        override fun onActivityStopped(activity: Activity) {
+            startedActivities = (startedActivities - 1).coerceAtLeast(0)
+            if (startedActivities == 0 && !activity.isChangingConfigurations) {
+                isAppInBackground = true
+            }
+        }
+
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+        override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
@@ -182,6 +215,15 @@ class App : Application(), SingletonImageLoader.Factory {
 
     companion object {
         private lateinit var instance: App
+
+        @Volatile
+        private var pendingOpenPlayerOnResume = false
+
+        fun consumeOpenPlayerOnResume(): Boolean {
+            val shouldOpen = pendingOpenPlayerOnResume
+            pendingOpenPlayerOnResume = false
+            return shouldOpen
+        }
 
         // Call this from anywhere without passing a context parameter
         val packageManager: PackageManager

@@ -27,6 +27,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
+import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.equalizer.CompressorState
 import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
@@ -75,6 +76,8 @@ class EqualizerViewModel(
 
     val audioDevice = audioOutputObserver.audioDevice
     val bitPerfectState = audioOutputObserver.bitPerfectState
+    val knownAudioDevices = equalizerManager.knownAudioDevices
+    val deviceAudioSettings = equalizerManager.deviceAudioSettings
 
     val eqProfiles = equalizerSettings.map { settings ->
         val presets = settings.profiles.filter { !it.isAutoEq }
@@ -334,12 +337,17 @@ class EqualizerViewModel(
     fun saveProfile(
         profileName: String,
         canReplace: Boolean,
-        associatedDevices: Set<AudioDeviceType>
+        associatedDevices: Set<AudioDeviceType>,
+        associatedDeviceKeys: Set<String> = emptySet()
     ) = viewModelScope.launch(Dispatchers.IO) {
         val result = if (!canReplace && !equalizerManager.isProfileNameAvailable(profileName)) {
             EqualizerUiEvent.Action(false, R.string.that_name_is_already_in_use, canDismiss = false)
         } else {
-            val newProfile = equalizerManager.getNewProfileFromCustom(profileName, associatedDevices)
+            val newProfile = equalizerManager.getNewProfileFromCustom(
+                profileName = profileName,
+                associatedDevices = associatedDevices,
+                associatedDeviceKeys = associatedDeviceKeys
+            )
             if (equalizerManager.addProfile(newProfile, canReplace, useProfile = true)) {
                 EqualizerUiEvent.Action(true, R.string.profile_saved_successfully)
             } else {
@@ -352,12 +360,13 @@ class EqualizerViewModel(
     fun editProfile(
         profile: EqProfile,
         newName: String?,
-        newAssociations: Set<AudioDeviceType>
+        newAssociations: Set<AudioDeviceType>,
+        newDeviceKeys: Set<String> = profile.associatedDeviceKeys
     ) = viewModelScope.launch(Dispatchers.IO) {
         val result = if (newName.isNullOrBlank()) {
             EqualizerUiEvent.Action(false, canDismiss = false)
         } else {
-            if (equalizerManager.editProfile(profile, newName, newAssociations.toSet())) {
+            if (equalizerManager.editProfile(profile, newName, newAssociations.toSet(), newDeviceKeys.toSet())) {
                 EqualizerUiEvent.Action(true, R.string.profile_saved_successfully)
             } else {
                 EqualizerUiEvent.Action(false, R.string.the_profile_could_not_be_saved)
@@ -365,6 +374,39 @@ class EqualizerViewModel(
         }
         _uiEvent.send(result)
     }
+
+    fun bindProfileToCurrentDevice(profile: EqProfile, device: AudioDevice) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.bindProfileToDevice(profile, device)
+        }
+
+    fun unbindCurrentDevice(deviceKey: String) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.unbindDeviceFromAllProfiles(deviceKey)
+        }
+
+    fun setDevicePreferredVolume(device: AudioDevice, rememberVolume: Boolean) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val key = device.specificDeviceKey ?: return@launch
+            val existing = equalizerManager.deviceAudioSettings.value[key]
+            val volumeToSave = if (rememberVolume) soundSettings.value.volume.currentVolume else null
+            equalizerManager.saveDeviceAudioSettings(
+                device = device,
+                preferredVolume = volumeToSave,
+                bitPerfectEnabled = existing?.bitPerfectEnabled
+            )
+        }
+
+    fun setDeviceBitPerfect(device: AudioDevice, autoBitPerfect: Boolean) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val key = device.specificDeviceKey ?: return@launch
+            val existing = equalizerManager.deviceAudioSettings.value[key]
+            equalizerManager.saveDeviceAudioSettings(
+                device = device,
+                preferredVolume = existing?.preferredVolume,
+                bitPerfectEnabled = if (autoBitPerfect) true else null
+            )
+        }
 
     fun deleteProfile(
         context: Context,

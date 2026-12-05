@@ -23,12 +23,18 @@ class ArtistDetailViewModel(
     fun getArtistDetail(): LiveData<Artist> = _artistDetail
 
     fun loadArtistDetail() = viewModelScope.launch(Dispatchers.IO) {
-        val artist = if (!artistName.isNullOrEmpty()) {
-            repository.albumArtistByName(artistName)
-        } else if (artistId != -1L) {
-            repository.artistById(artistId)
-        } else {
-            Artist.empty
+        val artist = when {
+            !artistName.isNullOrEmpty() && artistId == -1L -> {
+                val albumArtist = repository.albumArtistByName(artistName)
+                if (albumArtist != Artist.empty && (albumArtist.albums.isNotEmpty() || albumArtist.songs.isNotEmpty())) {
+                    albumArtist
+                } else {
+                    repository.artistByName(artistName)
+                }
+            }
+            !artistName.isNullOrEmpty() -> repository.artistByName(artistName)
+            artistId != -1L -> repository.artistById(artistId)
+            else -> Artist.empty
         }
 
         // Validate artist before posting to UI

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -95,6 +96,13 @@ class PlayerViewModel(
     private val _playbackSpeed = MutableStateFlow(1f)
     val playbackSpeed = _playbackSpeed.asStateFlow()
 
+    private val _deviceInfoFlow = MutableStateFlow(DeviceInfo.UNKNOWN)
+    val deviceInfoFlow = _deviceInfoFlow.asStateFlow()
+
+    val isCastingFlow: Flow<Boolean> = _deviceInfoFlow.map {
+        it.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val extraInfoFlow = currentSongFlow
         .debounce(500.milliseconds)
@@ -129,6 +137,7 @@ class PlayerViewModel(
         this.mediaController = mediaController
         if (mediaController != null) {
             setIsPlaying(mediaController.isPlaying)
+            _deviceInfoFlow.value = mediaController.deviceInfo
             if (progress == C.TIME_UNSET || duration == C.TIME_UNSET) {
                 _progressFlow.value = mediaController.contentPosition
                 _durationFlow.value = mediaController.contentDuration
@@ -185,6 +194,10 @@ class PlayerViewModel(
 
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
         _playbackSpeed.value = playbackParameters.speed
+    }
+
+    override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) {
+        _deviceInfoFlow.value = deviceInfo
     }
 
     fun toggleFavorite() {

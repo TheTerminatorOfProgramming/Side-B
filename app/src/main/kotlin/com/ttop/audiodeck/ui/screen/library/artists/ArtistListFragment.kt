@@ -49,6 +49,9 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
 
     override val titleRes: Int = R.string.artists_label
     override val isShuffleVisible: Boolean = true
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_artist
+    override val masterDetailGridSizeKey: String = "artists_grid_size_master_detail"
     override val emptyMessageRes: Int
         get() = R.string.no_artists_label
 
@@ -57,6 +60,16 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         libraryViewModel.getArtists().observe(viewLifecycleOwner) { artists ->
             hasObservedData = true
             adapter?.dataSet = artists
+            if (isMasterDetailActive) {
+                if (artists.isEmpty()) {
+                    clearDetailFragment()
+                } else {
+                    val currentSelected = artists.firstOrNull { artistDetailKey(it) == selectedDetailKey }
+                    if (currentSelected == null) {
+                        showArtistDetail(artists.first())
+                    }
+                }
+            }
         }
 
         checkForMargins(recyclerView)
@@ -83,7 +96,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
     }
 
     override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(activity, gridSize)
+        return GridLayoutManager(activity, effectiveGridSize)
     }
 
     override fun createAdapter(): ArtistAdapter {
@@ -102,7 +115,20 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         )
     }
 
+    private fun artistDetailKey(artist: Artist) = "artist_${artist.id}_${artist.name}"
+
+    private fun showArtistDetail(artist: Artist) {
+        val detailFragment = ArtistDetailFragment().apply {
+            arguments = artistDetailArgs(artist)
+        }
+        showDetailFragment(detailFragment, artistDetailKey(artist))
+    }
+
     override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>?) {
+        if (isMasterDetailActive) {
+            showArtistDetail(artist)
+            return
+        }
         findNavController().navigate(
             R.id.nav_artist_detail,
             artistDetailArgs(artist),
@@ -131,12 +157,23 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             isChecked = Preferences.onlyAlbumArtists
             setIcon(R.drawable.ic_artist_24dp)
         }
+        menu.add(0, R.id.action_split_multi_artists, 0, R.string.split_multi_artists_title).apply {
+            isCheckable = true
+            isChecked = Preferences.splitMultiArtists
+            setIcon(R.drawable.ic_artist_24dp)
+        }
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.action_album_artist) {
             item.isChecked = !item.isChecked
             Preferences.onlyAlbumArtists = item.isChecked
+            libraryViewModel.forceReload(ReloadType.Artists)
+            return true
+        }
+        if (item.itemId == R.id.action_split_multi_artists) {
+            item.isChecked = !item.isChecked
+            Preferences.splitMultiArtists = item.isChecked
             libraryViewModel.forceReload(ReloadType.Artists)
             return true
         }

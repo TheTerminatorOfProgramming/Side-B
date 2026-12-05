@@ -211,45 +211,48 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             view?.findViewById<androidx.compose.ui.platform.ComposeView>(R.id.waveformSeekBarView)
                 ?: return
 
-        waveformSeekBarView.setViewCompositionStrategy(
-            androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
-        )
-        waveformSeekBarView.setContent {
-            com.ttop.audiodeck.ui.theme.AudioDeckTheme {
-                val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
-                val progress by playerViewModel.progressFlow.collectAsState(0L)
-                val isPlaying by playerViewModel.isPlayingFlow.collectAsState(false)
+        if (waveformSeekBarView.getTag() != true) {
+            waveformSeekBarView.setTag(true)
+            waveformSeekBarView.setViewCompositionStrategy(
+                androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            waveformSeekBarView.setContent {
+                com.ttop.audiodeck.ui.theme.AudioDeckTheme {
+                    val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
+                    val progress by playerViewModel.progressFlow.collectAsState(0L)
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsState(false)
 
-                val songDuration = (currentSong?.duration ?: 0L).takeIf { it > 0L }
-                    ?: playerViewModel.duration.coerceAtLeast(0L)
-                val safeProgress = progress.coerceAtLeast(0L)
-                val fraction = if (songDuration > 0L) (safeProgress.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f) else 0f
+                    val songDuration = (currentSong?.duration ?: 0L).takeIf { it > 0L }
+                        ?: playerViewModel.duration.coerceAtLeast(0L)
+                    val safeProgress = progress.coerceAtLeast(0L)
+                    val fraction = if (songDuration > 0L) (safeProgress.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f) else 0f
 
-                val colorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-                    initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
-                )
-                val primaryColor = colorScheme.primary
+                    val colorScheme by playerViewModel.colorSchemeFlow.collectAsState(
+                        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+                    )
+                    val primaryColor = colorScheme.primary
 
-                com.ttop.audiodeck.ui.component.compose.WaveformSeekBar(
-                    progress = fraction,
-                    isPlaying = isPlaying,
-                    songId = currentSong?.id ?: 0L,
-                    onProgressChange = { newFraction ->
-                        if (songDuration > 0L) {
-                            val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
-                            songCurrentProgress?.text = target.durationStr()
-                            songTotalTime?.text = (songDuration - target).coerceAtLeast(0L).durationStr()
-                        }
-                    },
-                    onSeek = { newFraction ->
-                        if (songDuration > 0L) {
-                            val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
-                            playerViewModel.seekTo(target)
-                        }
-                    },
-                    progressColor = primaryColor,
-                    waveColor = primaryColor.copy(alpha = 0.35f)
-                )
+                    com.ttop.audiodeck.ui.component.compose.WaveformSeekBar(
+                        progress = fraction,
+                        isPlaying = isPlaying,
+                        songId = currentSong?.id ?: 0L,
+                        onProgressChange = { newFraction ->
+                            if (songDuration > 0L) {
+                                val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
+                                songCurrentProgress?.text = target.durationStr()
+                                songTotalTime?.text = (songDuration - target).coerceAtLeast(0L).durationStr()
+                            }
+                        },
+                        onSeek = { newFraction ->
+                            if (songDuration > 0L) {
+                                val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
+                                playerViewModel.seekTo(target)
+                            }
+                        },
+                        progressColor = primaryColor,
+                        waveColor = primaryColor.copy(alpha = 0.35f)
+                    )
+                }
             }
         }
     }

@@ -82,7 +82,7 @@ open class ArtistAdapter(
         holder.text?.setTextColor(activity.primaryColor())
         holder.text2?.setTextColor(activity.primaryColor())
 
-        val transitionName = if (albumArtistsOnly) artist.name else artist.id.toString()
+        val transitionName = if (albumArtistsOnly || artist.customName != null) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = transitionName
         } else {

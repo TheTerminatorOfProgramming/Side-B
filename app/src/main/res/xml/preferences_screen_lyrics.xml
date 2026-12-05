@@ -14,6 +14,14 @@
             app:summary="@string/lyrics_gesture_switch_summary"
             app:title="@string/lyrics_gesture_switch_title" />
 
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:iconSpaceReserved="true"
+            app:key="always_show_lyrics"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/always_show_lyrics_summary"
+            app:title="@string/always_show_lyrics_title" />
+
         <SeekBarPreference
             android:max="@integer/lyrics_font_size_max"
             app:defaultValue="24"

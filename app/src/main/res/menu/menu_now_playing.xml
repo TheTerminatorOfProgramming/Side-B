@@ -1,6 +1,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 	<item
+		android:id="@+id/media_route_menu_item"
+		android:title="@string/media_route_menu_title"
+		android:icon="@drawable/media_route_button_disconnected"
+		app:showAsAction="always"
+		app:actionProviderClass="com.ttop.audiodeck.playback.cast.AudioOutputMediaRouteActionProvider"/>
+	<item
 		android:id="@+id/action_dashboard"
 		android:title="@string/dashboard_title"
 		android:icon="@drawable/ic_dashboard_24dp"
@@ -34,6 +40,18 @@
 		android:id="@+id/action_skip_to_first_vocal"
 		android:title="@string/action_skip_to_first_vocal"
 		android:icon="@drawable/ic_mic_24dp"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_lyrics_over_album_art"
+		android:title="@string/lyrics_over_album_art_title"
+		android:icon="@drawable/ic_lyrics_outline_24dp"
+		android:checkable="true"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_side_queue_on_left"
+		android:title="@string/side_queue_on_left_title"
+		android:icon="@drawable/ic_queue_music_24dp"
+		android:checkable="true"
 		app:showAsAction="never"/>
 	<item
 		android:id="@+id/action_add_to_playlist"

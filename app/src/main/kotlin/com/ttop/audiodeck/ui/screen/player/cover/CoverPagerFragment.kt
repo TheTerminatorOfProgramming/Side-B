@@ -56,6 +56,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment
 import com.ttop.audiodeck.ui.screen.player.cover.page.ImageFragment.ColorReceiver
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
+import com.ttop.audiodeck.util.LYRICS_OVER_ALBUM_ART
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -217,6 +218,13 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
                     hideLyrics()
                 }
             }
+            LYRICS_OVER_ALBUM_ART -> {
+                if (isLyricsViewVisible) {
+                    val overlay = preferences.getBoolean(key, false)
+                    binding.viewPager.isInvisible = !overlay
+                    binding.viewPager.alpha = if (overlay) 1f else 0f
+                }
+            }
             Preferences.getNowPlayingTransitionKey(nps) -> {
                 applyCurrentTransition()
             }
@@ -271,15 +279,19 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             return
 
         isAnimatingLyrics = true
+        val overlay = Preferences.lyricsOverAlbumArt
+        if (!binding.coverLyricsFragment.isVisible) {
+            binding.coverLyricsFragment.alpha = 0f
+        }
 
         val animatorSet = AnimatorSet()
         animatorSet.playTogether(
             ObjectAnimator.ofFloat(binding.coverLyricsFragment, View.ALPHA, 1f),
-            ObjectAnimator.ofFloat(binding.viewPager, View.ALPHA, 0f)
+            ObjectAnimator.ofFloat(binding.viewPager, View.ALPHA, if (overlay) 1f else 0f)
         )
         animatorSet.duration = AUDIODECK_ANIM_TIME
         animatorSet.doOnEnd {
-            _binding?.viewPager?.isInvisible = true
+            _binding?.viewPager?.isInvisible = !overlay
             isAnimatingLyrics = false
             it.removeAllListeners()
         }
@@ -294,6 +306,9 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             }
             isShowLyricsOnCover = true
             _binding?.coverLyricsFragment?.isVisible = true
+            if (overlay) {
+                _binding?.viewPager?.isInvisible = false
+            }
             viewPager.setAllowSwiping(false)
             viewPager.setOnTouchListener(null)
 

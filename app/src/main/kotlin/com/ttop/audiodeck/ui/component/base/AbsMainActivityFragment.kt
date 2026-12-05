@@ -63,10 +63,14 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
     protected val mainActivity: MainActivity
         get() = requireActivity() as MainActivity
 
+    protected open val registerActivityMenuProvider: Boolean = true
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val menuHost: MenuHost = requireActivity()
-        menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
+        if (registerActivityMenuProvider) {
+            val menuHost: MenuHost = requireActivity()
+            menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 mediaEventBus.eventFlow.collect {

@@ -44,12 +44,25 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     override val isYearIndexBar: Boolean = true
     override val titleRes: Int = R.string.release_years_label
     override val isShuffleVisible: Boolean = false
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_year
+    override val masterDetailGridSizeKey: String = "years_grid_size_master_detail"
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getYears().observe(viewLifecycleOwner) { releaseYears ->
             hasObservedData = true
             adapter?.dataSet = releaseYears
+            if (isMasterDetailActive) {
+                if (releaseYears.isEmpty()) {
+                    clearDetailFragment()
+                } else {
+                    val currentSelected = releaseYears.firstOrNull { yearDetailKey(it) == selectedDetailKey }
+                    if (currentSelected == null) {
+                        showYearDetail(releaseYears.first())
+                    }
+                }
+            }
         }
 
         checkForMargins(recyclerView)
@@ -61,7 +74,7 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     }
 
     override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireActivity(), gridSize)
+        return GridLayoutManager(requireActivity(), effectiveGridSize)
     }
 
     override fun createAdapter(): YearAdapter {
@@ -70,7 +83,22 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
         return YearAdapter(mainActivity, dataSet, recyclerView, 200, itemLayoutRes, this)
     }
 
+    private fun yearDetailKey(year: ReleaseYear) = "year_${year.year}"
+
+    private fun showYearDetail(year: ReleaseYear) {
+        val detailFragment = YearDetailFragment().apply {
+            arguments = YearDetailFragmentArgs.Builder(year.year)
+                .build()
+                .toBundle()
+        }
+        showDetailFragment(detailFragment, yearDetailKey(year))
+    }
+
     override fun yearClick(year: ReleaseYear) {
+        if (isMasterDetailActive) {
+            showYearDetail(year)
+            return
+        }
         findNavController().navigate(R.id.nav_year_detail,
             YearDetailFragmentArgs.Builder(year.year)
                 .build()

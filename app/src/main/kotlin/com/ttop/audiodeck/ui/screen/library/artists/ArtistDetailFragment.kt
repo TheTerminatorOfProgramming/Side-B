@@ -24,6 +24,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.view.doOnPreDraw
+import androidx.core.view.isGone
 import androidx.core.view.updatePadding
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -61,6 +62,7 @@ import com.ttop.audiodeck.ui.adapters.album.SimpleAlbumAdapter
 import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
 import com.ttop.audiodeck.ui.adapters.song.SimpleSongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewFragment
 import com.ttop.audiodeck.ui.component.menu.*
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -97,20 +99,51 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private val isAlbumArtist: Boolean
         get() = !arguments.artistName.isNullOrEmpty()
 
+    private val isEmbeddedInMasterDetail: Boolean
+        get() = parentFragment is AbsRecyclerViewFragment<*, *> ||
+            getArguments()?.getBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val useInlineHeader: Boolean
+        get() = !resources.isTablet || isEmbeddedInMasterDetail
+
+    override val registerActivityMenuProvider: Boolean
+        get() = !isEmbeddedInMasterDetail
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sharedElementEnterTransition = MaterialContainerTransform().apply {
-            drawingViewId = R.id.fragment_container
-            scrimColor = Color.TRANSPARENT
-            setAllContainerColors(surfaceColor())
-            setPathMotion(MaterialArcMotion())
+        if (!isEmbeddedInMasterDetail) {
+            sharedElementEnterTransition = MaterialContainerTransform().apply {
+                drawingViewId = R.id.fragment_container
+                scrimColor = Color.TRANSPARENT
+                setAllContainerColors(surfaceColor())
+                setPathMotion(MaterialArcMotion())
+            }
         }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentArtistDetailBinding.bind(view)
-        setSupportActionBar(binding.toolbar, "")
+        if (isEmbeddedInMasterDetail) {
+            binding.guideline?.setGuidelinePercent(0f)
+            binding.image?.isGone = true
+            binding.title?.isGone = true
+            binding.subtitle?.isGone = true
+            binding.description?.isGone = true
+            binding.shuffleAction?.isGone = true
+            binding.playAction?.isGone = true
+            binding.searchAction?.isGone = true
+            binding.appBarLayout.fitsSystemWindows = false
+            binding.toolbar.navigationIcon = null
+            binding.toolbar.menu.clear()
+            onCreateMenu(binding.toolbar.menu, requireActivity().menuInflater)
+        } else {
+            setSupportActionBar(binding.toolbar, "")
+            materialSharedAxis(view, prepareTransition = false)
+            view.applyHorizontalWindowInsets()
+            binding.appBarLayout.setupStatusBarForeground()
+            postponeEnterTransition()
+        }
         setupToolbarBottomSheet(
             binding.toolbar,
             R.menu.menu_artist_detail,
@@ -120,16 +153,12 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
             }
         ) { item -> onMenuItemSelected(item) }
-        materialSharedAxis(view, prepareTransition = false)
 
-        view.applyHorizontalWindowInsets()
-
-        binding.appBarLayout.setupStatusBarForeground()
-
-        postponeEnterTransition()
         detailViewModel.getArtistDetail().observe(viewLifecycleOwner) { result ->
-            view.doOnPreDraw {
-                startPostponedEnterTransition()
+            if (!isEmbeddedInMasterDetail) {
+                view.doOnPreDraw {
+                    startPostponedEnterTransition()
+                }
             }
             showArtist(result)
         }
@@ -172,7 +201,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         }
         binding.image?.artistImage(getArtist()) { crossfade(false) }
 
-        binding.title?.text = getArtist().artistInfo(requireContext())
+        binding.title?.text = getArtist().displayName()
 
         binding.subtitle?.text = getArtist().artistInfo(requireContext())
         binding.playAction?.setOnClickListener {
@@ -189,7 +218,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
     private fun setupRecyclerView() {
         // Header
-        if (!resources.isTablet) {
+        if (useInlineHeader) {
             headerAdapter = HeaderAdapter { headerBinding ->
                 headerBinding.image.transitionName = if (isAlbumArtist) {
                     arguments.artistName
@@ -256,18 +285,24 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         // Wiki
         wikiAdapter = WikiAdapter()
 
-        val targetSpanCount = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+        val targetSpanCount = resolveAlbumSpanCount()
         val layoutManager = GridLayoutManager(requireContext(), targetSpanCount)
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int {
                 val adapterAndPosition = concatAdapter.getWrappedAdapterAndPosition(position)
-                val currentSpan = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+                val currentSpan = resolveAlbumSpanCount()
                 return if (adapterAndPosition.first == albumGridAdapter && !Preferences.horizontalArtistAlbums) 1 else currentSpan
             }
         }
 
         updateConcatAdapter()
         binding.recyclerView.layoutManager = layoutManager
+    }
+
+    private fun resolveAlbumSpanCount(): Int = when {
+        isEmbeddedInMasterDetail -> 2
+        resources.isLandscape && !Preferences.horizontalArtistAlbums -> 4
+        else -> defaultGridColumns()
     }
 
     private fun updateConcatAdapter() {
@@ -277,7 +312,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
         val adapters = mutableListOf<RecyclerView.Adapter<*>>()
 
-        if (!resources.isTablet) {
+        if (useInlineHeader) {
             adapters.add(headerAdapter!!)
         }
 
@@ -297,12 +332,12 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         if (_binding != null) {
             binding.recyclerView.adapter = concatAdapter
             (binding.recyclerView.layoutManager as? GridLayoutManager)?.let { layoutManager ->
-                val targetSpanCount = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+                val targetSpanCount = resolveAlbumSpanCount()
                 layoutManager.spanCount = targetSpanCount
                 layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                     override fun getSpanSize(position: Int): Int {
                         val adapterAndPosition = concatAdapter.getWrappedAdapterAndPosition(position)
-                        val currentSpan = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
+                        val currentSpan = resolveAlbumSpanCount()
                         return if (adapterAndPosition.first == albumGridAdapter && !Preferences.horizontalArtistAlbums) 1 else currentSpan
                     }
                 }
@@ -327,11 +362,17 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
     private fun showArtist(artist: Artist) {
         if (artist == Artist.empty || artist.songCount == 0) {
-            findNavController().navigateUp()
+            if (isEmbeddedInMasterDetail) {
+                (parentFragment as? AbsRecyclerViewFragment<*, *>)?.clearDetailFragment()
+            } else {
+                findNavController().navigateUp()
+            }
             return
         }
 
-        imageandText()
+        if (!useInlineHeader) {
+            imageandText()
+        }
 
         val songText = plurals(R.plurals.tracks, artist.songCount)
         val albumText = plurals(R.plurals.albums, artist.albumCount)
@@ -423,6 +464,13 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     }
 
     override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>?) {
+        if (isEmbeddedInMasterDetail) {
+            val master = parentFragment as? ArtistListFragment
+            if (master != null) {
+                master.artistClick(artist, null)
+                return
+            }
+        }
         findNavController().navigate(
             R.id.nav_artist_detail,
             artistDetailArgs(artist),

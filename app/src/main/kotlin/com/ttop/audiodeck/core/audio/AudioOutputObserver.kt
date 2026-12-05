@@ -37,6 +37,7 @@ import androidx.media.AudioManagerCompat.getStreamMaxVolume
 import androidx.media.AudioManagerCompat.getStreamMinVolume
 import androidx.mediarouter.media.MediaControlIntent
 import androidx.mediarouter.media.MediaRouter
+import androidx.mediarouter.media.MediaRouterParams
 import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.audiodevice.BitPerfectState
@@ -63,7 +64,12 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     val availableBitPerfectDevices = _availableBitPerfectDevices.asStateFlow()
 
     private var mediaRouter: MediaRouter? = try {
-        MediaRouter.getInstance(context)
+        MediaRouter.getInstance(context).apply {
+            routerParams = MediaRouterParams.Builder()
+                .setOutputSwitcherEnabled(true)
+                .setTransferToLocalEnabled(true)
+                .build()
+        }
     } catch (e: Exception) {
         Log.e(TAG, "Error getting MediaRouter instance", e)
         null
@@ -319,23 +325,33 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
 
     private fun getCurrentAudioDevice(): AudioDevice {
         return try {
+            val outputDevices = audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS) ?: emptyArray()
             var audioDevice: AudioDevice? = null
             val route = mediaRouter?.selectedRoute
             val isConnected = route?.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
             if (isConnected && route.isEnabled && route.supportsControlCategory(MediaControlIntent.CATEGORY_LIVE_AUDIO)) {
+                val routeType = route.getMediaRouteType()
+                val matchingInfo = outputDevices.firstOrNull { info ->
+                    info.getDeviceType() == routeType &&
+                        info.productName?.toString().equals(route.name, ignoreCase = true)
+                } ?: outputDevices.firstOrNull { info ->
+                    info.getDeviceType() == routeType
+                }
                 audioDevice = AudioDevice(
-                    type = route.getMediaRouteType(),
-                    productName = route.name
+                    type = routeType,
+                    productName = route.name,
+                    address = matchingInfo?.address?.takeIf { it.isNotBlank() }
                 )
             }
-            audioDevice ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                ?.minByOrNull { info ->
+            audioDevice ?: outputDevices
+                .minByOrNull { info ->
                     AudioDeviceType.entries.indexOf(info.getDeviceType())
                 }
                 ?.let { chosen ->
                     AudioDevice(
                         type = chosen.getDeviceType(),
-                        productName = chosen.productName.toString()
+                        productName = chosen.productName?.toString(),
+                        address = chosen.address.takeIf { it.isNotBlank() }
                     )
                 } ?: AudioDevice.Unknown
         } catch (e: Exception) {

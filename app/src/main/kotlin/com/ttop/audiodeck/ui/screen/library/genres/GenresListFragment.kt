@@ -43,6 +43,9 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
 
     override val titleRes: Int = R.string.genres_label
     override val isShuffleVisible: Boolean = false
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_genre
+    override val masterDetailGridSizeKey: String = "genres_grid_size_master_detail"
     override val emptyMessageRes: Int = R.string.no_genres_label
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -50,6 +53,16 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         libraryViewModel.getGenres().observe(viewLifecycleOwner) { genres ->
             hasObservedData = true
             adapter?.dataSet = genres
+            if (isMasterDetailActive) {
+                if (genres.isEmpty()) {
+                    clearDetailFragment()
+                } else {
+                    val currentSelected = genres.firstOrNull { genreDetailKey(it) == selectedDetailKey }
+                    if (currentSelected == null) {
+                        showGenreDetail(genres.first())
+                    }
+                }
+            }
         }
 
         checkForMargins(recyclerView)
@@ -61,7 +74,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     }
 
     override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireActivity(), gridSize)
+        return GridLayoutManager(requireActivity(), effectiveGridSize)
     }
 
     override fun createAdapter(): GenreAdapter {
@@ -71,13 +84,28 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         return GenreAdapter(requireActivity(), dataSet, itemLayoutRes, this)
     }
 
+    private fun genreDetailKey(genre: Genre) = "genre_${genre.id}_${genre.name}"
+
+    private fun showGenreDetail(genre: Genre) {
+        val detailFragment = GenreDetailFragment().apply {
+            arguments = genreDetailArgs(genre)
+        }
+        showDetailFragment(detailFragment, genreDetailKey(genre))
+    }
+
     override fun genreClick(genre: Genre) {
+        if (isMasterDetailActive) {
+            showGenreDetail(genre)
+            return
+        }
         findNavController().navigate(R.id.nav_genre_detail, genreDetailArgs(genre))
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
-        menu.removeItem(R.id.action_view_type)
+        if (!isMasterDetailActive) {
+            menu.removeItem(R.id.action_view_type)
+        }
         GenreSortMode.AllGenres.createMenu(menu)
     }
 

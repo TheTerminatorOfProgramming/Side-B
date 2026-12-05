@@ -22,7 +22,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class BackupContent { Settings, Lyrics, PlayInfo, ArtistImages, Playlists }
+enum class BackupContent { Settings, Equalizer, Lyrics, PlayInfo, ArtistImages, Playlists }
 
 @Serializable
 data class PlayInfoBackup(

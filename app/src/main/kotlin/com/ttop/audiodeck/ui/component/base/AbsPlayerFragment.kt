@@ -23,6 +23,11 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.Drawable
+import android.content.res.ColorStateList
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.mediarouter.app.MediaRouteButton
+import com.ttop.audiodeck.playback.cast.AudioOutputMediaRouteButton
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -42,6 +47,8 @@ import androidx.core.os.postDelayed
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.media3.cast.MediaRouteButtonFactory
+import androidx.media3.common.util.UnstableApi
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
@@ -71,8 +78,8 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
-import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
+import com.ttop.audiodeck.extensions.navigation.navigateToArtist
 import com.ttop.audiodeck.extensions.resources.animateBackgroundColor
 import com.ttop.audiodeck.extensions.resources.animateTintColor
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
@@ -81,6 +88,7 @@ import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
+import com.ttop.audiodeck.util.oem.SystemMediaControlResolver
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
@@ -156,6 +164,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             playerViewModel.colorSchemeFlow.collect { scheme ->
                 applyColorScheme(scheme)?.start()
                 applyShadow(scheme)
+                playerToolbar?.let { tintMediaRouteButton(it, scheme.toolbarColor) }
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -206,11 +215,57 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         return null
     }
 
+    internal fun tintMediaRouteButton(container: View?, color: Int) {
+        if (container == null) return
+        val mediaRouteButton = when (container) {
+            is Toolbar -> {
+                val item = container.menu.findItem(R.id.media_route_menu_item)
+                item?.actionView as? MediaRouteButton
+            }
+            else -> {
+                container.findViewById(R.id.media_route_menu_item) as? MediaRouteButton
+            }
+        } ?: container.findViewById(R.id.media_route_menu_item) as? MediaRouteButton
+
+        if (mediaRouteButton is AudioOutputMediaRouteButton) {
+            mediaRouteButton.setIconTint(color)
+            return
+        }
+
+        val tintList = ColorStateList.valueOf(color)
+        try {
+            val tintField = MediaRouteButton::class.java.getDeclaredField("mButtonTint")
+            tintField.isAccessible = true
+            tintField.set(mediaRouteButton, tintList)
+
+            val field = MediaRouteButton::class.java.getDeclaredField("mRemoteIndicator")
+            field.isAccessible = true
+            val drawable = field.get(mediaRouteButton) as? Drawable
+            if (drawable != null) {
+                val wrapped = DrawableCompat.wrap(drawable.mutate())
+                DrawableCompat.setTintList(wrapped, tintList)
+                if (wrapped !== drawable) {
+                    field.set(mediaRouteButton, wrapped)
+                }
+            }
+            mediaRouteButton?.invalidate()
+        } catch (_: Exception) {
+            mediaRouteButton?.background?.setTint(color)
+        }
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
     internal fun inflateMenuInView(view: View?): PopupMenu? {
         if (view != null) {
             if (view is Toolbar) {
                 view.menu.clear()
                 view.inflateMenu(R.menu.menu_now_playing)
+                MediaRouteButtonFactory.setUpMediaRouteButton(
+                    requireContext(),
+                    view.menu,
+                    R.id.media_route_menu_item
+                )
+                tintMediaRouteButton(view, playerViewModel.colorScheme.toolbarColor)
                 onMenuInflated(view.menu)
                 view.setOnMenuItemClickListener { menuItem ->
                     onMenuItemClick(menuItem)
@@ -226,6 +281,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                             primaryColor = playerViewModel.colorScheme.primaryColor,
                             surfaceColor = playerViewModel.colorScheme.surfaceColor,
                             onPrepareMenu = { menu ->
+                                menu.removeItem(R.id.media_route_menu_item)
                                 when (Preferences.nowPlayingScreen) {
                                     NowPlayingScreen.Classic,
                                     NowPlayingScreen.Simple -> {
@@ -251,6 +307,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                                 val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
                                 val alwaysSkip = Preferences.alwaysSkipToFirstVocal
                                 menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
+                                menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked = Preferences.lyricsOverAlbumArt
+                                val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+                                menu.findItem(R.id.action_side_queue_on_left)?.apply {
+                                    isVisible = hasSideQueue
+                                    isChecked = Preferences.sideQueueOnLeft
+                                }
                             },
                             onMenuItemSelected = { onMenuItemClick(it) }
                         )
@@ -291,6 +353,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                             val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
                             val alwaysSkip = Preferences.alwaysSkipToFirstVocal
                             menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
+                            menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked = Preferences.lyricsOverAlbumArt
+                            val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+                            menu.findItem(R.id.action_side_queue_on_left)?.apply {
+                                isVisible = hasSideQueue
+                                isChecked = Preferences.sideQueueOnLeft
+                            }
                         },
                         onMenuItemSelected = { onMenuItemClick(it) }
                     )
@@ -304,6 +372,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
         val alwaysSkip = Preferences.alwaysSkipToFirstVocal
         menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
+        menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked = Preferences.lyricsOverAlbumArt
+        val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+        menu.findItem(R.id.action_side_queue_on_left)?.apply {
+            isVisible = hasSideQueue
+            isChecked = Preferences.sideQueueOnLeft
+        }
     }
 
     protected fun Menu.setShowAsAction(itemId: Int, mode: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM) {
@@ -313,6 +387,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     override fun onMenuItemClick(menuItem: MenuItem): Boolean {
         val currentSong = playerViewModel.currentSong
         return when (menuItem.itemId) {
+            R.id.media_route_menu_item -> {
+                view?.performHapticFeedback()
+                SystemMediaControlResolver.openMediaOutputSwitcher(requireContext())
+                true
+            }
+
             R.id.action_favorite -> {
                 onQuickActionEvent(NowPlayingAction.ToggleFavoriteState)
                 true
@@ -385,6 +465,22 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             R.id.action_skip_to_first_vocal -> {
                 skipToFirstVocal()
+                true
+            }
+
+            R.id.action_lyrics_over_album_art -> {
+                view?.performHapticFeedback()
+                val newValue = !Preferences.lyricsOverAlbumArt
+                Preferences.lyricsOverAlbumArt = newValue
+                menuItem.isChecked = newValue
+                true
+            }
+
+            R.id.action_side_queue_on_left -> {
+                view?.performHapticFeedback()
+                val newValue = !Preferences.sideQueueOnLeft
+                Preferences.sideQueueOnLeft = newValue
+                menuItem.isChecked = newValue
                 true
             }
 
@@ -569,15 +665,20 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
             NowPlayingAction.OpenPlayQueue -> {
                 requireView().performHapticFeedback()
-                goToDestination(
-                    activity = requireActivity(),
-                    destinationId = R.id.nav_queue,
-                    args = QueueFragmentArgs.Builder()
-                        .setFromPlayer(true)
-                        .build()
-                        .toBundle(),
-                    hidePlayer = false
-                )
+                val panelActivity = activity as? AbsSlidingMusicPanelActivity
+                if (panelActivity?.hasSideQueuePanel() == true) {
+                    panelActivity.toggleSideQueuePanel()
+                } else {
+                    goToDestination(
+                        activity = requireActivity(),
+                        destinationId = R.id.nav_queue,
+                        args = QueueFragmentArgs.Builder()
+                            .setFromPlayer(true)
+                            .build()
+                            .toBundle(),
+                        hidePlayer = false
+                    )
+                }
                 true
             }
 
@@ -733,13 +834,15 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 }
 
 fun goToArtist(activity: Activity, song: Song) {
-    goToDestination(
-        activity,
-        R.id.nav_artist_detail,
-        artistDetailArgs(song),
-        removeTransition = true,
-        singleTop = false
-    )
+    navigateToArtist(activity, song) { args ->
+        goToDestination(
+            activity,
+            R.id.nav_artist_detail,
+            args,
+            removeTransition = true,
+            singleTop = false
+        )
+    }
 }
 
 fun goToAlbum(activity: Activity, song: Song) {

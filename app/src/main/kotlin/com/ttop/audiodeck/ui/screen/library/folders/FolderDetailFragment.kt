@@ -18,10 +18,12 @@
 package com.ttop.audiodeck.ui.screen.library.folders
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.graphics.BlendModeColorFilterCompat
 import androidx.core.graphics.BlendModeCompat.SRC_IN
 import androidx.core.view.updatePadding
@@ -46,6 +48,7 @@ import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import androidx.lifecycle.lifecycleScope
@@ -71,13 +74,47 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
     private val folder: Folder
         get() = detailViewModel.getFolder().value ?: Folder.empty
 
+    private val isEmbeddedInMasterDetail: Boolean
+        get() = parentFragment is AbsRecyclerViewFragment<*, *> ||
+            getArguments()?.getBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    override val registerActivityMenuProvider: Boolean
+        get() = !isEmbeddedInMasterDetail
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        return if (isEmbeddedInMasterDetail) {
+            inflater.inflate(R.layout.fragment_detail_list_embedded, container, false)
+        } else {
+            super.onCreateView(inflater, container, savedInstanceState)
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDetailListBinding.bind(view)
-        materialSharedAxis(view)
-        setSupportActionBar(binding.toolbar)
-        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_folder_detail) { item -> onMenuItemSelected(item) }
-        view.applyHorizontalWindowInsets()
+        if (isEmbeddedInMasterDetail) {
+            binding.appBar.fitsSystemWindows = false
+            binding.toolbar.navigationIcon = null
+            binding.toolbar.menu.clear()
+            onCreateMenu(binding.toolbar.menu, requireActivity().menuInflater)
+            onPrepareMenu(binding.toolbar.menu)
+        } else {
+            materialSharedAxis(view)
+            setSupportActionBar(binding.toolbar)
+            view.applyHorizontalWindowInsets()
+        }
+        setupToolbarBottomSheet(
+            binding.toolbar,
+            R.menu.menu_folder_detail,
+            onPrepareMenu = { menu ->
+                SongSortMode.FolderSongs.createMenu(menu)
+                onPrepareMenu(menu)
+            }
+        ) { item -> onMenuItemSelected(item) }
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
             binding.recyclerView.updatePadding(bottom = it.getWithSpace())
@@ -119,7 +156,11 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     fun songs(songs: List<Song>) {
         if (songs.isEmpty()) {
-            findNavController().popBackStack()
+            if (isEmbeddedInMasterDetail) {
+                (parentFragment as? AbsRecyclerViewFragment<*, *>)?.clearDetailFragment()
+            } else {
+                findNavController().popBackStack()
+            }
             return
         }
         binding.progressIndicator.hide()
@@ -192,6 +233,11 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
             else -> songAdapter.dataSet.onSongsMenu(this, item)
         }
+    }
+
+    override fun onMediaContentChanged() {
+        super.onMediaContentChanged()
+        detailViewModel.loadDetail()
     }
 
     override fun onDestroyView() {

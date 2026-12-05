@@ -34,7 +34,6 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.annotation.XmlRes
@@ -45,6 +44,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -54,12 +54,15 @@ import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.MultiSelectionDialog
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
 import org.xmlpull.v1.XmlPullParser
-import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
 import androidx.recyclerview.widget.RecyclerView
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowLayoutInfo
 import com.ttop.audiodeck.ui.adapters.preference.SafePreferenceAdapter
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
@@ -67,7 +70,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
 import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
-import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.isDeviceFoldable
@@ -91,13 +93,18 @@ import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPre
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
 import com.ttop.audiodeck.ui.dialogs.library.LibraryFoldersDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
+import com.ttop.audiodeck.util.ARTIST_SEPARATORS
+import com.ttop.audiodeck.util.ARTIST_SPLIT_WHITELIST
+import com.ttop.audiodeck.util.SPLIT_MULTI_ARTISTS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
@@ -125,6 +132,9 @@ import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.util.OPEN_PLAYER_ON_LAUNCH
+import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_BT_DEVICE
+import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_MODE
+import com.ttop.audiodeck.util.AUTO_LAUNCH_DESK_MODE
 import com.ttop.audiodeck.util.PLAY_ON_BLUETOOTH_CONNECT
 import com.ttop.audiodeck.util.PREFERRED_BLUETOOTH_DEVICE
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
@@ -148,126 +158,124 @@ import kotlin.getValue
 class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
     SharedPreferences.OnSharedPreferenceChangeListener {
 
+    companion object {
+        private const val KEY_SELECTED_CATEGORY_ID = "key_selected_category_id"
+        private const val KEY_SEARCH_QUERY = "key_search_query"
+    }
+
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
+
+    private var currentSelectedIndex = 0
+    private var selectedCategoryId: String? = null
+    private var currentSearchQuery: String = ""
+    private var currentRootBottomMargin: Int = -1
+    private var latestWindowLayoutInfo: WindowLayoutInfo? = null
+    private var isUpdatingSearchField = false
+
+    private val isTwoPaneLayout: Boolean
+        get() = _binding?.settingsCategoryList != null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSettingsBinding.bind(view)
         preferences.registerOnSharedPreferenceChangeListener(this)
-        binding.bottomSearchCard.isVisible = !Preferences.hideSearchBar
 
-        binding.searchEditText.doAfterTextChanged { text ->
-            val q = text?.toString()?.trim().orEmpty().lowercase()
-            val categoryContainer = view.findViewById<View>(R.id.settingsCategoryList)
-            val isTabletLayout = categoryContainer != null
-
-            if (isTabletLayout && q.isNotEmpty()) {
-                val categories = getCategoriesList()
-                for ((index, category) in categories.withIndex()) {
-                    if (categoryContainsQuery(requireContext(), category.xmlRes, q)) {
-                        selectCategory(index, category.xmlRes)
-                        break
-                    }
-                }
-            }
-
-            val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
-            if (currentFragment is PreferenceScreenFragment) {
-                currentFragment.filterPreferences(q)
-            }
+        if (savedInstanceState != null) {
+            selectedCategoryId = savedInstanceState.getString(KEY_SELECTED_CATEGORY_ID)
+            currentSearchQuery = savedInstanceState.getString(KEY_SEARCH_QUERY).orEmpty()
         }
 
-        binding.bottomSearchCard?.let { card ->
-            ViewCompat.setOnApplyWindowInsetsListener(card) { v, windowInsets ->
-                val imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-                val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    bottomMargin = if (imeInsets.bottom > 0) {
-                        imeInsets.bottom + 16.dp(requireContext())
-                    } else {
-                        16.dp(requireContext()) + systemBars.bottom
-                    }
-                }
-                windowInsets
+        binding.bottomSearchCard.isVisible = !Preferences.hideSearchBar
+
+        isUpdatingSearchField = true
+        if (binding.searchEditText.text?.toString().orEmpty() != currentSearchQuery) {
+            binding.searchEditText.setText(currentSearchQuery)
+        }
+        isUpdatingSearchField = false
+        binding.clearSearchButton.isVisible = currentSearchQuery.isNotEmpty()
+
+        binding.clearSearchButton.setOnClickListener {
+            it.performHapticFeedback()
+            binding.searchEditText.text?.clear()
+        }
+
+        binding.searchEditText.doAfterTextChanged { text ->
+            if (isUpdatingSearchField) return@doAfterTextChanged
+            val rawText = text?.toString().orEmpty()
+            binding.clearSearchButton.isVisible = rawText.isNotEmpty()
+            val q = rawText.trim().lowercase()
+            currentSearchQuery = q
+            applySearchQuery(q)
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomSearchCard) { v, windowInsets ->
+            val imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val baseMargin = 16.dp(requireContext())
+            val appliedRootMargin = currentRootBottomMargin.coerceAtLeast(0)
+            val targetBottom = maxOf(imeInsets.bottom - appliedRootMargin, systemBars.bottom) + baseMargin
+            v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = targetBottom
             }
+            windowInsets
         }
 
         materialSharedAxis(view)
-        view.applyHorizontalWindowInsets()
-
-        val categoryContainer = view.findViewById<View>(R.id.settingsCategoryList)
-        if (categoryContainer != null) {
-            setupTwoPaneSettings(savedInstanceState)
-        } else {
-            val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
-            if (savedInstanceState == null || currentFragment !is PreferenceScreenFragment || currentFragment.arguments?.containsKey(PreferenceScreenFragment.ARG_XML_RES) == true) {
-                childFragmentManager.beginTransaction()
-                    .replace(R.id.contentFrame, PreferenceScreenFragment())
-                    .commit()
-            }
-        }
-
-        launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect {
-                if (resources.isTablet) {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.mini_player_height)
-                        }
-                    } else {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = 0
-                        }
-                    }
-                } else {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
-                        }
-                    } else {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.bottom_nav_height)
-                        }
-                    }
-                }
-            }
-        }
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
-            v.updatePadding(top = insets.top)
+            val statusBars = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
+            val horiz = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val isRtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val leftPad = if (resources.isTablet && !isRtl) 0 else horiz.left
+            val rightPad = if (resources.isTablet && isRtl) 0 else horiz.right
+            v.updatePadding(top = statusBars.top, left = leftPad, right = rightPad)
             windowInsets
+        }
+
+        if (isTwoPaneLayout) {
+            setupTwoPaneSettings()
+            observeFoldablePosture()
+        } else {
+            setupSinglePaneSettings()
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect {
+                val targetMargin = if (resources.isTablet) {
+                    if (playerViewModel.queue.isNotEmpty()) dip(R.dimen.mini_player_height) else 0
+                } else {
+                    if (playerViewModel.queue.isNotEmpty()) {
+                        dip(R.dimen.bottom_nav_mini_player_height)
+                    } else {
+                        dip(R.dimen.bottom_nav_height)
+                    }
+                }
+                if (currentRootBottomMargin != targetMargin) {
+                    currentRootBottomMargin = targetMargin
+                    view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                        bottomMargin = targetMargin
+                    }
+                    ViewCompat.requestApplyInsets(binding.bottomSearchCard)
+                }
+            }
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect {
-                if (resources.isTablet) {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.mini_player_height)
-                        }
-                    } else {
-                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = 0
-                        }
-                    }
-                } else {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
-                        }
-                    } else {
-                        requireView().updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.bottom_nav_height)
-                        }
-                    }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (!isTwoPaneLayout) {
+            val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
+            if (currentFragment is PreferenceScreenFragment) {
+                currentFragment.getVisibleCategoryId(getCategoriesList())?.let { visibleId ->
+                    selectedCategoryId = visibleId
                 }
             }
         }
+        outState.putString(KEY_SELECTED_CATEGORY_ID, selectedCategoryId)
+        outState.putString(KEY_SEARCH_QUERY, currentSearchQuery)
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
@@ -284,7 +292,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         when (key) {
             ENABLE_EXPERIMENTAL -> requireActivity().recreate()
             HIDE_SEARCH_BAR -> {
-                binding.bottomSearchCard?.isVisible = !Preferences.hideSearchBar
+                _binding?.bottomSearchCard?.isVisible = !Preferences.hideSearchBar
                 val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
                 if (currentFragment is PreferenceScreenFragment) {
                     currentFragment.updateListPadding()
@@ -293,35 +301,246 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         }
     }
 
-    private var currentSelectedIndex = 0
-
     private fun getCategoriesList(): List<SettingsCategory> {
         return buildList {
-            add(SettingsCategory(R.string.library_title, R.xml.preferences_screen_library))
-            add(SettingsCategory(R.string.now_playing_title, R.xml.preferences_screen_now_playing))
-            add(SettingsCategory(R.string.playback_title, R.xml.preferences_screen_playback))
-            add(SettingsCategory(R.string.lyrics_preferences_title, R.xml.preferences_screen_lyrics))
-            add(SettingsCategory(R.string.images_header, R.xml.preferences_screen_metadata))
-            add(SettingsCategory(R.string.network_title, R.xml.preferences_screen_network))
-            add(SettingsCategory(R.string.advanced_title, R.xml.preferences_screen_advanced))
+            add(SettingsCategory("library", R.string.library_title, R.xml.preferences_screen_library))
+            add(SettingsCategory("artists", R.string.artists_title, R.xml.preferences_screen_artists))
+            add(SettingsCategory("now_playing", R.string.now_playing_title, R.xml.preferences_screen_now_playing))
+            add(SettingsCategory("playback", R.string.playback_title, R.xml.preferences_screen_playback))
+            add(SettingsCategory("connectivity", R.string.connectivity_title, R.xml.preferences_screen_connectivity))
+            add(SettingsCategory("lyrics", R.string.lyrics_preferences_title, R.xml.preferences_screen_lyrics))
+            add(SettingsCategory("metadata", R.string.images_header, R.xml.preferences_screen_metadata))
+            add(SettingsCategory("network", R.string.network_title, R.xml.preferences_screen_network))
+            add(SettingsCategory("advanced", R.string.advanced_title, R.xml.preferences_screen_advanced))
             if (Preferences.enableExperimentalSettings) {
-                add(SettingsCategory(R.string.experimental_title, R.xml.preferences_screen_experimental))
+                add(SettingsCategory("experimental", R.string.experimental_title, R.xml.preferences_screen_experimental))
             }
-            add(SettingsCategory(R.string.update_title, R.xml.preferences_screen_update))
-            add(SettingsCategory(R.string.help_header, R.xml.preferences_screen_about))
+            add(SettingsCategory("update", R.string.update_title, R.xml.preferences_screen_update))
+            add(SettingsCategory("about", R.string.help_header, R.xml.preferences_screen_about))
         }
     }
 
-    private fun selectCategory(index: Int, @XmlRes xmlRes: Int) {
-        val categoryContainer = view?.findViewById<LinearLayout>(R.id.settingsCategoryList)
-        if (categoryContainer != null && currentSelectedIndex != index) {
-            val prevView = categoryContainer.getChildAt(currentSelectedIndex)
-            prevView?.isActivated = false
-            currentSelectedIndex = index
-            val newView = categoryContainer.getChildAt(index)
-            newView?.isActivated = true
-            loadPreferenceFragment(xmlRes)
+    private fun setupSinglePaneSettings() {
+        val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
+        val scrollToTitleRes = selectedCategoryId?.let { id ->
+            getCategoriesList().firstOrNull { it.id == id }?.titleRes ?: 0
+        } ?: 0
+
+        if (currentFragment !is PreferenceScreenFragment || currentFragment.isSingleCategoryMode) {
+            childFragmentManager.beginTransaction()
+                .replace(
+                    R.id.contentFrame,
+                    PreferenceScreenFragment.newSinglePaneInstance(
+                        scrollToCategoryTitleRes = scrollToTitleRes,
+                        initialSearchQuery = currentSearchQuery
+                    )
+                )
+                .commit()
+        } else if (currentSearchQuery.isNotEmpty()) {
+            currentFragment.filterPreferences(currentSearchQuery)
         }
+    }
+
+    private fun setupTwoPaneSettings() {
+        val categoryContainer = _binding?.settingsCategoryList ?: return
+        categoryContainer.removeAllViews()
+
+        val categories = getCategoriesList()
+        if (categories.isEmpty()) return
+
+        val restoredIndex = selectedCategoryId?.let { id ->
+            categories.indexOfFirst { it.id == id }
+        } ?: -1
+        currentSelectedIndex = if (restoredIndex in categories.indices) restoredIndex else 0
+        val selectedCategory = categories[currentSelectedIndex]
+        selectedCategoryId = selectedCategory.id
+
+        val inflater = LayoutInflater.from(requireContext())
+        categories.forEachIndexed { index, category ->
+            val itemView = inflater.inflate(R.layout.item_settings_category, categoryContainer, false) as TextView
+            itemView.text = getString(category.titleRes)
+            itemView.isActivated = (index == currentSelectedIndex)
+
+            itemView.setOnClickListener {
+                itemView.performHapticFeedback()
+                if (currentSelectedIndex != index) {
+                    selectCategory(index, categories, currentSearchQuery)
+                }
+            }
+            categoryContainer.addView(itemView)
+        }
+
+        scrollCategoryIntoView(currentSelectedIndex)
+        updateCategoryMatchStates(categories, currentSearchQuery)
+
+        val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
+        if (currentFragment !is PreferenceScreenFragment ||
+            currentFragment.preferenceXmlRes != selectedCategory.xmlRes
+        ) {
+            loadPreferenceFragment(selectedCategory.xmlRes, currentSearchQuery)
+        } else if (currentSearchQuery.isNotEmpty()) {
+            currentFragment.filterPreferences(currentSearchQuery)
+        }
+    }
+
+    private fun selectCategory(index: Int, categories: List<SettingsCategory>, query: String) {
+        val categoryContainer = _binding?.settingsCategoryList ?: return
+        if (index !in categories.indices) return
+
+        val prevView = categoryContainer.getChildAt(currentSelectedIndex)
+        prevView?.isActivated = false
+
+        currentSelectedIndex = index
+        val selectedCategory = categories[index]
+        selectedCategoryId = selectedCategory.id
+
+        val newView = categoryContainer.getChildAt(index)
+        newView?.isActivated = true
+        scrollCategoryIntoView(index)
+        loadPreferenceFragment(selectedCategory.xmlRes, query)
+    }
+
+    private fun scrollCategoryIntoView(index: Int) {
+        val categoryPane: NestedScrollView = _binding?.categoryPane ?: return
+        val categoryContainer = _binding?.settingsCategoryList ?: return
+        val targetView = categoryContainer.getChildAt(index) ?: return
+        categoryPane.post {
+            val viewTop = targetView.top
+            val viewBottom = targetView.bottom
+            val scrollY = categoryPane.scrollY
+            val visibleHeight = categoryPane.height
+            if (visibleHeight > 0 && (viewTop < scrollY || viewBottom > scrollY + visibleHeight)) {
+                categoryPane.smoothScrollTo(0, (viewTop - visibleHeight / 3).coerceAtLeast(0))
+            }
+        }
+    }
+
+    private fun applySearchQuery(q: String) {
+        if (isTwoPaneLayout) {
+            val categories = getCategoriesList()
+            val matchingIndices = updateCategoryMatchStates(categories, q)
+
+            if (q.isNotEmpty() && currentSelectedIndex !in matchingIndices && matchingIndices.isNotEmpty()) {
+                selectCategory(matchingIndices.first(), categories, q)
+                return
+            }
+        }
+
+        val currentFragment = childFragmentManager.findFragmentById(R.id.contentFrame)
+        if (currentFragment is PreferenceScreenFragment) {
+            currentFragment.filterPreferences(q)
+        }
+    }
+
+    private fun updateCategoryMatchStates(categories: List<SettingsCategory>, q: String): Set<Int> {
+        val categoryContainer = _binding?.settingsCategoryList ?: return emptySet()
+        val ctx = context ?: return emptySet()
+        val matchingIndices = linkedSetOf<Int>()
+
+        categories.forEachIndexed { index, category ->
+            val matches = q.isEmpty() ||
+                getString(category.titleRes).lowercase().contains(q) ||
+                categoryContainsQuery(ctx, category.xmlRes, q)
+            if (matches) {
+                matchingIndices.add(index)
+            }
+            categoryContainer.getChildAt(index)?.alpha = if (q.isEmpty() || matches) 1f else 0.35f
+        }
+        return matchingIndices
+    }
+
+    private fun observeFoldablePosture() {
+        val twoPaneContainer = _binding?.twoPaneContainer ?: return
+        twoPaneContainer.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if ((right - left) != (oldRight - oldLeft)) {
+                updateTwoPaneGeometry()
+            }
+        }
+        twoPaneContainer.post { updateTwoPaneGeometry() }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            WindowInfoTracker.getOrCreate(requireActivity())
+                .windowLayoutInfo(requireActivity())
+                .collect { layoutInfo ->
+                    latestWindowLayoutInfo = layoutInfo
+                    updateTwoPaneGeometry()
+                }
+        }
+    }
+
+    private fun updateTwoPaneGeometry() {
+        val container = _binding?.twoPaneContainer ?: return
+        val categoryPane = _binding?.categoryPane ?: return
+        val dividerContainer = _binding?.paneDividerContainer ?: return
+        val containerWidth = container.width
+        if (containerWidth <= 0) return
+
+        val ctx = context ?: return
+        val minLeftPane = 176.dp(ctx)
+        val maxFlatLeftPane = 260.dp(ctx)
+        val minRightPane = 240.dp(ctx)
+        val defaultDividerWidth = 2.dp(ctx)
+
+        val verticalFold = latestWindowLayoutInfo?.displayFeatures
+            ?.filterIsInstance<FoldingFeature>()
+            ?.firstOrNull { it.orientation == FoldingFeature.Orientation.VERTICAL }
+
+        val targetLeftWidth: Int
+        val targetDividerWidth: Int
+
+        if (verticalFold != null &&
+            (verticalFold.isSeparating || verticalFold.state == FoldingFeature.State.HALF_OPENED)
+        ) {
+            val location = IntArray(2)
+            container.getLocationInWindow(location)
+            val containerLeftInWindow = location[0]
+            val isRtl = container.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val startPaneToFold = if (isRtl) {
+                (containerLeftInWindow + containerWidth) - verticalFold.bounds.right
+            } else {
+                verticalFold.bounds.left - containerLeftInWindow
+            }
+            val foldWidth = verticalFold.bounds.width().coerceAtLeast(defaultDividerWidth)
+            val remainingEndPane = containerWidth - startPaneToFold - foldWidth
+
+            if (startPaneToFold >= minLeftPane && remainingEndPane >= minRightPane) {
+                targetLeftWidth = startPaneToFold
+                targetDividerWidth = foldWidth
+            } else {
+                targetLeftWidth = computeResponsiveLeftPaneWidth(
+                    containerWidth,
+                    minLeftPane,
+                    maxFlatLeftPane,
+                    minRightPane
+                )
+                targetDividerWidth = defaultDividerWidth
+            }
+        } else {
+            targetLeftWidth = computeResponsiveLeftPaneWidth(
+                containerWidth,
+                minLeftPane,
+                maxFlatLeftPane,
+                minRightPane
+            )
+            targetDividerWidth = defaultDividerWidth
+        }
+
+        if (categoryPane.layoutParams.width != targetLeftWidth) {
+            categoryPane.updateLayoutParams { width = targetLeftWidth }
+        }
+        if (dividerContainer.layoutParams.width != targetDividerWidth) {
+            dividerContainer.updateLayoutParams { width = targetDividerWidth }
+        }
+    }
+
+    private fun computeResponsiveLeftPaneWidth(
+        containerWidth: Int,
+        minLeftPane: Int,
+        maxFlatLeftPane: Int,
+        minRightPane: Int
+    ): Int {
+        val safeMax = minOf(maxFlatLeftPane, (containerWidth - minRightPane).coerceAtLeast(minLeftPane))
+        return (containerWidth * 0.30f).toInt().coerceIn(minLeftPane, safeMax)
     }
 
     private fun categoryContainsQuery(context: Context, @XmlRes xmlRes: Int, q: String): Boolean {
@@ -358,52 +577,15 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         return false
     }
 
-    private fun setupTwoPaneSettings(savedInstanceState: Bundle?) {
-        val categoryContainer = view?.findViewById<LinearLayout>(R.id.settingsCategoryList) ?: return
-        categoryContainer.removeAllViews()
-
-        val categories = getCategoriesList()
-        currentSelectedIndex = 0
-
-        val inflater = LayoutInflater.from(requireContext())
-        categories.forEachIndexed { index, category ->
-            val itemView = inflater.inflate(R.layout.item_settings_category, categoryContainer, false) as TextView
-            itemView.text = getString(category.titleRes)
-            itemView.isActivated = (index == currentSelectedIndex)
-
-            val params = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-            itemView.layoutParams = params
-
-            itemView.setOnClickListener {
-                if (currentSelectedIndex != index) {
-                    val prevView = categoryContainer.getChildAt(currentSelectedIndex)
-                    prevView?.isActivated = false
-                    currentSelectedIndex = index
-                    itemView.isActivated = true
-                    loadPreferenceFragment(category.xmlRes)
-                }
-                itemView.performHapticFeedback()
-            }
-            categoryContainer.addView(itemView)
-        }
-
-        if (savedInstanceState == null && categories.isNotEmpty()) {
-            loadPreferenceFragment(categories[0].xmlRes)
-        }
-    }
-
-    private fun loadPreferenceFragment(@XmlRes xmlRes: Int) {
+    private fun loadPreferenceFragment(@XmlRes xmlRes: Int, query: String = "") {
         childFragmentManager.beginTransaction()
-            .replace(R.id.contentFrame, PreferenceScreenFragment.newInstance(xmlRes))
+            .replace(R.id.contentFrame, PreferenceScreenFragment.newInstance(xmlRes, query))
             .commit()
     }
 }
 
 data class SettingsCategory(
+    val id: String,
     @StringRes val titleRes: Int,
     @XmlRes val xmlRes: Int
 )
@@ -413,10 +595,32 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
     companion object {
         const val ARG_XML_RES = "arg_xml_res"
-        fun newInstance(@XmlRes xmlRes: Int): PreferenceScreenFragment {
+        const val ARG_SEARCH_QUERY = "arg_search_query"
+        const val ARG_SCROLL_TO_CATEGORY_TITLE = "arg_scroll_to_category_title"
+
+        fun newInstance(@XmlRes xmlRes: Int, initialSearchQuery: String = ""): PreferenceScreenFragment {
             return PreferenceScreenFragment().apply {
                 arguments = Bundle().apply {
                     putInt(ARG_XML_RES, xmlRes)
+                    if (initialSearchQuery.isNotEmpty()) {
+                        putString(ARG_SEARCH_QUERY, initialSearchQuery)
+                    }
+                }
+            }
+        }
+
+        fun newSinglePaneInstance(
+            @StringRes scrollToCategoryTitleRes: Int = 0,
+            initialSearchQuery: String = ""
+        ): PreferenceScreenFragment {
+            return PreferenceScreenFragment().apply {
+                arguments = Bundle().apply {
+                    if (scrollToCategoryTitleRes != 0) {
+                        putInt(ARG_SCROLL_TO_CATEGORY_TITLE, scrollToCategoryTitleRes)
+                    }
+                    if (initialSearchQuery.isNotEmpty()) {
+                        putString(ARG_SEARCH_QUERY, initialSearchQuery)
+                    }
                 }
             }
         }
@@ -428,9 +632,12 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
     private val preferences: SharedPreferences by inject()
 
-    private val preferenceXmlRes: Int by lazy {
+    val preferenceXmlRes: Int by lazy {
         arguments?.getInt(ARG_XML_RES, 0) ?: 0
     }
+
+    val isSingleCategoryMode: Boolean
+        get() = preferenceXmlRes != 0
 
     @Suppress("UNCHECKED_CAST")
     override fun onCreateLayoutManager(): RecyclerView.LayoutManager {
@@ -447,8 +654,10 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             addPreferencesFromResource(preferenceXmlRes)
         } else {
             addPreferencesFromResource(R.xml.preferences_screen_library)
+            addPreferencesFromResource(R.xml.preferences_screen_artists)
             addPreferencesFromResource(R.xml.preferences_screen_now_playing)
             addPreferencesFromResource(R.xml.preferences_screen_playback)
+            addPreferencesFromResource(R.xml.preferences_screen_connectivity)
             addPreferencesFromResource(R.xml.preferences_screen_lyrics)
             addPreferencesFromResource(R.xml.preferences_screen_metadata)
             addPreferencesFromResource(R.xml.preferences_screen_network)
@@ -458,20 +667,8 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             addPreferencesFromResource(R.xml.preferences_screen_about)
         }
 
-        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
-
-        findPreference<Preference>(UNIFIED_NPS)?.isVisible = isDeviceFoldable()
-
-        findPreference<Preference>(EXTRA_INFO)?.isVisible = Preferences.displayExtraInfo
-
-        findPreference<Preference>(CUSTOM_PRIMARY)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
-        findPreference<Preference>(CUSTOM_SURFACE)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
-        findPreference<Preference>(CUSTOM_HIGHLIGHT)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
-
-        findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = Preferences.playOnBluetoothConnect
-
-        findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = Preferences.enableCrossfade && Preferences.enableExperimentalSettings
-
+        initiallyHiddenInXml.clear()
+        recordStaticHiddenPreferences(preferenceScreen)
         applyConditionalVisibility()
 
         allPreferences.clear()
@@ -494,17 +691,76 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         searchCard?.translationY = 0f
 
         updateListPadding()
+
+        val initialQuery = arguments?.getString(ARG_SEARCH_QUERY).orEmpty()
+        if (initialQuery.isNotEmpty()) {
+            filterPreferences(initialQuery)
+        } else if (savedInstanceState == null && !isSingleCategoryMode) {
+            val scrollToTitleRes = arguments?.getInt(ARG_SCROLL_TO_CATEGORY_TITLE, 0) ?: 0
+            if (scrollToTitleRes != 0) {
+                scrollToCategoryTitle(getString(scrollToTitleRes))
+            }
+        }
+    }
+
+    fun getVisibleCategoryId(categories: List<SettingsCategory>): String? {
+        if (isSingleCategoryMode) return null
+        val recyclerView = listView ?: return null
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return null
+        val firstVisiblePos = layoutManager.findFirstVisibleItemPosition()
+        if (firstVisiblePos == RecyclerView.NO_POSITION) return null
+
+        val positionCallback = recyclerView.adapter as? androidx.preference.PreferenceGroup.PreferencePositionCallback
+            ?: return null
+
+        var matchedCategoryTitle: String? = null
+        var bestPos = -1
+        for (i in 0 until preferenceScreen.preferenceCount) {
+            val pref = preferenceScreen.getPreference(i)
+            if (pref is PreferenceCategory && pref.isVisible) {
+                val pos = positionCallback.getPreferenceAdapterPosition(pref)
+                if (pos != RecyclerView.NO_POSITION && pos <= firstVisiblePos && pos >= bestPos) {
+                    bestPos = pos
+                    matchedCategoryTitle = pref.title?.toString()
+                }
+            }
+        }
+        if (matchedCategoryTitle == null) return null
+        return categories.firstOrNull { getString(it.titleRes) == matchedCategoryTitle }?.id
+    }
+
+    private fun scrollToCategoryTitle(targetTitle: String) {
+        val recyclerView = listView ?: return
+        recyclerView.post {
+            val positionCallback =
+                recyclerView.adapter as? androidx.preference.PreferenceGroup.PreferencePositionCallback
+                    ?: return@post
+            for (i in 0 until preferenceScreen.preferenceCount) {
+                val pref = preferenceScreen.getPreference(i)
+                if (pref is PreferenceCategory && pref.isVisible && pref.title?.toString() == targetTitle) {
+                    val pos = positionCallback.getPreferenceAdapterPosition(pref)
+                    if (pos != RecyclerView.NO_POSITION) {
+                        (recyclerView.layoutManager as? LinearLayoutManager)
+                            ?.scrollToPositionWithOffset(pos, 0)
+                    }
+                    break
+                }
+            }
+        }
     }
 
     fun updateListPadding() {
-        if (listView != null) {
-            listView.isVerticalScrollBarEnabled = false
-            if (!isTablet()) {
-                listView.clipToPadding = false
-                listView.updatePadding(bottom = if (Preferences.hideSearchBar) 0 else 80.dp(requireContext()))
-            } else {
-                listView.updatePadding(bottom = 0)
-            }
+        val recyclerView = listView ?: return
+        recyclerView.isVerticalScrollBarEnabled = false
+        recyclerView.clipToPadding = false
+        val isTwoPane = parentFragment?.view?.findViewById<View>(R.id.settingsCategoryList) != null ||
+            resources.isTablet
+        if (!isTwoPane) {
+            recyclerView.updatePadding(
+                bottom = if (Preferences.hideSearchBar) 16.dp(requireContext()) else 88.dp(requireContext())
+            )
+        } else {
+            recyclerView.updatePadding(bottom = 16.dp(requireContext()))
         }
     }
 
@@ -586,6 +842,53 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             })
         }
 
+        //ARTISTS
+        findPreference<SwitchPreferenceCompat>(SPLIT_MULTI_ARTISTS)?.setOnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            view?.performHapticFeedbackForSwitch(enabled)
+            findPreference<Preference>(ARTIST_SEPARATORS)?.isVisible = enabled
+            findPreference<Preference>(ARTIST_SPLIT_WHITELIST)?.isVisible = enabled
+            true
+        }
+
+        findPreference<MultiSelectListPreference>(ARTIST_SEPARATORS)?.apply {
+            values = Preferences.artistSeparators
+        }
+
+        findPreference<Preference>(ARTIST_SPLIT_WHITELIST)?.setOnPreferenceClickListener {
+            view?.performHapticFeedback()
+            val editText = android.widget.EditText(requireContext()).apply {
+                minLines = 4
+                maxLines = 8
+                hint = getString(R.string.artist_whitelist_hint)
+                setText(Preferences.artistSplitWhitelist.sorted().joinToString("\n"))
+                val pad = 20.dp(requireContext())
+                setPadding(pad, pad / 2, pad, pad / 2)
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.artist_whitelist_title)
+                .setMessage(R.string.artist_whitelist_summary)
+                .setView(editText)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    val entries = editText.text?.toString()
+                        .orEmpty()
+                        .lines()
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .toSet()
+                    Preferences.artistSplitWhitelist = entries
+                    libraryViewModel.forceReload(ReloadType.Artists)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            true
+        }
+
         //NOW PLAYING
         findPreference<SwitchPreferenceCompat>(OPEN_PLAYER_ON_LAUNCH)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
@@ -635,7 +938,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             true
         }
 
-        findPreference<ListPreference>(PREFERRED_BLUETOOTH_DEVICE)?.apply {
+        val populateBluetoothDeviceList: (ListPreference) -> Unit = { listPref ->
             try {
                 val bluetoothManager = requireContext().getSystemService<BluetoothManager>()
                 val bluetoothAdapter = bluetoothManager?.adapter
@@ -647,6 +950,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
                 val hfpUuid = ParcelUuid.fromString("0000111e-0000-1000-8000-00805f9b34fb")
                 val hspUuid = ParcelUuid.fromString("00001108-0000-1000-8000-00805f9b34fb")
+                val a2dpUuid = ParcelUuid.fromString("0000110b-0000-1000-8000-00805f9b34fb")
 
                 val entryList = mutableListOf<CharSequence>("Any device")
                 val valueList = mutableListOf<CharSequence>("")
@@ -654,14 +958,16 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                 for (device in bondedDevices) {
                     val uuids = try { device.uuids } catch (_: SecurityException) { null }
                     val btClass = try { device.bluetoothClass } catch (_: SecurityException) { null }
-                    val hasHfpOrHsp = (uuids != null && (uuids.contains(hfpUuid) || uuids.contains(hspUuid))) ||
+                    val isAudioDevice = (uuids != null && (uuids.contains(hfpUuid) || uuids.contains(hspUuid) || uuids.contains(a2dpUuid))) ||
                             (btClass != null && (
                                     btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE ||
+                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO ||
                                             btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET ||
-                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES
+                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES ||
+                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER
                                     ))
 
-                    if (hasHfpOrHsp) {
+                    if (isAudioDevice) {
                         val name = try { device.name ?: "Unknown Device" } catch (_: SecurityException) { "Unknown Device" }
                         val address = device.address
                         entryList.add("$name ($address)")
@@ -669,18 +975,32 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                     }
                 }
 
-                entries = entryList.toTypedArray()
-                entryValues = valueList.toTypedArray()
+                listPref.entries = entryList.toTypedArray()
+                listPref.entryValues = valueList.toTypedArray()
             } catch (e: Exception) {
                 Log.e("SettingsFragment", "Error loading bluetooth devices", e)
             }
         }
+
+        findPreference<ListPreference>(PREFERRED_BLUETOOTH_DEVICE)?.let(populateBluetoothDeviceList)
+        findPreference<ListPreference>(AUTO_LAUNCH_CAR_BT_DEVICE)?.let(populateBluetoothDeviceList)
 
         findPreference<SwitchPreferenceCompat>(PLAY_ON_BLUETOOTH_CONNECT)?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
 
             findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = newValue as Boolean
 
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(AUTO_LAUNCH_CAR_MODE)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+            findPreference<Preference>(AUTO_LAUNCH_CAR_BT_DEVICE)?.isVisible = newValue as Boolean
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>(AUTO_LAUNCH_DESK_MODE)?.setOnPreferenceChangeListener { _, newValue ->
+            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
         }
 
@@ -736,11 +1056,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
 
         //NETWORK
-        findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
         findPreference<SwitchPreferenceCompat>("allow_online_album_covers")?.setOnPreferenceChangeListener { _, newValue ->
             view?.performHapticFeedbackForSwitch(newValue as Boolean)
             true
@@ -966,10 +1281,17 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             NOW_PLAYING_SCREEN -> view?.post { onUpdateNowPlayingScreen() }
             ROTATION_LOCK -> autoRotate()
             ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
+            SPLIT_MULTI_ARTISTS,
+            ARTIST_SEPARATORS,
+            ARTIST_SPLIT_WHITELIST -> {
+                applyConditionalVisibility()
+                libraryViewModel.forceReload(ReloadType.Artists)
+            }
         }
     }
 
     private val allPreferences = mutableListOf<Preference>()
+    private val initiallyHiddenInXml = hashSetOf<Preference>()
 
     private fun cacheAllPreferences(group: androidx.preference.PreferenceGroup) {
         for (i in 0 until group.preferenceCount) {
@@ -981,35 +1303,77 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         }
     }
 
+    private fun isDynamicallyControlledKey(key: String?): Boolean {
+        return when (key) {
+            "experimental",
+            UNIFIED_NPS,
+            EXTRA_INFO,
+            CUSTOM_PRIMARY,
+            CUSTOM_SURFACE,
+            CUSTOM_HIGHLIGHT,
+            PREFERRED_BLUETOOTH_DEVICE,
+            AUTO_LAUNCH_CAR_BT_DEVICE,
+            CROSSFADE_DURATION,
+            ARTIST_SEPARATORS,
+            ARTIST_SPLIT_WHITELIST,
+            BOTTOM_SHEET_CORNER_RADIUS,
+            BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE,
+            "synced_lyrics_font_size",
+            "unsynced_lyrics_font_size",
+            "synced_lyrics_font_size_foldable",
+            "unsynced_lyrics_font_size_foldable",
+            "navigation_rail_gravity" -> true
+            else -> false
+        }
+    }
+
+    private fun recordStaticHiddenPreferences(group: androidx.preference.PreferenceGroup) {
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            if (!pref.isVisible && !isDynamicallyControlledKey(pref.key)) {
+                initiallyHiddenInXml.add(pref)
+            }
+            if (pref is androidx.preference.PreferenceGroup) {
+                recordStaticHiddenPreferences(pref)
+            }
+        }
+    }
+
+    private fun isPreferenceEligible(pref: Preference): Boolean {
+        if (pref in initiallyHiddenInXml) return false
+        val isLargeScreen = resources.isTablet
+        return when (pref.key) {
+            "experimental" -> Preferences.enableExperimentalSettings
+            UNIFIED_NPS -> isDeviceFoldable()
+            EXTRA_INFO -> Preferences.displayExtraInfo
+            CUSTOM_PRIMARY, CUSTOM_SURFACE, CUSTOM_HIGHLIGHT -> Preferences.generalTheme == GeneralTheme.CUSTOM
+            PREFERRED_BLUETOOTH_DEVICE -> Preferences.playOnBluetoothConnect
+            AUTO_LAUNCH_CAR_BT_DEVICE -> Preferences.autoLaunchCarMode
+            CROSSFADE_DURATION -> Preferences.enableCrossfade && Preferences.enableExperimentalSettings
+            ARTIST_SEPARATORS, ARTIST_SPLIT_WHITELIST -> Preferences.splitMultiArtists
+            BOTTOM_SHEET_CORNER_RADIUS,
+            "synced_lyrics_font_size",
+            "unsynced_lyrics_font_size" -> !isLargeScreen
+            BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE,
+            "synced_lyrics_font_size_foldable",
+            "unsynced_lyrics_font_size_foldable" -> isLargeScreen
+            "navigation_rail_gravity" -> isLargeScreen
+            else -> true
+        }
+    }
+
     private fun applyConditionalVisibility() {
-        findPreference<Preference>("experimental")?.isVisible = Preferences.enableExperimentalSettings
-        findPreference<Preference>(UNIFIED_NPS)?.isVisible = isDeviceFoldable()
-        findPreference<Preference>(EXTRA_INFO)?.isVisible = Preferences.displayExtraInfo
-        findPreference<Preference>(CUSTOM_PRIMARY)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
-        findPreference<Preference>(CUSTOM_SURFACE)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
-        findPreference<Preference>(CUSTOM_HIGHLIGHT)?.isVisible = Preferences.generalTheme == GeneralTheme.CUSTOM
-        findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = Preferences.playOnBluetoothConnect
-        findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = Preferences.enableCrossfade && Preferences.enableExperimentalSettings
+        applyVisibilityRecursive(preferenceScreen)
+    }
 
-        if (resources.isTablet) {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = false
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = true
-
-            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = false
-            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = true
-
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = false
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = true
-
-        } else {
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.isVisible = true
-            findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.isVisible = false
-
-            findPreference<SeekBarPreference>("synced_lyrics_font_size")?.isVisible = true
-            findPreference<SeekBarPreference>("synced_lyrics_font_size_foldable")?.isVisible = false
-
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size")?.isVisible = true
-            findPreference<SeekBarPreference>("unsynced_lyrics_font_size_foldable")?.isVisible = false
+    private fun applyVisibilityRecursive(group: androidx.preference.PreferenceGroup) {
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            val eligible = isPreferenceEligible(pref)
+            pref.isVisible = eligible
+            if (eligible && pref is androidx.preference.PreferenceGroup) {
+                applyVisibilityRecursive(pref)
+            }
         }
     }
 
@@ -1026,12 +1390,20 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         var hasVisibleChild = false
         for (i in 0 until group.preferenceCount) {
             val pref = group.getPreference(i)
+            if (!isPreferenceEligible(pref)) {
+                pref.isVisible = false
+                continue
+            }
             if (pref is androidx.preference.PreferenceGroup) {
-                val groupVisible = filterGroup(pref, q)
                 val categoryMatches = pref.title?.toString()?.lowercase().orEmpty().contains(q)
-                val isVisible = groupVisible || categoryMatches
-                pref.isVisible = isVisible
-                if (isVisible) {
+                val groupVisible = if (categoryMatches) {
+                    applyVisibilityRecursive(pref)
+                    true
+                } else {
+                    filterGroup(pref, q)
+                }
+                pref.isVisible = groupVisible
+                if (groupVisible) {
                     hasVisibleChild = true
                 }
             } else {

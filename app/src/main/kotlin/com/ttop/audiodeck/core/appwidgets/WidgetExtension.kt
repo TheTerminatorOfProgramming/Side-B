@@ -9,7 +9,6 @@ import androidx.core.net.toUri
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.action.Action
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionSendBroadcast
 import androidx.glance.appwidget.action.actionStartActivity as actionStartActivityIntent
@@ -44,7 +43,16 @@ private fun widgetAction(context: Context, action: String): Action {
     return actionSendBroadcast(intent)
 }
 
-fun GlanceModifier.openApp(): GlanceModifier = clickable(actionStartActivity<MainActivity>())
+@Composable
+fun GlanceModifier.openApp(): GlanceModifier = clickable(openAppAction(LocalContext.current))
+
+private fun openAppAction(context: Context): Action {
+    val intent = Intent(context, MainActivity::class.java).apply {
+        putExtra(MainActivity.EXTRA_EXPAND_PLAYER, true)
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return actionStartActivityIntent(intent)
+}
 
 /** Opens the list itself */
 @Composable

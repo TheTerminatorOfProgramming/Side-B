@@ -17,6 +17,8 @@
 
 package com.ttop.audiodeck.ui.screen.dashboard
 
+import android.app.NotificationManager
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.WindowManager
@@ -25,6 +27,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.getSystemService
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -34,32 +37,47 @@ import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.playback.SleepTimer
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class DashboardActivity : ComponentActivity(), MediaController.Listener {
 
+    companion object {
+        const val EXTRA_DASHBOARD_MODE = "extra_dashboard_mode"
+    }
+
     private val playerViewModel: PlayerViewModel by viewModel()
+    private val lyricsViewModel: LyricsViewModel by viewModel()
+    private val sleepTimer: SleepTimer by inject()
     private lateinit var mediaControllerOwner: MediaControllerOwner
+
+    private var dashboardMode by mutableStateOf(DashboardMode.Car)
+    private var keepScreenAwake by mutableStateOf(true)
+    private var deskNightDim by mutableStateOf(false)
+    private var deskShowLyrics by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        requestedOrientation = if (resources.isTablet || isDeviceFoldable()) {
-            ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
+
+        val initialMode = DashboardMode.fromPrefValue(
+            intent?.getStringExtra(EXTRA_DASHBOARD_MODE) ?: Preferences.dashboardMode
+        )
+        dashboardMode = initialMode
+        keepScreenAwake = Preferences.dashboardKeepAwake
+        deskNightDim = Preferences.dashboardDeskNightDim
+        deskShowLyrics = Preferences.dashboardDeskShowLyrics
+
+        applyOrientationForMode(dashboardMode)
         super.onCreate(savedInstanceState)
+        getSystemService<NotificationManager>()?.cancel(4100)
 
-        var keepScreenAwake by mutableStateOf(Preferences.dashboardKeepAwake)
-
-        if (keepScreenAwake) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
+        applyKeepScreenAwake(keepScreenAwake)
+        applyBrightnessForMode(dashboardMode, deskNightDim)
 
         hideSystemBars()
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
@@ -69,17 +87,35 @@ class DashboardActivity : ComponentActivity(), MediaController.Listener {
 
         setContent {
             AudioDeckTheme {
-                CarModeScreen(
+                DashboardScreen(
                     playerViewModel = playerViewModel,
+                    lyricsViewModel = lyricsViewModel,
+                    sleepTimer = sleepTimer,
+                    dashboardMode = dashboardMode,
+                    onSelectMode = { mode ->
+                        if (dashboardMode != mode) {
+                            dashboardMode = mode
+                            Preferences.dashboardMode = mode.prefValue
+                            applyOrientationForMode(mode)
+                            applyBrightnessForMode(mode, deskNightDim)
+                        }
+                    },
                     keepScreenAwake = keepScreenAwake,
                     onToggleKeepScreenAwake = {
                         keepScreenAwake = !keepScreenAwake
                         Preferences.dashboardKeepAwake = keepScreenAwake
-                        if (keepScreenAwake) {
-                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                        } else {
-                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                        }
+                        applyKeepScreenAwake(keepScreenAwake)
+                    },
+                    deskNightDim = deskNightDim,
+                    onToggleDeskNightDim = {
+                        deskNightDim = !deskNightDim
+                        Preferences.dashboardDeskNightDim = deskNightDim
+                        applyBrightnessForMode(dashboardMode, deskNightDim)
+                    },
+                    deskShowLyrics = deskShowLyrics,
+                    onToggleDeskShowLyrics = {
+                        deskShowLyrics = !deskShowLyrics
+                        Preferences.dashboardDeskShowLyrics = deskShowLyrics
                     },
                     onExit = { finish() }
                 )
@@ -101,10 +137,53 @@ class DashboardActivity : ComponentActivity(), MediaController.Listener {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val requestedMode = intent.getStringExtra(EXTRA_DASHBOARD_MODE)
+        if (requestedMode != null) {
+            val mode = DashboardMode.fromPrefValue(requestedMode)
+            dashboardMode = mode
+            Preferences.dashboardMode = mode.prefValue
+            applyOrientationForMode(mode)
+            applyBrightnessForMode(mode, deskNightDim)
+        }
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemBars()
+        }
+    }
+
+    private fun applyOrientationForMode(mode: DashboardMode) {
+        requestedOrientation = when {
+            mode == DashboardMode.Desk || resources.isTablet || isDeviceFoldable() -> {
+                ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+            }
+            else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
+    private fun applyKeepScreenAwake(enabled: Boolean) {
+        if (enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun applyBrightnessForMode(mode: DashboardMode, nightDim: Boolean) {
+        val attrs = window.attributes
+        val targetBrightness = if (mode == DashboardMode.Desk && nightDim) {
+            0.08f
+        } else {
+            WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        if (attrs.screenBrightness != targetBrightness) {
+            attrs.screenBrightness = targetBrightness
+            window.attributes = attrs
         }
     }
 

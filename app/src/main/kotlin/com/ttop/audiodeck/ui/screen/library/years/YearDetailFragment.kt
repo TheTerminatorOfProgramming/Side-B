@@ -49,6 +49,7 @@ import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewFragment
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -69,13 +70,35 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     private val year: ReleaseYear
         get() = detailViewModel.getYear().value ?: ReleaseYear.Empty
 
+    private val isEmbeddedInMasterDetail: Boolean
+        get() = parentFragment is AbsRecyclerViewFragment<*, *> ||
+            getArguments()?.getBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    override val registerActivityMenuProvider: Boolean
+        get() = !isEmbeddedInMasterDetail
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDetailListBinding.bind(view)
-        setSupportActionBar(binding.toolbar)
-        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_genre_detail) { item -> onMenuItemSelected(item) }
-        materialSharedAxis(view)
-        view.applyHorizontalWindowInsets()
+        if (isEmbeddedInMasterDetail) {
+            binding.appBar.fitsSystemWindows = false
+            binding.toolbar.navigationIcon = null
+            binding.toolbar.menu.clear()
+            onCreateMenu(binding.toolbar.menu, requireActivity().menuInflater)
+            onPrepareMenu(binding.toolbar.menu)
+        } else {
+            setSupportActionBar(binding.toolbar)
+            materialSharedAxis(view)
+            view.applyHorizontalWindowInsets()
+        }
+        setupToolbarBottomSheet(
+            binding.toolbar,
+            R.menu.menu_genre_detail,
+            onPrepareMenu = { menu ->
+                SongSortMode.YearSongs.createMenu(menu)
+                onPrepareMenu(menu)
+            }
+        ) { item -> onMenuItemSelected(item) }
 
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
             binding.recyclerView.updatePadding(bottom = it.getWithSpace())
@@ -124,7 +147,11 @@ class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
     private fun checkIsEmpty() {
         if (songAdapter.isNullOrEmpty) {
-            findNavController().navigateUp()
+            if (isEmbeddedInMasterDetail) {
+                (parentFragment as? AbsRecyclerViewFragment<*, *>)?.clearDetailFragment()
+            } else {
+                findNavController().navigateUp()
+            }
         }
     }
 

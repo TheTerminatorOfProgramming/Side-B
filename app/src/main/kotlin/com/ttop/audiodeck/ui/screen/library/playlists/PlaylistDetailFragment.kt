@@ -19,10 +19,12 @@ package com.ttop.audiodeck.ui.screen.library.playlists
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -52,6 +54,7 @@ import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.adapters.song.PlaylistSongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewFragment
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
@@ -80,13 +83,37 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
     private var wrappedAdapter: RecyclerView.Adapter<*>? = null
     private var recyclerViewDragDropManager: RecyclerViewDragDropManager? = null
 
+    private val isEmbeddedInMasterDetail: Boolean
+        get() = parentFragment is AbsRecyclerViewFragment<*, *> ||
+            getArguments()?.getBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val useHeaderLayout: Boolean
+        get() = !resources.isTablet || isEmbeddedInMasterDetail
+
+    override val registerActivityMenuProvider: Boolean
+        get() = !isEmbeddedInMasterDetail
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sharedElementEnterTransition = MaterialContainerTransform(requireContext(), true).apply {
-            drawingViewId = R.id.fragment_container
-            scrimColor = Color.TRANSPARENT
-            setAllContainerColors(surfaceColor())
-            setPathMotion(MaterialArcMotion())
+        if (!isEmbeddedInMasterDetail) {
+            sharedElementEnterTransition = MaterialContainerTransform(requireContext(), true).apply {
+                drawingViewId = R.id.fragment_container
+                scrimColor = Color.TRANSPARENT
+                setAllContainerColors(surfaceColor())
+                setPathMotion(MaterialArcMotion())
+            }
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        return if (isEmbeddedInMasterDetail) {
+            inflater.inflate(R.layout.fragment_playlist_detail_embedded, container, false)
+        } else {
+            super.onCreateView(inflater, container, savedInstanceState)
         }
     }
 
@@ -97,14 +124,29 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         setupButtons()
         setupRecyclerView()
 
-        materialSharedAxis(view)
-        view.applyHorizontalWindowInsets()
-
-        setSupportActionBar(binding.toolbar)
-        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_playlist_detail) { item -> onMenuItemSelected(item) }
+        if (isEmbeddedInMasterDetail) {
+            binding.toolbar.navigationIcon = null
+            binding.toolbar.menu.clear()
+            onCreateMenu(binding.toolbar.menu, requireActivity().menuInflater)
+            onPrepareMenu(binding.toolbar.menu)
+        } else {
+            materialSharedAxis(view)
+            view.applyHorizontalWindowInsets()
+            setSupportActionBar(binding.toolbar)
+        }
+        setupToolbarBottomSheet(
+            binding.toolbar,
+            R.menu.menu_playlist_detail,
+            onPrepareMenu = { menu -> onPrepareMenu(menu) }
+        ) { item -> onMenuItemSelected(item) }
         detailViewModel.getPlaylist().observe(viewLifecycleOwner) { playlistWithSongs ->
             playlist = playlistWithSongs
-            if (!resources.isTablet) {
+            if (isEmbeddedInMasterDetail) {
+                binding.toolbar.menu.clear()
+                onCreateMenu(binding.toolbar.menu, requireActivity().menuInflater)
+                onPrepareMenu(binding.toolbar.menu)
+            }
+            if (useHeaderLayout) {
                 binding.header?.title?.text = playlist.playlistEntity.playlistName
                 val description = playlist.playlistEntity.description
                 if (!description.isNullOrEmpty()) {
@@ -140,7 +182,11 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         }
         detailViewModel.playlistExists().observe(viewLifecycleOwner) {
             if (!it) {
-                findNavController().navigateUp()
+                if (isEmbeddedInMasterDetail) {
+                    (parentFragment as? AbsRecyclerViewFragment<*, *>)?.clearDetailFragment()
+                } else {
+                    findNavController().navigateUp()
+                }
             }
         }
 
@@ -152,22 +198,28 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
     }
 
     private fun setupButtons() {
-        binding.header?.playAction?.setOnClickListener {
+        val playClick = View.OnClickListener {
             playlistSongAdapter?.dataSet?.let {
                 playerViewModel.openQueue(it, shuffleMode = OpenShuffleMode.Off)
             }
         }
-        binding.header?.shuffleAction?.setOnClickListener {
+        val shuffleClick = View.OnClickListener {
             playlistSongAdapter?.dataSet?.let {
                 playerViewModel.openAndShuffleQueue(it)
             }
         }
-        binding.header?.searchAction?.setOnClickListener {
+        val searchClick = View.OnClickListener {
             findNavController().navigate(
                 R.id.nav_search,
                 searchArgs(playlist.playlistEntity.searchFilter(requireContext()))
             )
         }
+        binding.header?.playAction?.setOnClickListener(playClick)
+        binding.header?.shuffleAction?.setOnClickListener(shuffleClick)
+        binding.header?.searchAction?.setOnClickListener(searchClick)
+        binding.playAction?.setOnClickListener(playClick)
+        binding.shuffleAction?.setOnClickListener(shuffleClick)
+        binding.searchAction?.setOnClickListener(searchClick)
     }
 
     private fun setupRecyclerView() {

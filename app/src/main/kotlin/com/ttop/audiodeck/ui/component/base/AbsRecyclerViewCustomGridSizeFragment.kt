@@ -23,34 +23,35 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.annotation.LayoutRes
+import androidx.core.content.edit
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
-import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
-import com.ttop.audiodeck.extensions.isTablet
 
 abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<*>, LM : RecyclerView.LayoutManager> :
     AbsRecyclerViewFragment<Adt, LM>() {
 
+    protected open val masterDetailGridSizeKey: String? = null
+
     protected var gridSize: Int
-        get() = if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                getSavedGridSize()
-            }else {
-                getSavedGridSize()
-            }
-        }else {
+        get() = if (isMasterDetailActive && masterDetailGridSizeKey != null) {
+            sharedPreferences.getInt(masterDetailGridSizeKey, defaultGridSize)
+        } else {
             getSavedGridSize()
         }
         set(newGridSize) {
             val oldLayoutRes = itemLayoutRes
-            saveGridSize(newGridSize)
+            if (isMasterDetailActive && masterDetailGridSizeKey != null) {
+                sharedPreferences.edit { putInt(masterDetailGridSizeKey, newGridSize) }
+            } else {
+                saveGridSize(newGridSize)
+            }
             if (oldLayoutRes != itemLayoutRes) {
                 invalidateLayoutManager()
                 invalidateAdapter()
             } else {
-                onGridSizeChanged(isLandscape, newGridSize)
+                onGridSizeChanged(isLandscape, effectiveGridSize)
             }
         }
 
@@ -61,17 +62,24 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
             invalidateAdapter()
         }
 
+    protected val effectiveGridSize: Int
+        get() = gridSize.coerceAtMost(maxGridSize)
+
     protected val isGridMode: Boolean
-        get() = gridSize > maxGridSizeForList
+        get() = effectiveGridSize > maxGridSizeForList || isMasterDetailActive
 
     protected open val maxGridSize: Int
-        get() = resources.getInteger(R.integer.max_columns)
+        get() = if (isMasterDetailActive) {
+            if (isLandscape) 3 else 2
+        } else {
+            resources.getInteger(R.integer.max_columns)
+        }
 
     protected open val maxGridSizeForList: Int
         get() = resources.getInteger(R.integer.default_list_columns)
 
     protected open val defaultGridSize: Int
-        get() = resources.getInteger(R.integer.default_grid_columns)
+        get() = if (isMasterDetailActive) 2 else resources.getInteger(R.integer.default_grid_columns)
 
     private var currentLayoutRes = 0
 
@@ -149,7 +157,7 @@ abstract class AbsRecyclerViewCustomGridSizeFragment<Adt : RecyclerView.Adapter<
     protected abstract fun onGridSizeChanged(isLand: Boolean, gridColumns: Int)
 
     private fun setUpGridSizeMenu(gridSizeMenu: Menu) {
-        when (this.gridSize) {
+        when (this.effectiveGridSize) {
             1 -> gridSizeMenu.findItem(R.id.action_grid_size_1).isChecked = true
             2 -> gridSizeMenu.findItem(R.id.action_grid_size_2).isChecked = true
             3 -> gridSizeMenu.findItem(R.id.action_grid_size_3).isChecked = true

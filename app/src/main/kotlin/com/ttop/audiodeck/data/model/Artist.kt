@@ -28,14 +28,16 @@ data class Artist(
     val id: Long,
     val albums: List<Album>,
     val filterSingles: Boolean,
-    val isAlbumArtist: Boolean = false
+    val isAlbumArtist: Boolean = false,
+    val customName: String? = null
 ) : SongProvider {
 
     constructor(artistName: String, albums: List<Album>, filterSingles: Boolean, isAlbumArtist: Boolean = true) :
-            this(albums.firstOrNull()?.artistId ?: -1, albums, filterSingles, true)
+            this(albums.firstOrNull()?.artistId ?: -1, albums, filterSingles, isAlbumArtist, artistName)
 
     val name: String
-        get() = if (isAlbumArtist) getAlbumArtistName() ?: "-" else getArtistName()
+        get() = customName?.takeIf { it.isNotBlank() }
+            ?: if (isAlbumArtist) getAlbumArtistName() ?: "-" else getArtistName()
 
     val albumCount: Int
         get() = if (filterSingles) albums.count { !it.isSingle } else albums.size
@@ -78,23 +80,25 @@ data class Artist(
         if (other == null || javaClass != other.javaClass) return false
         val artist = other as Artist
         return id == artist.id &&
+                name == artist.name &&
                 songs == artist.songs &&
                 isAlbumArtist == artist.isAlbumArtist &&
                 filterSingles == artist.filterSingles
     }
 
     override fun hashCode(): Int {
-        return Objects.hash(id, songs, isAlbumArtist, filterSingles)
+        return Objects.hash(id, name, songs, isAlbumArtist, filterSingles)
     }
 
     override fun toString(): String {
-        return "Artist{id=$id, albums=$albums, isAlbumArtist=$isAlbumArtist, filterSingles=$filterSingles}"
+        return "Artist{id=$id, name=$name, albums=$albums, isAlbumArtist=$isAlbumArtist, filterSingles=$filterSingles}"
     }
 
     companion object {
         const val UNKNOWN = "<unknown>"
         const val VARIOUS_ARTISTS_DISPLAY_NAME = "Various Artists"
         const val VARIOUS_ARTISTS_ID: Long = -2
+        const val MULTI_ARTIST_ID: Long = -3
 
         val empty = Artist(-1, arrayListOf(), false)
     }

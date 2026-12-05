@@ -82,7 +82,7 @@ fun WaveformSeekBar(
     val currentProgress = if (isDragging) dragProgress else (seekProgress ?: progress)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val widthPx = constraints.maxWidth.toFloat()
+        val widthPx = if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else 0f
         val density = LocalDensity.current
         val barWidthPx = with(density) { barWidth.toPx() }
         val barGapPx = with(density) { barGap.toPx() }
@@ -90,7 +90,7 @@ fun WaveformSeekBar(
 
         val itemWidth = barWidthPx + barGapPx
         val targetBarCount = if (widthPx > 0f && itemWidth > 0f) {
-            ((widthPx + barGapPx) / itemWidth).toInt().coerceAtLeast(45)
+            ((widthPx + barGapPx) / itemWidth).toInt().coerceIn(45, 500)
         } else {
             45
         }

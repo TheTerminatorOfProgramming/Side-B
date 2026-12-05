@@ -38,6 +38,8 @@ import com.ttop.audiodeck.core.audio.AutoEqParser
 import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.audiodevice.BitPerfectState
+import com.ttop.audiodeck.core.model.audiodevice.DeviceAudioProfileSettings
+import com.ttop.audiodeck.core.model.audiodevice.KnownAudioDevice
 import com.ttop.audiodeck.core.model.equalizer.BalanceState
 import com.ttop.audiodeck.core.model.equalizer.BassBoostState
 import com.ttop.audiodeck.core.model.equalizer.CompressorState
@@ -120,6 +122,25 @@ class EqualizerManager(
     val soundSettings: StateFlow<SoundSettings> = context.eqDataStore.data
         .map { prefs -> buildSoundSettings(prefs) }
         .stateIn(eqScope, SharingStarted.Eagerly, SoundSettings.Unspecified)
+
+    val knownAudioDevices: StateFlow<List<KnownAudioDevice>> = context.eqDataStore.data
+        .map { prefs ->
+            prefs[Keys.KNOWN_AUDIO_DEVICES]?.let { raw ->
+                runCatching { Json.decodeFromString<List<KnownAudioDevice>>(raw) }.getOrNull()
+            }.orEmpty()
+        }
+        .stateIn(eqScope, SharingStarted.Eagerly, emptyList())
+
+    val deviceAudioSettings: StateFlow<Map<String, DeviceAudioProfileSettings>> = context.eqDataStore.data
+        .map { prefs ->
+            prefs[Keys.DEVICE_AUDIO_SETTINGS]?.let { raw ->
+                runCatching {
+                    Json.decodeFromString<List<DeviceAudioProfileSettings>>(raw)
+                        .associateBy { it.deviceKey }
+                }.getOrNull()
+            }.orEmpty()
+        }
+        .stateIn(eqScope, SharingStarted.Eagerly, emptyMap())
 
     /**
      * Sound settings the player must apply right now. While the user is dragging a slider,
@@ -255,11 +276,13 @@ class EqualizerManager(
 
     fun getNewProfileFromCustom(
         profileName: String,
-        associatedDevices: Set<AudioDeviceType>
+        associatedDevices: Set<AudioDeviceType>,
+        associatedDeviceKeys: Set<String> = emptySet()
     ): EqProfile {
         return equalizerSettings.value.customProfile.copy(
             name = profileName,
             associations = associatedDevices,
+            associatedDeviceKeys = associatedDeviceKeys,
             isCustom = false,
             isAutoEq = false
         )
@@ -268,7 +291,8 @@ class EqualizerManager(
     suspend fun editProfile(
         profile: EqProfile,
         newName: String,
-        newAssociations: Set<AudioDeviceType>
+        newAssociations: Set<AudioDeviceType>,
+        newDeviceKeys: Set<String> = profile.associatedDeviceKeys
     ): Boolean {
         val trimmedName = newName.trim()
         if (trimmedName.isEmpty()) return false
@@ -286,11 +310,17 @@ class EqualizerManager(
             when {
                 itemIndex == targetIndex -> oldProfile.copy(
                     name = trimmedName,
-                    associations = newAssociations
+                    associations = newAssociations,
+                    associatedDeviceKeys = newDeviceKeys
                 )
-                else -> oldProfile.associations.intersect(newAssociations).let { intersect ->
-                    if (intersect.isNotEmpty()) {
-                        oldProfile.copy(associations = oldProfile.associations - intersect)
+                else -> {
+                    val conflictingTypes = oldProfile.associations.intersect(newAssociations)
+                    val conflictingKeys = oldProfile.associatedDeviceKeys.intersect(newDeviceKeys)
+                    if (conflictingTypes.isNotEmpty() || conflictingKeys.isNotEmpty()) {
+                        oldProfile.copy(
+                            associations = oldProfile.associations - conflictingTypes,
+                            associatedDeviceKeys = oldProfile.associatedDeviceKeys - conflictingKeys
+                        )
                     } else {
                         oldProfile
                     }
@@ -303,6 +333,76 @@ class EqualizerManager(
             setCurrentProfile(newProfiles[targetIndex])
         }
         return true
+    }
+
+    suspend fun bindProfileToDevice(profile: EqProfile, device: AudioDevice): Boolean {
+        val deviceKey = device.specificDeviceKey ?: return false
+        if (profile.isCustom) return false
+        recordKnownDevice(device)
+        val updatedKeys = profile.associatedDeviceKeys + deviceKey
+        return editProfile(profile, profile.name, profile.associations, updatedKeys)
+    }
+
+    suspend fun unbindDeviceFromAllProfiles(deviceKey: String) {
+        val currentProfiles = equalizerSettings.value.profiles
+        val updatedProfiles = currentProfiles.map { profile ->
+            if (deviceKey in profile.associatedDeviceKeys) {
+                profile.copy(associatedDeviceKeys = profile.associatedDeviceKeys - deviceKey)
+            } else {
+                profile
+            }
+        }
+        setEqualizerProfiles(updatedProfiles)
+        val current = equalizerSettings.value.currentProfile
+        if (deviceKey in current.associatedDeviceKeys) {
+            setCurrentProfile(current.copy(associatedDeviceKeys = current.associatedDeviceKeys - deviceKey))
+        }
+    }
+
+    suspend fun saveDeviceAudioSettings(
+        device: AudioDevice,
+        preferredVolume: Float?,
+        bitPerfectEnabled: Boolean?
+    ) {
+        val known = device.toKnownDevice(context) ?: return
+        recordKnownDevice(device)
+        val current = deviceAudioSettings.value.toMutableMap()
+        if (preferredVolume == null && bitPerfectEnabled == null) {
+            current.remove(known.key)
+        } else {
+            current[known.key] = DeviceAudioProfileSettings(
+                deviceKey = known.key,
+                deviceName = known.name,
+                deviceType = known.type,
+                preferredVolume = preferredVolume,
+                bitPerfectEnabled = bitPerfectEnabled
+            )
+        }
+        context.eqDataStore.edit { prefs ->
+            prefs[Keys.DEVICE_AUDIO_SETTINGS] = Json.encodeToString(current.values.toList())
+        }
+    }
+
+    suspend fun clearDeviceAudioSettings(deviceKey: String) {
+        val current = deviceAudioSettings.value.toMutableMap()
+        if (current.remove(deviceKey) != null) {
+            context.eqDataStore.edit { prefs ->
+                prefs[Keys.DEVICE_AUDIO_SETTINGS] = Json.encodeToString(current.values.toList())
+            }
+        }
+    }
+
+    private suspend fun recordKnownDevice(device: AudioDevice) {
+        val known = device.toKnownDevice(context) ?: return
+        val existing = knownAudioDevices.value
+        val existingMatch = existing.firstOrNull { it.key == known.key }
+        if (existingMatch != null && existingMatch.name == known.name && existingMatch.type == known.type) {
+            return
+        }
+        val updated = (listOf(known) + existing.filterNot { it.key == known.key }).take(25)
+        context.eqDataStore.edit { prefs ->
+            prefs[Keys.KNOWN_AUDIO_DEVICES] = Json.encodeToString(updated)
+        }
     }
 
     suspend fun addProfile(profile: EqProfile, allowReplace: Boolean, useProfile: Boolean): Boolean {
@@ -804,6 +904,21 @@ class EqualizerManager(
     }
 
     private suspend fun setCurrentDevice(device: AudioDevice) {
+        if (device != AudioDevice.Unknown) {
+            recordKnownDevice(device)
+        }
+        val deviceKey = device.specificDeviceKey
+        if (deviceKey != null) {
+            deviceAudioSettings.value[deviceKey]?.let { devicePrefs ->
+                devicePrefs.preferredVolume?.let { volume ->
+                    setVolume(volume, apply = true)
+                }
+                devicePrefs.bitPerfectEnabled?.let { bitPerfect ->
+                    setEnableBitPerfect(bitPerfect)
+                }
+            }
+        }
+
         val eqState = equalizerSettings.value.eqState
         if (eqState == EqState.Unspecified || !eqState.supported || device == AudioDevice.Unknown) {
             if (device != AudioDevice.Unknown && !device.isPending) {
@@ -812,11 +927,16 @@ class EqualizerManager(
             return
         }
         this.pendingDevice = null
-        val profileByDevice = equalizerSettings.value.profiles.firstOrNull { profile ->
+        val profileBySpecificDevice = deviceKey?.let { key ->
+            equalizerSettings.value.profiles.firstOrNull { profile ->
+                key in profile.associatedDeviceKeys
+            }
+        }
+        val profileByDeviceType = equalizerSettings.value.profiles.firstOrNull { profile ->
             profile.associations.contains(device.type)
         }
-        if (profileByDevice != null) {
-            setCurrentProfile(profileByDevice)
+        (profileBySpecificDevice ?: profileByDeviceType)?.let { matchedProfile ->
+            setCurrentProfile(matchedProfile)
         }
     }
 
@@ -1247,6 +1367,9 @@ class EqualizerManager(
             val LIMITER_POST_GAIN = floatPreferencesKey("eq.limiter.postgain")
             val LIMITER_RATIO = floatPreferencesKey("eq.limiter.ratio")
             val LIMITER_THRESHOLD = floatPreferencesKey("eq.limiter.threshold")
+
+            val KNOWN_AUDIO_DEVICES = stringPreferencesKey("audio.known_devices")
+            val DEVICE_AUDIO_SETTINGS = stringPreferencesKey("audio.device_profile_settings")
         }
     }
 

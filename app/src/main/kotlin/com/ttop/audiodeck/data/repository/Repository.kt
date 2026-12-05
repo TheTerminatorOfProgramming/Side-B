@@ -93,6 +93,7 @@ interface Repository {
     suspend fun albumByIdAsync(albumId: Long): Album
     suspend fun similarAlbums(album: Album): List<Album>
     fun artistById(artistId: Long): Artist
+    fun artistByName(name: String): Artist
     fun albumArtistByName(name: String): Artist
     suspend fun similarAlbumArtists(artist: Artist): List<Artist>
     suspend fun songById(songId: Long): Song
@@ -340,6 +341,8 @@ class RealRepository(
         albumRepository.similarAlbums(album)
 
     override fun artistById(artistId: Long): Artist = artistRepository.artist(artistId)
+
+    override fun artistByName(name: String): Artist = artistRepository.artistByName(name)
 
     override fun albumArtistByName(name: String): Artist = artistRepository.albumArtist(name)
 

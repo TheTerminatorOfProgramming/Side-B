@@ -30,6 +30,13 @@ import android.util.Log
 import androidx.collection.LruCache
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.documentfile.provider.DocumentFile
 import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfigStore
@@ -47,10 +54,12 @@ import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.utilities.sanitize
 import com.ttop.audiodeck.playback.PersistentStorage
+import com.ttop.audiodeck.playback.equalizer.eqDataStore
 import com.ttop.audiodeck.util.FileTypeVerifier
 import com.ttop.audiodeck.util.FileUtil
 import com.ttop.audiodeck.util.m3u.M3UWriter
 import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.koin.core.component.get
@@ -127,6 +136,13 @@ class BackupManager(
                         )
                     )
                     backedUpContents.add(BackupContent.Settings)
+                }
+
+                // Equalizer & Per-Device Audio Profiles
+                if (contents.contains(BackupContent.Equalizer)) {
+                    if (zipItems.addNotNull(createEqualizerContent())) {
+                        backedUpContents.add(BackupContent.Equalizer)
+                    }
                 }
 
                 // Lyrics
@@ -363,7 +379,7 @@ class BackupManager(
                     is Long -> PreferenceContent.Type.Long to value.toString()
                     is Float -> PreferenceContent.Type.Float to value.toString()
                     is Boolean -> PreferenceContent.Type.Boolean to value.toString()
-                    is Set<*> -> PreferenceContent.Type.Set to value.joinToString(",")
+                    is Set<*> -> PreferenceContent.Type.Set to json.encodeToString(value.map { elem -> elem.toString() })
                     else -> null
                 }
                 typeWithValue?.let { (type, value) ->
@@ -383,6 +399,34 @@ class BackupManager(
         return ZipItem(
             zipPath = SETTINGS_PATH.child(settingsName),
             fileContent = backupJson,
+        )
+    }
+
+    private suspend fun createEqualizerContent(): ZipItem? {
+        val dataStorePrefs = context.eqDataStore.data.first().asMap()
+        val contents = dataStorePrefs.mapNotNull { (key, value) ->
+            val typeWithValue = when (value) {
+                is String -> PreferenceContent.Type.String to value
+                is Int -> PreferenceContent.Type.Integer to value.toString()
+                is Long -> PreferenceContent.Type.Long to value.toString()
+                is Float -> PreferenceContent.Type.Float to value.toString()
+                is Boolean -> PreferenceContent.Type.Boolean to value.toString()
+                is Set<*> -> PreferenceContent.Type.Set to json.encodeToString(value.map { elem -> elem.toString() })
+                else -> null
+            }
+            typeWithValue?.let { (type, serialized) ->
+                PreferenceContent(
+                    key = key.name,
+                    value = serialized,
+                    type = type
+                )
+            }
+        }
+        if (contents.isEmpty()) return null
+        val backup = PreferenceBackup(mapOf(EQUALIZER_PATH to contents))
+        return ZipItem(
+            zipPath = EQUALIZER_PATH.child(EQUALIZER_SETTINGS_NAME),
+            fileContent = json.encodeToString(backup)
         )
     }
 
@@ -509,6 +553,12 @@ class BackupManager(
                             if (!restoreCustomArtistImages(zipFile, entry)) errors++
                         } else Log.d(TAG, "Skipping custom artist image entry")
                     }
+
+                    entry.isEqualizerEntry() -> {
+                        if (contents.contains(BackupContent.Equalizer)) {
+                            if (!restoreEqualizer(zipFile, entry)) errors++
+                        } else Log.d(TAG, "Skipping equalizer entry")
+                    }
                 }
             }
             errors == 0
@@ -552,7 +602,14 @@ class BackupManager(
                                 PreferenceContent.Type.Long -> putLong(prefKey, prefValue.toLong())
                                 PreferenceContent.Type.Float -> putFloat(prefKey, prefValue.toFloat())
                                 PreferenceContent.Type.Boolean -> putBoolean(prefKey, prefValue.toBoolean())
-                                PreferenceContent.Type.Set -> putStringSet(prefKey, prefValue.split(",").toSet())
+                                PreferenceContent.Type.Set -> {
+                                    val restoredSet = runCatching {
+                                        json.decodeFromString<List<String>>(prefValue).toSet()
+                                    }.getOrElse {
+                                        if (prefValue.isEmpty()) emptySet() else prefValue.split(",").toSet()
+                                    }
+                                    putStringSet(prefKey, restoredSet)
+                                }
                             }
                             modifiedKeys.add(prefKey)
                         }
@@ -569,6 +626,47 @@ class BackupManager(
             } else false
         } catch (e: Exception) {
             Log.e(TAG, "Error restoring settings", e)
+            false
+        }
+    }
+
+    private suspend fun restoreEqualizer(
+        zipFile: ZipFile,
+        entry: ZipEntry
+    ) = withContext(IO) {
+        try {
+            val preferenceBackup = zipFile.getInputStream(entry).use { stream ->
+                json.decodeFromString<PreferenceBackup>(stream.bufferedReader().use { it.readText() })
+            }
+            val eqContents = preferenceBackup.prefs[EQUALIZER_PATH]
+                ?: preferenceBackup.prefs.values.firstOrNull()
+                ?: return@withContext false
+            if (eqContents.isEmpty()) return@withContext false
+
+            context.eqDataStore.edit { prefs ->
+                prefs.clear()
+                for ((prefKey, prefValue, prefType) in eqContents) {
+                    if (prefKey.isEmpty()) continue
+                    when (prefType) {
+                        PreferenceContent.Type.String -> prefs[stringPreferencesKey(prefKey)] = prefValue
+                        PreferenceContent.Type.Integer -> prefs[intPreferencesKey(prefKey)] = prefValue.toInt()
+                        PreferenceContent.Type.Long -> prefs[longPreferencesKey(prefKey)] = prefValue.toLong()
+                        PreferenceContent.Type.Float -> prefs[floatPreferencesKey(prefKey)] = prefValue.toFloat()
+                        PreferenceContent.Type.Boolean -> prefs[booleanPreferencesKey(prefKey)] = prefValue.toBoolean()
+                        PreferenceContent.Type.Set -> {
+                            val restoredSet = runCatching {
+                                json.decodeFromString<List<String>>(prefValue).toSet()
+                            }.getOrElse {
+                                if (prefValue.isEmpty()) emptySet() else prefValue.split(",").toSet()
+                            }
+                            prefs[stringSetPreferencesKey(prefKey)] = restoredSet
+                        }
+                    }
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Error restoring equalizer profiles", e)
             false
         }
     }

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:layout="@layout/preference_category_title"
+        app:title="@string/artists_title">
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:iconSpaceReserved="true"
+            app:key="split_multi_artists"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/split_multi_artists_summary"
+            app:title="@string/split_multi_artists_title" />
+
+        <MultiSelectListPreference
+            app:defaultValue="@array/pref_artist_separators_values"
+            app:entries="@array/pref_artist_separators_entries"
+            app:entryValues="@array/pref_artist_separators_values"
+            app:iconSpaceReserved="true"
+            app:key="artist_separators"
+            app:layout="@layout/list_item_view"
+            app:summary="@string/artist_separators_summary"
+            app:title="@string/artist_separators_title" />
+
+        <Preference
+            app:iconSpaceReserved="true"
+            app:key="artist_split_whitelist"
+            app:layout="@layout/list_item_view"
+            app:persistent="false"
+            app:summary="@string/artist_whitelist_summary"
+            app:title="@string/artist_whitelist_title" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="true"
+            app:icon="@drawable/ic_artist_24dp"
+            app:key="allow_online_artist_images"
+            app:layout="@layout/list_item_view_switch"
+            app:summary="@string/online_artist_images_summary"
+            app:title="@string/online_artist_images_title" />
+
+        <ListPreference
+            android:dialogTitle="@string/artist_shuffle_mode_title"
+            app:defaultValue="shuffle_all"
+            app:entries="@array/pref_artist_shuffle_mode_entries"
+            app:entryValues="@array/pref_artist_shuffle_mode_values"
+            app:iconSpaceReserved="true"
+            app:key="artist_shuffle_mode"
+            app:layout="@layout/list_item_view"
+            app:title="@string/artist_shuffle_mode_title"
+            app:useSimpleSummaryProvider="true" />
+
+    </PreferenceCategory>
+
+</androidx.preference.PreferenceScreen>

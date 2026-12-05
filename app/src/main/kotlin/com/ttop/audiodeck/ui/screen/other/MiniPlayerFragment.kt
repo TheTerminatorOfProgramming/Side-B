@@ -59,13 +59,24 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
+import android.content.res.ColorStateList
+import androidx.lifecycle.lifecycleScope
+import coil3.toBitmap
+import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.palette.PaletteProcessor
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.extensions.resources.surfaceColor
-import android.content.res.ColorStateList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 
@@ -85,19 +96,55 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
     private lateinit var secondaryColorSpan: ForegroundColorSpan
 
     private var disposable: Disposable? = null
+    private var paletteJob: Job? = null
+
+    private val albumPaletteFlow = MutableStateFlow<PaletteColor?>(null)
+    private val useAlbumColorsFlow = MutableStateFlow(Preferences.miniPlayerAlbumColors)
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMiniPlayerBinding.bind(view)
+        useAlbumColorsFlow.value = Preferences.miniPlayerAlbumColors
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            playerViewModel.colorSchemeFlow.collect { scheme ->
-                updateMiniPlayerColors(scheme)
+            combine(albumPaletteFlow, useAlbumColorsFlow) { palette, useAlbumColors ->
+                palette to useAlbumColors
+            }.collect { (palette, useAlbumColors) ->
+                updateMiniPlayerColors(palette, useAlbumColors)
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
-                disposable = binding.image.songImage(currentSong)
+                disposable?.dispose()
+                paletteJob?.cancel()
+                if (currentSong == Song.emptySong) {
+                    albumPaletteFlow.value = null
+                    disposable = binding.image.songImage(currentSong)
+                } else {
+                    disposable = binding.image.songImage(currentSong) {
+                        listener(
+                            onError = { _, _ ->
+                                albumPaletteFlow.value = null
+                            },
+                            onSuccess = { _, result ->
+                                paletteJob?.cancel()
+                                paletteJob = viewLifecycleOwner.lifecycleScope.launch {
+                                    val palette = withContext(Dispatchers.Default) {
+                                        context?.let { fragmentCtx ->
+                                            PaletteProcessor.getPaletteColor(
+                                                fragmentCtx,
+                                                result.image.toBitmap()
+                                            )
+                                        }
+                                    }
+                                    if (isActive) {
+                                        albumPaletteFlow.value = palette
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
                 binding.songTitle.isSelected = true
                 binding.songTitle.text = currentSong.title
                 binding.songArtist.isSelected = true
@@ -268,45 +315,52 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
 
     override fun onResume() {
         super.onResume()
+        useAlbumColorsFlow.value = Preferences.miniPlayerAlbumColors
         setupWaveformProgress()
     }
 
     private fun setupWaveformProgress() {
         binding.waveformProgressView.isVisible = true
-        binding.waveformProgressView.setViewCompositionStrategy(
-            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
-        )
-        binding.waveformProgressView.setContent {
-            AudioDeckTheme {
-                val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
-                val progress by playerViewModel.progressFlow.collectAsState(0L)
-                val duration by playerViewModel.durationFlow.collectAsState(playerViewModel.duration)
-                val colorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-                    initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
-                )
-                val fraction = if (duration > 0L) (progress.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-                val context = LocalContext.current
-                val useAlbumColors = Preferences.miniPlayerAlbumColors
-                val primaryColor = Color(if (useAlbumColors) colorScheme.primaryColor else context.primaryColor())
+        if (binding.waveformProgressView.getTag() != true) {
+            binding.waveformProgressView.setTag(true)
+            binding.waveformProgressView.setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            binding.waveformProgressView.setContent {
+                AudioDeckTheme {
+                    val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
+                    val progress by playerViewModel.progressFlow.collectAsState(0L)
+                    val duration by playerViewModel.durationFlow.collectAsState(playerViewModel.duration)
+                    val albumPalette by albumPaletteFlow.collectAsState()
+                    val useAlbumColors by useAlbumColorsFlow.collectAsState()
+                    val fraction = if (duration > 0L) (progress.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
+                    val context = LocalContext.current
+                    val primaryColor = Color(
+                        if (useAlbumColors && albumPalette != null) {
+                            albumPalette!!.primaryTextColor
+                        } else {
+                            context.primaryColor()
+                        }
+                    )
 
-                WaveformProgressIndicator(
-                    progress = fraction,
-                    songId = currentSong?.id ?: 0L,
-                    progressColor = primaryColor,
-                    waveColor = primaryColor.copy(alpha = 0.35f),
-                    barWidth = 2.5.dp,
-                    barGap = 2.dp,
-                    barRadius = 1.dp
-                )
+                    WaveformProgressIndicator(
+                        progress = fraction,
+                        songId = currentSong?.id ?: 0L,
+                        progressColor = primaryColor,
+                        waveColor = primaryColor.copy(alpha = 0.35f),
+                        barWidth = 2.5.dp,
+                        barGap = 2.dp,
+                        barRadius = 1.dp
+                    )
+                }
             }
         }
     }
 
-    private fun updateMiniPlayerColors(scheme: PlayerColorScheme?) {
+    private fun updateMiniPlayerColors(palette: PaletteColor?, useAlbumColors: Boolean) {
         val context = context ?: return
-        val useAlbumColors = Preferences.miniPlayerAlbumColors
-        val surface = if (useAlbumColors && scheme != null) scheme.surfaceColor else context.surfaceColor()
-        val primary = if (useAlbumColors && scheme != null) scheme.primaryColor else context.primaryColor()
+        val surface = if (useAlbumColors && palette != null) palette.backgroundColor else context.surfaceColor()
+        val primary = if (useAlbumColors && palette != null) palette.primaryTextColor else context.primaryColor()
 
         binding.miniPlayerView.setCardBackgroundColor(surface)
         binding.miniPlayerView.strokeColor = primary
@@ -327,6 +381,8 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
     }
 
     override fun onDestroyView() {
+        paletteJob?.cancel()
+        disposable?.dispose()
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroyView()
         _binding = null
@@ -337,8 +393,7 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
             BOTTOM_SHEET_CORNER_RADIUS,
             BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> checkRounded()
             MINI_PLAYER_ALBUM_COLORS -> {
-                updateMiniPlayerColors(playerViewModel.colorScheme)
-                setupWaveformProgress()
+                useAlbumColorsFlow.value = Preferences.miniPlayerAlbumColors
             }
         }
     }

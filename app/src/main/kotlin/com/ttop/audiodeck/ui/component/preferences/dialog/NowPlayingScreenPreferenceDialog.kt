@@ -79,17 +79,18 @@ import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
-import org.koin.compose.viewmodel.koinActivityViewModel
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class NowPlayingScreenPreferenceDialog : BottomSheetDialogFragment() {
+
+    private val playerViewModel: PlayerViewModel by activityViewModel()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(
-                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+                ViewCompositionStrategy.DisposeOnDetachedFromWindow
             )
             setContent {
-                val playerViewModel: PlayerViewModel = koinActivityViewModel()
                 val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
                     initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
                 )
@@ -99,6 +100,7 @@ class NowPlayingScreenPreferenceDialog : BottomSheetDialogFragment() {
                         isFromPlayer = true
                     ) {
                         NowPlayingScreenPreferenceContent(
+                            playerViewModel = playerViewModel,
                             onDismiss = { dismiss() }
                         )
                     }
@@ -106,7 +108,7 @@ class NowPlayingScreenPreferenceDialog : BottomSheetDialogFragment() {
             }
         }
 
-        return BottomSheetDialog(requireContext(), theme).also {
+        return BottomSheetDialog(requireContext()).also {
             it.setContentView(view)
             it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         }
@@ -115,7 +117,7 @@ class NowPlayingScreenPreferenceDialog : BottomSheetDialogFragment() {
 
 @Composable
 private fun NowPlayingScreenPreferenceContent(
-    playerViewModel: PlayerViewModel = koinActivityViewModel(),
+    playerViewModel: PlayerViewModel,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current

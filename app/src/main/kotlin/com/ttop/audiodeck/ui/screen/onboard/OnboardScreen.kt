@@ -658,12 +658,68 @@ private fun ControlsStepContent(
                     R.drawable.ic_playlist_add_24dp
                 )
             )
+            add(
+                Triple(
+                    R.string.guide_item_device_eq_title,
+                    R.string.guide_item_device_eq_desc,
+                    R.drawable.ic_equalizer_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_cast_title,
+                    R.string.guide_item_cast_desc,
+                    R.drawable.ic_media_output_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_sleep_timer_title,
+                    R.string.guide_item_sleep_timer_desc,
+                    R.drawable.ic_bedtime_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_qs_tiles_title,
+                    R.string.guide_item_qs_tiles_desc,
+                    R.drawable.ic_settings_applications_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_multi_artist_title,
+                    R.string.guide_item_multi_artist_desc,
+                    R.drawable.ic_artist_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_appfunctions_title,
+                    R.string.guide_item_appfunctions_desc,
+                    R.drawable.ic_library_music_24dp
+                )
+            )
             if (isTablet() || isDeviceFoldable()) {
                 add(
                     Triple(
                         R.string.guide_item_nav_rail_gravity_title,
                         R.string.guide_item_nav_rail_gravity_desc,
                         R.drawable.ic_grid_24dp
+                    )
+                )
+                add(
+                    Triple(
+                        R.string.guide_item_two_pane_title,
+                        R.string.guide_item_two_pane_desc,
+                        R.drawable.ic_folder_24dp
+                    )
+                )
+                add(
+                    Triple(
+                        R.string.guide_item_side_queue_title,
+                        R.string.guide_item_side_queue_desc,
+                        R.drawable.ic_queue_play_next_24dp
                     )
                 )
             }

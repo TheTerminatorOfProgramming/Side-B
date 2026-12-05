@@ -3,24 +3,35 @@ package com.ttop.audiodeck.playback
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
+import android.service.quicksettings.TileService
 import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.core.os.postDelayed
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -69,6 +80,8 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.playback.cast.LocalCastMediaItemConverter
+import com.ttop.audiodeck.playback.cast.LocalCastMediaServer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
@@ -76,7 +89,10 @@ import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
+import com.ttop.audiodeck.service.PlaybackQuickSettingsTileService
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
+import com.ttop.audiodeck.ui.screen.dashboard.DashboardMode
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
@@ -135,11 +151,16 @@ class PlaybackService :
     }
 
     /** Ignore the transient unset duration a resumed player reports. */
-    private val currentDurationMs get() = player.duration.let { if (it == C.TIME_UNSET) 0L else it }
-    private val currentPositionMs get() = player.currentPosition.coerceAtLeast(0L)
+    private val activePlayer: Player
+        get() = if (::castPlayer.isInitialized) castPlayer else player
+    private val isCasting: Boolean
+        get() = ::castPlayer.isInitialized && castPlayer.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+
+    private val currentDurationMs get() = activePlayer.duration.let { if (it == C.TIME_UNSET) 0L else it }
+    private val currentPositionMs get() = activePlayer.currentPosition.coerceAtLeast(0L)
 
     private val widgets = WidgetPresenter(this, serviceScope, object : WidgetPresenter.Playback {
-        override val isPlaying get() = player.isPlaying
+        override val isPlaying get() = activePlayer.isPlaying
         override val positionMs get() = currentPositionMs
         override val durationMs get() = currentDurationMs
         override suspend fun snapshot(needs: Set<WidgetData>) = buildPlaybackState(needs)
@@ -153,6 +174,10 @@ class PlaybackService :
     private lateinit var persistentStorage: PersistentStorage
     private lateinit var customCommands: List<CommandButton>
     private lateinit var player: AdvancedForwardingPlayer
+    private lateinit var localCastMediaServer: LocalCastMediaServer
+    private lateinit var castMediaItemConverter: LocalCastMediaItemConverter
+    private lateinit var castPlayer: CastPlayer
+    private var sleepTimerShakeDetector: SleepTimerShakeDetector? = null
     private var mediaSession: MediaLibrarySession? = null
 
     private var eqStateHandler: Handler = Handler(Looper.getMainLooper())
@@ -379,12 +404,25 @@ class PlaybackService :
 
         player.exoPlayer.applyShuffleOrder(ImprovedShuffleOrder(0, 0, Random.nextLong()))
         player.setSequentialTimelineEnabled(sequentialTimeline)
-        player.addListener(this)
         crossfadeManager = CrossfadeManager(this, player, equalizerManager, serviceScope)
         fadeManager = FadeManager(player, equalizerManager, serviceScope)
         player.fadeManager = fadeManager
 
-        mediaSession = MediaLibrarySession.Builder(this, player, this)
+        localCastMediaServer = LocalCastMediaServer(this)
+        castMediaItemConverter = LocalCastMediaItemConverter(this, localCastMediaServer)
+        val remoteCastPlayer = RemoteCastPlayer.Builder(this)
+            .setMediaItemConverter(castMediaItemConverter)
+            .setSeekBackIncrementMs(seekInterval)
+            .setSeekForwardIncrementMs(seekInterval)
+            .setMaxSeekToPreviousPositionMs(maxSeekToPreviousMs)
+            .build()
+        castPlayer = CastPlayer.Builder(this)
+            .setLocalPlayer(player)
+            .setRemotePlayer(remoteCastPlayer)
+            .build()
+        castPlayer.addListener(this)
+
+        mediaSession = MediaLibrarySession.Builder(this, castPlayer, this)
             .setId(packageName)
             .setSessionActivity(createSessionActivityIntent())
             .setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this@PlaybackService)))
@@ -419,15 +457,30 @@ class PlaybackService :
         }
 
         sleepTimer.addFinishListener { sleepParams ->
-            if (player.playWhenReady && player.isPlaying) {
-                if (sleepParams.pendingQuit) {
+            if (activePlayer.playWhenReady && activePlayer.isPlaying) {
+                if (sleepParams.pendingQuit && !isCasting) {
                     player.exoPlayer.pauseAtEndOfMediaItems = true
                 } else {
-                    if (sleepParams.fadeOut) {
+                    if (sleepParams.fadeOut && !isCasting) {
                         launchMusicFadeOut(sleepParams.fadeDuration)
                     } else {
-                        player.pause()
+                        activePlayer.pause()
                     }
+                }
+            }
+        }
+
+        sleepTimerShakeDetector = SleepTimerShakeDetector(this) {
+            if (sleepTimer.extend()) {
+                showToast(R.string.sleep_timer_extended)
+            }
+        }
+        serviceScope.launch {
+            sleepTimer.shakeToExtendActive.collect { active ->
+                if (active) {
+                    sleepTimerShakeDetector?.start()
+                } else {
+                    sleepTimerShakeDetector?.stop()
                 }
             }
         }
@@ -447,6 +500,19 @@ class PlaybackService :
                 uiHandler.removeCallbacks(bluetoothResumeRunnable)
                 uiHandler.postDelayed(bluetoothResumeRunnable, 3000)
             }
+
+            if (Preferences.autoLaunchCarMode) {
+                val carDevice = Preferences.autoLaunchCarBtDevice
+                val matchesCar = carDevice.isBlank() || try {
+                    (device?.name?.contains(carDevice, ignoreCase = true) == true) ||
+                        (device?.address.equals(carDevice, ignoreCase = true))
+                } catch (_: SecurityException) {
+                    device?.address.equals(carDevice, ignoreCase = true)
+                }
+                if (matchesCar) {
+                    triggerDashboardLaunch(DashboardMode.Car)
+                }
+            }
         }
         audioOutputObserver.onBluetoothA2dpDisconnected = {
             uiHandler.removeCallbacks(bluetoothResumeRunnable)
@@ -458,8 +524,121 @@ class PlaybackService :
             }
         }
 
+        registerPowerDockTriggerReceiver()
         prepareEqualizerAndSoundSettings()
         widgets.start()
+    }
+
+    private var lastDashboardTriggerTimeMs: Long = 0L
+    private var isPowerDockReceiverRegistered: Boolean = false
+
+    private val powerDockTriggerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!Preferences.autoLaunchDeskMode) return
+            when (intent.action) {
+                Intent.ACTION_POWER_CONNECTED -> {
+                    triggerDashboardLaunch(DashboardMode.Desk)
+                }
+                Intent.ACTION_DOCK_EVENT -> {
+                    val dockState = intent.getIntExtra(Intent.EXTRA_DOCK_STATE, Intent.EXTRA_DOCK_STATE_UNDOCKED)
+                    if (dockState == Intent.EXTRA_DOCK_STATE_DESK ||
+                        dockState == Intent.EXTRA_DOCK_STATE_LE_DESK ||
+                        dockState == Intent.EXTRA_DOCK_STATE_HE_DESK
+                    ) {
+                        triggerDashboardLaunch(DashboardMode.Desk)
+                    } else if (dockState == Intent.EXTRA_DOCK_STATE_CAR && Preferences.autoLaunchCarMode) {
+                        triggerDashboardLaunch(DashboardMode.Car)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun registerPowerDockTriggerReceiver() {
+        if (isPowerDockReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_DOCK_EVENT)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            powerDockTriggerReceiver,
+            filter,
+            ContextCompat.RECEIVER_EXPORTED
+        )
+        isPowerDockReceiverRegistered = true
+    }
+
+    private fun isAppInForeground(): Boolean {
+        val am = getSystemService<ActivityManager>() ?: return false
+        val myPid = Process.myPid()
+        return am.runningAppProcesses?.any { proc ->
+            proc.pid == myPid && proc.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        } == true
+    }
+
+    private fun triggerDashboardLaunch(mode: DashboardMode) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastDashboardTriggerTimeMs < 3_000L) return
+        lastDashboardTriggerTimeMs = now
+
+        val dashboardIntent = Intent(this, DashboardActivity::class.java).apply {
+            putExtra(DashboardActivity.EXTRA_DASHBOARD_MODE, mode.prefValue)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+
+        if (isAppInForeground()) {
+            runCatching { startActivity(dashboardIntent) }
+        } else {
+            postDashboardTriggerNotification(mode, dashboardIntent)
+        }
+    }
+
+    private fun postDashboardTriggerNotification(mode: DashboardMode, dashboardIntent: Intent) {
+        val nm = getSystemService<NotificationManager>() ?: return
+        val channelId = "dashboard_triggers"
+        if (nm.getNotificationChannel(channelId) == null) {
+            val channel = NotificationChannel(
+                channelId,
+                getString(R.string.dashboard_trigger_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            nm.createNotificationChannel(channel)
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            if (mode == DashboardMode.Car) 4101 else 4102,
+            dashboardIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val title = getString(
+            if (mode == DashboardMode.Car) {
+                R.string.dashboard_trigger_car_notification_title
+            } else {
+                R.string.dashboard_trigger_desk_notification_title
+            }
+        )
+        val text = getString(
+            if (mode == DashboardMode.Car) {
+                R.string.dashboard_trigger_car_notification_text
+            } else {
+                R.string.dashboard_trigger_desk_notification_text
+            }
+        )
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_music_note_24dp)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+
+        runCatching {
+            nm.notify(4100, notification)
+        }
     }
 
     override fun onDestroy() {
@@ -467,6 +646,10 @@ class PlaybackService :
         persistentStorage.saveState(savePlaylist = true, immediate = true)
         widgets.stop()
 
+        if (isPowerDockReceiverRegistered) {
+            runCatching { unregisterReceiver(powerDockTriggerReceiver) }
+            isPowerDockReceiverRegistered = false
+        }
         eqStateHandler.removeCallbacksAndMessages(null)
         uiHandler.removeCallbacks(headsetClickRunnable)
         uiHandler.removeCallbacks(bluetoothResumeRunnable)
@@ -477,9 +660,21 @@ class PlaybackService :
         audioOutputObserver.onHeadsetPlugged = null
         audioOutputObserver.stopObserver()
         mediaStoreObserver.stop(this)
+        sleepTimerShakeDetector?.stop()
+        sleepTimerShakeDetector = null
         mediaSession?.release()
-        player.removeListener(this)
-        player.release()
+        if (::castPlayer.isInitialized) {
+            castPlayer.removeListener(this)
+            castPlayer.release()
+        } else {
+            player.release()
+        }
+        if (::localCastMediaServer.isInitialized) {
+            localCastMediaServer.stop()
+        }
+        if (::castMediaItemConverter.isInitialized) {
+            castMediaItemConverter.clearCache()
+        }
         playerThread.quitSafely()
         equalizerManager.release()
         sleepTimer.release()
@@ -846,32 +1041,52 @@ class PlaybackService :
         }
     }
 
+    override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) {
+        if (deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_LOCAL) {
+            if (::localCastMediaServer.isInitialized) {
+                localCastMediaServer.stop()
+            }
+            if (::castMediaItemConverter.isInitialized) {
+                castMediaItemConverter.clearCache()
+            }
+        }
+        widgets.refresh()
+    }
+
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (!isPlaying) {
-            val currentDurationMs = player.mediaMetadata.durationMs ?: 0
+            val currentDurationMs = activePlayer.mediaMetadata.durationMs ?: 0
             if (currentDurationMs > 0) {
-                if (!player.currentTimeline.isEmpty) {
+                if (!activePlayer.currentTimeline.isEmpty) {
                     persistentStorage.saveState(immediate = true)
                 }
             }
         }
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
         widgets.refresh()
+        requestQuickSettingsTileUpdate()
     }
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-        widgets.refreshModes(shuffleModeEnabled, player.repeatMode)
+        widgets.refreshModes(shuffleModeEnabled, activePlayer.repeatMode)
         refreshMediaButtonCustomLayout()
         persistentStorage.saveState()
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
-        widgets.refreshModes(player.shuffleModeEnabled, repeatMode)
+        widgets.refreshModes(activePlayer.shuffleModeEnabled, repeatMode)
         refreshMediaButtonCustomLayout()
         persistentStorage.saveState()
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+            reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+        ) {
+            sleepTimer.onTrackTransition()
+        }
+        requestQuickSettingsTileUpdate()
+
         if (!Preferences.enableCrossfade) {
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
@@ -1094,18 +1309,27 @@ class PlaybackService :
         )
     }
 
+    private fun requestQuickSettingsTileUpdate() {
+        runCatching {
+            TileService.requestListeningState(
+                this,
+                ComponentName(this, PlaybackQuickSettingsTileService::class.java)
+            )
+        }
+    }
+
     /** Only the fields that genuinely come from the player; the rest is [WidgetDataSource]'s. */
     private suspend fun buildPlaybackState(needs: Set<WidgetData>): PlaybackState {
-        val id = player.currentMediaItem?.mediaId?.toLongOrNull()
+        val id = activePlayer.currentMediaItem?.mediaId?.toLongOrNull()
             ?: return PlaybackState()
 
         val base = PlaybackState(
-            isPlaying = player.isPlaying,
+            isPlaying = activePlayer.isPlaying,
             songId = id,
             positionMs = currentPositionMs,
             durationMs = currentDurationMs,
-            isShuffleMode = player.shuffleModeEnabled,
-            repeatMode = player.repeatMode
+            isShuffleMode = activePlayer.shuffleModeEnabled,
+            repeatMode = activePlayer.repeatMode
         )
         return withContext(IO) { WidgetDataSource.enrich(this@PlaybackService, base, needs) }
     }
@@ -1174,6 +1398,7 @@ class PlaybackService :
 
     private fun createSessionActivityIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_EXPAND_PLAYER, true)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }

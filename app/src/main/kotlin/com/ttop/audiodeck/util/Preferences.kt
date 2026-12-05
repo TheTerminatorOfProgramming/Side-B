@@ -194,6 +194,38 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(DASHBOARD_KEEP_AWAKE, true)
         set(value) = preferences.edit { putBoolean(DASHBOARD_KEEP_AWAKE, value) }
 
+    var dashboardMode: String
+        get() = preferences.getString(DASHBOARD_MODE, "car") ?: "car"
+        set(value) = preferences.edit { putString(DASHBOARD_MODE, value) }
+
+    var dashboardDeskNightDim: Boolean
+        get() = preferences.getBoolean(DASHBOARD_DESK_NIGHT_DIM, false)
+        set(value) = preferences.edit { putBoolean(DASHBOARD_DESK_NIGHT_DIM, value) }
+
+    var dashboardDeskShowLyrics: Boolean
+        get() = preferences.getBoolean(DASHBOARD_DESK_SHOW_LYRICS, false)
+        set(value) = preferences.edit { putBoolean(DASHBOARD_DESK_SHOW_LYRICS, value) }
+
+    var autoLaunchCarMode: Boolean
+        get() = preferences.getBoolean(AUTO_LAUNCH_CAR_MODE, false)
+        set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_CAR_MODE, value) }
+
+    var autoLaunchCarBtDevice: String
+        get() = preferences.getString(AUTO_LAUNCH_CAR_BT_DEVICE, "").orEmpty()
+        set(value) = preferences.edit { putString(AUTO_LAUNCH_CAR_BT_DEVICE, value) }
+
+    var autoLaunchDeskMode: Boolean
+        get() = preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false)
+        set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_DESK_MODE, value) }
+
+    var showSideQueue: Boolean
+        get() = preferences.getBoolean(SHOW_SIDE_QUEUE, true)
+        set(value) = preferences.edit { putBoolean(SHOW_SIDE_QUEUE, value) }
+
+    var sideQueueOnLeft: Boolean
+        get() = preferences.getBoolean(SIDE_QUEUE_ON_LEFT, false)
+        set(value) = preferences.edit { putBoolean(SIDE_QUEUE_ON_LEFT, value) }
+
     var rotationLock: String?
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
         set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
@@ -304,6 +336,19 @@ object Preferences : KoinComponent {
     var onlyAlbumArtists: Boolean
         get() = preferences.getBoolean(ONLY_ALBUM_ARTISTS, true)
         set(value) = preferences.edit { putBoolean(ONLY_ALBUM_ARTISTS, value) }
+
+    var splitMultiArtists: Boolean
+        get() = preferences.getBoolean(SPLIT_MULTI_ARTISTS, true)
+        set(value) = preferences.edit { putBoolean(SPLIT_MULTI_ARTISTS, value) }
+
+    var artistSeparators: Set<String>
+        get() = preferences.getStringSet(ARTIST_SEPARATORS, DEFAULT_ARTIST_SEPARATORS)
+            ?: DEFAULT_ARTIST_SEPARATORS
+        set(value) = preferences.edit { putStringSet(ARTIST_SEPARATORS, value) }
+
+    var artistSplitWhitelist: Set<String>
+        get() = preferences.getStringSet(ARTIST_SPLIT_WHITELIST, emptySet()).orEmpty()
+        set(value) = preferences.edit { putStringSet(ARTIST_SPLIT_WHITELIST, value) }
 
 
     fun getLastAddedCutoff(context: Context): Cutoff =
@@ -460,6 +505,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false)
         set(value) = preferences.edit { putBoolean(LYRICS_GESTURE_DOUBLE_TAP, value) }
 
+    var lyricsOverAlbumArt: Boolean
+        get() = preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false)
+        set(value) = preferences.edit { putBoolean(LYRICS_OVER_ALBUM_ART, value) }
+
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
     fun SharedPreferences.requireString(key: String, defaultValue: String): String =
@@ -584,6 +633,14 @@ const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"
 const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
+const val DASHBOARD_MODE = "dashboard_mode"
+const val DASHBOARD_DESK_NIGHT_DIM = "dashboard_desk_night_dim"
+const val DASHBOARD_DESK_SHOW_LYRICS = "dashboard_desk_show_lyrics"
+const val AUTO_LAUNCH_CAR_MODE = "auto_launch_car_mode"
+const val AUTO_LAUNCH_CAR_BT_DEVICE = "auto_launch_car_bt_device"
+const val AUTO_LAUNCH_DESK_MODE = "auto_launch_desk_mode"
+const val SHOW_SIDE_QUEUE = "show_side_queue"
+const val SIDE_QUEUE_ON_LEFT = "side_queue_on_left"
 const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
@@ -591,4 +648,10 @@ const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
 const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
 const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"
+const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
 const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
+const val SPLIT_MULTI_ARTISTS = "split_multi_artists"
+const val ARTIST_SEPARATORS = "artist_separators"
+const val ARTIST_SPLIT_WHITELIST = "artist_split_whitelist"
+
+val DEFAULT_ARTIST_SEPARATORS: Set<String> = setOf(";", "/", ",", "&", "feat", "x", "+", "with")

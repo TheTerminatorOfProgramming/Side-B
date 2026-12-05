@@ -65,6 +65,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -103,6 +104,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ShareCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
+import com.ttop.audiodeck.core.model.audiodevice.KnownAudioDevice
 import com.ttop.audiodeck.core.model.equalizer.EqBand
 import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
@@ -206,6 +208,18 @@ fun EqualizerScreen(
 
     val equalizerSettings by eqViewModel.equalizerSettings.collectAsState()
     val soundSettings by eqViewModel.soundSettings.collectAsState()
+    val currentAudioDevice by eqViewModel.audioDevice.collectAsState()
+    val knownAudioDevices by eqViewModel.knownAudioDevices.collectAsState()
+    val deviceAudioSettings by eqViewModel.deviceAudioSettings.collectAsState()
+
+    val availableSpecificDevices = remember(currentAudioDevice, knownAudioDevices) {
+        val currentKnown = currentAudioDevice.toKnownDevice(context)
+        if (currentKnown != null && knownAudioDevices.none { it.key == currentKnown.key }) {
+            listOf(currentKnown) + knownAudioDevices
+        } else {
+            knownAudioDevices
+        }
+    }
 
     val eqState = equalizerSettings.eqState
     val eqCurrentProfile = equalizerSettings.currentProfile
@@ -433,8 +447,10 @@ fun EqualizerScreen(
     if (showProfileSaverDialog) {
         ProfileSaverDialog(
             playerColorScheme = playerColorScheme,
-            onConfirm = { profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType> ->
-                eqViewModel.saveProfile(profileName, allowReplace, associatedDevices)
+            specificDevices = availableSpecificDevices,
+            connectedDeviceKey = currentAudioDevice.specificDeviceKey,
+            onConfirm = { profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType>, associatedDeviceKeys: Set<String> ->
+                eqViewModel.saveProfile(profileName, allowReplace, associatedDevices, associatedDeviceKeys)
             },
             onDismiss = { showProfileSaverDialog = false }
         )
@@ -445,8 +461,10 @@ fun EqualizerScreen(
             ProfileEditorDialog(
                 playerColorScheme = playerColorScheme,
                 profile = targetProfile,
-                onConfirm = { newName, newAssociations ->
-                    eqViewModel.editProfile(targetProfile, newName, newAssociations)
+                specificDevices = availableSpecificDevices,
+                connectedDeviceKey = currentAudioDevice.specificDeviceKey,
+                onConfirm = { newName, newAssociations, newDeviceKeys ->
+                    eqViewModel.editProfile(targetProfile, newName, newAssociations, newDeviceKeys)
                 },
                 onDismiss = { editProfileState = null }
             )
@@ -687,6 +705,157 @@ fun EqualizerScreen(
                         playerColorScheme = playerColorScheme,
                         onClick = { eqViewModel.setEqualizerState(isEnabled = eqState.enabled.not()) }
                     )
+                }
+
+                val currentDeviceKey = currentAudioDevice.specificDeviceKey
+                if (currentDeviceKey != null) {
+                    item {
+                        val deviceName = currentAudioDevice.getDeviceName(context)
+                        val boundProfile = equalizerSettings.profiles.firstOrNull {
+                            currentDeviceKey in it.associatedDeviceKeys
+                        }
+                        val isBoundToCurrent = boundProfile?.name == eqCurrentProfile.name && !eqCurrentProfile.isCustom
+                        val savedDevicePrefs = deviceAudioSettings[currentDeviceKey]
+
+                        TitledCard(
+                            title = stringResource(R.string.device_profile_title),
+                            icon = painterResource(currentAudioDevice.type.iconRes),
+                            color = playerColorScheme.primary,
+                            fontSize = TextUnit.Unspecified,
+                            textAlign = null,
+                            textColor = playerColorScheme.surface,
+                        ) { cardContentPadding ->
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(cardContentPadding)
+                            ) {
+                                Text(
+                                    text = deviceName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = playerColorScheme.surface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (boundProfile != null) {
+                                        stringResource(R.string.bound_to_profile_label, boundProfile.getName(context))
+                                    } else {
+                                        stringResource(R.string.no_bound_profile_label)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = playerColorScheme.surface.copy(alpha = 0.85f)
+                                )
+
+                                Button(
+                                    onClick = {
+                                        if (isBoundToCurrent) {
+                                            eqViewModel.unbindCurrentDevice(currentDeviceKey)
+                                            context.showToast(
+                                                context.getString(R.string.profile_unbound_from_device, deviceName)
+                                            )
+                                        } else {
+                                            eqViewModel.bindProfileToCurrentDevice(eqCurrentProfile, currentAudioDevice)
+                                            context.showToast(
+                                                context.getString(
+                                                    R.string.profile_bound_to_device,
+                                                    eqCurrentProfile.getName(context),
+                                                    deviceName
+                                                )
+                                            )
+                                        }
+                                    },
+                                    enabled = eqState.isUsable && !eqCurrentProfile.isCustom,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = playerColorScheme.surface,
+                                        contentColor = playerColorScheme.primary,
+                                        disabledContainerColor = playerColorScheme.surface.copy(0.5f),
+                                        disabledContentColor = playerColorScheme.primary.copy(0.5f)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = if (isBoundToCurrent) {
+                                            stringResource(R.string.unbind_profile_from_device, deviceName)
+                                        } else {
+                                            stringResource(R.string.bind_profile_to_device, deviceName)
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .toggleable(
+                                            value = savedDevicePrefs?.preferredVolume != null,
+                                            role = Role.Switch,
+                                            onValueChange = { enabled ->
+                                                eqViewModel.setDevicePreferredVolume(currentAudioDevice, enabled)
+                                            }
+                                        )
+                                        .padding(vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.remember_device_volume),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = playerColorScheme.surface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Switch(
+                                        checked = savedDevicePrefs?.preferredVolume != null,
+                                        onCheckedChange = null,
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = playerColorScheme.primary,
+                                            checkedTrackColor = playerColorScheme.surface,
+                                            uncheckedThumbColor = playerColorScheme.primary,
+                                            uncheckedTrackColor = playerColorScheme.surface.copy(alpha = 0.6f),
+                                            checkedBorderColor = Color.Transparent,
+                                            uncheckedBorderColor = Color.Transparent
+                                        )
+                                    )
+                                }
+
+                                if (currentAudioDevice.type == AudioDeviceType.UsbDevice ||
+                                    currentAudioDevice.type == AudioDeviceType.UsbHeadset
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .toggleable(
+                                                value = savedDevicePrefs?.bitPerfectEnabled == true,
+                                                role = Role.Switch,
+                                                onValueChange = { enabled ->
+                                                    eqViewModel.setDeviceBitPerfect(currentAudioDevice, enabled)
+                                                }
+                                            )
+                                            .padding(vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.auto_bit_perfect_device),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = playerColorScheme.surface,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Switch(
+                                            checked = savedDevicePrefs?.bitPerfectEnabled == true,
+                                            onCheckedChange = null,
+                                            colors = SwitchDefaults.colors(
+                                                checkedThumbColor = playerColorScheme.primary,
+                                                checkedTrackColor = playerColorScheme.surface,
+                                                uncheckedThumbColor = playerColorScheme.primary,
+                                                uncheckedTrackColor = playerColorScheme.surface.copy(alpha = 0.6f),
+                                                checkedBorderColor = Color.Transparent,
+                                                uncheckedBorderColor = Color.Transparent
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 if (eqState.supported) {
@@ -1813,11 +1982,14 @@ private fun ProfileSelectorDialog(
 @Composable
 private fun ProfileSaverDialog(
     playerColorScheme: PlayerColorScheme,
-    onConfirm: (profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType>) -> Unit,
+    specificDevices: List<KnownAudioDevice>,
+    connectedDeviceKey: String?,
+    onConfirm: (profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType>, associatedDeviceKeys: Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
     var allowReplace by remember { mutableStateOf(true) }
     val associatedDevices = remember { mutableStateSetOf<AudioDeviceType>() }
+    val associatedDeviceKeys = remember { mutableStateSetOf<String>() }
 
     InputDialog(
         icon = painterResource(R.drawable.ic_save_24dp),
@@ -1838,6 +2010,13 @@ private fun ProfileSaverDialog(
 
             ProfileAssociationView(
                 playerColorScheme = playerColorScheme,
+                specificDevices = specificDevices,
+                connectedDeviceKey = connectedDeviceKey,
+                isSpecificDeviceChecked = { associatedDeviceKeys.contains(it) },
+                onSpecificDeviceStateChange = { key, isChecked ->
+                    if (isChecked) associatedDeviceKeys.add(key)
+                    else associatedDeviceKeys.remove(key)
+                },
                 isChecked = { associatedDevices.contains(it) },
                 onDeviceStateChange = { device, isChecked ->
                     if (isChecked)
@@ -1848,7 +2027,7 @@ private fun ProfileSaverDialog(
         },
         confirmButton = stringResource(R.string.action_save),
         onConfirm = { profileName ->
-            onConfirm(profileName, allowReplace, associatedDevices)
+            onConfirm(profileName, allowReplace, associatedDevices, associatedDeviceKeys)
         },
         onDismiss = onDismiss
     )
@@ -1858,10 +2037,13 @@ private fun ProfileSaverDialog(
 private fun ProfileEditorDialog(
     playerColorScheme: PlayerColorScheme,
     profile: EqProfile,
-    onConfirm: (String, Set<AudioDeviceType>) -> Unit,
+    specificDevices: List<KnownAudioDevice>,
+    connectedDeviceKey: String?,
+    onConfirm: (String, Set<AudioDeviceType>, Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
     val mutableAssociations = remember { mutableStateSetOf(*profile.associations.toTypedArray()) }
+    val mutableDeviceKeys = remember { mutableStateSetOf(*profile.associatedDeviceKeys.toTypedArray()) }
 
     InputDialog(
         icon = painterResource(R.drawable.ic_edit_24dp),
@@ -1873,6 +2055,13 @@ private fun ProfileEditorDialog(
         playerColorScheme = playerColorScheme,
         additionalContent = {
             ProfileAssociationView(
+                specificDevices = specificDevices,
+                connectedDeviceKey = connectedDeviceKey,
+                isSpecificDeviceChecked = { mutableDeviceKeys.contains(it) },
+                onSpecificDeviceStateChange = { key, isChecked ->
+                    if (isChecked) mutableDeviceKeys.add(key)
+                    else mutableDeviceKeys.remove(key)
+                },
                 isChecked = { mutableAssociations.contains(it) },
                 playerColorScheme = playerColorScheme,
                 onDeviceStateChange = { device, isChecked ->
@@ -1883,7 +2072,7 @@ private fun ProfileEditorDialog(
             )
         },
         confirmButton = stringResource(R.string.action_save),
-        onConfirm = { input -> onConfirm(input, mutableAssociations) },
+        onConfirm = { input -> onConfirm(input, mutableAssociations, mutableDeviceKeys) },
         onDismiss = onDismiss
     )
 }
@@ -1995,6 +2184,10 @@ private fun ProfileCheckDialog(
 
 @Composable
 private fun ProfileAssociationView(
+    specificDevices: List<KnownAudioDevice>,
+    connectedDeviceKey: String?,
+    isSpecificDeviceChecked: (String) -> Boolean,
+    onSpecificDeviceStateChange: (String, Boolean) -> Unit,
     isChecked: (AudioDeviceType) -> Boolean,
     onDeviceStateChange: (AudioDeviceType, Boolean) -> Unit,
     playerColorScheme: PlayerColorScheme,
@@ -2009,6 +2202,76 @@ private fun ProfileAssociationView(
             .fillMaxWidth()
             .padding(top = 8.dp)
     ) {
+        if (specificDevices.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.specific_devices_title),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = playerColorScheme.surface,
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(top = 12.dp)
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(top = 8.dp)
+            )
+
+            specificDevices.forEach { knownDevice ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = isSpecificDeviceChecked(knownDevice.key),
+                            onValueChange = { checked ->
+                                onSpecificDeviceStateChange(knownDevice.key, checked)
+                            },
+                            role = Role.Checkbox
+                        )
+                        .padding(12.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(knownDevice.type.iconRes),
+                        contentDescription = null,
+                        tint = playerColorScheme.surface,
+                        modifier = Modifier.size(20.dp)
+                    )
+
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = knownDevice.name,
+                            color = playerColorScheme.surface,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (knownDevice.key == connectedDeviceKey) {
+                            Text(
+                                text = stringResource(R.string.connected_device_badge),
+                                color = playerColorScheme.surface.copy(alpha = 0.8f),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Checkbox(
+                        checked = isSpecificDeviceChecked(knownDevice.key),
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = playerColorScheme.surface,
+                            uncheckedColor = playerColorScheme.surface,
+                            checkmarkColor = playerColorScheme.primary,
+                        ),
+                        onCheckedChange = null
+                    )
+                }
+            }
+
+            HorizontalDivider()
+        }
+
         Text(
             text = stringResource(R.string.use_with_devices_title),
             maxLines = 1,

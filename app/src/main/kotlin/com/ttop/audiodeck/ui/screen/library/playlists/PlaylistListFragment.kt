@@ -50,11 +50,18 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
 
     override val titleRes: Int = R.string.playlists_label
     override val isShuffleVisible: Boolean = false
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_playlist
+    override val masterDetailGridSizeKey: String = "playlists_grid_size_master_detail"
     override val emptyMessageRes: Int
         get() = R.string.no_device_playlists
 
     override val maxGridSize: Int
-        get() = resources.getInteger(R.integer.max_playlist_columns)
+        get() = if (isMasterDetailActive) {
+            if (isLandscape) 3 else 2
+        } else {
+            resources.getInteger(R.integer.max_playlist_columns)
+        }
 
     override val itemLayoutRes: Int
         get() = if (isGridMode) R.layout.item_playlist
@@ -65,6 +72,16 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         libraryViewModel.getPlaylists().observe(viewLifecycleOwner) { playlists ->
             hasObservedData = true
             adapter?.dataSet = playlists
+            if (isMasterDetailActive) {
+                if (playlists.isEmpty()) {
+                    clearDetailFragment()
+                } else {
+                    val currentSelected = playlists.firstOrNull { playlistDetailKey(it) == selectedDetailKey }
+                    if (currentSelected == null) {
+                        showPlaylistDetail(playlists.first())
+                    }
+                }
+            }
         }
 
         checkForMargins(recyclerView)
@@ -76,7 +93,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
     }
 
     override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireContext(), gridSize)
+        return GridLayoutManager(requireContext(), effectiveGridSize)
     }
 
     override fun createAdapter(): PlaylistAdapter {
@@ -85,7 +102,20 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         return PlaylistAdapter(mainActivity, dataSet, recyclerView, 200, itemLayoutRes, this)
     }
 
+    private fun playlistDetailKey(playlist: PlaylistWithSongs) = "playlist_${playlist.playlistEntity.playListId}"
+
+    private fun showPlaylistDetail(playlist: PlaylistWithSongs) {
+        val detailFragment = PlaylistDetailFragment().apply {
+            arguments = playlistDetailArgs(playlist.playlistEntity.playListId)
+        }
+        showDetailFragment(detailFragment, playlistDetailKey(playlist))
+    }
+
     override fun playlistClick(playlist: PlaylistWithSongs) {
+        if (isMasterDetailActive) {
+            showPlaylistDetail(playlist)
+            return
+        }
         findNavController().navigate(R.id.nav_playlist_detail, playlistDetailArgs(playlist.playlistEntity.playListId))
     }
 

@@ -23,6 +23,7 @@ abstract class DateValueSourceCode : ValueSource<Int, ValueSourceParameters.None
 android {
     compileSdk = 37
     namespace = "com.ttop.audiodeck"
+    testBuildType = "alpha"
 
     defaultConfig {
         minSdk = 34
@@ -30,7 +31,7 @@ android {
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = "3.1.0"
+        versionName = "3.2.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
     }
@@ -132,6 +133,12 @@ android {
     lint {
         abortOnError = true
         warning += listOf("ImpliedQuantity", "Instantiatable", "MissingQuantity", "MissingTranslation")
+    }
+    testOptions {
+        unitTests {
+            // Allows android.util.Log and other framework stubs to return defaults in JVM tests.
+            isReturnDefaultValues = true
+        }
     }
     dependenciesInfo {
         includeInApk = false
@@ -271,6 +278,9 @@ dependencies {
     implementation(libs.room)
     ksp(libs.room.compiler)
 
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
+
     implementation(libs.m3color)
     implementation(libs.coil.transformations)
 
@@ -297,4 +307,6 @@ dependencies {
     implementation(libs.juniversalchardet)
 
     implementation(libs.window)
+
+    testImplementation(libs.junit)
 }

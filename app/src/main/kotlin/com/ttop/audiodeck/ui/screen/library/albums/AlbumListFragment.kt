@@ -49,6 +49,9 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
 
     override val titleRes: Int = R.string.albums_label
     override val isShuffleVisible: Boolean = true
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_album
+    override val masterDetailGridSizeKey: String = "albums_grid_size_master_detail"
     override val emptyMessageRes: Int
         get() = R.string.no_albums_label
 
@@ -57,6 +60,16 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         libraryViewModel.getAlbums().observe(viewLifecycleOwner) { albums ->
             hasObservedData = true
             adapter?.dataSet = albums
+            if (isMasterDetailActive) {
+                if (albums.isEmpty()) {
+                    clearDetailFragment()
+                } else {
+                    val currentSelected = albums.firstOrNull { albumDetailKey(it) == selectedDetailKey }
+                    if (currentSelected == null) {
+                        showAlbumDetail(albums.first())
+                    }
+                }
+            }
         }
 
         checkForMargins(recyclerView)
@@ -88,7 +101,7 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
     }
 
     override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(activity, gridSize)
+        return GridLayoutManager(activity, effectiveGridSize)
     }
 
     override fun createAdapter(): AlbumAdapter {
@@ -107,7 +120,20 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         )
     }
 
+    private fun albumDetailKey(album: Album) = "album_${album.id}"
+
+    private fun showAlbumDetail(album: Album) {
+        val detailFragment = AlbumDetailFragment().apply {
+            arguments = albumDetailArgs(album.id)
+        }
+        showDetailFragment(detailFragment, albumDetailKey(album))
+    }
+
     override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>?) {
+        if (isMasterDetailActive) {
+            showAlbumDetail(album)
+            return
+        }
         findNavController().navigate(
             R.id.nav_album_detail,
             albumDetailArgs(album.id),

@@ -222,6 +222,8 @@
 
     <!--Settings -->
     <string name="advanced_title">Advanced</string>
+    <string name="artists_title">Artists</string>
+    <string name="connectivity_title">Connectivity</string>
     <string name="experimental_summary">All options listed in this section are in BETA and need further testing</string>
     <string name="experimental_title">Experimental</string>
     <string name="library_title">Library &amp; UI</string>
@@ -618,23 +620,39 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
-    <string name="guide_item_dashboard_desc">Enable Dashboard from the player menu for a large car and bedside clock display.</string>
-    <string name="guide_item_dashboard_title">Dashboard</string>
+    <string name="guide_item_dashboard_desc">Open Dashboard from the player menu for Car Mode or Desk Mode with night dim and synced lyrics, or auto-launch via Bluetooth and power triggers.</string>
+    <string name="guide_item_dashboard_title">Dashboard (Car &amp; Desk Modes)</string>
     <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the immersive full-screen music player.</string>
     <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
     <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and options.</string>
     <string name="guide_item_menu_fab_title">Quick Menu Button</string>
     <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
     <string name="guide_item_queue_title">Playing Queue</string>
-    <string name="guide_item_lyrics_gesture_title">Lyrics Gesture</string>
-    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to show or hide lyrics</string>
+    <string name="guide_item_lyrics_gesture_title">Lyrics Gestures &amp; Overlay</string>
+    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to toggle lyrics, and optionally overlay lyrics directly over album art.</string>
     <string name="sync_folder_playlist_title">Sync Folder as Playlist</string>
     <string name="folder_playlist_created">Playlist created successfully</string>
     <string name="folder_playlist_synced">Playlist synced successfully</string>
     <string name="folder_playlist_sync_guide_title">Folder Playlist Sync</string>
     <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app</string>
+    <string name="guide_item_device_eq_title">Per-Device EQ &amp; Audio Profiles</string>
+    <string name="guide_item_device_eq_desc">Bind equalizer profiles, saved volume levels, and automatic bit-perfect audio to specific Bluetooth, USB, or wired devices—also included in backups.</string>
+    <string name="guide_item_cast_title">Google Cast</string>
+    <string name="guide_item_cast_desc">Stream your local music directly from the player to Chromecast and Cast-enabled speakers or displays.</string>
+    <string name="guide_item_sleep_timer_title">Smart Sleep Timer</string>
+    <string name="guide_item_sleep_timer_desc">Stop playback after a set duration or track count, quickly extend by +5/+10 min or +1 song, or shake your device to extend.</string>
+    <string name="guide_item_qs_tiles_title">Quick Settings Tiles</string>
+    <string name="guide_item_qs_tiles_desc">Add AudioDeck Playback and Car Mode tiles to Android\'s Quick Settings panel for instant access from anywhere.</string>
+    <string name="guide_item_multi_artist_title">Multi-Artist Support</string>
+    <string name="guide_item_multi_artist_desc">Split collaborative artist tags (such as feat., ;, /, or &amp;) into individual artists with customizable separators and exceptions.</string>
+    <string name="guide_item_appfunctions_title">Assistant &amp; System Actions</string>
+    <string name="guide_item_appfunctions_desc">Search your library, inspect listening stats, switch EQ profiles, manage the sleep timer, or open screens from supported AI assistants.</string>
     <string name="guide_item_nav_rail_gravity_title">Navigation Rail Gravity</string>
     <string name="guide_item_nav_rail_gravity_desc">Configure navigation rail menu items to align to the top or center in tablet mode</string>
+    <string name="guide_item_two_pane_title">Two-Pane Library &amp; Settings</string>
+    <string name="guide_item_two_pane_desc">Browse albums, artists, playlists, genres, years, folders, and settings side by side in an adaptive split view.</string>
+    <string name="guide_item_side_queue_title">Side Queue Panel</string>
+    <string name="guide_item_side_queue_desc">Toggle a live playback queue beside the Now Playing screen and choose whether to place it on the left or right.</string>
     <string name="select_backup_folder_required">Please select a backup folder to continue</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
@@ -866,4 +884,100 @@
     <string name="mini_player_album_colors_summary">Use album art colors for the mini player background and controls</string>
     <string name="lyrics_gesture_switch_title">Double Tap for Lyrics</string>
     <string name="lyrics_gesture_switch_summary">Use double tap instead of long press to show or hide lyrics</string>
+    <string name="lyrics_over_album_art_title">Lyrics Over Album Art</string>
+    <string name="lyrics_over_album_art_summary">Overlay lyrics on top of the album art instead of replacing it</string>
+
+    <!-- Per-Device EQ & Audio Profiles -->
+    <string name="device_profile_title">Device Profile</string>
+    <string name="specific_devices_title">Specific Devices</string>
+    <string name="connected_device_badge">Connected</string>
+    <string name="bind_profile_to_device">Bind to %s</string>
+    <string name="unbind_profile_from_device">Unbind from %s</string>
+    <string name="profile_bound_to_device">Bound %1$s to %2$s</string>
+    <string name="profile_unbound_from_device">Unbound profile from %s</string>
+    <string name="remember_device_volume">Remember volume for this device</string>
+    <string name="auto_bit_perfect_device">Auto-enable bit-perfect for this device</string>
+    <string name="bound_to_profile_label">Auto-switches to %s</string>
+    <string name="no_bound_profile_label">No specific EQ profile bound</string>
+
+    <!-- Google Cast -->
+    <string name="media_route_menu_title">Cast</string>
+    <string name="casting_to_remote">Casting to remote device</string>
+
+    <!-- Sleep Timer & Quick Settings Polish -->
+    <string name="sleep_timer_mode_time">Time</string>
+    <string name="sleep_timer_mode_songs">Songs</string>
+    <string name="sleep_timer_x_songs">%d songs</string>
+    <string name="sleep_timer_one_song">1 song</string>
+    <string name="sleep_timer_x_songs_remaining">%d songs remaining</string>
+    <string name="sleep_timer_one_song_remaining">1 song remaining</string>
+    <string name="sleep_timer_extend_5_mins">+5 min</string>
+    <string name="sleep_timer_extend_10_mins">+10 min</string>
+    <string name="sleep_timer_extend_1_song">+1 song</string>
+    <string name="sleep_timer_extended">Sleep timer extended</string>
+    <string name="sleep_timer_shake_to_extend">Shake to extend (+5 min / +1 song)</string>
+    <string name="qs_tile_playback_label">AudioDeck Playback</string>
+    <string name="qs_tile_car_mode_label">AudioDeck Car Mode</string>
+    <string name="qs_tile_playing">Playing</string>
+    <string name="qs_tile_paused">Paused</string>
+    <string name="qs_tile_tap_to_play">Tap to play</string>
+
+    <!-- AppFunctions -->
+    <string name="appfunctions_display_description">Search your local music library, inspect listening stats, switch equalizer profiles, manage the sleep timer, and open AudioDeck screens.</string>
+
+    <!-- Multi-Artist Support -->
+    <string name="split_multi_artists_title">Split multi-artists</string>
+    <string name="split_multi_artists_summary">Separate collaborative artist tags (e.g. feat., ;, /, &amp;) into individual artists</string>
+    <string name="artist_separators_title">Artist separators</string>
+    <string name="artist_separators_summary">Choose delimiters used to split multi-artist tags</string>
+    <string name="artist_whitelist_title">Artist split exceptions</string>
+    <string name="artist_whitelist_summary">Artist names that should never be split (one per line)</string>
+    <string name="artist_whitelist_hint">e.g. AC/DC\nTyler, The Creator</string>
+    <string name="choose_artist_title">Choose artist</string>
+    <string name="separator_semicolon">Semicolon (;)</string>
+    <string name="separator_slash">Slash (/)</string>
+    <string name="separator_comma">Comma (,)</string>
+    <string name="separator_ampersand">Ampersand (&amp;)</string>
+    <string name="separator_feat">feat. / ft. / featuring</string>
+    <string name="separator_x">Collaboration (x)</string>
+    <string name="separator_plus">Plus (+)</string>
+    <string name="separator_with">with</string>
+    <string name="separator_and">and</string>
+
+    <!-- Dashboard Desk Mode -->
+    <string name="dashboard_mode_car">Car</string>
+    <string name="dashboard_mode_desk">Desk</string>
+    <string name="dashboard_desk_title">Desk Mode</string>
+    <string name="dashboard_desk_night_dim">Night dim mode</string>
+    <string name="dashboard_desk_lyrics">Show lyrics</string>
+    <string name="dashboard_up_next">Up next</string>
+    <string name="dashboard_keep_awake">Keep screen awake</string>
+    <string name="dashboard_sleep_timer_ending">Stopping after track</string>
+
+    <!-- Backup Expansion -->
+    <string name="backup_content_equalizer">Equalizer &amp; Device Audio Profiles</string>
+
+    <!-- Auto-Launch Dashboard Triggers -->
+    <string name="dashboard_triggers_category">Dashboard Triggers</string>
+    <string name="auto_launch_car_mode_title">Auto-Launch Car Mode</string>
+    <string name="auto_launch_car_mode_summary">Open Car Mode automatically when connecting to a Bluetooth device</string>
+    <string name="auto_launch_car_bt_device_title">Car Mode Bluetooth Device</string>
+    <string name="auto_launch_car_bt_device_summary">Select which Bluetooth device triggers Car Mode</string>
+    <string name="auto_launch_desk_mode_title">Auto-Launch Desk Mode</string>
+    <string name="auto_launch_desk_mode_summary">Open Desk Mode automatically when connected to power or a desk dock</string>
+    <string name="dashboard_trigger_channel_name">Dashboard Triggers</string>
+    <string name="dashboard_trigger_car_notification_title">Bluetooth connected</string>
+    <string name="dashboard_trigger_car_notification_text">Tap to open Car Mode</string>
+    <string name="dashboard_trigger_desk_notification_title">Charger connected</string>
+    <string name="dashboard_trigger_desk_notification_text">Tap to open Desk Mode</string>
+
+    <!-- Master-Detail & Side Queue -->
+    <string name="master_detail_select_album">Select an album to view tracks</string>
+    <string name="master_detail_select_artist">Select an artist to view music</string>
+    <string name="master_detail_select_playlist">Select a playlist to view tracks</string>
+    <string name="master_detail_select_genre">Select a genre to view tracks</string>
+    <string name="master_detail_select_year">Select a release year to view tracks</string>
+    <string name="master_detail_select_folder">Select a folder to view tracks</string>
+    <string name="side_queue_on_left_title">Queue on Left Side</string>
+    <string name="side_queue_on_left_summary">Display the playback queue on the left side of the player in tablet/foldable view</string>
 </resources>

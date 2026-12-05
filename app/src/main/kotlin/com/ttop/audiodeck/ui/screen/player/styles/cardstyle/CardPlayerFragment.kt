@@ -98,6 +98,7 @@ class CardPlayerFragment : AbsPlayerFragment(R.layout.fragment_card_player), Sha
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
         return mutableListOf(
+            binding.root.surfaceTintTarget(scheme.surfaceColor),
             binding.colorBackground.surfaceTintTarget(scheme.surfaceColor),
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))

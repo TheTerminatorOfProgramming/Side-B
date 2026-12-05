@@ -122,6 +122,7 @@ import kotlin.getValue
 @StringRes
 private fun BackupContent.titleRes(): Int = when (this) {
     BackupContent.Settings -> R.string.backup_content_settings
+    BackupContent.Equalizer -> R.string.backup_content_equalizer
     BackupContent.Lyrics -> R.string.backup_content_lyrics
     BackupContent.PlayInfo -> R.string.backup_content_play_info
     BackupContent.ArtistImages -> R.string.backup_content_artist_images

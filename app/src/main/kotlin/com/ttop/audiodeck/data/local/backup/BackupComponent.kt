@@ -31,6 +31,7 @@ open class BackupComponent : KoinComponent {
         const val METADATA_NAME = "metadata.json"
         const val MAIN_SETTINGS_NAME = "main.json"
         const val ARTIST_IMAGES_SETTINGS_NAME = "artist_images.json"
+        const val EQUALIZER_SETTINGS_NAME = "equalizer.json"
         const val DEFAULT_PLAY_INFO_NAME = "default.json"
 
         const val PLAYLISTS_PATH = "playlists"
@@ -38,6 +39,7 @@ open class BackupComponent : KoinComponent {
         const val LYRICS_PATH = "lyrics"
         const val PLAY_INFO_PATH = "play_info"
         const val CUSTOM_ARTISTS_PATH = "artist_images"
+        const val EQUALIZER_PATH = "equalizer"
 
         const val FIRST_BACKUP_VERSION = 1
         const val CURRENT_BACKUP_VERSION = 2
@@ -64,6 +66,10 @@ open class BackupComponent : KoinComponent {
 
     protected fun ZipEntry.isCustomArtistImageEntry(): Boolean {
         return name.startsWith(CUSTOM_ARTISTS_PATH)
+    }
+
+    protected fun ZipEntry.isEqualizerEntry(): Boolean {
+        return name.startsWith(EQUALIZER_PATH) && name.contains(EQUALIZER_SETTINGS_NAME)
     }
 
     protected fun ZipEntry.getFileName(): String {

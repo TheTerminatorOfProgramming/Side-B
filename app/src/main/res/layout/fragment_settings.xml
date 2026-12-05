@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/contentFrame"
-        android:name="com.ttop.audiodeck.ui.screen.settings.PreferenceScreenFragment"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="?attr/colorSurface"
@@ -47,9 +48,22 @@
                 android:hint="@string/search_title"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:textColor="?attr/colorPrimary"
                 android:textColorHint="?attr/colorPrimary"
                 android:textSize="16sp" />
+
+            <ImageView
+                android:id="@+id/clearSearchButton"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/clear_action"
+                android:src="@drawable/ic_close_24dp"
+                android:visibility="gone"
+                app:tint="?attr/colorPrimary" />
 
         </LinearLayout>
 

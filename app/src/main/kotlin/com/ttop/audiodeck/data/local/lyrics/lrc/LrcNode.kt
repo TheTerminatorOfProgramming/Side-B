@@ -5,7 +5,7 @@ import com.ttop.audiodeck.data.model.lyrics.LyricsActor
 
 data class LrcNode(
     val start: Long,
-    val text: String?,
+    var text: String?,
     var bgText: String?,
     var rawLine: String?,
     var actor: LyricsActor? = null
@@ -30,8 +30,8 @@ data class LrcNode(
     }
 
     private fun toWord(startIndex: Int, trimEnd: Boolean = false): SyncedLyrics.Word {
-        checkNotNull(text)
-        val wordText = if (trimEnd) text.trimEnd() else text
+        val currentText = checkNotNull(text)
+        val wordText = if (trimEnd) currentText.trimEnd() else currentText
         return SyncedLyrics.Word(
             content = wordText,
             start = start,

@@ -50,13 +50,20 @@ class InfoViewModel(
     }
 
     fun loadArtist(id: Long, name: String?): LiveData<Artist> = liveData(Dispatchers.IO) {
-        if (name.isNullOrEmpty()) {
-            emit(repository.artistById(id))
-        } else if (id == -1L) {
-            emit(repository.albumArtistByName(name))
-        } else {
-            emit(Artist.empty)
+        val artist = when {
+            !name.isNullOrEmpty() && id == -1L -> {
+                val albumArtist = repository.albumArtistByName(name)
+                if (albumArtist != Artist.empty && albumArtist.songs.isNotEmpty()) {
+                    albumArtist
+                } else {
+                    repository.artistByName(name)
+                }
+            }
+            !name.isNullOrEmpty() -> repository.artistByName(name)
+            id != -1L -> repository.artistById(id)
+            else -> Artist.empty
         }
+        emit(artist)
     }
 
     fun playInfo(songs: List<Song>): LiveData<PlayInfoResult> = liveData(Dispatchers.IO) {

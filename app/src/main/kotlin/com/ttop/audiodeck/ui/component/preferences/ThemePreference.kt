@@ -21,6 +21,7 @@ import android.content.Context
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import com.google.android.material.button.MaterialButton
@@ -58,19 +59,27 @@ class ThemePreference @JvmOverloads constructor(
         widgetView = holder.findViewById(android.R.id.widget_frame)
 
         val toggleGroup = widgetView?.findViewById<MaterialButtonToggleGroup>(R.id.buttonGroup)
+            ?: return
 
-        toggleGroup?.apply {
-            check(generalTheme.let { selectorIds[it] ?: R.id.system_default_md3 })
-            addOnButtonCheckedListener(this@ThemePreference)
-        }
+        toggleGroup.isBaselineAligned = false
+        toggleGroup.clearOnButtonCheckedListeners()
+        toggleGroup.check(generalTheme.let { selectorIds[it] ?: R.id.system_default_md3 })
+        toggleGroup.addOnButtonCheckedListener(this@ThemePreference)
 
-        for (i in 0 until toggleGroup!!.childCount) {
+        for (i in 0 until toggleGroup.childCount) {
             val child = toggleGroup.getChildAt(i)
             if (child is MaterialButton) {
-                // Enforce multi-line capabilities
+                // Enforce multi-line capabilities and normalize vertical margins
                 child.isSingleLine = false
                 child.maxLines = 2
                 child.ellipsize = TextUtils.TruncateAt.END
+                (child.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                    if (lp.topMargin != 0 || lp.bottomMargin != 0) {
+                        lp.topMargin = 0
+                        lp.bottomMargin = 0
+                        child.layoutParams = lp
+                    }
+                }
             }
         }
     }

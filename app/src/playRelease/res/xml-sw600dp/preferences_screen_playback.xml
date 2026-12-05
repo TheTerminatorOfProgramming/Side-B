@@ -5,31 +5,6 @@
     <SwitchPreferenceCompat
         app:defaultValue="false"
         app:iconSpaceReserved="true"
-        app:key="play_on_headset_plug"
-        app:layout="@layout/list_item_view_switch"
-        app:summary="@string/play_on_headset_plug_summary"
-        app:title="@string/play_on_headset_plug_title" />
-
-    <SwitchPreferenceCompat
-        app:defaultValue="false"
-        app:iconSpaceReserved="true"
-        app:key="play_on_bluetooth_connect"
-        app:layout="@layout/list_item_view_switch"
-        app:summary="@string/play_on_bluetooth_connect_summary"
-        app:title="@string/play_on_bluetooth_connect_title" />
-
-    <ListPreference
-        app:defaultValue=""
-        app:iconSpaceReserved="true"
-        app:key="preferred_bluetooth_device"
-        app:layout="@layout/list_item_view"
-        app:summary="@string/preferred_bluetooth_device_summary"
-        app:title="@string/preferred_bluetooth_device_title"
-        app:useSimpleSummaryProvider="true" />
-
-    <SwitchPreferenceCompat
-        app:defaultValue="false"
-        app:iconSpaceReserved="true"
         app:key="enable_pause_fade"
         app:layout="@layout/list_item_view_switch"
         app:summary="@string/pause_fade_summary"
@@ -83,16 +58,6 @@
         app:key="album_shuffle_mode"
         app:layout="@layout/list_item_view"
         app:title="@string/album_shuffle_mode_title"
-        app:useSimpleSummaryProvider="true" />
-
-    <ListPreference
-        android:dialogTitle="@string/artist_shuffle_mode_title"
-        app:defaultValue="shuffle_all"
-        app:entries="@array/pref_artist_shuffle_mode_entries"
-        app:entryValues="@array/pref_artist_shuffle_mode_values"
-        app:key="artist_shuffle_mode"
-        app:layout="@layout/list_item_view"
-        app:title="@string/artist_shuffle_mode_title"
         app:useSimpleSummaryProvider="true" />
 
 </androidx.preference.PreferenceScreen>

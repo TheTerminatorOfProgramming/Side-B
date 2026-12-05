@@ -24,6 +24,8 @@ import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.media.artistNames
+import com.ttop.audiodeck.extensions.media.splitArtistNames
 import com.ttop.audiodeck.util.Preferences
 
 interface AlbumRepository {
@@ -73,6 +75,31 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
     }
 
     override fun similarAlbums(album: Album): List<Album> {
+        if (Preferences.splitMultiArtists) {
+            val useAlbumArtist = !album.albumArtistName.isNullOrEmpty()
+            val targetArtists = album.artistNames(useAlbumArtist = useAlbumArtist)
+                .map { it.lowercase() }
+                .toSet()
+            if (targetArtists.isNotEmpty()) {
+                val column = if (useAlbumArtist) AudioColumns.ALBUM_ARTIST else AudioColumns.ARTIST
+                val likeClause = targetArtists.joinToString(" OR ") { "$column LIKE ?" }
+                val args = targetArtists.map { "%$it%" }.toMutableList().apply {
+                    add(album.id.toString())
+                }
+                val cursor = songRepository.makeSongCursor(
+                    "($likeClause) AND ${AudioColumns.ALBUM_ID} != ?",
+                    args.toTypedArray(),
+                    DEFAULT_SORT_ORDER
+                )
+                val songs = songRepository.songs(cursor).filter { song ->
+                    val raw = if (useAlbumArtist) song.albumArtistName else song.artistName
+                    raw.splitArtistNames(enabled = true).any { it.lowercase() in targetArtists }
+                }
+                return splitIntoAlbums(songs, sortMode = AlbumSortMode.SimilarAlbums).filter {
+                    it.songCount >= 1
+                }
+            }
+        }
         val songCursor = if (!album.albumArtistName.isNullOrEmpty()) {
             songRepository.makeSongCursor(
                 "${AudioColumns.ALBUM_ARTIST} = ? AND ${AudioColumns.ALBUM_ID} != ?",

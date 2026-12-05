@@ -32,6 +32,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentTransaction
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
@@ -58,10 +60,16 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     , SharedPreferences.OnSharedPreferenceChangeListener {
 
     open val isYearIndexBar: Boolean = false
+    open val supportsMasterDetail: Boolean = false
+    open val masterDetailEmptyTextRes: Int = 0
     protected var hasObservedData: Boolean = false
+    protected var selectedDetailKey: String? = null
 
     private var _binding: FragmentMainRecyclerBinding? = null
     private val binding get() = _binding!!
+
+    protected val isMasterDetailActive: Boolean
+        get() = supportsMasterDetail && _binding?.detailPaneContainer != null
 
     protected var adapter: A? = null
     protected var layoutManager: LM? = null
@@ -82,6 +90,10 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         applyWindowInsetsFromView(view)
 
         _binding = FragmentMainRecyclerBinding.bind(view)
+        if (savedInstanceState != null) {
+            selectedDetailKey = savedInstanceState.getString(STATE_SELECTED_DETAIL_KEY)
+        }
+        setupMasterDetailPane()
 
         topLevelTransition(view)
         initLayoutManager()
@@ -389,8 +401,8 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     private fun checkIsEmpty() {
         val currentBinding = _binding ?: return
         val currentAdapter = adapter ?: return
-        currentBinding.emptyText.setText(emptyMessageRes)
-        currentBinding.emptyText.setTextColor(primaryColor())
+        currentBinding.empty.setText(emptyMessageRes)
+        currentBinding.empty.setTextColor(primaryColor())
         val isEmpty = hasObservedData && currentAdapter.itemCount == 0
         currentBinding.empty.isVisible = isEmpty
         updateAlphabetIndex()
@@ -453,23 +465,105 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         (adapter as? AbsMultiSelectAdapter<*, *>)?.actionMode?.finish()
     }
 
+    protected fun setupMasterDetailPane() {
+        val currentBinding = _binding ?: return
+        val detailPane = currentBinding.detailPaneContainer
+        val detailDivider = currentBinding.detailPaneDivider
+        val guideline = currentBinding.masterDetailGuideline
+
+        if (supportsMasterDetail && detailPane != null) {
+            guideline?.setGuidelinePercent(0.45f)
+            detailPane.isVisible = true
+            detailDivider?.isVisible = true
+            detailDivider?.setBackgroundColor(requireContext().primaryColor())
+            currentBinding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginEnd = 0
+            }
+            if (masterDetailEmptyTextRes != 0) {
+                currentBinding.detailEmptyText?.setText(masterDetailEmptyTextRes)
+            }
+            val existingDetail = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
+            currentBinding.detailEmptyText?.isVisible = existingDetail == null
+        } else {
+            guideline?.setGuidelinePercent(1.0f)
+            detailPane?.isVisible = false
+            detailDivider?.isVisible = false
+            if (!supportsMasterDetail) {
+                selectedDetailKey = null
+            }
+            if (resources.isTablet) {
+                currentBinding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    marginEnd = dip(
+                        if (Preferences.navRailExpanded) R.dimen.margin_expanded
+                        else R.dimen.margin_collapsed
+                    )
+                }
+            }
+            // Clean up any embedded detail fragment when folding back to compact screen
+            childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { orphan ->
+                childFragmentManager.beginTransaction()
+                    .remove(orphan)
+                    .commitAllowingStateLoss()
+            }
+        }
+    }
+
+    protected fun showDetailFragment(fragment: Fragment, key: String) {
+        val currentBinding = _binding ?: return
+        if (!isMasterDetailActive || !isAdded) return
+        val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
+        if (selectedDetailKey == key && existing != null) {
+            currentBinding.detailEmptyText?.isVisible = false
+            return
+        }
+        selectedDetailKey = key
+        fragment.arguments = (fragment.arguments ?: Bundle()).apply {
+            putBoolean(EXTRA_EMBEDDED_DETAIL, true)
+        }
+        currentBinding.detailEmptyText?.isVisible = false
+        childFragmentManager.beginTransaction()
+            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+            .replace(R.id.detail_fragment_container, fragment, DETAIL_FRAGMENT_TAG)
+            .commitAllowingStateLoss()
+    }
+
+    fun clearDetailFragment() {
+        selectedDetailKey = null
+        if (isAdded) {
+            childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { existing ->
+                childFragmentManager.beginTransaction()
+                    .remove(existing)
+                    .commitAllowingStateLoss()
+            }
+        }
+        _binding?.detailEmptyText?.isVisible = true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        selectedDetailKey?.let { outState.putString(STATE_SELECTED_DETAIL_KEY, it) }
+    }
+
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         val currentBinding = _binding ?: return
         when (key) {
             NAV_RAIL_EXPANDED -> {
-                if (resources.isTablet) {
-                    if (Preferences.navRailExpanded) {
-                        currentBinding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            rightMargin = dip(R.dimen.margin_expanded)
-                        }
-                    } else {
-                        currentBinding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            rightMargin = dip(R.dimen.margin_collapsed)
-                        }
+                if (resources.isTablet && !isMasterDetailActive) {
+                    currentBinding.menuFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                        marginEnd = dip(
+                            if (Preferences.navRailExpanded) R.dimen.margin_expanded
+                            else R.dimen.margin_collapsed
+                        )
                     }
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_EMBEDDED_DETAIL = "extra_embedded_detail"
+        private const val DETAIL_FRAGMENT_TAG = "master_detail_pane"
+        private const val STATE_SELECTED_DETAIL_KEY = "state_selected_detail_key"
     }
 }
 

@@ -140,28 +140,7 @@ open class SongAdapter(
         holder.image?.isVisible = !showPlaying
 
         val eqView = holder.itemView.findViewById<ComposeView?>(R.id.playing_eq_view)
-        if (eqView != null) {
-            eqView.isVisible = showPlaying
-            if (showPlaying) {
-                eqView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-                eqView.setContent {
-                    AudioDeckTheme {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color(activity.primaryColor()), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AnimatedEqBars(
-                                color = Color(activity.surfaceColor()),
-                                isPlaying = true,
-                                modifier = Modifier.size(32.dp, 24.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        eqView?.isVisible = showPlaying
     }
 
     private fun getSongTitle(song: Song): String {
@@ -270,6 +249,26 @@ open class SongAdapter(
         }
 
         init {
+            itemView.findViewById<ComposeView?>(R.id.playing_eq_view)?.apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
+                setContent {
+                    AudioDeckTheme {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(activity.primaryColor()), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AnimatedEqBars(
+                                color = Color(activity.surfaceColor()),
+                                isPlaying = true,
+                                modifier = Modifier.size(32.dp, 24.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             menu?.setOnClickListener(object : OnClickMenu() {
                 override val popupMenuRes: Int
                     get() = songMenuRes

@@ -26,6 +26,7 @@ import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
+import com.ttop.audiodeck.util.LYRICS_OVER_ALBUM_ART
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import kotlinx.coroutines.Dispatchers.IO
@@ -71,6 +72,9 @@ class LyricsViewModel(
 
     private val _alwaysShowLyrics = MutableStateFlow(preferences.getBoolean(ALWAYS_SHOW_LYRICS, false))
     val alwaysShowLyrics = _alwaysShowLyrics.asStateFlow()
+
+    private val _lyricsOverAlbumArt = MutableStateFlow(preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false))
+    val lyricsOverAlbumArt = _lyricsOverAlbumArt.asStateFlow()
 
     private var lyricsJob: Job? = null
 
@@ -291,6 +295,9 @@ class LyricsViewModel(
             }
             ALWAYS_SHOW_LYRICS -> {
                 _alwaysShowLyrics.value = preferences.getBoolean(ALWAYS_SHOW_LYRICS, false)
+            }
+            LYRICS_OVER_ALBUM_ART -> {
+                _lyricsOverAlbumArt.value = preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false)
             }
         }
     }

@@ -89,7 +89,9 @@ fun Song.onSongMenu(
 
         R.id.action_go_to_artist -> {
             val navController = fragment.findActivityNavController(R.id.fragment_container)
-            navController.navigate(R.id.nav_artist_detail, artistDetailArgs(this))
+            navigateToArtist(fragment.requireContext(), this) { args ->
+                navController.navigate(R.id.nav_artist_detail, args)
+            }
             true
         }
 
@@ -197,8 +199,10 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
 fun Album.onAlbumMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     return when (menuItem.itemId) {
         R.id.action_go_to_artist -> {
-            fragment.findActivityNavController(R.id.fragment_container)
-                .navigate(R.id.nav_artist_detail, artistDetailArgs(this))
+            val navController = fragment.findActivityNavController(R.id.fragment_container)
+            navigateToArtist(fragment.requireContext(), this) { args ->
+                navController.navigate(R.id.nav_artist_detail, args)
+            }
             true
         }
 

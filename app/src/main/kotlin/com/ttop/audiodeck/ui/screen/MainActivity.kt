@@ -16,7 +16,10 @@ import com.ttop.audiodeck.data.model.Playlist
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -55,6 +58,7 @@ import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * @author Christians M. A. (mardous)
@@ -65,9 +69,16 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     private val mediaEventBus: MediaEventBus by inject()
     private val repository: Repository by inject()
 
+    private var pendingExpandFromIntent = false
+    private var pendingExpandJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = null
+
+        if (savedInstanceState == null) {
+            consumeExpandPlayerExtra(intent)
+        }
 
         updateTabs()
         setupNavigationController()
@@ -100,6 +111,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     override fun onResume() {
         super.onResume()
+        if (pendingExpandFromIntent) {
+            pendingExpandFromIntent = false
+            expandPlayerIfQueueReady()
+        }
         requestedOrientation = when(Preferences.rotationLock) {
             "disabled" -> {
                 if (resources.isTablet) {
@@ -250,16 +265,57 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        consumeExpandPlayerExtra(intent)
         handlePlaybackIntent(intent, false)
+    }
+
+    private fun consumeExpandPlayerExtra(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_EXPAND_PLAYER, false) == true) {
+            intent.removeExtra(EXTRA_EXPAND_PLAYER)
+            pendingExpandFromIntent = true
+        }
+    }
+
+    private fun expandPlayerIfQueueReady() {
+        if (playerViewModel.queue.isNotEmpty()) {
+            expandPanel()
+            return
+        }
+        pendingExpandJob?.cancel()
+        pendingExpandJob = lifecycleScope.launch {
+            val hasQueue = withTimeoutOrNull(2.seconds) {
+                playerViewModel.queueFlow.first { it.isNotEmpty() }
+            } != null
+            if (hasQueue && !isFinishing && !isDestroyed) {
+                expandPanel()
+            }
+        }
+    }
+
+    override fun shouldOpenPlayerOnResume(): Boolean {
+        return when (intent?.action) {
+            ACTION_OPEN_SCREEN,
+            ACTION_SHOW_CONTENT,
+            Intent.ACTION_SEARCH,
+            MediaStore.INTENT_ACTION_MEDIA_SEARCH -> false
+            else -> true
+        }
     }
 
     @Suppress("DEPRECATION")
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
-        val isNotificationOrExternal = (intent.action != null && intent.action != Intent.ACTION_MAIN) || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)
-        if (Preferences.openPlayerOnLaunch && isNotificationOrExternal && playerViewModel.queue.isNotEmpty()) {
-            expandPanel()
-        }
         when (intent.action) {
+            ACTION_OPEN_SCREEN -> {
+                val navController = whichFragment<NavHostFragment>(R.id.fragment_container).navController
+                when (intent.getStringExtra(EXTRA_SCREEN)) {
+                    SCREEN_EQUALIZER -> navController.navigate(R.id.nav_equalizer)
+                    SCREEN_SLEEP_TIMER -> navController.navigate(R.id.nav_sleep_timer)
+                    SCREEN_HOME -> collapsePanel()
+                }
+                setIntent(Intent())
+            }
+
             ACTION_SHOW_CONTENT -> {
                 intent.getStringExtra(EXTRA_CONTENT_TYPE)?.toEnum<ContentType>()?.let { type ->
                     whichFragment<NavHostFragment>(R.id.fragment_container).navController
@@ -389,8 +445,15 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     companion object {
 
+        const val ACTION_OPEN_SCREEN = "com.ttop.audiodeck.action.OPEN_SCREEN"
+        const val EXTRA_SCREEN = "com.ttop.audiodeck.extra.SCREEN"
+        const val SCREEN_HOME = "home"
+        const val SCREEN_EQUALIZER = "equalizer"
+        const val SCREEN_SLEEP_TIMER = "sleep_timer"
+
         const val ACTION_SHOW_CONTENT = "com.ttop.audiodeck.action.SHOW_CONTENT"
         const val EXTRA_CONTENT_TYPE = "com.ttop.audiodeck.extra.CONTENT_TYPE"
+        const val EXTRA_EXPAND_PLAYER = "com.ttop.audiodeck.extra.EXPAND_PLAYER"
         private const val APP_SHORTCUT_LAST_ADDED = "com.ttop.audiodeck.shortcut.LAST_ADDED"
         private const val APP_SHORTCUT_TOP_TRACKS = "com.ttop.audiodeck.shortcut.TOP_TRACKS"
         private const val APP_SHORTCUT_SHUFFLE = "com.ttop.audiodeck.shortcut.SHUFFLE"
