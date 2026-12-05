@@ -279,6 +279,12 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             Color(context.colorControlHighlight())
         }
 
+        val contentTint = when {
+            option.isChecked -> surfaceColor
+            option.isEnabled -> primaryColor
+            else -> primaryColor.copy(alpha = 0.38f)
+        }
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -299,14 +305,14 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                             text = gridNumberText,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = if (option.isChecked) surfaceColor else primaryColor
+                            color = contentTint
                         )
                     } else if (option.icon != null) {
                         val bitmap = remember(option.icon) { option.icon.toBitmap() }
                         Image(
                             bitmap = bitmap.asImageBitmap(),
                             contentDescription = option.title,
-                            colorFilter = ColorFilter.tint(if (option.isChecked) surfaceColor else primaryColor),
+                            colorFilter = ColorFilter.tint(contentTint),
                             modifier = Modifier.size(24.dp)
                         )
                     } else if (iconRes != 0) {
@@ -328,14 +334,14 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
                                 contentDescription = option.title,
-                                colorFilter = ColorFilter.tint(if (option.isChecked) surfaceColor else primaryColor),
+                                colorFilter = ColorFilter.tint(contentTint),
                                 modifier = Modifier.size(24.dp)
                             )
                         } else {
                             Icon(
                                 painter = painterResource(R.drawable.ic_music_note_24dp),
                                 contentDescription = option.title,
-                                tint = if (option.isChecked) surfaceColor else primaryColor,
+                                tint = contentTint,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -343,7 +349,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                         Icon(
                             painter = painterResource(R.drawable.ic_music_note_24dp),
                             contentDescription = option.title,
-                            tint = if (option.isChecked) surfaceColor else primaryColor,
+                            tint = contentTint,
                             modifier = Modifier.size(24.dp)
                         )
                     }

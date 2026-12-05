@@ -19,14 +19,13 @@ package com.ttop.audiodeck.ui.screen.settings
 
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothManager
-import android.os.ParcelUuid
-import android.content.Intent
 import android.content.Context
-import androidx.core.content.getSystemService
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
+import android.os.ParcelUuid
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
@@ -34,42 +33,43 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.annotation.XmlRes
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
+import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.widget.NestedScrollView
-import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
-import com.ttop.audiodeck.ui.component.preferences.dialog.MultiSelectionDialog
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
-import org.xmlpull.v1.XmlPullParser
 import androidx.preference.SwitchPreferenceCompat
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
-import com.ttop.audiodeck.ui.adapters.preference.SafePreferenceAdapter
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.databinding.FragmentSettingsBinding
-import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.dp
 import com.ttop.audiodeck.extensions.isDeviceFoldable
@@ -82,33 +82,33 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.performHapticFeedbackForSwitch
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.dateStr
+import com.ttop.audiodeck.ui.adapters.preference.SafePreferenceAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.ui.component.preferences.TwoButtonPreference
+import com.ttop.audiodeck.ui.component.preferences.ModernColorPreferenceCompat
 import com.ttop.audiodeck.ui.component.preferences.ProgressIndicatorPreference
 import com.ttop.audiodeck.ui.component.preferences.SeekBarWithButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.ThemePreference
+import com.ttop.audiodeck.ui.component.preferences.TwoButtonPreference
 import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.ClearQueueActionPreferenceDialog
+import com.ttop.audiodeck.ui.component.preferences.dialog.MultiSelectionDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.SingleSelectionDialog
 import com.ttop.audiodeck.ui.dialogs.library.LibraryFoldersDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
-import com.ttop.audiodeck.util.ARTIST_SEPARATORS
-import com.ttop.audiodeck.util.ARTIST_SPLIT_WHITELIST
-import com.ttop.audiodeck.util.SPLIT_MULTI_ARTISTS
+import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_BT_DEVICE
+import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_MODE
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
-import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
+import com.ttop.audiodeck.util.COMPACT_SEARCH_LAYOUT
 import com.ttop.audiodeck.util.CROSSFADE_DURATION
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
@@ -116,41 +116,79 @@ import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_CROSSFADE
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
-import com.ttop.audiodeck.util.ENABLE_PAUSE_FADE
-import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
+import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
-import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
-import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
-import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
-import com.ttop.audiodeck.util.OPEN_PLAYER_ON_LAUNCH
-import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_BT_DEVICE
-import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_MODE
-import com.ttop.audiodeck.util.AUTO_LAUNCH_DESK_MODE
 import com.ttop.audiodeck.util.PLAY_ON_BLUETOOTH_CONNECT
 import com.ttop.audiodeck.util.PREFERRED_BLUETOOTH_DEVICE
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.UNIFIED_NPS
-import com.ttop.audiodeck.util.USE_APP_BROWSER
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
-import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
-import kotlin.getValue
+import org.xmlpull.v1.XmlPullParser
+
+internal fun isDynamicallyControlledPreferenceKey(key: String?): Boolean {
+    return when (key) {
+        "experimental",
+        UNIFIED_NPS,
+        EXTRA_INFO,
+        CUSTOM_PRIMARY,
+        CUSTOM_SURFACE,
+        CUSTOM_HIGHLIGHT,
+        PREFERRED_BLUETOOTH_DEVICE,
+        AUTO_LAUNCH_CAR_BT_DEVICE,
+        CROSSFADE_DURATION,
+        BOTTOM_SHEET_CORNER_RADIUS,
+        BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE,
+        "synced_lyrics_font_size",
+        "unsynced_lyrics_font_size",
+        "synced_lyrics_font_size_foldable",
+        "unsynced_lyrics_font_size_foldable",
+        "navigation_rail_gravity",
+        COMPACT_SEARCH_LAYOUT -> true
+        else -> false
+    }
+}
+
+internal fun isPreferenceKeyEligible(
+    context: Context,
+    key: String?,
+    initiallyVisibleInXml: Boolean
+): Boolean {
+    if (!initiallyVisibleInXml && !isDynamicallyControlledPreferenceKey(key)) return false
+    val isLargeScreen = context.resources.isTablet
+    return when (key) {
+        "experimental" -> Preferences.enableExperimentalSettings
+        UNIFIED_NPS -> isDeviceFoldable()
+        EXTRA_INFO -> Preferences.displayExtraInfo
+        CUSTOM_PRIMARY, CUSTOM_SURFACE, CUSTOM_HIGHLIGHT -> Preferences.generalTheme == GeneralTheme.CUSTOM
+        PREFERRED_BLUETOOTH_DEVICE -> Preferences.playOnBluetoothConnect
+        AUTO_LAUNCH_CAR_BT_DEVICE -> Preferences.autoLaunchCarMode
+        CROSSFADE_DURATION -> Preferences.enableCrossfade && Preferences.enableExperimentalSettings
+        BOTTOM_SHEET_CORNER_RADIUS,
+        "synced_lyrics_font_size",
+        "unsynced_lyrics_font_size" -> !isLargeScreen
+        BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE,
+        "synced_lyrics_font_size_foldable",
+        "unsynced_lyrics_font_size_foldable" -> isLargeScreen
+        "navigation_rail_gravity",
+        COMPACT_SEARCH_LAYOUT -> isLargeScreen
+        else -> true
+    }
+}
 
 /**
  * @author Christians M. A. (mardous)
@@ -163,6 +201,16 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         private const val KEY_SEARCH_QUERY = "key_search_query"
     }
 
+    private data class IndexedPreference(
+        val key: String?,
+        val title: String,
+        val summary: String,
+        val initiallyVisibleInXml: Boolean,
+        val categoryKey: String?,
+        val categoryTitle: String,
+        val categoryInitiallyVisibleInXml: Boolean
+    )
+
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
 
@@ -172,6 +220,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
     private var currentRootBottomMargin: Int = -1
     private var latestWindowLayoutInfo: WindowLayoutInfo? = null
     private var isUpdatingSearchField = false
+    private val categoryIndexCache = mutableMapOf<Int, List<IndexedPreference>>()
 
     private val isTwoPaneLayout: Boolean
         get() = _binding?.settingsCategoryList != null
@@ -226,7 +275,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, windowInsets ->
             val statusBars = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
             val horiz = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             val isRtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
             val leftPad = if (resources.isTablet && !isRtl) 0 else horiz.left
@@ -283,6 +332,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean = false
 
     override fun onDestroyView() {
+        categoryIndexCache.clear()
         _binding = null
         super.onDestroyView()
         preferences.unregisterOnSharedPreferenceChangeListener(this)
@@ -301,22 +351,23 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         }
     }
 
+    internal fun updateEmptySearchState(isEmptyResult: Boolean) {
+        _binding?.emptySearchText?.isVisible = isEmptyResult && currentSearchQuery.isNotEmpty()
+    }
+
     private fun getCategoriesList(): List<SettingsCategory> {
         return buildList {
-            add(SettingsCategory("library", R.string.library_title, R.xml.preferences_screen_library))
-            add(SettingsCategory("artists", R.string.artists_title, R.xml.preferences_screen_artists))
-            add(SettingsCategory("now_playing", R.string.now_playing_title, R.xml.preferences_screen_now_playing))
-            add(SettingsCategory("playback", R.string.playback_title, R.xml.preferences_screen_playback))
-            add(SettingsCategory("connectivity", R.string.connectivity_title, R.xml.preferences_screen_connectivity))
-            add(SettingsCategory("lyrics", R.string.lyrics_preferences_title, R.xml.preferences_screen_lyrics))
-            add(SettingsCategory("metadata", R.string.images_header, R.xml.preferences_screen_metadata))
-            add(SettingsCategory("network", R.string.network_title, R.xml.preferences_screen_network))
-            add(SettingsCategory("advanced", R.string.advanced_title, R.xml.preferences_screen_advanced))
+            add(SettingsCategory("library", R.string.library_title, R.drawable.ic_library_music_24dp, R.xml.preferences_library))
+            add(SettingsCategory("now_playing", R.string.now_playing_title, R.drawable.ic_play_circle_24dp, R.xml.preferences_now_playing))
+            add(SettingsCategory("playback", R.string.playback_title, R.drawable.ic_music_note_24dp, R.xml.preferences_playback))
+            add(SettingsCategory("connectivity", R.string.connectivity_title, R.drawable.ic_bluetooth_connected_24dp, R.xml.preferences_connectivity))
+            add(SettingsCategory("lyrics", R.string.lyrics_preferences_title, R.drawable.ic_lyrics_outline_24dp, R.xml.preferences_lyrics))
+            add(SettingsCategory("network", R.string.network_title, R.drawable.ic_language_24dp, R.xml.preferences_network))
+            add(SettingsCategory("advanced", R.string.advanced_title, R.drawable.ic_settings_applications_24dp, R.xml.preferences_advanced))
             if (Preferences.enableExperimentalSettings) {
-                add(SettingsCategory("experimental", R.string.experimental_title, R.xml.preferences_screen_experimental))
+                add(SettingsCategory("experimental", R.string.experimental_title, R.drawable.ic_instant_mix_24dp, R.xml.preferences_experimental))
             }
-            add(SettingsCategory("update", R.string.update_title, R.xml.preferences_screen_update))
-            add(SettingsCategory("about", R.string.help_header, R.xml.preferences_screen_about))
+            add(SettingsCategory("about", R.string.help_header, R.drawable.ic_info_24dp, R.xml.preferences_about))
         }
     }
 
@@ -352,13 +403,15 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
             categories.indexOfFirst { it.id == id }
         } ?: -1
         currentSelectedIndex = if (restoredIndex in categories.indices) restoredIndex else 0
+
         val selectedCategory = categories[currentSelectedIndex]
         selectedCategoryId = selectedCategory.id
 
         val inflater = LayoutInflater.from(requireContext())
         categories.forEachIndexed { index, category ->
-            val itemView = inflater.inflate(R.layout.item_settings_category, categoryContainer, false) as TextView
-            itemView.text = getString(category.titleRes)
+            val itemView = inflater.inflate(R.layout.item_settings_category, categoryContainer, false)
+            itemView.findViewById<ImageView>(R.id.icon)?.setImageResource(category.iconRes)
+            itemView.findViewById<TextView>(R.id.title)?.text = getString(category.titleRes)
             itemView.isActivated = (index == currentSelectedIndex)
 
             itemView.setOnClickListener {
@@ -377,7 +430,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         if (currentFragment !is PreferenceScreenFragment ||
             currentFragment.preferenceXmlRes != selectedCategory.xmlRes
         ) {
-            loadPreferenceFragment(selectedCategory.xmlRes, currentSearchQuery)
+            loadPreferenceFragment(selectedCategory.xmlRes, selectedCategory.titleRes, currentSearchQuery)
         } else if (currentSearchQuery.isNotEmpty()) {
             currentFragment.filterPreferences(currentSearchQuery)
         }
@@ -397,7 +450,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         val newView = categoryContainer.getChildAt(index)
         newView?.isActivated = true
         scrollCategoryIntoView(index)
-        loadPreferenceFragment(selectedCategory.xmlRes, query)
+        loadPreferenceFragment(selectedCategory.xmlRes, selectedCategory.titleRes, query)
     }
 
     private fun scrollCategoryIntoView(index: Int) {
@@ -438,15 +491,137 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         val matchingIndices = linkedSetOf<Int>()
 
         categories.forEachIndexed { index, category ->
-            val matches = q.isEmpty() ||
-                getString(category.titleRes).lowercase().contains(q) ||
-                categoryContainsQuery(ctx, category.xmlRes, q)
+            val matchCount = if (q.isEmpty()) 0 else countCategoryMatches(ctx, category, q)
+            val matches = q.isEmpty() || matchCount > 0
             if (matches) {
                 matchingIndices.add(index)
             }
-            categoryContainer.getChildAt(index)?.alpha = if (q.isEmpty() || matches) 1f else 0.35f
+            val rowView = categoryContainer.getChildAt(index)
+            rowView?.alpha = if (matches) 1f else 0.35f
+            rowView?.findViewById<TextView>(R.id.matchCountBadge)?.apply {
+                isVisible = q.isNotEmpty() && matchCount > 0
+                if (isVisible) {
+                    text = matchCount.toString()
+                }
+            }
         }
         return matchingIndices
+    }
+
+    private fun countCategoryMatches(context: Context, category: SettingsCategory, q: String): Int {
+        val indexedItems = getIndexedPreferences(context, category.xmlRes)
+        val topCategoryTitleMatches = context.getString(category.titleRes).lowercase().contains(q)
+        var count = 0
+        for (item in indexedItems) {
+            if (!isPreferenceKeyEligible(context, item.categoryKey, item.categoryInitiallyVisibleInXml)) {
+                continue
+            }
+            if (!isPreferenceKeyEligible(context, item.key, item.initiallyVisibleInXml)) {
+                continue
+            }
+            if (topCategoryTitleMatches ||
+                item.categoryTitle.contains(q) ||
+                item.title.contains(q) ||
+                item.summary.contains(q)
+            ) {
+                count++
+            }
+        }
+        return count
+    }
+
+    private fun getIndexedPreferences(context: Context, @XmlRes xmlRes: Int): List<IndexedPreference> {
+        return categoryIndexCache.getOrPut(xmlRes) {
+            val items = mutableListOf<IndexedPreference>()
+            val parser = context.resources.getXml(xmlRes)
+            try {
+                var eventType = parser.eventType
+                var currentCategoryKey: String? = null
+                var currentCategoryTitle = ""
+                var currentCategoryVisible = true
+
+                while (eventType != XmlPullParser.END_DOCUMENT) {
+                    when (eventType) {
+                        XmlPullParser.START_TAG -> {
+                            val tag = parser.name
+                            if (tag == "PreferenceCategory" || tag.endsWith(".PreferenceCategory")) {
+                                currentCategoryKey = null
+                                currentCategoryTitle = ""
+                                currentCategoryVisible = true
+                                for (i in 0 until parser.attributeCount) {
+                                    when (parser.getAttributeName(i)) {
+                                        "key" -> currentCategoryKey = parser.getAttributeValue(i)
+                                        "title" -> currentCategoryTitle =
+                                            resolveXmlString(context, parser.getAttributeValue(i)).lowercase()
+                                        "isPreferenceVisible" -> currentCategoryVisible =
+                                            resolveXmlBoolean(context, parser.getAttributeValue(i))
+                                    }
+                                }
+                            } else if (tag != "PreferenceScreen" && !tag.endsWith(".PreferenceScreen")) {
+                                var key: String? = null
+                                var title = ""
+                                var summary = ""
+                                var visible = true
+                                for (i in 0 until parser.attributeCount) {
+                                    when (parser.getAttributeName(i)) {
+                                        "key" -> key = parser.getAttributeValue(i)
+                                        "title" -> title =
+                                            resolveXmlString(context, parser.getAttributeValue(i)).lowercase()
+                                        "summary" -> summary =
+                                            resolveXmlString(context, parser.getAttributeValue(i)).lowercase()
+                                        "isPreferenceVisible" -> visible =
+                                            resolveXmlBoolean(context, parser.getAttributeValue(i))
+                                    }
+                                }
+                                items.add(
+                                    IndexedPreference(
+                                        key = key,
+                                        title = title,
+                                        summary = summary,
+                                        initiallyVisibleInXml = visible,
+                                        categoryKey = currentCategoryKey,
+                                        categoryTitle = currentCategoryTitle,
+                                        categoryInitiallyVisibleInXml = currentCategoryVisible
+                                    )
+                                )
+                            }
+                        }
+
+                        XmlPullParser.END_TAG -> {
+                            val tag = parser.name
+                            if (tag == "PreferenceCategory" || tag.endsWith(".PreferenceCategory")) {
+                                currentCategoryKey = null
+                                currentCategoryTitle = ""
+                                currentCategoryVisible = true
+                            }
+                        }
+                    }
+                    eventType = parser.next()
+                }
+            } catch (_: Exception) {
+            } finally {
+                parser.close()
+            }
+            items
+        }
+    }
+
+    private fun resolveXmlString(context: Context, attrValue: String): String {
+        if (!attrValue.startsWith("@")) return attrValue
+        return try {
+            context.getString(attrValue.substring(1).toInt())
+        } catch (_: Exception) {
+            attrValue
+        }
+    }
+
+    private fun resolveXmlBoolean(context: Context, attrValue: String): Boolean {
+        if (!attrValue.startsWith("@")) return attrValue != "false"
+        return try {
+            context.resources.getBoolean(attrValue.substring(1).toInt())
+        } catch (_: Exception) {
+            true
+        }
     }
 
     private fun observeFoldablePosture() {
@@ -482,6 +657,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         val defaultDividerWidth = 2.dp(ctx)
 
         val verticalFold = latestWindowLayoutInfo?.displayFeatures
+            ?.asSequence()
             ?.filterIsInstance<FoldingFeature>()
             ?.firstOrNull { it.orientation == FoldingFeature.Orientation.VERTICAL }
 
@@ -543,43 +719,13 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
         return (containerWidth * 0.30f).toInt().coerceIn(minLeftPane, safeMax)
     }
 
-    private fun categoryContainsQuery(context: Context, @XmlRes xmlRes: Int, q: String): Boolean {
-        val parser = context.resources.getXml(xmlRes)
-        try {
-            var eventType = parser.eventType
-            while (eventType != XmlPullParser.END_DOCUMENT) {
-                if (eventType == XmlPullParser.START_TAG) {
-                    for (i in 0 until parser.attributeCount) {
-                        val attrName = parser.getAttributeName(i)
-                        if (attrName == "title" || attrName == "summary") {
-                            val attrValue = parser.getAttributeValue(i)
-                            val resolvedText = if (attrValue.startsWith("@")) {
-                                try {
-                                    context.getString(attrValue.substring(1).toInt())
-                                } catch (_: Exception) {
-                                    attrValue
-                                }
-                            } else {
-                                attrValue
-                            }
-                            if (resolvedText.lowercase().contains(q)) {
-                                return true
-                            }
-                        }
-                    }
-                }
-                eventType = parser.next()
-            }
-        } catch (_: Exception) {
-        } finally {
-            parser.close()
-        }
-        return false
-    }
-
-    private fun loadPreferenceFragment(@XmlRes xmlRes: Int, query: String = "") {
+    private fun loadPreferenceFragment(
+        @XmlRes xmlRes: Int,
+        @StringRes categoryTitleRes: Int = 0,
+        query: String = ""
+    ) {
         childFragmentManager.beginTransaction()
-            .replace(R.id.contentFrame, PreferenceScreenFragment.newInstance(xmlRes, query))
+            .replace(R.id.contentFrame, PreferenceScreenFragment.newInstance(xmlRes, categoryTitleRes, query))
             .commit()
     }
 }
@@ -587,6 +733,7 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings),
 data class SettingsCategory(
     val id: String,
     @StringRes val titleRes: Int,
+    @DrawableRes val iconRes: Int,
     @XmlRes val xmlRes: Int
 )
 
@@ -595,13 +742,21 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
     companion object {
         const val ARG_XML_RES = "arg_xml_res"
+        const val ARG_CATEGORY_TITLE_RES = "arg_category_title_res"
         const val ARG_SEARCH_QUERY = "arg_search_query"
         const val ARG_SCROLL_TO_CATEGORY_TITLE = "arg_scroll_to_category_title"
 
-        fun newInstance(@XmlRes xmlRes: Int, initialSearchQuery: String = ""): PreferenceScreenFragment {
+        fun newInstance(
+            @XmlRes xmlRes: Int,
+            @StringRes categoryTitleRes: Int = 0,
+            initialSearchQuery: String = ""
+        ): PreferenceScreenFragment {
             return PreferenceScreenFragment().apply {
                 arguments = Bundle().apply {
                     putInt(ARG_XML_RES, xmlRes)
+                    if (categoryTitleRes != 0) {
+                        putInt(ARG_CATEGORY_TITLE_RES, categoryTitleRes)
+                    }
                     if (initialSearchQuery.isNotEmpty()) {
                         putString(ARG_SEARCH_QUERY, initialSearchQuery)
                     }
@@ -652,19 +807,17 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         if (preferenceXmlRes != 0) {
             addPreferencesFromResource(preferenceXmlRes)
+            unwrapPrimaryCategoryIfNeeded()
         } else {
-            addPreferencesFromResource(R.xml.preferences_screen_library)
-            addPreferencesFromResource(R.xml.preferences_screen_artists)
-            addPreferencesFromResource(R.xml.preferences_screen_now_playing)
-            addPreferencesFromResource(R.xml.preferences_screen_playback)
-            addPreferencesFromResource(R.xml.preferences_screen_connectivity)
-            addPreferencesFromResource(R.xml.preferences_screen_lyrics)
-            addPreferencesFromResource(R.xml.preferences_screen_metadata)
-            addPreferencesFromResource(R.xml.preferences_screen_network)
-            addPreferencesFromResource(R.xml.preferences_screen_advanced)
-            addPreferencesFromResource(R.xml.preferences_screen_experimental)
-            addPreferencesFromResource(R.xml.preferences_screen_update)
-            addPreferencesFromResource(R.xml.preferences_screen_about)
+            addPreferencesFromResource(R.xml.preferences_library)
+            addPreferencesFromResource(R.xml.preferences_now_playing)
+            addPreferencesFromResource(R.xml.preferences_playback)
+            addPreferencesFromResource(R.xml.preferences_connectivity)
+            addPreferencesFromResource(R.xml.preferences_lyrics)
+            addPreferencesFromResource(R.xml.preferences_network)
+            addPreferencesFromResource(R.xml.preferences_advanced)
+            addPreferencesFromResource(R.xml.preferences_experimental)
+            addPreferencesFromResource(R.xml.preferences_about)
         }
 
         initiallyHiddenInXml.clear()
@@ -673,6 +826,38 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         allPreferences.clear()
         cacheAllPreferences(preferenceScreen)
+    }
+
+    private fun unwrapPrimaryCategoryIfNeeded() {
+        if (!isSingleCategoryMode || preferenceScreen.preferenceCount == 0) return
+        val firstPref = preferenceScreen.getPreference(0) as? PreferenceCategory ?: return
+        if (!firstPref.summary.isNullOrEmpty()) {
+            firstPref.title = null
+            return
+        }
+
+        val children = mutableListOf<Preference>()
+        while (firstPref.preferenceCount > 0) {
+            val child = firstPref.getPreference(0)
+            firstPref.removePreference(child)
+            children.add(child)
+        }
+        val remaining = mutableListOf<Preference>()
+        for (i in 1 until preferenceScreen.preferenceCount) {
+            remaining.add(preferenceScreen.getPreference(i))
+        }
+
+        preferenceScreen.removeAll()
+        preferenceScreen.isOrderingAsAdded = true
+        var orderIndex = 0
+        children.forEach {
+            it.order = orderIndex++
+            preferenceScreen.addPreference(it)
+        }
+        remaining.forEach {
+            it.order = orderIndex++
+            preferenceScreen.addPreference(it)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -695,10 +880,13 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         val initialQuery = arguments?.getString(ARG_SEARCH_QUERY).orEmpty()
         if (initialQuery.isNotEmpty()) {
             filterPreferences(initialQuery)
-        } else if (savedInstanceState == null && !isSingleCategoryMode) {
-            val scrollToTitleRes = arguments?.getInt(ARG_SCROLL_TO_CATEGORY_TITLE, 0) ?: 0
-            if (scrollToTitleRes != 0) {
-                scrollToCategoryTitle(getString(scrollToTitleRes))
+        } else {
+            (parentFragment as? SettingsFragment)?.updateEmptySearchState(false)
+            if (savedInstanceState == null && !isSingleCategoryMode) {
+                val scrollToTitleRes = arguments?.getInt(ARG_SCROLL_TO_CATEGORY_TITLE, 0) ?: 0
+                if (scrollToTitleRes != 0) {
+                    scrollToCategoryTitle(getString(scrollToTitleRes))
+                }
             }
         }
     }
@@ -710,7 +898,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         val firstVisiblePos = layoutManager.findFirstVisibleItemPosition()
         if (firstVisiblePos == RecyclerView.NO_POSITION) return null
 
-        val positionCallback = recyclerView.adapter as? androidx.preference.PreferenceGroup.PreferencePositionCallback
+        val positionCallback = recyclerView.adapter as? PreferenceGroup.PreferencePositionCallback
             ?: return null
 
         var matchedCategoryTitle: String? = null
@@ -733,7 +921,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         val recyclerView = listView ?: return
         recyclerView.post {
             val positionCallback =
-                recyclerView.adapter as? androidx.preference.PreferenceGroup.PreferencePositionCallback
+                recyclerView.adapter as? PreferenceGroup.PreferencePositionCallback
                     ?: return@post
             for (i in 0 until preferenceScreen.preferenceCount) {
                 val pref = preferenceScreen.getPreference(i)
@@ -765,7 +953,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     }
 
     fun preparePreferences() {
-        //LIBRARY
+        // LIBRARY
         findPreference<ThemePreference>(GENERAL_THEME)?.apply {
             customCallback = object : ThemePreference.Callback {
                 override fun onThemeSelected(themeName: String) {
@@ -780,50 +968,27 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             }
         }
 
-        findPreference<Preference>(CUSTOM_PRIMARY)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
+        findPreference<SwitchPreferenceCompat>(IGNORE_MEDIA_STORE)?.setOnPreferenceChangeListener { _, _ ->
+            clearImageLoaderCache()
             true
         }
 
-        findPreference<Preference>(CUSTOM_SURFACE)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
+        findPreference<SwitchPreferenceCompat>(USE_FOLDER_ART)?.setOnPreferenceChangeListener { _, _ ->
+            clearImageLoaderCache()
             true
         }
 
-        findPreference<Preference>(CUSTOM_HIGHLIGHT)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
-            true
+        val radiusButtonListener = object : SeekBarWithButtonPreference.OnButtonPressedListener {
+            override fun onButtonPressed() {
+                view?.performHapticFeedback()
+                findActivityNavController(R.id.fragment_container)
+                    .navigate(R.id.nav_radius_test)
+            }
         }
-
-        findPreference<SwitchPreferenceCompat>(IGNORE_ARTICLES_WHEN_SORTING)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(HIDE_SEARCH_BAR)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)?.apply {
-            setButtonPressedListener(object : SeekBarWithButtonPreference.OnButtonPressedListener {
-                override fun onButtonPressed() {
-                    view?.performHapticFeedback()
-                    findActivityNavController(R.id.fragment_container)
-                        .navigate(R.id.nav_radius_test)
-                }
-            })
-        }
-
-        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)?.apply {
-            setButtonPressedListener(object : SeekBarWithButtonPreference.OnButtonPressedListener {
-                override fun onButtonPressed() {
-                    view?.performHapticFeedback()
-                    findActivityNavController(R.id.fragment_container)
-                        .navigate(R.id.nav_radius_test)
-                }
-            })
-        }
+        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS)
+            ?.setButtonPressedListener(radiusButtonListener)
+        findPreference<SeekBarWithButtonPreference>(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE)
+            ?.setButtonPressedListener(radiusButtonListener)
 
         findPreference<TwoButtonPreference>(CHOOSE_LIBRARY_FOLDERS)?.apply {
             setButton0PressedListener(object : TwoButtonPreference.OnButtonPressedListener {
@@ -842,102 +1007,15 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             })
         }
 
-        //ARTISTS
-        findPreference<SwitchPreferenceCompat>(SPLIT_MULTI_ARTISTS)?.setOnPreferenceChangeListener { _, newValue ->
-            val enabled = newValue as Boolean
-            view?.performHapticFeedbackForSwitch(enabled)
-            findPreference<Preference>(ARTIST_SEPARATORS)?.isVisible = enabled
-            findPreference<Preference>(ARTIST_SPLIT_WHITELIST)?.isVisible = enabled
-            true
-        }
-
-        findPreference<MultiSelectListPreference>(ARTIST_SEPARATORS)?.apply {
-            values = Preferences.artistSeparators
-        }
-
-        findPreference<Preference>(ARTIST_SPLIT_WHITELIST)?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
-            val editText = android.widget.EditText(requireContext()).apply {
-                minLines = 4
-                maxLines = 8
-                hint = getString(R.string.artist_whitelist_hint)
-                setText(Preferences.artistSplitWhitelist.sorted().joinToString("\n"))
-                val pad = 20.dp(requireContext())
-                setPadding(pad, pad / 2, pad, pad / 2)
-            }
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.artist_whitelist_title)
-                .setMessage(R.string.artist_whitelist_summary)
-                .setView(editText)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    val entries = editText.text?.toString()
-                        .orEmpty()
-                        .lines()
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .toSet()
-                    Preferences.artistSplitWhitelist = entries
-                    libraryViewModel.forceReload(ReloadType.Artists)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("allow_online_artist_images")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        //NOW PLAYING
-        findPreference<SwitchPreferenceCompat>(OPEN_PLAYER_ON_LAUNCH)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(UNIFIED_NPS)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(ALWAYS_SHOW_LYRICS)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            if (newValue as Boolean) {
-                Preferences.showLyricsOnCover = true
-            }
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(MINI_PLAYER_ALBUM_COLORS)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(ENABLE_SCROLLING_TEXT)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
+        // NOW PLAYING
         findPreference<SwitchPreferenceCompat>(DISPLAY_EXTRA_INFO)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-
             view?.post {
                 findPreference<Preference>(EXTRA_INFO)?.isVisible = newValue as Boolean
             }
             true
         }
 
-        //PLAYBACK
-        findPreference<SwitchPreferenceCompat>(MP3_INDEX_SEEKING)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(CLEAR_QUEUE_ON_COMPLETION)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
+        // CONNECTIVITY
         val populateBluetoothDeviceList: (ListPreference) -> Unit = { listPref ->
             try {
                 val bluetoothManager = requireContext().getSystemService<BluetoothManager>()
@@ -959,13 +1037,13 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                     val uuids = try { device.uuids } catch (_: SecurityException) { null }
                     val btClass = try { device.bluetoothClass } catch (_: SecurityException) { null }
                     val isAudioDevice = (uuids != null && (uuids.contains(hfpUuid) || uuids.contains(hspUuid) || uuids.contains(a2dpUuid))) ||
-                            (btClass != null && (
-                                    btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE ||
-                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO ||
-                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET ||
-                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES ||
-                                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER
-                                    ))
+                        (btClass != null && (
+                            btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE ||
+                                btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO ||
+                                btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET ||
+                                btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES ||
+                                btClass.deviceClass == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER
+                            ))
 
                     if (isAudioDevice) {
                         val name = try { device.name ?: "Unknown Device" } catch (_: SecurityException) { "Unknown Device" }
@@ -986,146 +1064,60 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         findPreference<ListPreference>(AUTO_LAUNCH_CAR_BT_DEVICE)?.let(populateBluetoothDeviceList)
 
         findPreference<SwitchPreferenceCompat>(PLAY_ON_BLUETOOTH_CONNECT)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-
             findPreference<Preference>(PREFERRED_BLUETOOTH_DEVICE)?.isVisible = newValue as Boolean
-
             true
         }
 
         findPreference<SwitchPreferenceCompat>(AUTO_LAUNCH_CAR_MODE)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
             findPreference<Preference>(AUTO_LAUNCH_CAR_BT_DEVICE)?.isVisible = newValue as Boolean
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(AUTO_LAUNCH_DESK_MODE)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(ENABLE_PAUSE_FADE)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        //LYRICS
-        findPreference<SwitchPreferenceCompat>(MARK_INSTRUMENTAL_TRACKS_BY_TITLE)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("force_utf8_encoding_for_lyrics")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("lrclib_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("betterlyrics_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("lyrically_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+        // LYRICS
+        findPreference<SwitchPreferenceCompat>(ALWAYS_SHOW_LYRICS)?.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue as Boolean) {
+                Preferences.showLyricsOnCover = true
+            }
             true
         }
 
         findPreference<Preference>("clear_lyrics")?.setOnPreferenceClickListener {
-            view?.performHapticFeedback()
             lyricsViewModel.deleteLyrics()
             showToast(R.string.lyrics_cleared)
             true
         }
 
-        //METADATA
-        findPreference<SwitchPreferenceCompat>(IGNORE_MEDIA_STORE)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            clearImageLoaderCache()
+        // NETWORK
+        updatePreferredImageSizeState()
+
+        findPreference<SwitchPreferenceCompat>(NetworkFeature.ALLOW_ONLINE_ALBUM_COVERS_KEY)?.setOnPreferenceChangeListener { _, newValue ->
+            updatePreferredImageSizeState(albumCoversEnabled = newValue as Boolean)
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(USE_FOLDER_ART)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            clearImageLoaderCache()
-            true
-        }
-
-        //NETWORK
-        findPreference<SwitchPreferenceCompat>("allow_online_album_covers")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+        findPreference<SwitchPreferenceCompat>(NetworkFeature.ALLOW_ONLINE_ARTIST_IMAGES_KEY)?.setOnPreferenceChangeListener { _, newValue ->
+            updatePreferredImageSizeState(artistImagesEnabled = newValue as Boolean)
             true
         }
 
         findPreference<ListPreference>(PREFERRED_IMAGE_SIZE)?.setOnPreferenceChangeListener { _, _ ->
-            view?.performHapticFeedback()
             clearImageLoaderCache()
             true
         }
 
-        findPreference<SwitchPreferenceCompat>("lastfm_scrobbling_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("lastfm_now_playing_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("listenbrainz_scrobbling_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>("listenbrainz_now_playing_enabled")?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        //ADVANCED
-        findPreference<SwitchPreferenceCompat>(USE_APP_BROWSER)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(VOICE_SEARCH_DEFAULT)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        findPreference<SwitchPreferenceCompat>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
+        // ADVANCED
+        findPreference<SwitchPreferenceCompat>(USE_CUSTOM_FONT)?.setOnPreferenceChangeListener { _, _ ->
             requireActivity().recreate()
             true
         }
 
-        findPreference<SwitchPreferenceCompat>(ENABLE_EXPERIMENTAL)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        //EXPERIMENTAL
-
+        // EXPERIMENTAL
         findPreference<SwitchPreferenceCompat>(ENABLE_CROSSFADE)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-
             findPreference<Preference>(CROSSFADE_DURATION)?.isVisible = newValue as Boolean
-
             true
         }
 
-        //UPDATE
-        findPreference<SwitchPreferenceCompat>(RERUN_ONBOARD_AFTER_UPDATE)?.setOnPreferenceChangeListener { _, newValue ->
-            view?.performHapticFeedbackForSwitch(newValue as Boolean)
-            true
-        }
-
-        //ABOUT
+        // HELP & UPDATES
         findPreference<Preference>("backup_and_restore")?.setOnPreferenceClickListener {
             startActivity(Intent(requireContext(), BackupActivity::class.java))
             true
@@ -1136,7 +1128,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         if (updateSearchPreference != null) {
             updateSearchPreference.onPreferenceClickListener =
                 Preference.OnPreferenceClickListener {
-                    updateViewModel.searchForUpdate(true)
+                    updateViewModel.searchForUpdate(fromUser = true)
                     true
                 }
 
@@ -1165,7 +1157,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<Preference>("about")?.apply {
             setOnPreferenceClickListener {
-                view?.performHapticFeedback()
                 findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
                 true
             }
@@ -1175,10 +1166,56 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                 BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
             )
         }
+
+        attachDefaultHapticFeedback(preferenceScreen)
+    }
+
+    private fun attachDefaultHapticFeedback(group: PreferenceGroup) {
+        for (i in 0 until group.preferenceCount) {
+            when (val pref = group.getPreference(i)) {
+                is PreferenceGroup -> attachDefaultHapticFeedback(pref)
+                is SwitchPreferenceCompat -> {
+                    val existing = pref.onPreferenceChangeListener
+                    pref.setOnPreferenceChangeListener { p, newValue ->
+                        view?.performHapticFeedbackForSwitch(newValue as Boolean)
+                        existing?.onPreferenceChange(p, newValue) ?: true
+                    }
+                }
+
+                is ListPreference,
+                is MultiSelectListPreference,
+                is ModernColorPreferenceCompat -> {
+                    val existing = pref.onPreferenceChangeListener
+                    pref.setOnPreferenceChangeListener { p, newValue ->
+                        view?.performHapticFeedback()
+                        existing?.onPreferenceChange(p, newValue) ?: true
+                    }
+                }
+
+                else -> {
+                    val existingClick = pref.onPreferenceClickListener
+                    if (existingClick != null) {
+                        pref.setOnPreferenceClickListener { p ->
+                            view?.performHapticFeedback()
+                            existingClick.onPreferenceClick(p)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updatePreferredImageSizeState(
+        albumCoversEnabled: Boolean = NetworkFeature.Images.Albums.isEnabled,
+        artistImagesEnabled: Boolean = NetworkFeature.Images.Artists.isEnabled
+    ) {
+        findPreference<Preference>(PREFERRED_IMAGE_SIZE)?.isEnabled =
+            albumCoversEnabled || artistImagesEnabled
     }
 
     @Suppress("DEPRECATION")
     override fun onDisplayPreferenceDialog(preference: Preference) {
+        view?.performHapticFeedback()
         if (preference is ListPreference) {
             val dialogFragment = SingleSelectionDialog.newInstance(preference.key)
             dialogFragment.setTargetFragment(this, 0)
@@ -1281,112 +1318,88 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             NOW_PLAYING_SCREEN -> view?.post { onUpdateNowPlayingScreen() }
             ROTATION_LOCK -> autoRotate()
             ON_CLEAR_QUEUE_ACTION -> onUpdateQueuePreferences()
-            SPLIT_MULTI_ARTISTS,
-            ARTIST_SEPARATORS,
-            ARTIST_SPLIT_WHITELIST -> {
-                applyConditionalVisibility()
-                libraryViewModel.forceReload(ReloadType.Artists)
-            }
         }
     }
 
     private val allPreferences = mutableListOf<Preference>()
     private val initiallyHiddenInXml = hashSetOf<Preference>()
 
-    private fun cacheAllPreferences(group: androidx.preference.PreferenceGroup) {
+    private fun cacheAllPreferences(group: PreferenceGroup) {
         for (i in 0 until group.preferenceCount) {
             val pref = group.getPreference(i)
             allPreferences.add(pref)
-            if (pref is androidx.preference.PreferenceGroup) {
+            if (pref is PreferenceGroup) {
                 cacheAllPreferences(pref)
             }
         }
     }
 
-    private fun isDynamicallyControlledKey(key: String?): Boolean {
-        return when (key) {
-            "experimental",
-            UNIFIED_NPS,
-            EXTRA_INFO,
-            CUSTOM_PRIMARY,
-            CUSTOM_SURFACE,
-            CUSTOM_HIGHLIGHT,
-            PREFERRED_BLUETOOTH_DEVICE,
-            AUTO_LAUNCH_CAR_BT_DEVICE,
-            CROSSFADE_DURATION,
-            ARTIST_SEPARATORS,
-            ARTIST_SPLIT_WHITELIST,
-            BOTTOM_SHEET_CORNER_RADIUS,
-            BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE,
-            "synced_lyrics_font_size",
-            "unsynced_lyrics_font_size",
-            "synced_lyrics_font_size_foldable",
-            "unsynced_lyrics_font_size_foldable",
-            "navigation_rail_gravity" -> true
-            else -> false
-        }
-    }
-
-    private fun recordStaticHiddenPreferences(group: androidx.preference.PreferenceGroup) {
+    private fun recordStaticHiddenPreferences(group: PreferenceGroup) {
         for (i in 0 until group.preferenceCount) {
             val pref = group.getPreference(i)
-            if (!pref.isVisible && !isDynamicallyControlledKey(pref.key)) {
+            if (!pref.isVisible && !isDynamicallyControlledPreferenceKey(pref.key)) {
                 initiallyHiddenInXml.add(pref)
             }
-            if (pref is androidx.preference.PreferenceGroup) {
+            if (pref is PreferenceGroup) {
                 recordStaticHiddenPreferences(pref)
             }
         }
     }
 
     private fun isPreferenceEligible(pref: Preference): Boolean {
-        if (pref in initiallyHiddenInXml) return false
-        val isLargeScreen = resources.isTablet
-        return when (pref.key) {
-            "experimental" -> Preferences.enableExperimentalSettings
-            UNIFIED_NPS -> isDeviceFoldable()
-            EXTRA_INFO -> Preferences.displayExtraInfo
-            CUSTOM_PRIMARY, CUSTOM_SURFACE, CUSTOM_HIGHLIGHT -> Preferences.generalTheme == GeneralTheme.CUSTOM
-            PREFERRED_BLUETOOTH_DEVICE -> Preferences.playOnBluetoothConnect
-            AUTO_LAUNCH_CAR_BT_DEVICE -> Preferences.autoLaunchCarMode
-            CROSSFADE_DURATION -> Preferences.enableCrossfade && Preferences.enableExperimentalSettings
-            ARTIST_SEPARATORS, ARTIST_SPLIT_WHITELIST -> Preferences.splitMultiArtists
-            BOTTOM_SHEET_CORNER_RADIUS,
-            "synced_lyrics_font_size",
-            "unsynced_lyrics_font_size" -> !isLargeScreen
-            BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE,
-            "synced_lyrics_font_size_foldable",
-            "unsynced_lyrics_font_size_foldable" -> isLargeScreen
-            "navigation_rail_gravity" -> isLargeScreen
-            else -> true
-        }
+        val ctx = context ?: return false
+        return isPreferenceKeyEligible(
+            context = ctx,
+            key = pref.key,
+            initiallyVisibleInXml = pref !in initiallyHiddenInXml
+        )
     }
 
     private fun applyConditionalVisibility() {
         applyVisibilityRecursive(preferenceScreen)
     }
 
-    private fun applyVisibilityRecursive(group: androidx.preference.PreferenceGroup) {
+    private fun applyVisibilityRecursive(group: PreferenceGroup) {
         for (i in 0 until group.preferenceCount) {
             val pref = group.getPreference(i)
             val eligible = isPreferenceEligible(pref)
             pref.isVisible = eligible
-            if (eligible && pref is androidx.preference.PreferenceGroup) {
+            if (eligible && pref is PreferenceGroup) {
                 applyVisibilityRecursive(pref)
             }
         }
     }
 
-    fun filterPreferences(query: String?) {
+    fun filterPreferences(query: String?): Boolean {
         val q = query?.trim().orEmpty().lowercase()
-        if (q.isEmpty()) {
+        val categoryTitleRes = arguments?.getInt(ARG_CATEGORY_TITLE_RES, 0) ?: 0
+        val categoryTitleMatches = isSingleCategoryMode &&
+            categoryTitleRes != 0 &&
+            getString(categoryTitleRes).lowercase().contains(q)
+        val hasMatches = if (q.isEmpty() || categoryTitleMatches) {
             applyConditionalVisibility()
+            hasAnyVisiblePreference(preferenceScreen)
         } else {
             filterGroup(preferenceScreen, q)
         }
+        (parentFragment as? SettingsFragment)?.updateEmptySearchState(!hasMatches)
+        return hasMatches
     }
 
-    private fun filterGroup(group: androidx.preference.PreferenceGroup, q: String): Boolean {
+    private fun hasAnyVisiblePreference(group: PreferenceGroup): Boolean {
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            if (!pref.isVisible) continue
+            if (pref is PreferenceGroup) {
+                if (hasAnyVisiblePreference(pref)) return true
+            } else {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun filterGroup(group: PreferenceGroup, q: String): Boolean {
         var hasVisibleChild = false
         for (i in 0 until group.preferenceCount) {
             val pref = group.getPreference(i)
@@ -1394,7 +1407,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                 pref.isVisible = false
                 continue
             }
-            if (pref is androidx.preference.PreferenceGroup) {
+            if (pref is PreferenceGroup) {
                 val categoryMatches = pref.title?.toString()?.lowercase().orEmpty().contains(q)
                 val groupVisible = if (categoryMatches) {
                     applyVisibilityRecursive(pref)

@@ -366,6 +366,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
             adapter?.unregisterAdapterDataObserver(observer)
         }
         adapter = createAdapter()
+        syncAdapterMasterDetailSelection()
         val newObserver = object : RecyclerView.AdapterDataObserver() {
             override fun onChanged() {
                 super.onChanged()
@@ -506,6 +507,12 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                     .commitAllowingStateLoss()
             }
         }
+        syncAdapterMasterDetailSelection()
+    }
+
+    private fun syncAdapterMasterDetailSelection() {
+        (adapter as? IMasterDetailSelectable)?.selectedDetailKey =
+            if (isMasterDetailActive) selectedDetailKey else null
     }
 
     protected fun showDetailFragment(fragment: Fragment, key: String) {
@@ -514,9 +521,11 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
         if (selectedDetailKey == key && existing != null) {
             currentBinding.detailEmptyText?.isVisible = false
+            syncAdapterMasterDetailSelection()
             return
         }
         selectedDetailKey = key
+        syncAdapterMasterDetailSelection()
         fragment.arguments = (fragment.arguments ?: Bundle()).apply {
             putBoolean(EXTRA_EMBEDDED_DETAIL, true)
         }
@@ -529,6 +538,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     fun clearDetailFragment() {
         selectedDetailKey = null
+        syncAdapterMasterDetailSelection()
         if (isAdded) {
             childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { existing ->
                 childFragmentManager.beginTransaction()

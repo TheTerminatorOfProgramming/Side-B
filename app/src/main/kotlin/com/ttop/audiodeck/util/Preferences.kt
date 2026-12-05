@@ -350,6 +350,49 @@ object Preferences : KoinComponent {
         get() = preferences.getStringSet(ARTIST_SPLIT_WHITELIST, emptySet()).orEmpty()
         set(value) = preferences.edit { putStringSet(ARTIST_SPLIT_WHITELIST, value) }
 
+    var recentSearches: List<String>
+        get() {
+            val raw = preferences.getString(RECENT_SEARCHES, null) ?: return emptyList()
+            return try {
+                val arr = org.json.JSONArray(raw)
+                buildList(arr.length()) {
+                    for (i in 0 until arr.length()) {
+                        val s = arr.optString(i).trim()
+                        if (s.isNotEmpty()) add(s)
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        set(value) {
+            val arr = org.json.JSONArray()
+            value.map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .take(MAX_RECENT_SEARCHES)
+                .forEach { arr.put(it) }
+            preferences.edit { putString(RECENT_SEARCHES, arr.toString()) }
+        }
+
+    fun addRecentSearch(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.length < 2) return
+        val updated = buildList {
+            add(trimmed)
+            addAll(recentSearches.filterNot { it.equals(trimmed, ignoreCase = true) })
+        }
+        recentSearches = updated
+    }
+
+    fun removeRecentSearch(query: String) {
+        recentSearches = recentSearches.filterNot { it.equals(query, ignoreCase = true) }
+    }
+
+    fun clearRecentSearches() {
+        recentSearches = emptyList()
+    }
+
 
     fun getLastAddedCutoff(context: Context): Cutoff =
         getCutoff(context, true)
@@ -395,6 +438,10 @@ object Preferences : KoinComponent {
     var voiceSearchAsDefault: Boolean
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
+
+    var useCompactSearchLayout: Boolean
+        get() = preferences.getBoolean(COMPACT_SEARCH_LAYOUT, false)
+        set(value) = preferences.edit { putBoolean(COMPACT_SEARCH_LAYOUT, value) }
 
     var hideSearchBar: Boolean
         get() = preferences.getBoolean(HIDE_SEARCH_BAR, false)
@@ -653,5 +700,8 @@ const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
 const val SPLIT_MULTI_ARTISTS = "split_multi_artists"
 const val ARTIST_SEPARATORS = "artist_separators"
 const val ARTIST_SPLIT_WHITELIST = "artist_split_whitelist"
+const val RECENT_SEARCHES = "recent_searches"
+const val COMPACT_SEARCH_LAYOUT = "compact_search_layout"
+private const val MAX_RECENT_SEARCHES = 10
 
 val DEFAULT_ARTIST_SEPARATORS: Set<String> = setOf(";", "/", ",", "&", "feat", "x", "+", "with")

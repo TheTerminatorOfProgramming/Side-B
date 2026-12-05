@@ -39,7 +39,10 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedbackLongPress
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.ui.component.base.IMasterDetailSelectable
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
+import com.ttop.audiodeck.ui.component.base.notifyMasterDetailSelectionChanged
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
@@ -55,7 +58,7 @@ open class ArtistAdapter(
     recyclerView: RecyclerView,
     margin: Int,
 ) : AbsMultiSelectAdapter<ArtistAdapter.ViewHolder, Artist>(activity, R.menu.menu_media_selection, recyclerView, margin),
-    PopupTextProvider {
+    PopupTextProvider, IMasterDetailSelectable {
 
     private var albumArtistsOnly = false
 
@@ -63,6 +66,16 @@ open class ArtistAdapter(
         albumArtistsOnly = Preferences.onlyAlbumArtists
         notifyDataSetChanged()
     }
+
+    private var _selectedDetailKey: String? = null
+    override var selectedDetailKey: String?
+        get() = _selectedDetailKey
+        set(value) {
+            if (_selectedDetailKey == value) return
+            val oldKey = _selectedDetailKey
+            _selectedDetailKey = value
+            notifyMasterDetailSelectionChanged(dataSet, oldKey, value) { "artist_${it.id}_${it.name}" }
+        }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view: View = LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
@@ -78,9 +91,10 @@ open class ArtistAdapter(
         holder.text?.text = artist.albumCountStr(holder.itemView.context)
         holder.text2?.visibility = View.VISIBLE
         holder.text2?.text = artist.songCountStr(holder.itemView.context)
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
-        holder.text2?.setTextColor(activity.primaryColor())
+        val primaryColor = activity.primaryColor()
+        holder.title?.setTextColor(primaryColor)
+        holder.text?.setTextColor(primaryColor)
+        holder.text2?.setTextColor(primaryColor)
 
         val transitionName = if (albumArtistsOnly || artist.customName != null) artist.name else artist.id.toString()
         if (holder.imageContainer != null) {
@@ -90,6 +104,8 @@ open class ArtistAdapter(
         }
 
         holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE, activity)
+        val isMasterSelected = !isChecked && _selectedDetailKey == "artist_${artist.id}_${artist.name}"
+        holder.itemView.applyMasterDetailHighlight(isMasterSelected, primaryColor)
     }
 
     private fun getArtistTitle(artist: Artist): String {

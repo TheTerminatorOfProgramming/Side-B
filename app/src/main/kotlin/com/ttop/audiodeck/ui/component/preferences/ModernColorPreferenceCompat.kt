@@ -5,14 +5,12 @@ import android.content.res.TypedArray
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
-import android.view.View
 import android.widget.TextView
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import androidx.preference.R
 import android.os.Handler
 import android.os.Looper
-import android.widget.ImageView
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.FragmentActivity
 
@@ -29,6 +27,10 @@ class ModernColorPreferenceCompat @JvmOverloads constructor(
     private val colorChoices = ColorPalette.colorChoices
     private val colorNames = ColorPalette.colorNames
 
+    init {
+        widgetLayoutResource = com.ttop.audiodeck.R.layout.preference_widget_color_swatch
+    }
+
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
         updateSummaryAndIcon()
@@ -36,15 +38,11 @@ class ModernColorPreferenceCompat @JvmOverloads constructor(
         val summaryView = holder.findViewById(android.R.id.summary) as? TextView
         summaryView?.text = summary
 
-        val iconView = holder.findViewById(android.R.id.icon) as? ImageView
-        if (iconView != null) {
-            val drawable = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(colorValue)
-                setStroke(3, Color.GRAY)
-            }
-            iconView.setImageDrawable(drawable)
-            iconView.visibility = View.VISIBLE
+        val swatchView = holder.findViewById(com.ttop.audiodeck.R.id.color_swatch)
+        swatchView?.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(colorValue)
+            setStroke(3, Color.GRAY)
         }
     }
 

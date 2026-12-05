@@ -42,7 +42,10 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.ui.component.base.IMasterDetailSelectable
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
+import com.ttop.audiodeck.ui.component.base.notifyMasterDetailSelectionChanged
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import kotlin.Int
@@ -59,11 +62,21 @@ open class AlbumAdapter(
     recyclerView: RecyclerView?,
     margin: Int,
 ) : AbsMultiSelectAdapter<AlbumAdapter.ViewHolder, Album>(activity, R.menu.menu_media_selection, recyclerView, margin),
-    PopupTextProvider {
+    PopupTextProvider, IMasterDetailSelectable {
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Album>, _: List<Album> ->
         notifyDataSetChanged()
     }
+
+    private var _selectedDetailKey: String? = null
+    override var selectedDetailKey: String?
+        get() = _selectedDetailKey
+        set(value) {
+            if (_selectedDetailKey == value) return
+            val oldKey = _selectedDetailKey
+            _selectedDetailKey = value
+            notifyMasterDetailSelectionChanged(dataSet, oldKey, value) { "album_${it.id}" }
+        }
 
     protected open fun createViewHolder(view: View, viewType: Int): ViewHolder {
         return ViewHolder(view)
@@ -83,9 +96,10 @@ open class AlbumAdapter(
         holder.text?.text = album.displayArtistName()
         holder.text2?.visibility = View.VISIBLE
         holder.text2?.text = album.songCountStr(holder.itemView.context)
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
-        holder.text2?.setTextColor(activity.primaryColor())
+        val primaryColor = activity.primaryColor()
+        holder.title?.setTextColor(primaryColor)
+        holder.text?.setTextColor(primaryColor)
+        holder.text2?.setTextColor(primaryColor)
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = album.id.toString()
         } else {
@@ -93,6 +107,8 @@ open class AlbumAdapter(
         }
 
         holder.loadPaletteImage(album, DEFAULT_ALBUM_IMAGE, activity)
+        val isMasterSelected = !isChecked && _selectedDetailKey == "album_${album.id}"
+        holder.itemView.applyMasterDetailHighlight(isMasterSelected, primaryColor)
     }
 
     private fun getAlbumTitle(album: Album): String {

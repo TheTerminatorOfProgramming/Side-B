@@ -222,7 +222,6 @@
 
     <!--Settings -->
     <string name="advanced_title">Advanced</string>
-    <string name="artists_title">Artists</string>
     <string name="connectivity_title">Connectivity</string>
     <string name="experimental_summary">All options listed in this section are in BETA and need further testing</string>
     <string name="experimental_title">Experimental</string>
@@ -233,11 +232,10 @@
     <string name="now_playing_title">Now Playing</string>
     <string name="playback_title">Playback</string>
     <string name="settings_title">Settings</string>
-    <string name="update_title">Updates</string>
+    <string name="no_matching_settings">No matching settings</string>
 
     <!-- Preference headers -->
     <string name="help_header">Help</string>
-    <string name="images_header">Images</string>
     <string name="lastfm_title">Last.fm</string>
 
     <!-- Interface preferences -->
@@ -793,6 +791,8 @@
     <string name="search_artist_x_label">Search artist: %s</string>
     <string name="search_from_x_label">Search from \"%s\"</string>
     <string name="search_hint">Search your library…</string>
+    <string name="recent_searches_title">Recent searches</string>
+    <string name="search_filter_count">%1$s (%2$d)</string>
     <string name="search_in_folder_x">Search in folder: %s</string>
     <string name="search_label">Search</string>
     <string name="search_last_added">Search latest music</string>
@@ -978,6 +978,9 @@
     <string name="master_detail_select_genre">Select a genre to view tracks</string>
     <string name="master_detail_select_year">Select a release year to view tracks</string>
     <string name="master_detail_select_folder">Select a folder to view tracks</string>
+    <string name="master_detail_select_search_result">Select an album, artist, playlist, or genre to view details</string>
     <string name="side_queue_on_left_title">Queue on Left Side</string>
     <string name="side_queue_on_left_summary">Display the playback queue on the left side of the player in tablet/foldable view</string>
+    <string name="compact_search_layout_title">Use Phone Layout for Search</string>
+    <string name="compact_search_layout_summary">Use the single-pane phone search layout instead of split-pane on tablets and foldables</string>
 </resources>

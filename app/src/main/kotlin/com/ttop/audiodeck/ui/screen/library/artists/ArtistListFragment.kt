@@ -41,6 +41,8 @@ import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.ttop.audiodeck.ui.component.menu.onArtistMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
+import com.ttop.audiodeck.ui.dialogs.library.ArtistSeparatorsDialog
+import com.ttop.audiodeck.ui.dialogs.library.ArtistSplitExceptionsDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.util.Preferences
 
@@ -157,10 +159,21 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             isChecked = Preferences.onlyAlbumArtists
             setIcon(R.drawable.ic_artist_24dp)
         }
-        menu.add(0, R.id.action_split_multi_artists, 0, R.string.split_multi_artists_title).apply {
-            isCheckable = true
-            isChecked = Preferences.splitMultiArtists
-            setIcon(R.drawable.ic_artist_24dp)
+        menu.addSubMenu(0, R.id.action_split_artists_menu, 0, R.string.split_multi_artists_title).apply {
+            item.setIcon(R.drawable.ic_arrow_forward_24dp)
+            add(0, R.id.action_split_multi_artists, 0, R.string.split_multi_artists_title).apply {
+                isCheckable = true
+                isChecked = Preferences.splitMultiArtists
+                setIcon(R.drawable.ic_artist_24dp)
+            }
+            add(0, R.id.action_artist_separators, 1, R.string.artist_separators_title).apply {
+                isEnabled = Preferences.splitMultiArtists
+                setIcon(R.drawable.ic_edit_note_24dp)
+            }
+            add(0, R.id.action_artist_split_whitelist, 2, R.string.artist_whitelist_title).apply {
+                isEnabled = Preferences.splitMultiArtists
+                setIcon(R.drawable.ic_edit_24dp)
+            }
         }
     }
 
@@ -175,6 +188,14 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             item.isChecked = !item.isChecked
             Preferences.splitMultiArtists = item.isChecked
             libraryViewModel.forceReload(ReloadType.Artists)
+            return true
+        }
+        if (item.itemId == R.id.action_artist_separators) {
+            ArtistSeparatorsDialog().show(childFragmentManager, "ARTIST_SEPARATORS")
+            return true
+        }
+        if (item.itemId == R.id.action_artist_split_whitelist) {
+            ArtistSplitExceptionsDialog().show(childFragmentManager, "ARTIST_SPLIT_EXCEPTIONS")
             return true
         }
         if (ArtistSortMode.AllArtists.sortItemSelected(item)) {

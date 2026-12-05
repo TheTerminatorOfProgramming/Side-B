@@ -34,7 +34,10 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.ui.IYearCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.ui.component.base.IMasterDetailSelectable
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
+import com.ttop.audiodeck.ui.component.base.notifyMasterDetailSelectionChanged
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -49,7 +52,7 @@ open class YearAdapter(
     private val itemLayoutRes: Int,
     private val callback: IYearCallback?,
 ) : AbsMultiSelectAdapter<YearAdapter.ViewHolder, ReleaseYear>(activity, R.menu.menu_media_selection, recyclerView, margin),
-    PopupTextProvider {
+    PopupTextProvider, IMasterDetailSelectable {
 
     override fun getPopupText(view: View, position: Int): CharSequence {
         return dataSet.getOrNull(position)?.name ?: ""
@@ -58,6 +61,16 @@ open class YearAdapter(
     var dataSet: List<ReleaseYear> by Delegates.observable(dataSet) { _: KProperty<*>, _: List<ReleaseYear>, _: List<ReleaseYear> ->
         notifyDataSetChanged()
     }
+
+    private var _selectedDetailKey: String? = null
+    override var selectedDetailKey: String?
+        get() = _selectedDetailKey
+        set(value) {
+            if (_selectedDetailKey == value) return
+            val oldKey = _selectedDetailKey
+            _selectedDetailKey = value
+            notifyMasterDetailSelectionChanged(dataSet, oldKey, value) { "year_${it.year}" }
+        }
 
     init {
         setHasStableIds(true)
@@ -77,10 +90,13 @@ open class YearAdapter(
         holder.title?.text = year.name
         holder.text?.text = year.songCount.asNumberOfSongs(holder.itemView.context)
         holder.text2?.visibility = View.GONE
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
+        val primaryColor = activity.primaryColor()
+        holder.title?.setTextColor(primaryColor)
+        holder.text?.setTextColor(primaryColor)
 
         holder.loadPaletteImage(year, DEFAULT_YEAR_IMAGE, activity)
+        val isMasterSelected = !isChecked && _selectedDetailKey == "year_${year.year}"
+        holder.itemView.applyMasterDetailHighlight(isMasterSelected, primaryColor)
     }
 
     override fun getItemCount(): Int = dataSet.size

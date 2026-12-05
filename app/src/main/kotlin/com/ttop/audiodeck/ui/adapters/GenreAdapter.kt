@@ -33,7 +33,10 @@ import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.IGenreCallback
+import com.ttop.audiodeck.ui.component.base.IMasterDetailSelectable
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
+import com.ttop.audiodeck.ui.component.base.notifyMasterDetailSelectionChanged
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import org.koin.core.component.KoinComponent
 import kotlin.properties.Delegates
@@ -48,11 +51,21 @@ open class GenreAdapter(
     @LayoutRes
     private val itemLayoutRes: Int,
     private val callback: IGenreCallback?,
-) : RecyclerView.Adapter<GenreAdapter.ViewHolder>(), PopupTextProvider, KoinComponent {
+) : RecyclerView.Adapter<GenreAdapter.ViewHolder>(), PopupTextProvider, KoinComponent, IMasterDetailSelectable {
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Genre>, _: List<Genre> ->
         notifyDataSetChanged()
     }
+
+    private var _selectedDetailKey: String? = null
+    override var selectedDetailKey: String?
+        get() = _selectedDetailKey
+        set(value) {
+            if (_selectedDetailKey == value) return
+            val oldKey = _selectedDetailKey
+            _selectedDetailKey = value
+            notifyMasterDetailSelectionChanged(dataSet, oldKey, value) { "genre_${it.id}_${it.name}" }
+        }
 
     init {
         setHasStableIds(true)
@@ -68,13 +81,16 @@ open class GenreAdapter(
         holder.title?.text = genre.name
         holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
         holder.text2?.visibility = View.GONE
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
+        val primaryColor = activity.primaryColor()
+        holder.title?.setTextColor(primaryColor)
+        holder.text?.setTextColor(primaryColor)
 
         val image = holder.image as ShapeableImageView
         image.background = ContextCompat.getDrawable(activity, com.ttop.audiodeck.R.drawable.rect_selector_strong)
 
         holder.loadPaletteImage(genre, DEFAULT_GENRE_IMAGE, activity)
+        val isMasterSelected = _selectedDetailKey == "genre_${genre.id}_${genre.name}"
+        holder.itemView.applyMasterDetailHighlight(isMasterSelected, primaryColor)
     }
 
     override fun getItemCount(): Int {

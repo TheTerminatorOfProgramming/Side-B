@@ -73,4 +73,7 @@ interface ISearchCallback {
     fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean
     fun genreClick(genre: Genre)
     fun onMultipleItemAction(menuItem: MenuItem, selection: List<Song>)
+    fun recentSearchClick(query: String) {}
+    fun recentSearchRemove(query: String) {}
+    fun clearRecentSearches() {}
 }

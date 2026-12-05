@@ -64,6 +64,16 @@
             app:title="@string/album_shuffle_mode_title"
             app:useSimpleSummaryProvider="true" />
 
+        <ListPreference
+            android:dialogTitle="@string/artist_shuffle_mode_title"
+            app:defaultValue="shuffle_all"
+            app:entries="@array/pref_artist_shuffle_mode_entries"
+            app:entryValues="@array/pref_artist_shuffle_mode_values"
+            app:key="artist_shuffle_mode"
+            app:layout="@layout/list_item_view"
+            app:title="@string/artist_shuffle_mode_title"
+            app:useSimpleSummaryProvider="true" />
+
     </PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

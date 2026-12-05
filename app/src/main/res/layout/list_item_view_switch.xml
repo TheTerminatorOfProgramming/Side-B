@@ -13,10 +13,23 @@
     app:layout_constraintStart_toStartOf="parent"
     tools:ignore="PrivateResource">
 
+    <ImageView
+        android:id="@android:id/icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerInside"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="?attr/colorPrimary"
+        tools:src="@drawable/ic_settings_24dp" />
+
     <com.google.android.material.textview.MaterialTextView
         android:id="@android:id/title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
         android:paddingStart="0dp"
         android:paddingEnd="16dp"
         android:textAppearance="?textAppearanceTitleMedium"
@@ -24,8 +37,9 @@
         android:textStyle="bold"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@+id/switchWidget"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@android:id/icon"
         app:layout_constraintTop_toTopOf="parent"
+        app:layout_goneMarginStart="0dp"
         tools:maxLines="1"
         tools:text="@tools:sample/lorem" />
 
@@ -33,6 +47,7 @@
         android:id="@android:id/summary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="2dp"
         android:paddingStart="0dp"
         android:paddingEnd="16dp"
@@ -40,8 +55,9 @@
         android:textColor="?colorPrimary"
         app:layout_constrainedWidth="true"
         app:layout_constraintEnd_toStartOf="@+id/switchWidget"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@android:id/icon"
         app:layout_constraintTop_toBottomOf="@android:id/title"
+        app:layout_goneMarginStart="0dp"
         tools:maxLines="2"
         tools:text="@tools:sample/lorem/random" />
 
@@ -51,12 +67,12 @@
         android:layout_height="wrap_content"
         android:clickable="false"
         android:focusable="false"
-        app:trackDecorationTint="?colorPrimary"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:showText="false"
         app:thumbTint="?colorSurface"
+        app:trackDecorationTint="?colorPrimary"
         app:trackTint="?colorPrimary" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

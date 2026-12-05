@@ -55,7 +55,10 @@ import com.ttop.audiodeck.extensions.resources.useAsIcon
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IFileCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.ui.component.base.IMasterDetailSelectable
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
+import com.ttop.audiodeck.ui.component.base.notifyMasterDetailSelectionChanged
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 
 open class FileAdapter(
@@ -68,7 +71,7 @@ open class FileAdapter(
     var songClickBehavior: SongClickBehavior,
     private val callback: IFileCallback?,
 ) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_media_selection, recyclerView, margin),
-    PopupTextProvider {
+    PopupTextProvider, IMasterDetailSelectable {
 
     override fun getPopupText(view: View, position: Int): CharSequence {
         val file = files.getOrNull(position) ?: return ""
@@ -78,6 +81,18 @@ open class FileAdapter(
 
     var files: List<FileSystemItem> = files
         private set
+
+    private var _selectedDetailKey: String? = null
+    override var selectedDetailKey: String?
+        get() = _selectedDetailKey
+        set(value) {
+            if (_selectedDetailKey == value) return
+            val oldKey = _selectedDetailKey
+            _selectedDetailKey = value
+            notifyMasterDetailSelectionChanged(files, oldKey, value) { item ->
+                if (item is Folder) "folder_${item.filePath}" else null
+            }
+        }
 
     init {
         setHasStableIds(true)
@@ -100,8 +115,9 @@ open class FileAdapter(
         holder.title?.text = getFileTitle(file)
         holder.text?.text = getFileText(holder, file)
         holder.text2?.visibility = View.GONE
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
+        val primaryColor = activity.primaryColor()
+        holder.title?.setTextColor(primaryColor)
+        holder.text?.setTextColor(primaryColor)
         if (getItemViewType(position) == VIEW_TYPE_SONG) {
             val image = holder.image as ShapeableImageView
 
@@ -118,6 +134,8 @@ open class FileAdapter(
         } else {
             holder.image?.setImageDrawable(getFileIcon(holder, file))
         }
+        val isMasterSelected = !isChecked && file is Folder && _selectedDetailKey == "folder_${file.filePath}"
+        holder.itemView.applyMasterDetailHighlight(isMasterSelected, primaryColor)
     }
 
     private fun getFileTitle(file: FileSystemItem): CharSequence {

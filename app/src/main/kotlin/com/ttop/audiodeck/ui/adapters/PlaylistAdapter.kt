@@ -32,7 +32,10 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
+import com.ttop.audiodeck.ui.component.base.IMasterDetailSelectable
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
+import com.ttop.audiodeck.ui.component.base.notifyMasterDetailSelectionChanged
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -50,7 +53,7 @@ open class PlaylistAdapter(
     private val itemLayoutRes: Int,
     private val callback: IPlaylistCallback? = null
 ) : AbsMultiSelectAdapter<PlaylistAdapter.ViewHolder, PlaylistWithSongs>(activity, R.menu.menu_playlists_selection, recyclerView, margin),
-    PopupTextProvider {
+    PopupTextProvider, IMasterDetailSelectable {
 
     override fun getPopupText(view: View, position: Int): CharSequence {
         val playlist = dataSet.getOrNull(position) ?: return ""
@@ -60,6 +63,18 @@ open class PlaylistAdapter(
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Any>, _: List<Any> ->
         notifyDataSetChanged()
     }
+
+    private var _selectedDetailKey: String? = null
+    override var selectedDetailKey: String?
+        get() = _selectedDetailKey
+        set(value) {
+            if (_selectedDetailKey == value) return
+            val oldKey = _selectedDetailKey
+            _selectedDetailKey = value
+            notifyMasterDetailSelectionChanged(dataSet, oldKey, value) {
+                "playlist_${it.playlistEntity.playListId}"
+            }
+        }
 
     init {
         setHasStableIds(true)
@@ -81,8 +96,9 @@ open class PlaylistAdapter(
         holder.itemView.isActivated = isChecked
         holder.menu?.isGone = isChecked
         holder.title?.text = playlist.playlistEntity.playlistName
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
+        val primaryColor = activity.primaryColor()
+        holder.title?.setTextColor(primaryColor)
+        holder.text?.setTextColor(primaryColor)
 
         if (holder.text != null) {
             holder.text.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
@@ -93,6 +109,8 @@ open class PlaylistAdapter(
             holder.image?.transitionName = playlist.playlistEntity.playlistName
         }
         holder.image?.playlistImage(playlist)
+        val isMasterSelected = !isChecked && _selectedDetailKey == "playlist_${playlist.playlistEntity.playListId}"
+        holder.itemView.applyMasterDetailHighlight(isMasterSelected, primaryColor)
     }
 
     override fun getItemId(position: Int): Long {

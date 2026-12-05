@@ -13,6 +13,20 @@
         android:background="?attr/colorSurface"
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
 
+    <TextView
+        android:id="@+id/emptySearchText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:alpha="0.7"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:paddingBottom="88dp"
+        android:text="@string/no_matching_settings"
+        android:textAppearance="?textAppearanceBodyLarge"
+        android:textColor="?attr/colorPrimary"
+        android:visibility="gone" />
+
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/bottomSearchCard"
         android:layout_width="match_parent"
