@@ -377,6 +377,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_sort_order_descending -> R.drawable.ic_sort_descending_24dp
             R.id.action_shuffle -> R.drawable.ic_shuffle_24dp
             R.id.action_shuffle_advanced -> R.drawable.ic_instant_mix_24dp
+            R.id.media_route_menu_item -> androidx.media3.cast.R.drawable.media_route_button_disconnected
             R.id.action_favorite -> R.drawable.ic_favorite_outline_24dp
             R.id.action_dashboard -> R.drawable.ic_dashboard_24dp
             R.id.action_sleep_timer -> R.drawable.ic_timer_24dp

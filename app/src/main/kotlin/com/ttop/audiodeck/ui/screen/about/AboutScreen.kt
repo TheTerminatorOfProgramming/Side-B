@@ -44,6 +44,7 @@ import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.compose.ActionButton
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
+import com.ttop.audiodeck.extensions.EXTRA_IS_ONBOARD_RERUN
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import org.koin.androidx.compose.koinViewModel
 
@@ -73,7 +74,10 @@ fun AboutScreen(
                     context.openUrl(AUTHOR_WEB_ABOUT_URL)
                 },
                 onOnboardClick = {
-                    context.startActivity(Intent(context, OnboardActivity::class.java))
+                    context.startActivity(
+                        Intent(context, OnboardActivity::class.java)
+                            .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
+                    )
                 }
             )
         }

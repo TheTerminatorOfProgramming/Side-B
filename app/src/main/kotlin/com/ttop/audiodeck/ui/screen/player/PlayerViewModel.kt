@@ -122,6 +122,25 @@ class PlayerViewModel(
     val colorSchemeFlow = _colorScheme.asStateFlow()
     val colorScheme get() = colorSchemeFlow.value
 
+    private val _miniPlayerPaletteFlow = MutableStateFlow<PaletteColor?>(null)
+    val miniPlayerPaletteFlow = _miniPlayerPaletteFlow.asStateFlow()
+
+    private var _miniPlayerPaletteSongId: Long = -1L
+    val miniPlayerPaletteSongId get() = _miniPlayerPaletteSongId
+
+    private val _isMiniPlayerColorReadyFlow = MutableStateFlow(false)
+    val isMiniPlayerColorReadyFlow = _isMiniPlayerColorReadyFlow.asStateFlow()
+    val isMiniPlayerColorReady get() = _isMiniPlayerColorReadyFlow.value
+
+    fun setMiniPlayerPalette(songId: Long, palette: PaletteColor?) {
+        _miniPlayerPaletteSongId = songId
+        _miniPlayerPaletteFlow.value = palette
+    }
+
+    fun setMiniPlayerColorReady(ready: Boolean) {
+        _isMiniPlayerColorReadyFlow.value = ready
+    }
+
     private val _shuffleOperationState = MutableStateFlow(ShuffleOperationState())
     val shuffleOperationState = _shuffleOperationState.asStateFlow()
 

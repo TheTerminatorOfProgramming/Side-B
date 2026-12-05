@@ -28,7 +28,10 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
+import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
+import com.ttop.audiodeck.ui.screen.other.readCachedMiniPlayerPalette
+import com.ttop.audiodeck.ui.screen.other.writeCachedMiniPlayerPalette
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
@@ -447,9 +450,20 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(HIDE_SEARCH_BAR, false)
         set(value) = preferences.edit { putBoolean(HIDE_SEARCH_BAR, value) }
 
+    var highlightSelectedItem: Boolean
+        get() = preferences.getBoolean(HIGHLIGHT_SELECTED_ITEM, true)
+        set(value) = preferences.edit { putBoolean(HIGHLIGHT_SELECTED_ITEM, value) }
+
     var miniPlayerAlbumColors: Boolean
         get() = preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
         set(value) = preferences.edit { putBoolean(MINI_PLAYER_ALBUM_COLORS, value) }
+
+    fun getCachedMiniPlayerPalette(songId: Long): PaletteColor? =
+        readCachedMiniPlayerPalette(preferences, songId)
+
+    fun saveCachedMiniPlayerPalette(songId: Long, palette: PaletteColor?) {
+        writeCachedMiniPlayerPalette(preferences, songId, palette)
+    }
 
     var enableExperimentalSettings: Boolean
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
@@ -691,6 +705,9 @@ const val SIDE_QUEUE_ON_LEFT = "side_queue_on_left"
 const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
+const val MINI_PLAYER_CACHE_SONG_ID = "mini_player_cache_song_id"
+const val MINI_PLAYER_CACHE_BG_COLOR = "mini_player_cache_bg_color"
+const val MINI_PLAYER_CACHE_PRIMARY_COLOR = "mini_player_cache_primary_color"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
 const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
@@ -702,6 +719,7 @@ const val ARTIST_SEPARATORS = "artist_separators"
 const val ARTIST_SPLIT_WHITELIST = "artist_split_whitelist"
 const val RECENT_SEARCHES = "recent_searches"
 const val COMPACT_SEARCH_LAYOUT = "compact_search_layout"
+const val HIGHLIGHT_SELECTED_ITEM = "highlight_selected_item"
 private const val MAX_RECENT_SEARCHES = 10
 
 val DEFAULT_ARTIST_SEPARATORS: Set<String> = setOf(";", "/", ",", "&", "feat", "x", "+", "with")

@@ -101,7 +101,6 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
                 }
 
                 playerToolbar.menu.findItem(R.id.action_favorite)?.iconTintList = ColorStateList.valueOf(toolbar)
-                tintMediaRouteButton(playerToolbar, toolbar)
 
                 binding.queueInfoContainer.backgroundTintList = scheme.primaryColor.toColorStateList()
                 binding.queueInfo.setTextColor(scheme.surfaceColor)

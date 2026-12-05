@@ -26,8 +26,8 @@ android {
     testBuildType = "alpha"
 
     defaultConfig {
-        minSdk = 34
-        targetSdk = 37
+        minSdk = 36
+        targetSdk = 38
 
         applicationId = namespace
         versionCode = providers.of(DateValueSourceCode::class.java) {}.get()

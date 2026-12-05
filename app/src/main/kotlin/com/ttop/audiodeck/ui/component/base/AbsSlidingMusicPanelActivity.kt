@@ -68,6 +68,7 @@ import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
+import com.ttop.audiodeck.extensions.EXTRA_IS_ONBOARD_RERUN
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.currentFragment
@@ -93,8 +94,12 @@ import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
+import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
 import com.ttop.audiodeck.ui.screen.other.RailSwipeListener
+import com.ttop.audiodeck.ui.screen.other.resolveMiniPlayerSurfaceColor
+import com.ttop.audiodeck.ui.screen.other.shouldHideMiniPlayerUntilColorReady
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
@@ -108,6 +113,7 @@ import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
+import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NAVIGATION_RAIL_GRAVITY
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
@@ -116,6 +122,7 @@ import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
+import kotlinx.coroutines.flow.combine
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 
@@ -214,6 +221,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     startActivity(
                         Intent(this, OnboardActivity::class.java)
                             .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                            .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
                     )
                     finish()
                 }
@@ -237,20 +245,25 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             playerViewModel.colorSchemeFlow.collect { scheme ->
                 paletteColor = scheme.surfaceColor
                 onPaletteColorChanged()
-                val bg = if (nowPlayingScreen == NowPlayingScreen.Card) {
-                    scheme.surfaceColor
-                } else {
-                    surfaceColor()
-                }
-                binding.sheetView.backgroundTintList = bg.toColorStateList()
                 binding.sideQueueDivider?.setBackgroundColor(scheme.primaryColor)
             }
         }
 
         launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect { queue ->
+            playerViewModel.miniPlayerPaletteFlow.collect { palette ->
+                updateSlidingPanelBackground(palette)
+            }
+        }
+
+        launchAndRepeatWithViewLifecycle {
+            combine(
+                playerViewModel.queueFlow,
+                playerViewModel.isMiniPlayerColorReadyFlow,
+            ) { queue, isColorReady ->
+                queue to isColorReady
+            }.collect { (queue, isColorReady) ->
                 if (!isHiddenByDestination) {
-                    hideBottomSheet(queue.isEmpty())
+                    hideBottomSheet(shouldHideBottomSheet(queue, isColorReady))
                 }
 
                 if (queue.isEmpty()) {
@@ -541,7 +554,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         hideBottomSheet: Boolean? = null,
     ) {
         isHiddenByDestination = (hideBottomSheet == true)
-        val hide = hideBottomSheet ?: playerViewModel.queue.isEmpty()
+        val hide = hideBottomSheet ?: shouldHideBottomSheet()
         val isBottomNavView = (navigationView is BottomNavigationView)
         if (visible xor navigationView.isVisible) {
             val mAnimate = animate && isBottomNavView && panelState == STATE_COLLAPSED
@@ -563,6 +576,18 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             hide = hide,
             animate = animate,
             isBottomNavVisible = visible && navigationView is BottomNavigationView
+        )
+    }
+
+    private fun shouldHideBottomSheet(
+        queue: List<QueueSong> = playerViewModel.queue,
+        isMiniPlayerColorReady: Boolean = playerViewModel.isMiniPlayerColorReady,
+    ): Boolean {
+        return queue.isEmpty() || shouldHideMiniPlayerUntilColorReady(
+            hasQueue = true,
+            useAlbumColors = Preferences.miniPlayerAlbumColors,
+            isColorReady = isMiniPlayerColorReady,
+            isPanelExpanded = panelState == STATE_EXPANDED,
         )
     }
 
@@ -818,6 +843,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 startActivity(
                     Intent(this, OnboardActivity::class.java)
                         .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                        .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
                 )
 
                 finish()
@@ -827,7 +853,25 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             CUSTOM_SURFACE,
             CUSTOM_HIGHLIGHT,
             NAVIGATION_RAIL_GRAVITY -> recreate()
+
+            MINI_PLAYER_ALBUM_COLORS -> {
+                updateSlidingPanelBackground()
+                if (!isHiddenByDestination) {
+                    hideBottomSheet(shouldHideBottomSheet())
+                }
+            }
         }
+    }
+
+    private fun updateSlidingPanelBackground(
+        palette: PaletteColor? = playerViewModel.miniPlayerPaletteFlow.value,
+    ) {
+        val bg = resolveMiniPlayerSurfaceColor(
+            palette = palette,
+            useAlbumColors = Preferences.miniPlayerAlbumColors,
+            defaultSurfaceColor = surfaceColor(),
+        )
+        binding.sheetView.backgroundTintList = bg.toColorStateList()
     }
 
     private fun chooseFragmentForTheme() {
@@ -848,12 +892,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
 
-        val bg = if (nowPlayingScreen == NowPlayingScreen.Card) {
-            playerViewModel.colorScheme.surfaceColor
-        } else {
-            surfaceColor()
-        }
-        binding.sheetView.backgroundTintList = bg.toColorStateList()
+        updateSlidingPanelBackground()
     }
 
     fun checkPostUpdateStatus(): Boolean {

@@ -98,14 +98,3 @@
 
 # Prevent R8 from merging widget classes and mixing their IDs.
 -keepnames class com.ttop.audiodeck.core.appwidgets.widget.**
-
-# Keep custom MediaRouteActionProvider referenced via menu XML.
--keep class com.ttop.audiodeck.playback.cast.AudioOutputMediaRouteActionProvider {
-    public <init>(android.content.Context);
-}
-
-# Keep MediaRouteButton tint and indicator fields accessed for dynamic toolbar tinting.
--keepclassmembers class androidx.mediarouter.app.MediaRouteButton {
-    private android.content.res.ColorStateList mButtonTint;
-    private android.graphics.drawable.Drawable mRemoteIndicator;
-}

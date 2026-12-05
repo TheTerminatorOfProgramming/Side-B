@@ -51,6 +51,7 @@ import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
+import com.ttop.audiodeck.util.HIGHLIGHT_SELECTED_ITEM
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
@@ -512,7 +513,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     private fun syncAdapterMasterDetailSelection() {
         (adapter as? IMasterDetailSelectable)?.selectedDetailKey =
-            if (isMasterDetailActive) selectedDetailKey else null
+            if (isMasterDetailActive && Preferences.highlightSelectedItem) selectedDetailKey else null
     }
 
     protected fun showDetailFragment(fragment: Fragment, key: String) {
@@ -564,6 +565,14 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
                             if (Preferences.navRailExpanded) R.dimen.margin_expanded
                             else R.dimen.margin_collapsed
                         )
+                    }
+                }
+            }
+            HIGHLIGHT_SELECTED_ITEM -> {
+                syncAdapterMasterDetailSelection()
+                adapter?.let {
+                    if (it.itemCount > 0) {
+                        it.notifyItemRangeChanged(0, it.itemCount)
                     }
                 }
             }

@@ -23,11 +23,6 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.Drawable
-import android.content.res.ColorStateList
-import androidx.core.graphics.drawable.DrawableCompat
-import androidx.mediarouter.app.MediaRouteButton
-import com.ttop.audiodeck.playback.cast.AudioOutputMediaRouteButton
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -47,8 +42,12 @@ import androidx.core.os.postDelayed
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.media3.cast.MediaRouteButtonFactory
-import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.DeviceInfo
+import androidx.mediarouter.app.MediaRouteChooserDialog
+import androidx.mediarouter.app.MediaRouteControllerDialog
+import androidx.mediarouter.media.MediaControlIntent
+import androidx.mediarouter.media.MediaRouteSelector
+import com.google.android.gms.cast.framework.CastContext
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
@@ -164,7 +163,6 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             playerViewModel.colorSchemeFlow.collect { scheme ->
                 applyColorScheme(scheme)?.start()
                 applyShadow(scheme)
-                playerToolbar?.let { tintMediaRouteButton(it, scheme.toolbarColor) }
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -215,57 +213,57 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         return null
     }
 
-    internal fun tintMediaRouteButton(container: View?, color: Int) {
-        if (container == null) return
-        val mediaRouteButton = when (container) {
-            is Toolbar -> {
-                val item = container.menu.findItem(R.id.media_route_menu_item)
-                item?.actionView as? MediaRouteButton
+    private fun preparePlayerMenu(menu: Menu) {
+        when (Preferences.nowPlayingScreen) {
+            NowPlayingScreen.Classic,
+            NowPlayingScreen.Simple -> {
+                menu.removeItem(R.id.action_sleep_timer)
+                menu.removeItem(R.id.action_equalizer)
+                menu.removeItem(R.id.action_style)
+                menu.removeItem(R.id.action_favorite)
+                menu.removeItem(R.id.action_details)
+                menu.removeItem(R.id.action_sound_settings)
             }
-            else -> {
-                container.findViewById(R.id.media_route_menu_item) as? MediaRouteButton
+            NowPlayingScreen.Card -> {
+                menu.removeItem(R.id.action_favorite)
             }
-        } ?: container.findViewById(R.id.media_route_menu_item) as? MediaRouteButton
-
-        if (mediaRouteButton is AudioOutputMediaRouteButton) {
-            mediaRouteButton.setIconTint(color)
-            return
+            NowPlayingScreen.Full,
+            NowPlayingScreen.Compact -> {
+                menu.removeItem(R.id.action_favorite)
+                menu.removeItem(R.id.action_sleep_timer)
+                menu.removeItem(R.id.action_style)
+                menu.removeItem(R.id.action_sound_settings)
+            }
         }
 
-        val tintList = ColorStateList.valueOf(color)
-        try {
-            val tintField = MediaRouteButton::class.java.getDeclaredField("mButtonTint")
-            tintField.isAccessible = true
-            tintField.set(mediaRouteButton, tintList)
-
-            val field = MediaRouteButton::class.java.getDeclaredField("mRemoteIndicator")
-            field.isAccessible = true
-            val drawable = field.get(mediaRouteButton) as? Drawable
-            if (drawable != null) {
-                val wrapped = DrawableCompat.wrap(drawable.mutate())
-                DrawableCompat.setTintList(wrapped, tintList)
-                if (wrapped !== drawable) {
-                    field.set(mediaRouteButton, wrapped)
+        val isCasting = playerViewModel.deviceInfoFlow.value.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+        menu.findItem(R.id.media_route_menu_item)?.apply {
+            isChecked = isCasting
+            setIcon(
+                if (isCasting) {
+                    androidx.media3.cast.R.drawable.media_route_button_connected
+                } else {
+                    androidx.media3.cast.R.drawable.media_route_button_disconnected
                 }
-            }
-            mediaRouteButton?.invalidate()
-        } catch (_: Exception) {
-            mediaRouteButton?.background?.setTint(color)
+            )
+        }
+
+        val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
+        val alwaysSkip = Preferences.alwaysSkipToFirstVocal
+        menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
+        menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked = Preferences.lyricsOverAlbumArt
+        val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+        menu.findItem(R.id.action_side_queue_on_left)?.apply {
+            isVisible = hasSideQueue
+            isChecked = Preferences.sideQueueOnLeft
         }
     }
 
-    @androidx.annotation.OptIn(UnstableApi::class)
     internal fun inflateMenuInView(view: View?): PopupMenu? {
         if (view != null) {
             if (view is Toolbar) {
                 view.menu.clear()
                 view.inflateMenu(R.menu.menu_now_playing)
-                MediaRouteButtonFactory.setUpMediaRouteButton(
-                    requireContext(),
-                    view.menu,
-                    R.id.media_route_menu_item
-                )
-                tintMediaRouteButton(view, playerViewModel.colorScheme.toolbarColor)
                 onMenuInflated(view.menu)
                 view.setOnMenuItemClickListener { menuItem ->
                     onMenuItemClick(menuItem)
@@ -280,40 +278,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                             R.menu.menu_now_playing,
                             primaryColor = playerViewModel.colorScheme.primaryColor,
                             surfaceColor = playerViewModel.colorScheme.surfaceColor,
-                            onPrepareMenu = { menu ->
-                                menu.removeItem(R.id.media_route_menu_item)
-                                when (Preferences.nowPlayingScreen) {
-                                    NowPlayingScreen.Classic,
-                                    NowPlayingScreen.Simple -> {
-                                        menu.removeItem(R.id.action_sleep_timer)
-                                        menu.removeItem(R.id.action_equalizer)
-                                        menu.removeItem(R.id.action_style)
-                                        menu.removeItem(R.id.action_favorite)
-                                        menu.removeItem(R.id.action_details)
-                                        menu.removeItem(R.id.action_sound_settings)
-                                    }
-                                    NowPlayingScreen.Card -> {
-                                        menu.removeItem(R.id.action_favorite)
-                                    }
-                                    NowPlayingScreen.Full,
-                                    NowPlayingScreen.Compact -> {
-                                        menu.removeItem(R.id.action_favorite)
-                                        menu.removeItem(R.id.action_sleep_timer)
-                                        menu.removeItem(R.id.action_style)
-                                        menu.removeItem(R.id.action_sound_settings)
-                                    }
-                                }
-
-                                val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
-                                val alwaysSkip = Preferences.alwaysSkipToFirstVocal
-                                menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
-                                menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked = Preferences.lyricsOverAlbumArt
-                                val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
-                                menu.findItem(R.id.action_side_queue_on_left)?.apply {
-                                    isVisible = hasSideQueue
-                                    isChecked = Preferences.sideQueueOnLeft
-                                }
-                            },
+                            onPrepareMenu = { menu -> preparePlayerMenu(menu) },
                             onMenuItemSelected = { onMenuItemClick(it) }
                         )
                     }
@@ -327,39 +292,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                         R.menu.menu_now_playing,
                         primaryColor = playerViewModel.colorScheme.primaryColor,
                         surfaceColor = playerViewModel.colorScheme.surfaceColor,
-                        onPrepareMenu = { menu ->
-                            when (Preferences.nowPlayingScreen) {
-                                NowPlayingScreen.Classic,
-                                NowPlayingScreen.Simple -> {
-                                    menu.removeItem(R.id.action_sleep_timer)
-                                    menu.removeItem(R.id.action_equalizer)
-                                    menu.removeItem(R.id.action_style)
-                                    menu.removeItem(R.id.action_favorite)
-                                    menu.removeItem(R.id.action_details)
-                                    menu.removeItem(R.id.action_sound_settings)
-                                }
-                                NowPlayingScreen.Card -> {
-                                    menu.removeItem(R.id.action_favorite)
-                                }
-                                NowPlayingScreen.Full,
-                                NowPlayingScreen.Compact -> {
-                                    menu.removeItem(R.id.action_favorite)
-                                    menu.removeItem(R.id.action_sleep_timer)
-                                    menu.removeItem(R.id.action_style)
-                                    menu.removeItem(R.id.action_sound_settings)
-                                }
-                            }
-
-                            val hasSynced = lyricsViewModel.lyricsUiState.value is LyricsUiState.Synced && lyricsViewModel.lyricsUiState.value.id == playerViewModel.currentSong.id
-                            val alwaysSkip = Preferences.alwaysSkipToFirstVocal
-                            menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled = hasSynced && !alwaysSkip
-                            menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked = Preferences.lyricsOverAlbumArt
-                            val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
-                            menu.findItem(R.id.action_side_queue_on_left)?.apply {
-                                isVisible = hasSideQueue
-                                isChecked = Preferences.sideQueueOnLeft
-                            }
-                        },
+                        onPrepareMenu = { menu -> preparePlayerMenu(menu) },
                         onMenuItemSelected = { onMenuItemClick(it) }
                     )
                 }
@@ -389,7 +322,22 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         return when (menuItem.itemId) {
             R.id.media_route_menu_item -> {
                 view?.performHapticFeedback()
-                SystemMediaControlResolver.openMediaOutputSwitcher(requireContext())
+                val context = requireContext()
+                val isCasting = playerViewModel.deviceInfoFlow.value.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+                if (!SystemMediaControlResolver.openMediaOutputSwitcher(context)) {
+                    if (isCasting) {
+                        MediaRouteControllerDialog(context).show()
+                    } else {
+                        val selector = runCatching {
+                            CastContext.getSharedInstance()?.mergedSelector
+                        }.getOrNull() ?: MediaRouteSelector.Builder()
+                            .addControlCategory(MediaControlIntent.CATEGORY_REMOTE_PLAYBACK)
+                            .build()
+                        MediaRouteChooserDialog(context).apply {
+                            routeSelector = selector
+                        }.show()
+                    }
+                }
                 true
             }
 

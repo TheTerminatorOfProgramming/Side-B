@@ -627,7 +627,7 @@
     <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
     <string name="guide_item_queue_title">Playing Queue</string>
     <string name="guide_item_lyrics_gesture_title">Lyrics Gestures &amp; Overlay</string>
-    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to toggle lyrics, and optionally overlay lyrics directly over album art.</string>
+    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to toggle lyrics, and toggle Lyrics Over Album Art directly from the Now Playing menu.</string>
     <string name="sync_folder_playlist_title">Sync Folder as Playlist</string>
     <string name="folder_playlist_created">Playlist created successfully</string>
     <string name="folder_playlist_synced">Playlist synced successfully</string>
@@ -642,15 +642,21 @@
     <string name="guide_item_qs_tiles_title">Quick Settings Tiles</string>
     <string name="guide_item_qs_tiles_desc">Add AudioDeck Playback and Car Mode tiles to Android\'s Quick Settings panel for instant access from anywhere.</string>
     <string name="guide_item_multi_artist_title">Multi-Artist Support</string>
-    <string name="guide_item_multi_artist_desc">Split collaborative artist tags (such as feat., ;, /, or &amp;) into individual artists with customizable separators and exceptions.</string>
+    <string name="guide_item_multi_artist_desc">Split collaborative artist tags (such as feat., ;, /, or &amp;) into individual artists—manage separators and exceptions from the Split multi-artists submenu in the Artists menu.</string>
+    <string name="guide_item_search_title">Redesigned Search &amp; Shortcuts</string>
+    <string name="guide_item_search_desc">Search one-handed from the bottom bar with filter chips, live result counts, recent history, match highlighting, and keyboard navigation (Up/Down, Enter, Esc).</string>
+    <string name="guide_item_settings_search_title">Searchable Settings</string>
+    <string name="guide_item_settings_search_desc">Quickly find any preference from the bottom search bar in Settings with live match counts across reorganized categories.</string>
+    <string name="guide_item_custom_colors_title">Custom Theme &amp; Color Picker</string>
+    <string name="guide_item_custom_colors_desc">Customize Primary, Surface, and Highlight colors using searchable preset palettes or any custom HSV/hex color—applied natively across the entire app.</string>
     <string name="guide_item_appfunctions_title">Assistant &amp; System Actions</string>
     <string name="guide_item_appfunctions_desc">Search your library, inspect listening stats, switch EQ profiles, manage the sleep timer, or open screens from supported AI assistants.</string>
     <string name="guide_item_nav_rail_gravity_title">Navigation Rail Gravity</string>
     <string name="guide_item_nav_rail_gravity_desc">Configure navigation rail menu items to align to the top or center in tablet mode</string>
-    <string name="guide_item_two_pane_title">Two-Pane Library &amp; Settings</string>
-    <string name="guide_item_two_pane_desc">Browse albums, artists, playlists, genres, years, folders, and settings side by side in an adaptive split view.</string>
+    <string name="guide_item_two_pane_title">Two-Pane Library, Search &amp; Settings</string>
+    <string name="guide_item_two_pane_desc">Browse albums, artists, playlists, genres, years, folders, search results, and settings side by side in a hinge-aware split view with active selection highlighting—or switch Search to the phone layout in Advanced settings.</string>
     <string name="guide_item_side_queue_title">Side Queue Panel</string>
-    <string name="guide_item_side_queue_desc">Toggle a live playback queue beside the Now Playing screen and choose whether to place it on the left or right.</string>
+    <string name="guide_item_side_queue_desc">Toggle a live playback queue beside the Now Playing screen and switch it between the left or right side directly from the Now Playing menu.</string>
     <string name="select_backup_folder_required">Please select a backup folder to continue</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
@@ -983,4 +989,26 @@
     <string name="side_queue_on_left_summary">Display the playback queue on the left side of the player in tablet/foldable view</string>
     <string name="compact_search_layout_title">Use Phone Layout for Search</string>
     <string name="compact_search_layout_summary">Use the single-pane phone search layout instead of split-pane on tablets and foldables</string>
+    <string name="highlight_selected_item_title">Highlight Selected Item</string>
+    <string name="highlight_selected_item_summary">Highlight selected items across songs, artists, albums, genres, years, playlists, folders, and search</string>
+
+    <!-- Color Picker -->
+    <string name="color_picker_choose_color">Choose Color</string>
+    <string name="color_picker_tab_palette">Palette</string>
+    <string name="color_picker_tab_custom">Custom</string>
+    <string name="color_picker_search_hint">Search colors or hex…</string>
+    <string name="color_picker_hex_label">Hex</string>
+    <string name="color_picker_apply">Apply</string>
+    <string name="color_picker_custom_color">Custom Color</string>
+    <string name="color_picker_no_results">No matching colors</string>
+    <string name="color_picker_family_all">All</string>
+    <string name="color_picker_family_red">Red</string>
+    <string name="color_picker_family_orange">Orange</string>
+    <string name="color_picker_family_yellow">Yellow</string>
+    <string name="color_picker_family_green">Green</string>
+    <string name="color_picker_family_cyan">Cyan</string>
+    <string name="color_picker_family_blue">Blue</string>
+    <string name="color_picker_family_purple">Purple</string>
+    <string name="color_picker_family_pink">Pink</string>
+    <string name="color_picker_family_neutral">Neutral</string>
 </resources>

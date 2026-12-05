@@ -9,6 +9,11 @@
     <color name="m3_secondary">@android:color/system_accent2_100</color>
     <color name="m3_background">@android:color/system_accent2_50</color>
 
+    <!-- Runtime-overridden via CustomThemeColorOverlay (ResourcesLoader) -->
+    <color name="custom_theme_primary">#DC143C</color>
+    <color name="custom_theme_surface">#FFD700</color>
+    <color name="custom_theme_highlight">#01796F</color>
+
     <color name="elevationOverlay">#9E9E9E</color>
 
     <color name="grey">#7f7f7f</color>

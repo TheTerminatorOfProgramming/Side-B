@@ -59,6 +59,7 @@ import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.ISongCallback
 import com.ttop.audiodeck.ui.component.base.AbsMultiSelectAdapter
 import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
+import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.menu.OnClickMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -124,9 +125,10 @@ open class SongAdapter(
         holder.text2?.visibility = View.VISIBLE
         holder.text2?.text = song.songDurationStr()
 
-        holder.title?.setTextColor(activity.primaryColor())
-        holder.text?.setTextColor(activity.primaryColor())
-        holder.text2?.setTextColor(activity.primaryColor())
+        val primaryColor = activity.primaryColor()
+        holder.title?.setTextColor(primaryColor)
+        holder.text?.setTextColor(primaryColor)
+        holder.text2?.setTextColor(primaryColor)
 
         if (holder.imageContainer != null) {
             holder.imageContainer.transitionName = song.id.toString()
@@ -135,6 +137,7 @@ open class SongAdapter(
         }
 
         holder.loadPaletteImage(song, DEFAULT_SONG_IMAGE, activity)
+        holder.itemView.applyMasterDetailHighlight(false, primaryColor)
 
         val showPlaying = isCurrentSong && isPlaying
         holder.image?.isVisible = !showPlaying

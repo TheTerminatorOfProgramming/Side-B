@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.App
+import com.ttop.audiodeck.extensions.EXTRA_IS_ONBOARD_RERUN
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
@@ -30,6 +31,9 @@ class OnboardActivity : AbsBaseActivity() {
         super.onCreate(savedInstanceState)
 
         val isPermissionRequest = intent.getBooleanExtra(EXTRA_IS_PERMISSION_REQUEST, false)
+        val isOnboardRerun =
+            intent.getBooleanExtra(EXTRA_IS_ONBOARD_RERUN, false) || Preferences.onboardShown
+        val isFirstLaunch = !isOnboardRerun && !isPermissionRequest
 
         val contentContainer = findViewById<ViewGroup>(android.R.id.content)
 
@@ -70,6 +74,7 @@ class OnboardActivity : AbsBaseActivity() {
                         finishAffinity()
                     },
                     onRestartRequired = { App.restart(this) },
+                    isFirstLaunch = isFirstLaunch,
                     availableSteps = if (isPermissionRequest) {
                         listOf(OnboardStep.PERMISSIONS)
                     } else {

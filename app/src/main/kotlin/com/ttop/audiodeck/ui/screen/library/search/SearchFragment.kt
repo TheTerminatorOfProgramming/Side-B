@@ -119,6 +119,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     private var currentRootBottomMargin: Int = 0
     private var latestWindowLayoutInfo: WindowLayoutInfo? = null
     private var selectedDetailKey: String? = null
+    private var lastHighlightSelectedItem: Boolean = true
     private var isDetailPaneAllowed: Boolean = true
     private var latestSearchResults: List<Any> = emptyList()
     private var latestRecentSearches: List<String> = emptyList()
@@ -423,11 +424,23 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
     }
 
+    private fun syncAdapterMasterDetailSelection() {
+        val highlightEnabled = Preferences.highlightSelectedItem
+        searchAdapter.selectedDetailKey =
+            if (isMasterDetailActive && highlightEnabled) selectedDetailKey else null
+        if (lastHighlightSelectedItem != highlightEnabled) {
+            lastHighlightSelectedItem = highlightEnabled
+            if (searchAdapter.itemCount > 0) {
+                searchAdapter.notifyItemRangeChanged(0, searchAdapter.itemCount)
+            }
+        }
+    }
+
     private fun setupMasterDetail() {
         if (isTwoPaneLayout) {
             val existingDetail = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
             binding.detailEmptyText?.isVisible = existingDetail == null
-            searchAdapter.selectedDetailKey = if (isMasterDetailActive) selectedDetailKey else null
+            syncAdapterMasterDetailSelection()
             if (!isMasterDetailActive && existingDetail != null) {
                 childFragmentManager.beginTransaction()
                     .remove(existingDetail)
@@ -489,7 +502,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
         dividerContainer.isVisible = true
         detailContainer.isVisible = true
-        searchAdapter.selectedDetailKey = selectedDetailKey
+        syncAdapterMasterDetailSelection()
 
         val containerWidth = container.width
         if (containerWidth <= 0) return
@@ -569,11 +582,11 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
         if (selectedDetailKey == key && existing != null) {
             currentBinding.detailEmptyText?.isVisible = false
-            searchAdapter.selectedDetailKey = key
+            syncAdapterMasterDetailSelection()
             return
         }
         selectedDetailKey = key
-        searchAdapter.selectedDetailKey = key
+        syncAdapterMasterDetailSelection()
         fragment.arguments = (fragment.arguments ?: Bundle()).apply {
             putBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, true)
         }
@@ -872,6 +885,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     override fun onResume() {
         super.onResume()
+        syncAdapterMasterDetailSelection()
         updateTwoPaneGeometry()
     }
 

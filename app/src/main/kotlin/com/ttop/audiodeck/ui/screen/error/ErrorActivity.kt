@@ -3,27 +3,24 @@ package com.ttop.audiodeck.ui.screen.error
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
+import androidx.activity.compose.setContent
 import androidx.core.app.ShareCompat
 import androidx.core.content.getSystemService
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.databinding.ActivityErrorBinding
-import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.files.asFormattedFileTime
 import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.screen.about.ISSUE_TRACKER_LINK
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import java.io.File
 
 /**
  * @author Christians M. A. (mardous)
  */
 class ErrorActivity : AbsThemeActivity() {
-
-    private var _binding: ActivityErrorBinding? = null
-    private val binding get() = _binding!!
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,24 +32,21 @@ class ErrorActivity : AbsThemeActivity() {
         val errorReport = CustomActivityOnCrash.getAllErrorDetailsFromIntent(this, intent)
         val nameFromTime = System.currentTimeMillis().asFormattedFileTime()
         val logsDir = File(filesDir, "logs").apply { if (!exists()) mkdirs() }
-        val errorReportFile = File(logsDir, "Crash_${nameFromTime}.log")
+        val errorReportFile = File(logsDir, "Crash_$nameFromTime.log")
         if (!errorReportFile.exists() || errorReportFile.delete()) {
             errorReportFile.writeText(errorReport)
         }
 
-        _binding = ActivityErrorBinding.inflate(layoutInflater)
-        binding.root.applyWindowInsets(top = true, left = true, right = true, bottom = true)
-        binding.errorReportText.text = errorReport
-        binding.openGithub.setOnClickListener {
-            openGithub(errorReport)
+        setContent {
+            AudioDeckTheme {
+                ErrorScreen(
+                    errorReport = errorReport,
+                    onOpenGithub = { openGithub(errorReport) },
+                    onSendReport = { sendFile(errorReportFile) },
+                    onRestartApp = { CustomActivityOnCrash.restartApplication(this, config) },
+                )
+            }
         }
-        binding.sendReport.setOnClickListener {
-            sendFile(errorReportFile)
-        }
-        binding.restartApp.setOnClickListener {
-            CustomActivityOnCrash.restartApplication(this, config)
-        }
-        setContentView(binding.root)
     }
 
     private fun openGithub(report: String) {
@@ -73,11 +67,6 @@ class ErrorActivity : AbsThemeActivity() {
             .createChooserIntent()
 
         startActivity(intent)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        _binding = null
     }
 
     companion object {

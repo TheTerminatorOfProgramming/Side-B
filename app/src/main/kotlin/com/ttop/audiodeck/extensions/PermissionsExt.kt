@@ -23,6 +23,7 @@ import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.Manifest.permission.READ_MEDIA_IMAGES
 
 const val EXTRA_IS_PERMISSION_REQUEST = "is_permission_request"
+const val EXTRA_IS_ONBOARD_RERUN = "is_onboard_rerun"
 
 fun getStoragePermissions() = buildSet {
     add(READ_MEDIA_AUDIO)

@@ -1,7 +1,9 @@
 package com.ttop.audiodeck.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -10,7 +12,12 @@ import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.extensions.observeKeyAsState
+import com.ttop.audiodeck.extensions.resources.isColorLight
+import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
+import com.ttop.audiodeck.util.CUSTOM_PRIMARY
+import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
@@ -36,11 +43,6 @@ private val md3LightScheme = lightColorScheme(
     surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_50)),
 )
 
-private val customScheme = darkColorScheme(
-    primary = Color(Preferences.customColorPrimary),
-    surface = Color(Preferences.customColorSurface),
-)
-
 @Composable
 fun AudioDeckTheme(
     content: @Composable () -> Unit
@@ -48,6 +50,43 @@ fun AudioDeckTheme(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(App.appContext) }
     val generalTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
     val isCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
+    val customPrimaryRaw by preferences.observeKeyAsState(CUSTOM_PRIMARY, Preferences.customColorPrimary)
+    val customSurfaceRaw by preferences.observeKeyAsState(CUSTOM_SURFACE, Preferences.customColorSurface)
+    val customHighlightRaw by preferences.observeKeyAsState(CUSTOM_HIGHLIGHT, Preferences.customColorHighlight)
+
+    val customColorScheme = remember(customPrimaryRaw, customSurfaceRaw, customHighlightRaw) {
+        val primaryInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customPrimaryRaw)
+        val surfaceInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customSurfaceRaw)
+        val highlightInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customHighlightRaw)
+
+        val primary = Color(primaryInt)
+        val surface = Color(surfaceInt)
+        val highlight = Color(highlightInt)
+
+        if (surfaceInt.isColorLight) {
+            lightColorScheme(
+                primary = primary,
+                onPrimary = surface,
+                surface = surface,
+                onSurface = primary,
+                background = surface,
+                onBackground = primary,
+                secondaryContainer = highlight,
+                onSecondaryContainer = primary
+            )
+        } else {
+            darkColorScheme(
+                primary = primary,
+                onPrimary = surface,
+                surface = surface,
+                onSurface = primary,
+                background = surface,
+                onBackground = primary,
+                secondaryContainer = highlight,
+                onSecondaryContainer = primary
+            )
+        }
+    }
 
     MaterialTheme(
         typography = if (isCustomFont) customTypography else defaultTypography,
@@ -55,15 +94,15 @@ fun AudioDeckTheme(
             GeneralTheme.MD3 -> {
                 if (isSystemInDarkTheme()) {
                     md3DarkScheme
-                }else {
+                } else {
                     md3LightScheme
                 }
             }
-            GeneralTheme.CUSTOM -> customScheme
+            GeneralTheme.CUSTOM -> customColorScheme
             else -> {
                 if (isSystemInDarkTheme()) {
                     darkScheme
-                }else {
+                } else {
                     lightScheme
                 }
             }

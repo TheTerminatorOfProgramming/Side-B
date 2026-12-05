@@ -148,6 +148,7 @@ fun OnboardScreen(
     onBackToExit: () -> Unit,
     onRestartRequired: () -> Unit,
     modifier: Modifier = Modifier,
+    isFirstLaunch: Boolean = true,
     availableSteps: List<OnboardStep> = OnboardStep.entries
 ) {
     check(availableSteps.isNotEmpty()) { "OnboardScreen needs at least one step" }
@@ -247,7 +248,8 @@ fun OnboardScreen(
                                 )
                                 goToStep(OnboardStep.CONTROLS, onBackToExit)
                             },
-                            onRestartRequired = onRestartRequired
+                            onRestartRequired = onRestartRequired,
+                            isFirstLaunch = isFirstLaunch
                         )
                     }
                 }
@@ -695,6 +697,27 @@ private fun ControlsStepContent(
             )
             add(
                 Triple(
+                    R.string.guide_item_search_title,
+                    R.string.guide_item_search_desc,
+                    R.drawable.ic_search_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_settings_search_title,
+                    R.string.guide_item_settings_search_desc,
+                    R.drawable.ic_tune_24dp
+                )
+            )
+            add(
+                Triple(
+                    R.string.guide_item_custom_colors_title,
+                    R.string.guide_item_custom_colors_desc,
+                    R.drawable.ic_palette_24dp
+                )
+            )
+            add(
+                Triple(
                     R.string.guide_item_appfunctions_title,
                     R.string.guide_item_appfunctions_desc,
                     R.drawable.ic_library_music_24dp
@@ -786,6 +809,7 @@ private fun ConfigurationStepContent(
     onBackClick: () -> Unit,
     onRestartRequired: () -> Unit,
     modifier: Modifier = Modifier,
+    isFirstLaunch: Boolean = true,
     viewModel: OnboardViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
@@ -795,8 +819,12 @@ private fun ConfigurationStepContent(
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
     val useCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
-    val backupDirectory by preferences.observeKeyAsState("backup_directory", "")
-    val isBackupFolderSelected = !backupDirectory.isNullOrEmpty()
+    val initialBackupDirectory = remember(preferences) {
+        preferences.getString("backup_directory", "") ?: ""
+    }
+    val backupDirectory by preferences.observeKeyAsState("backup_directory", initialBackupDirectory)
+    val isBackupFolderSelected = backupDirectory.isNotEmpty()
+    val requiresBackupFolder = isFirstLaunch && !isBackupFolderSelected
 
     val backupSelectorLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -826,7 +854,7 @@ private fun ConfigurationStepContent(
     RestoreDialog(state = restoreState, onRestart = onRestartRequired)
 
     LaunchedEffect(Unit) {
-        if (!isBackupFolderSelected) {
+        if (requiresBackupFolder) {
             context.showToast(R.string.select_backup_folder_required)
         }
     }
@@ -834,13 +862,13 @@ private fun ConfigurationStepContent(
     OnboardSurface(
         onBackClick = onBackClick,
         onContinueClick = {
-            if (isBackupFolderSelected) {
+            if (!requiresBackupFolder) {
                 onFinish()
             } else {
                 context.showToast(R.string.select_backup_folder_required)
             }
         },
-        canGoForward = isBackupFolderSelected,
+        canGoForward = !requiresBackupFolder,
         title = stringResource(R.string.initial_configuration_title),
         description = stringResource(R.string.initial_configuration_subtitle),
         modifier = modifier
@@ -976,6 +1004,8 @@ private fun ConfigurationStepContent(
                 }
             }
 
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth()
@@ -1037,12 +1067,14 @@ private fun RestoreBackupButton(onClick: () -> Unit, modifier: Modifier = Modifi
             disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
             disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
             contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.restore_from_backup), maxLines = 1)
@@ -1060,12 +1092,14 @@ private fun SelectBackupFolderButton(onClick: () -> Unit, modifier: Modifier = M
             disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
             disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_folder_24dp),
             contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.select_backup_folder), maxLines = 1)

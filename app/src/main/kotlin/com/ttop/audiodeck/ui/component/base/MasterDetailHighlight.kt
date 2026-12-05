@@ -18,15 +18,19 @@
 package com.ttop.audiodeck.ui.component.base
 
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.widget.FrameLayout
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dp
+import com.ttop.audiodeck.util.Preferences
 
 interface IMasterDetailSelectable {
     var selectedDetailKey: String?
@@ -35,45 +39,83 @@ interface IMasterDetailSelectable {
 private data class OriginalCardHighlightState(
     val strokeWidth: Int,
     val strokeColor: ColorStateList?,
-    val foreground: Drawable?
+    val foreground: Drawable?,
+    val rippleColor: ColorStateList?,
+    val childBackground: Drawable?,
+    val childHasRippleBackground: Boolean
 )
 
 /**
  * Applies a consistent master-detail selected (or keyboard-focused) highlight across
  * list rows, grid tiles, and MaterialCardView items, restoring the view's original
- * styling cleanly on recycle.
+ * styling cleanly on recycle. When [highlightEnabled] is false, all selection and
+ * touch-ripple background highlighting is suppressed (while preserving activated
+ * multi-select feedback).
  */
 fun View.applyMasterDetailHighlight(
     isSelected: Boolean,
     primaryColor: Int,
-    isKeyboardFocused: Boolean = false
+    isKeyboardFocused: Boolean = false,
+    highlightEnabled: Boolean = Preferences.highlightSelectedItem
 ) {
-    val active = isSelected || isKeyboardFocused
+    val active = (isSelected && highlightEnabled) || isKeyboardFocused
 
     if (this is MaterialCardView) {
+        val firstChild = getChildAt(0)
         val original = (getTag(R.id.id_master_detail_card_state) as? OriginalCardHighlightState)
             ?: OriginalCardHighlightState(
                 strokeWidth = strokeWidth,
                 strokeColor = strokeColorStateList,
-                foreground = foreground
+                foreground = foreground,
+                rippleColor = rippleColor,
+                childBackground = firstChild?.background,
+                childHasRippleBackground = firstChild?.background is RippleDrawable
             ).also { setTag(R.id.id_master_detail_card_state, it) }
 
         if (active) {
             strokeWidth = 3.dp(context)
             strokeColor = primaryColor
+            setRippleColor(original.rippleColor)
             foreground = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
                 setColor(ColorUtils.setAlphaComponent(primaryColor, if (isKeyboardFocused) 44 else 28))
+            }
+            if (original.childHasRippleBackground) {
+                firstChild?.background = original.childBackground
+            }
+        } else if (!highlightEnabled) {
+            strokeWidth = original.strokeWidth
+            if (original.strokeColor != null) {
+                setStrokeColor(original.strokeColor)
+            }
+            setRippleColor(ColorStateList.valueOf(Color.TRANSPARENT))
+            foreground = if (original.foreground != null) {
+                ContextCompat.getDrawable(context, R.drawable.rect_selector_activated_only)
+            } else {
+                null
+            }
+            if (original.childHasRippleBackground) {
+                firstChild?.setBackgroundResource(R.drawable.rect_selector_activated_only)
             }
         } else {
             strokeWidth = original.strokeWidth
             if (original.strokeColor != null) {
                 setStrokeColor(original.strokeColor)
             }
+            setRippleColor(original.rippleColor)
             foreground = original.foreground
+            if (original.childHasRippleBackground) {
+                firstChild?.background = original.childBackground
+            }
         }
         return
+    }
+
+    val inactiveBackgroundRes = if (highlightEnabled) {
+        R.drawable.rect_selector_strong
+    } else {
+        R.drawable.rect_selector_activated_only
     }
 
     if (this is FrameLayout) {
@@ -93,7 +135,7 @@ fun View.applyMasterDetailHighlight(
                 )
             }
         } else {
-            setBackgroundResource(R.drawable.rect_selector_strong)
+            setBackgroundResource(inactiveBackgroundRes)
             foreground = null
         }
         return
@@ -110,7 +152,7 @@ fun View.applyMasterDetailHighlight(
             setStroke(strokeWidthPx, ColorUtils.setAlphaComponent(primaryColor, strokeAlpha))
         }
     } else {
-        setBackgroundResource(R.drawable.rect_selector_strong)
+        setBackgroundResource(inactiveBackgroundRes)
     }
 }
 

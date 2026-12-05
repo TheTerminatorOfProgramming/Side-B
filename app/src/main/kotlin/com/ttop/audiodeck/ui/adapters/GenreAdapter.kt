@@ -38,6 +38,7 @@ import com.ttop.audiodeck.ui.component.base.MediaEntryViewHolder
 import com.ttop.audiodeck.ui.component.base.applyMasterDetailHighlight
 import com.ttop.audiodeck.ui.component.base.notifyMasterDetailSelectionChanged
 import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
+import com.ttop.audiodeck.util.Preferences
 import org.koin.core.component.KoinComponent
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -86,7 +87,11 @@ open class GenreAdapter(
         holder.text?.setTextColor(primaryColor)
 
         val image = holder.image as ShapeableImageView
-        image.background = ContextCompat.getDrawable(activity, com.ttop.audiodeck.R.drawable.rect_selector_strong)
+        image.background = if (Preferences.highlightSelectedItem) {
+            ContextCompat.getDrawable(activity, com.ttop.audiodeck.R.drawable.rect_selector_strong)
+        } else {
+            null
+        }
 
         holder.loadPaletteImage(genre, DEFAULT_GENRE_IMAGE, activity)
         val isMasterSelected = _selectedDetailKey == "genre_${genre.id}_${genre.name}"
