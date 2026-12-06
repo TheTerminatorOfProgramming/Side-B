@@ -17,7 +17,7 @@
 
 package com.ttop.audiodeck.data.model.search
 
-import androidx.annotation.IdRes
+import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
 
 data class SearchQuery(
@@ -26,11 +26,11 @@ data class SearchQuery(
     val timestamp: Long = System.currentTimeMillis()
 ) {
 
-    enum class FilterMode(@IdRes val chipId: Int) {
-        Songs(R.id.chip_songs),
-        Albums(R.id.chip_albums),
-        Artists(R.id.chip_artists),
-        Genres(R.id.chip_genres),
-        Playlists(R.id.chip_playlists)
+    enum class FilterMode(@param:StringRes val labelRes: Int) {
+        Songs(R.string.songs_label),
+        Albums(R.string.albums_label),
+        Artists(R.string.artists_label),
+        Genres(R.string.genres_label),
+        Playlists(R.string.playlists_label)
     }
 }

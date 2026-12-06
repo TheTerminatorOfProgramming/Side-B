@@ -61,19 +61,3 @@ interface IPlaylistCallback {
     fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean
     fun playlistsMenuItemClick(playlists: List<PlaylistWithSongs>, menuItem: MenuItem)
 }
-
-interface ISearchCallback {
-    fun songClick(song: Song, results: List<Any>)
-    fun songMenuItemClick(song: Song, menuItem: MenuItem): Boolean
-    fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>)
-    fun albumMenuItemClick(album: Album, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>): Boolean
-    fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>)
-    fun artistMenuItemClick(artist: Artist, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>): Boolean
-    fun playlistClick(playlist: PlaylistWithSongs)
-    fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean
-    fun genreClick(genre: Genre)
-    fun onMultipleItemAction(menuItem: MenuItem, selection: List<Song>)
-    fun recentSearchClick(query: String) {}
-    fun recentSearchRemove(query: String) {}
-    fun clearRecentSearches() {}
-}

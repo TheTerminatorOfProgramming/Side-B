@@ -34,15 +34,6 @@
         <item name="iconSize">40dp</item>
     </style>
 
-    <style name="SearchChipStyle" parent="Widget.Material3.Chip.Filter">
-        <item name="android:checked">false</item>
-        <item name="android:textSize">16sp</item>
-        <item name="checkedIconVisible">false</item>
-        <item name="chipEndPadding">10dp</item>
-        <item name="chipMinHeight">40dp</item>
-        <item name="chipStartPadding">10dp</item>
-    </style>
-
     <style name="MenuButtonStyle" parent="Widget.Material3.Button.IconButton">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

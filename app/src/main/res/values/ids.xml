@@ -23,4 +23,5 @@
     <item name="id_inset_consumed" type="id"/>
     <item name="id_wave_amplitude_animator" type="id" />
     <item name="id_master_detail_card_state" type="id" />
+    <item name="search_detail_fragment_container" type="id" />
 </resources>
