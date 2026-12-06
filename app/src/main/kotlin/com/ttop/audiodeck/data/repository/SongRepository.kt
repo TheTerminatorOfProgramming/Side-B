@@ -99,46 +99,51 @@ class RealSongRepository(
     }
 
     override suspend fun songsByUri(uri: Uri): List<Song> {
-        var songs: List<Song> = emptyList()
-        if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
-            val authority = uri.authority ?: ""
-            when (authority) {
-                MediaStore.AUTHORITY -> {
-                    val songId = uri.lastPathSegment?.toLongOrNull()
-                    if (songId != null) {
-                        songs = listOf(resolveSongById(songId, resolvedFromFile = true))
-                    }
-                }
-
-                else -> {
-                    try {
-                        val context = context.applicationContext
-                        val id = MediaStore.getMediaUri(context, uri)
-                            ?.lastPathSegment?.toLongOrNull()
-                        if (id != null) {
-                            songs = listOf(resolveSongById(id, resolvedFromFile = true))
+        return try {
+            var songs: List<Song> = emptyList()
+            if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                val authority = uri.authority ?: ""
+                when (authority) {
+                    MediaStore.AUTHORITY -> {
+                        val songId = uri.lastPathSegment?.toLongOrNull()
+                        if (songId != null) {
+                            songs = listOf(resolveSongById(songId, resolvedFromFile = true))
                         }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed to retrieve song info from Uri: $uri", e)
+                    }
+
+                    else -> {
+                        try {
+                            val context = context.applicationContext
+                            val id = MediaStore.getMediaUri(context, uri)
+                                ?.lastPathSegment?.toLongOrNull()
+                            if (id != null) {
+                                songs = listOf(resolveSongById(id, resolvedFromFile = true))
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to retrieve song info from Uri: $uri", e)
+                        }
                     }
                 }
+            } else if (uri.scheme == ContentResolver.SCHEME_FILE) {
+                val path = uri.path
+                if (path != null) {
+                    songs = listOf(songByFilePath(path, true))
+                }
             }
-        } else if (uri.scheme == ContentResolver.SCHEME_FILE) {
-            val path = uri.path
-            if (path != null) {
-                songs = listOf(songByFilePath(path, true))
+
+            if (songs.isEmpty() && uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                songs = listOfNotNull(findSongFromFileProviderUri(uri))
             }
-        }
 
-        if (songs.isEmpty() && uri.scheme == ContentResolver.SCHEME_CONTENT) {
-            songs = listOfNotNull(findSongFromFileProviderUri(uri))
-        }
+            if (songs.isEmpty()) {
+                Log.e(TAG, "Couldn't resolve songs from Uri: $uri")
+            }
 
-        if (songs.isEmpty()) {
-            Log.e(TAG, "Couldn't resolve songs from Uri: $uri")
+            songs.filter { it != Song.emptySong }
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to resolve songs from Uri: $uri", t)
+            emptyList()
         }
-
-        return songs.filter { it != Song.emptySong }
     }
 
     override suspend fun songsByMediaItems(

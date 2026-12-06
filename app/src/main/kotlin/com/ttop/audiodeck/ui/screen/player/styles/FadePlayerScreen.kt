@@ -1,0 +1,449 @@
+/*
+ * Copyright (c) 2025 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package com.ttop.audiodeck.ui.screen.player.styles
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.Player
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
+import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
+import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
+import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
+import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
+import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
+import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
+import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
+import com.ttop.audiodeck.ui.component.compose.player.rememberAnimatedSchemeColor
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+
+/**
+ * Bottom-oriented full-bleed poster player: edge-to-edge artwork dissolves seamlessly into the
+ * lower surface via a multi-stop gradient with zero card boxes and zero top controls.
+ */
+@Composable
+fun FadePlayerScreen(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    lyricsViewModel: LyricsViewModel,
+    modifier: Modifier = Modifier
+) {
+    val resources = LocalResources.current
+    val isCompact = resources.isLandscape && !resources.isTablet
+    val isGradient = state.colorScheme.mode == PlayerColorSchemeMode.VibrantGradient
+
+    val surfaceColor = rememberAnimatedSchemeColor(state.colorScheme.surface)
+    val primaryColor = rememberAnimatedSchemeColor(state.colorScheme.primary)
+    val contentColor = if (isGradient) state.colorScheme.surface else state.colorScheme.primary
+    val onContentColor = if (isGradient) state.colorScheme.primary else state.colorScheme.surface
+
+    val lowerBgModifier = if (isGradient) {
+        Modifier.background(
+            Brush.verticalGradient(
+                0f to surfaceColor,
+                0.22f to surfaceColor,
+                1f to primaryColor
+            )
+        )
+    } else {
+        Modifier.background(surfaceColor)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(surfaceColor)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                ComposeAlbumCoverPager(
+                    state = state,
+                    actions = actions,
+                    lyricsViewModel = lyricsViewModel,
+                    fullBleed = true,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                if (!state.isLyricsVisible) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.46f)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.45f to surfaceColor.copy(alpha = 0.45f),
+                                    0.80f to surfaceColor.copy(alpha = 0.88f),
+                                    1.0f to surfaceColor
+                                )
+                            )
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (isCompact) 48.dp else 76.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.32f),
+                                1f to Color.Transparent
+                            )
+                        )
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(lowerBgModifier)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .windowInsetsPadding(WindowInsets.displayCutout)
+                    .padding(
+                        start = 22.dp,
+                        end = 22.dp,
+                        top = 4.dp,
+                        bottom = if (isCompact) 8.dp else 12.dp
+                    )
+            ) {
+                FadeBottomDeck(
+                    state = state,
+                    actions = actions,
+                    contentColor = contentColor,
+                    onContentColor = onContentColor,
+                    compact = isCompact
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FadeBottomDeck(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    contentColor: Color,
+    onContentColor: Color,
+    compact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val view = LocalView.current
+    val marquee = state.enableScrollingText && state.isPanelExpanded
+    val skipAvailability = computeSkipButtonAvailability(
+        queueSize = state.queue.size,
+        currentPosition = state.currentPosition,
+        repeatMode = state.repeatMode,
+        progressMs = state.progressMs
+    )
+    val repeatIconRes = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
+        R.drawable.ic_repeat_one_24dp
+    } else {
+        R.drawable.ic_repeat_24dp
+    }
+    val repeatActive = state.repeatMode != Player.REPEAT_MODE_OFF
+    val playIconRes = if (state.isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        PlayerMarqueeText(
+            text = state.currentSong.title,
+            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = contentColor,
+            enableMarquee = marquee,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(2.dp))
+
+        PlayerMarqueeText(
+            text = state.artistLabel,
+            style = MaterialTheme.typography.bodyLarge,
+            color = contentColor.copy(alpha = 0.78f),
+            enableMarquee = marquee,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        if (state.isExtraInfoEnabled && !state.extraInfo.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            PlayerExtraInfoText(
+                extraInfo = state.extraInfo,
+                visible = true,
+                color = contentColor.copy(alpha = 0.65f),
+                enableMarquee = marquee,
+                onLongClick = actions.onOpenExtraInfoDialog,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(Modifier.height(if (compact) 10.dp else 14.dp))
+
+        PlayerWaveformSection(
+            state = state,
+            onSeekTo = actions.onSeekTo,
+            accentColor = contentColor,
+            timeColor = contentColor,
+            waveformHeight = if (compact) 42.dp else 52.dp,
+            timestampsBelow = true
+        )
+
+        Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
+
+        // Borderless secondary controls flanking a single bold filled Play/Pause button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onCycleRepeatMode()
+                }
+            ) {
+                Icon(
+                    painter = painterResource(repeatIconRes),
+                    contentDescription = stringResource(R.string.action_cycle_repeat),
+                    tint = if (repeatActive) contentColor else contentColor.copy(alpha = 0.42f),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            HoldableSkipIconButton(
+                iconRes = R.drawable.ic_previous_24dp,
+                contentDescription = stringResource(R.string.action_previous),
+                enabled = skipAvailability.canSkipPrevious,
+                containerColor = Color.Transparent,
+                contentColor = contentColor,
+                onTap = actions.onSeekToPrevious,
+                onHoldTick = actions.onSeekBackward,
+                buttonSize = if (compact) 44.dp else 48.dp,
+                iconSize = if (compact) 30.dp else 34.dp
+            )
+
+            Surface(
+                shape = CircleShape,
+                color = contentColor,
+                modifier = Modifier
+                    .size(if (compact) 58.dp else 68.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        view.performHapticFeedback()
+                        actions.onTogglePlayPause()
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(playIconRes),
+                        contentDescription = stringResource(R.string.action_play_pause),
+                        tint = onContentColor,
+                        modifier = Modifier.size(if (compact) 32.dp else 38.dp)
+                    )
+                }
+            }
+
+            HoldableSkipIconButton(
+                iconRes = R.drawable.ic_next_24dp,
+                contentDescription = stringResource(R.string.action_next),
+                enabled = skipAvailability.canSkipNext,
+                containerColor = Color.Transparent,
+                contentColor = contentColor,
+                onTap = actions.onSeekToNext,
+                onHoldTick = actions.onSeekForward,
+                buttonSize = if (compact) 44.dp else 48.dp,
+                iconSize = if (compact) 30.dp else 34.dp
+            )
+
+            IconButton(
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onToggleShuffleMode()
+                }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_shuffle_24dp),
+                    contentDescription = stringResource(R.string.action_toggle_shuffle),
+                    tint = if (state.shuffleModeEnabled) contentColor else contentColor.copy(alpha = 0.42f),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
+
+        // Clean symmetrical editorial bottom bar: circular Favorite, wide Up Next capsule, circular More
+        val bottomBarHeight = if (compact) 40.dp else 46.dp
+        val capsuleFill = contentColor.copy(alpha = 0.12f)
+        val capsuleBorder = BorderStroke(0.8.dp, contentColor.copy(alpha = 0.22f))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (state.isFavorite) contentColor else capsuleFill,
+                border = if (state.isFavorite) null else capsuleBorder,
+                modifier = Modifier
+                    .size(bottomBarHeight)
+                    .clip(CircleShape)
+                    .clickable {
+                        view.performHapticFeedback()
+                        actions.onToggleFavorite()
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(
+                            if (state.isFavorite) {
+                                R.drawable.ic_favorite_24dp
+                            } else {
+                                R.drawable.ic_favorite_outline_24dp
+                            }
+                        ),
+                        contentDescription = stringResource(
+                            if (state.isFavorite) {
+                                R.string.action_remove_from_favorites
+                            } else {
+                                R.string.action_add_to_favorites
+                            }
+                        ),
+                        tint = if (state.isFavorite) onContentColor else contentColor,
+                        modifier = Modifier.size(if (compact) 19.dp else 21.dp)
+                    )
+                }
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = capsuleFill,
+                border = capsuleBorder,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(bottomBarHeight)
+                    .clip(CircleShape)
+                    .clickable {
+                        view.performHapticFeedback()
+                        actions.onOpenQueue()
+                    }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_queue_music_24dp),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(if (compact) 17.dp else 19.dp)
+                    )
+                    Text(
+                        text = state.nextSongLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = if (compact) 12.sp else 13.sp
+                        ),
+                        fontWeight = FontWeight.Medium,
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (marquee) Modifier.basicMarquee() else Modifier
+                    )
+                }
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = capsuleFill,
+                border = capsuleBorder,
+                modifier = Modifier
+                    .size(bottomBarHeight)
+                    .clip(CircleShape)
+                    .clickable {
+                        view.performHapticFeedback()
+                        actions.onOpenOverflowMenu()
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_more_vert_24dp),
+                        contentDescription = stringResource(R.string.menu_label),
+                        tint = contentColor,
+                        modifier = Modifier.size(if (compact) 19.dp else 21.dp)
+                    )
+                }
+            }
+        }
+    }
+}

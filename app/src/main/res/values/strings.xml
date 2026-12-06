@@ -545,7 +545,10 @@
     <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
     <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck</string>
     <string name="cannot_share_this_backup">Cannot share this backup</string>
+    <string name="bento">Bento</string>
     <string name="card">Card</string>
+    <string name="dock">Dock</string>
+    <string name="fade">Fade</string>
     <string name="carousel">Carousel</string>
     <string name="cascading">Cascading</string>
     <string name="changes_saved_successfully">Changes saved successfully</string>
@@ -638,7 +641,7 @@
     <string name="guide_section_large_screens">Tablets &amp; Foldables</string>
     <string name="guide_item_dashboard_desc">Open Dashboard from the player menu for Car Mode or Desk Mode with night dim and synced lyrics, or auto-launch via Bluetooth and power triggers.</string>
     <string name="guide_item_dashboard_title">Dashboard (Car &amp; Desk Modes)</string>
-    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the full-screen player, and press and hold the next or previous buttons to scrub forward or backward.</string>
+    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer to expand the full-screen player, swipe the album cover to skip tracks, double-tap its left or right side to seek, and press and hold next or previous to scrub.</string>
     <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
     <string name="guide_item_home_screen_title">Home Screen</string>
     <string name="guide_item_home_screen_desc">Jump back into recently played tracks, Smart Mixes, Top Albums, Top Artists, and quick Search, Equalizer, or Shuffle All actions—toggleable anytime in Library settings.</string>
@@ -655,8 +658,8 @@
     <string name="guide_item_smart_playlists_desc">Browse automatically curated playlists including Never Played, Most Skipped, Forgotten Favorites, Lossless &amp; Hi-Res, Top Tracks, and History.</string>
     <string name="guide_item_tag_editors_title">Tag Editor, Batch Editing &amp; MusicBrainz</string>
     <string name="guide_item_tag_editors_desc">Edit tags and artwork for songs, albums, and artists with MusicBrainz auto-fill, or multi-select tracks to batch-update shared tags and cover art together.</string>
-    <string name="guide_item_player_styles_title">Live Player Style Previews &amp; Cover Shape</string>
-    <string name="guide_item_player_styles_desc">Preview every Now Playing style with live waveforms and interactive cover transitions, and switch between circular and rounded album art.</string>
+    <string name="guide_item_player_styles_title">Player Styles, Live Previews &amp; Cover Shape</string>
+    <string name="guide_item_player_styles_desc">Choose from Bento, Card, Classic, Dock, and Fade Now Playing styles in alphabetical live previews with interactive cover transitions, Vibrant Color or Gradient themes, and a circular/rounded cover toggle that also shapes the miniplayer.</string>
     <string name="guide_item_keyboard_shortcuts_title">Keyboard Shortcuts</string>
     <string name="guide_item_keyboard_shortcuts_desc">Control playback with a hardware keyboard: Space/K play-pause, J/L or arrows seek, N/P skip, S shuffle, R repeat, M mute, A A–B loop, Q queue, E equalizer, D dashboard, and / to search.</string>
     <string name="guide_item_app_shortcuts_title">Dynamic App Shortcuts</string>
@@ -688,8 +691,8 @@
     <string name="guide_item_nav_rail_gravity_desc">Configure navigation rail menu items to align to the top or center in tablet mode.</string>
     <string name="guide_item_two_pane_title">Two-Pane Library, Search &amp; Settings</string>
     <string name="guide_item_two_pane_desc">Browse albums, artists, playlists, genres, years, folders, search results, and settings side by side in a hinge-aware split view with active selection highlighting—or switch Search to the phone layout in Advanced settings.</string>
-    <string name="guide_item_side_queue_title">Side Queue Panel</string>
-    <string name="guide_item_side_queue_desc">Toggle a live playback queue beside the Now Playing screen and switch it between the left or right side directly from the Now Playing menu.</string>
+    <string name="guide_item_side_queue_title">Dockable Queue Panel</string>
+    <string name="guide_item_side_queue_desc">Dock a live playback queue to the Top, Right, Bottom, or Left of the Now Playing screen from the Queue Position submenu in the player menu, with a compact header bar when docked top or bottom.</string>
     <string name="select_backup_folder_required">Please select a backup folder to continue</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
@@ -1018,6 +1021,10 @@
     <string name="master_detail_select_year">Select a release year to view tracks</string>
     <string name="master_detail_select_folder">Select a folder to view tracks</string>
     <string name="master_detail_select_search_result">Select an album, artist, playlist, or genre to view details</string>
+    <string name="queue_position_title">Queue Position</string>
+    <string name="side_queue_on_top_title">Queue on Top</string>
+    <string name="side_queue_on_right_title">Queue on Right</string>
+    <string name="side_queue_on_bottom_title">Queue on Bottom</string>
     <string name="side_queue_on_left_title">Queue on Left Side</string>
     <string name="side_queue_on_left_summary">Display the playback queue on the left side of the player in tablet/foldable view</string>
     <string name="compact_search_layout_title">Use Phone Layout for Search</string>

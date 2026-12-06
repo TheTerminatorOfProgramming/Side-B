@@ -2,19 +2,6 @@
 <resources>
     <attr name="toolbarPopupTheme" format="reference"/>
 
-    <declare-styleable name="BaselineGridTextView">
-        <attr name="lineHeightMultiplierHint" format="float" />
-        <attr name="lineHeightHint" format="dimension"/>
-        <attr name="maxLinesByHeight" format="boolean" />
-        <attr name="android:textAppearance" />
-        <attr name="android:fontFamily" />
-    </declare-styleable>
-
-    <declare-styleable name="AudioDeckRoundShapeableImageView">
-        <attr name="audioDeckCornerSize" format="dimension" />
-        <attr name="circleShape" format="boolean" />
-    </declare-styleable>
-
     <declare-styleable name="IndexFastScrollRecyclerView">
         <attr name="setIndexTextSize" format="integer" />
         <attr name="setIndexbarWidth" format="float" />

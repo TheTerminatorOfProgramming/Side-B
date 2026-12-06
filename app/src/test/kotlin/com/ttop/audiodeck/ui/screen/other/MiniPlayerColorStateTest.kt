@@ -2,6 +2,7 @@ package com.ttop.audiodeck.ui.screen.other
 
 import android.content.SharedPreferences
 import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -150,6 +151,22 @@ class MiniPlayerColorStateTest {
                 defaultSurfaceColor = defaultSurface,
             )
         )
+    }
+
+    @Test
+    fun circularArtworkMatchesPlayerStyleAndRoundCoverSetting() {
+        assertTrue(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Classic, roundAlbumCover = true))
+        assertTrue(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Bento, roundAlbumCover = true))
+        assertTrue(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Dock, roundAlbumCover = true))
+
+        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Classic, roundAlbumCover = false))
+        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Bento, roundAlbumCover = false))
+        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Dock, roundAlbumCover = false))
+
+        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Card, roundAlbumCover = true))
+        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Fade, roundAlbumCover = true))
+        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Card, roundAlbumCover = false))
+        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Fade, roundAlbumCover = false))
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

@@ -63,7 +63,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.core.model.player.PlayerColorScheme.Mode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
@@ -175,21 +174,11 @@ fun CoverLyricsScreen(
     val lyricsOverAlbumArt by lyricsViewModel.lyricsOverAlbumArt.collectAsStateWithLifecycle()
 
     val nps = Preferences.nowPlayingScreen
-    val overlayCardMode = lyricsOverAlbumArt && nps.supportsCustomCornerRadius
-    val overlayFullBleedMode = lyricsOverAlbumArt && !nps.supportsCustomCornerRadius
+    val overlayCardMode = lyricsOverAlbumArt && !nps.isFullBleedArtwork
+    val overlayFullBleedMode = lyricsOverAlbumArt && nps.isFullBleedArtwork
 
-    val isSimpleVibrantGradient =
-        nps == NowPlayingScreen.Simple && playerColorScheme.mode == Mode.VibrantGradient
-    val lyricsColor = if (isSimpleVibrantGradient) {
-        playerColorScheme.surface
-    } else {
-        playerColorScheme.primary
-    }
-    val scrimBaseColor = if (isSimpleVibrantGradient) {
-        playerColorScheme.primary
-    } else {
-        playerColorScheme.surface
-    }
+    val lyricsColor = playerColorScheme.primary
+    val scrimBaseColor = playerColorScheme.surface
     val overlayScrim = remember(scrimBaseColor) {
         Brush.verticalGradient(
             colors = listOf(
@@ -221,7 +210,8 @@ fun CoverLyricsScreen(
                 },
             contentAlignment = Alignment.Center
         ) {
-            val coverSize = (minOf(maxWidth, maxHeight) - 32.dp).coerceAtLeast(0.dp)
+            val squareSize = minOf(maxWidth, maxHeight)
+            val coverSize = (squareSize - 32.dp).coerceAtLeast(0.dp)
             val contentModifier = when {
                 overlayCardMode -> Modifier
                     .size(coverSize)
@@ -230,6 +220,7 @@ fun CoverLyricsScreen(
                 overlayFullBleedMode -> Modifier
                     .fillMaxSize()
                     .background(overlayScrim)
+                !nps.isFullBleedArtwork -> Modifier.size(squareSize)
                 else -> Modifier.fillMaxSize()
             }
 

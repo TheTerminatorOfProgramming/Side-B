@@ -30,11 +30,21 @@ object WhatsNewChangelog {
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
             versionName = "3.2.0",
-            subtitle = "Compose overhaul, live player previews, and smoother playback polish",
+            subtitle = "Full Jetpack Compose overhaul, new player styles, and 4-way queue docking",
             items = listOf(
                 ChangelogItem(
+                    title = "Compose Now Playing & New Player Styles",
+                    description = "Rebuilt the Now Playing screen and Miniplayer in Jetpack Compose with new Bento, Dock, and Fade styles alongside Card and Classic, plus unified portrait and landscape layouts.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "4-Way Dockable Queue Panel",
+                    description = "Dock the playing queue to the Top, Right, Bottom, or Left of the Now Playing screen on tablets and foldables from the new Queue Position submenu, with a compact header when docked top or bottom.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
                     title = "Live Player Style Previews",
-                    description = "Preview every Now Playing style with real-time waveform seekbars, interactive cover transitions, and a quick round/rounded album art toggle.",
+                    description = "Browse styles alphabetically with real-time waveform seekbars, interactive cover transitions, and a quick round/rounded album art toggle that also shapes the Miniplayer cover.",
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
@@ -48,18 +58,23 @@ object WhatsNewChangelog {
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
+                    title = "Instant Palette Colors & Cover Swiping",
+                    description = "Prefetched track palettes update Vibrant Color and Vibrant Gradient text and controls immediately, album cover swipes change tracks right on release, and Miniplayer action buttons are larger and easier to tap.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
                     title = "Instant Cached Waveform Seekbar",
                     description = "Waveforms are now prefetched for upcoming and previous tracks with scrubbing playhead highlights and haptic feedback.",
                     category = ChangeCategory.IMPROVED,
                 ),
                 ChangelogItem(
-                    title = "Search Redesign & Two-Pane Polish",
-                    description = "Refined search experience, two-pane tablet haptics, smoother player sheet color transitions, and reduced memory usage.",
+                    title = "Search Redesign & Haptic Polish",
+                    description = "Refined search experience, two-pane tablet haptics, bottom-sheet menu haptics, smoother player sheet color transitions, and reduced memory usage.",
                     category = ChangeCategory.IMPROVED,
                 ),
                 ChangelogItem(
-                    title = "Player Theme & Background Fixes",
-                    description = "Fixed App Theme color scheme cache invalidation and improved contrast on Simple and Compact players.",
+                    title = "Player Theme, Queue State & URI Fixes",
+                    description = "Fixed App Theme color scheme cache invalidation, saved Queue Position selection state, cover lyrics overlay alignment, and external audio file URI playback handling.",
                     category = ChangeCategory.FIXED,
                 ),
             ),

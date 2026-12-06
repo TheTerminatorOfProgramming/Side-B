@@ -3,6 +3,7 @@ package com.ttop.audiodeck.ui.screen.other
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.util.MINI_PLAYER_CACHE_BG_COLOR
 import com.ttop.audiodeck.util.MINI_PLAYER_CACHE_PRIMARY_COLOR
 import com.ttop.audiodeck.util.MINI_PLAYER_CACHE_SONG_ID
@@ -34,6 +35,13 @@ internal fun resolveMiniPlayerSurfaceColor(
     } else {
         defaultSurfaceColor
     }
+}
+
+internal fun shouldUseCircularMiniPlayerArtwork(
+    screen: NowPlayingScreen,
+    roundAlbumCover: Boolean,
+): Boolean {
+    return screen.supportsCustomCornerRadius && roundAlbumCover
 }
 
 internal fun readCachedMiniPlayerPalette(

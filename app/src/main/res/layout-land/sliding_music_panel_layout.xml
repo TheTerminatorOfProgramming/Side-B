@@ -21,6 +21,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:behavior_hideable="false"
+        app:behavior_multipleScrollingChildrenSupported="true"
         app:behavior_peekHeight="0dp"
         app:enableEdgeToEdge="true"
         app:gestureInsetBottomIgnored="true"
@@ -35,8 +36,7 @@
             android:id="@+id/mini_player_container"
             android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/mini_player_height"
-            tools:layout="@layout/fragment_mini_player" />
+            android:layout_height="@dimen/mini_player_height" />
 
     </FrameLayout>
 

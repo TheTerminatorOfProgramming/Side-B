@@ -145,9 +145,14 @@ private fun NowPlayingScreenPreferenceContent(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
-    val screens = NowPlayingScreen.entries
-    val initialPage = Preferences.nowPlayingScreen.ordinal.coerceIn(0, screens.lastIndex)
+    val screens = remember(resources) {
+        NowPlayingScreen.entries.sortedWith(
+            compareBy(String.CASE_INSENSITIVE_ORDER) { resources.getString(it.titleRes) }
+        )
+    }
+    val initialPage = screens.indexOf(Preferences.nowPlayingScreen).coerceAtLeast(0)
     val pagerState = rememberPagerState(
         initialPage = initialPage,
         pageCount = { screens.size }
@@ -158,7 +163,6 @@ private fun NowPlayingScreenPreferenceContent(
     )
     val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
     val nextSong by playerViewModel.nextSongFlow.collectAsStateWithLifecycle()
-    val queueSongs by playerViewModel.queueFlow.collectAsStateWithLifecycle()
     val extraInfo by playerViewModel.extraInfoFlow.collectAsStateWithLifecycle()
     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
     val miniPlayerPalette by playerViewModel.miniPlayerPaletteFlow.collectAsStateWithLifecycle()
@@ -267,7 +271,6 @@ private fun NowPlayingScreenPreferenceContent(
             }
         }
 
-        val resources = LocalResources.current
         val isTabletDevice = resources.isTablet
         val isLandscapeDevice = resources.isLandscape
         val previewFormFactor = when {
@@ -313,7 +316,6 @@ private fun NowPlayingScreenPreferenceContent(
                     formFactor = previewFormFactor,
                     currentSong = currentSong,
                     nextSong = nextSong,
-                    queueSongs = queueSongs,
                     extraInfo = extraInfo,
                     isPlaying = isPlaying,
                     paletteColor = miniPlayerPalette,
@@ -465,7 +467,6 @@ private fun NowPlayingStyleLivePreview(
     formFactor: PreviewFormFactor,
     currentSong: Song,
     nextSong: Song,
-    queueSongs: List<Song>,
     extraInfo: String?,
     isPlaying: Boolean,
     paletteColor: PaletteColor?,
@@ -500,13 +501,11 @@ private fun NowPlayingStyleLivePreview(
     val coverShape: Shape = if (roundAlbumCover) CircleShape else RoundedCornerShape(8.dp)
     val playIconRes = if (isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
     val isCompactVertical = formFactor == PreviewFormFactor.LandscapePhone
-    val isSideBySide = formFactor != PreviewFormFactor.PortraitPhone
 
-    // Match AbsPlayerFragment.applyShadow() gradient direction per style
-    val screenBackgroundBrush = when {
-        !isGradient -> null
-        screen == NowPlayingScreen.Simple -> Brush.verticalGradient(colors = listOf(primaryColor, surfaceColor))
-        else -> Brush.verticalGradient(colors = listOf(surfaceColor, primaryColor))
+    val screenBackgroundBrush = if (isGradient) {
+        Brush.verticalGradient(colors = listOf(surfaceColor, primaryColor))
+    } else {
+        null
     }
     val screenBackgroundModifier = if (screenBackgroundBrush != null) {
         Modifier.background(screenBackgroundBrush)
@@ -700,160 +699,30 @@ private fun NowPlayingStyleLivePreview(
                 }
             }
 
-            NowPlayingScreen.Compact -> {
-                // Partial-height bottom sheet floating over the library song list, with album art + Compact controls
-                val headingColor = if (isGradient && isSideBySide) primaryColor else lowerContentColor
-                val sheetHeightFraction = when (formFactor) {
-                    PreviewFormFactor.PortraitPhone -> 0.74f
-                    PreviewFormFactor.LandscapePhone -> 0.66f
-                    PreviewFormFactor.Tablet -> 0.62f
-                }
-                Box(modifier = Modifier.fillMaxSize()) {
-                    MiniSongListBackdrop(
-                        songs = queueSongs,
-                        appSurface = appThemeScheme.surface,
-                        appPrimary = appThemeScheme.primary,
-                        showNavRail = formFactor == PreviewFormFactor.Tablet,
-                        compact = isCompactVertical
+            NowPlayingScreen.Fade -> {
+                val fadeContentColor = if (isGradient) surfaceColor else primaryColor
+                val fadeOnContentColor = if (isGradient) primaryColor else surfaceColor
+                val fadeLowerBg = if (isGradient) {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            0f to surfaceColor,
+                            0.22f to surfaceColor,
+                            1f to primaryColor
+                        )
                     )
-                    MiniPartialSheetContainer(
-                        sheetBackgroundColor = surfaceColor,
-                        sheetBackgroundBrush = screenBackgroundBrush,
-                        topBorderColor = primaryColor.copy(
-                            alpha = if (schemeMode == PlayerColorSchemeMode.AppTheme) 0.42f else 0.22f
-                        ),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .fillMaxHeight(sheetHeightFraction)
-                    ) {
-                        if (isSideBySide) {
-                            // Tablet & landscape: bottom sheet with rounded 1:1 cover on left + Compact controls on right
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                MiniTransitionArtwork(
-                                    currentModel = artworkModel,
-                                    nextModel = nextArtworkModel,
-                                    transition = selectedTransition,
-                                    triggerTick = transitionPreviewTick,
-                                    accentColor = primaryColor,
-                                    surfaceColor = surfaceColor,
-                                    shape = coverShape,
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .aspectRatio(1f)
-                                )
-                                MiniCompactFullControlsColumn(
-                                    songTitle = songTitle,
-                                    songArtist = songArtist,
-                                    nextTrackLabel = nextTrackLabel,
-                                    infoLabel = infoLabel,
-                                    playIconRes = playIconRes,
-                                    waveformPreview = waveformPreview,
-                                    headingColor = headingColor,
-                                    controlsBg = lowerContentColor,
-                                    controlsFg = lowerOnContentColor,
-                                    compact = true,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                )
-                            }
-                        } else {
-                            // Portrait phone: bottom sheet over song list with rounded 1:1 album cover on top + Compact controls below
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    MiniTransitionArtwork(
-                                        currentModel = artworkModel,
-                                        nextModel = nextArtworkModel,
-                                        transition = selectedTransition,
-                                        triggerTick = transitionPreviewTick,
-                                        accentColor = primaryColor,
-                                        surfaceColor = surfaceColor,
-                                        shape = coverShape,
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .aspectRatio(1f)
-                                    )
-                                }
-                                MiniCompactFullControlsColumn(
-                                    songTitle = songTitle,
-                                    songArtist = songArtist,
-                                    nextTrackLabel = nextTrackLabel,
-                                    infoLabel = infoLabel,
-                                    playIconRes = playIconRes,
-                                    waveformPreview = waveformPreview,
-                                    headingColor = headingColor,
-                                    controlsBg = lowerContentColor,
-                                    controlsFg = lowerOnContentColor,
-                                    compact = true,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 7.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            NowPlayingScreen.Full -> {
-                if (isSideBySide) {
-                    // layout-land & layout-sw600dp: 50/50 split — edge-to-edge full-bleed art left, controls right
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(surfaceColor)
-                    ) {
-                        MiniTransitionArtwork(
-                            currentModel = artworkModel,
-                            nextModel = nextArtworkModel,
-                            transition = selectedTransition,
-                            triggerTick = transitionPreviewTick,
-                            accentColor = primaryColor,
-                            surfaceColor = surfaceColor,
-                            shape = RoundedCornerShape(0.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                        MiniCompactFullControlsColumn(
-                            songTitle = songTitle,
-                            songArtist = songArtist,
-                            nextTrackLabel = nextTrackLabel,
-                            infoLabel = infoLabel,
-                            playIconRes = playIconRes,
-                            waveformPreview = waveformPreview,
-                            headingColor = primaryColor,
-                            controlsBg = primaryColor,
-                            controlsFg = surfaceColor,
-                            compact = isCompactVertical,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
-                        )
-                    }
                 } else {
-                    // Portrait phone: full-bleed edge-to-edge art on top (zero corner radius), themed controls panel below
-                    Column(
+                    Modifier.background(surfaceColor)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(surfaceColor)
+                ) {
+                    Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(surfaceColor)
+                            .weight(1f)
+                            .fillMaxWidth()
                     ) {
                         MiniTransitionArtwork(
                             currentModel = artworkModel,
@@ -863,163 +732,151 @@ private fun NowPlayingStyleLivePreview(
                             accentColor = primaryColor,
                             surfaceColor = surfaceColor,
                             shape = RoundedCornerShape(0.dp),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
+                                .fillMaxHeight(0.48f)
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.0f to Color.Transparent,
+                                        0.45f to surfaceColor.copy(alpha = 0.45f),
+                                        0.80f to surfaceColor.copy(alpha = 0.88f),
+                                        1.0f to surfaceColor
+                                    )
+                                )
                         )
-                        MiniCompactFullControlsColumn(
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(fadeLowerBg)
+                            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 6.dp)
+                    ) {
+                        MiniFadeBottomDeck(
                             songTitle = songTitle,
                             songArtist = songArtist,
                             nextTrackLabel = nextTrackLabel,
-                            infoLabel = infoLabel,
                             playIconRes = playIconRes,
                             waveformPreview = waveformPreview,
-                            headingColor = primaryColor,
-                            controlsBg = primaryColor,
-                            controlsFg = surfaceColor,
-                            compact = false,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 7.dp, vertical = 6.dp)
+                            contentColor = fadeContentColor,
+                            onContentColor = fadeOnContentColor,
+                            compact = formFactor != PreviewFormFactor.PortraitPhone
                         )
                     }
                 }
             }
 
-            NowPlayingScreen.Simple -> {
-                // Partial-height bottom sheet floating over the library song list, with Simple controls + album art
-                // In Simple + VibrantGradient, gradient goes TOP(primary) -> BOTTOM(surface)
-                val simpleTopContent = if (isGradient) surfaceColor else primaryColor
-                val simpleTopOnContent = if (isGradient) primaryColor else surfaceColor
-                val sheetHeightFraction = when (formFactor) {
-                    PreviewFormFactor.PortraitPhone -> 0.74f
-                    PreviewFormFactor.LandscapePhone -> 0.64f
-                    PreviewFormFactor.Tablet -> 0.60f
+            NowPlayingScreen.Bento -> {
+                val tileFill = lowerContentColor.copy(alpha = if (isGradient) 0.18f else 0.12f)
+                val tileBorder = BorderStroke(0.7.dp, lowerContentColor.copy(alpha = if (isGradient) 0.34f else 0.24f))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(screenBackgroundModifier)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(horizontal = 12.dp, vertical = if (isCompactVertical) 4.dp else 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MiniTransitionArtwork(
+                            currentModel = artworkModel,
+                            nextModel = nextArtworkModel,
+                            transition = selectedTransition,
+                            triggerTick = transitionPreviewTick,
+                            accentColor = primaryColor,
+                            surfaceColor = surfaceColor,
+                            shape = coverShape,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .aspectRatio(1f)
+                        )
+                    }
+                    MiniBentoTileDeck(
+                        songTitle = songTitle,
+                        songArtist = songArtist,
+                        nextTrackLabel = nextTrackLabel,
+                        playIconRes = playIconRes,
+                        waveformPreview = waveformPreview,
+                        accentColor = lowerContentColor,
+                        onAccentColor = lowerOnContentColor,
+                        tileFill = tileFill,
+                        tileBorder = tileBorder,
+                        compact = formFactor != PreviewFormFactor.PortraitPhone,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = if (isCompactVertical) 4.dp else 6.dp)
+                    )
+                }
+            }
+
+            NowPlayingScreen.Dock -> {
+                val trayColor = if (isGradient) primaryColor else surfaceColor
+                val trayContentColor = if (isGradient) surfaceColor else primaryColor
+                val fabBg = if (isGradient) surfaceColor else primaryColor
+                val fabFg = if (isGradient) primaryColor else surfaceColor
+                val trayBorder = BorderStroke(0.7.dp, trayContentColor.copy(alpha = 0.22f))
+                val stageBackdrop = if (isGradient) {
+                    Brush.verticalGradient(
+                        0f to surfaceColor,
+                        0.55f to surfaceColor,
+                        1f to primaryColor.copy(alpha = 0.35f)
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        0f to primaryColor.copy(alpha = 0.14f),
+                        1f to primaryColor.copy(alpha = 0.06f)
+                    )
                 }
 
-                Box(modifier = Modifier.fillMaxSize()) {
-                    MiniSongListBackdrop(
-                        songs = queueSongs,
-                        appSurface = appThemeScheme.surface,
-                        appPrimary = appThemeScheme.primary,
-                        showNavRail = formFactor == PreviewFormFactor.Tablet,
-                        compact = isCompactVertical
-                    )
-                    MiniPartialSheetContainer(
-                        sheetBackgroundColor = surfaceColor,
-                        sheetBackgroundBrush = screenBackgroundBrush,
-                        topBorderColor = if (isGradient) {
-                            surfaceColor.copy(alpha = 0.24f)
-                        } else {
-                            primaryColor.copy(
-                                alpha = if (schemeMode == PlayerColorSchemeMode.AppTheme) 0.42f else 0.22f
-                            )
-                        },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .fillMaxHeight(sheetHeightFraction)
-                    ) {
-                        if (isSideBySide) {
-                            // Tablet & landscape: bottom sheet with rounded 1:1 cover on left + Simple controls, Next pill, toolbar on right
-                            Row(
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(surfaceColor)
+                        .background(stageBackdrop)
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .padding(horizontal = 12.dp, vertical = if (isCompactVertical) 4.dp else 7.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MiniTransitionArtwork(
+                                currentModel = artworkModel,
+                                nextModel = nextArtworkModel,
+                                transition = selectedTransition,
+                                triggerTick = transitionPreviewTick,
+                                accentColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                shape = coverShape,
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                MiniTransitionArtwork(
-                                    currentModel = artworkModel,
-                                    nextModel = nextArtworkModel,
-                                    transition = selectedTransition,
-                                    triggerTick = transitionPreviewTick,
-                                    accentColor = primaryColor,
-                                    surfaceColor = surfaceColor,
-                                    shape = coverShape,
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .aspectRatio(1f)
-                                )
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    MiniSimpleControlsColumn(
-                                        songTitle = songTitle,
-                                        songArtist = songArtist,
-                                        infoLabel = infoLabel,
-                                        waveformPreview = waveformPreview,
-                                        contentColor = simpleTopContent,
-                                        onContentColor = simpleTopOnContent,
-                                        compact = true
-                                    )
-                                    MiniNextSongPill(
-                                        text = nextTrackLabel,
-                                        containerColor = primaryColor,
-                                        contentColor = surfaceColor,
-                                        compact = true
-                                    )
-                                    MiniBottomToolbar(
-                                        iconColor = primaryColor,
-                                        compact = true
-                                    )
-                                }
-                            }
-                        } else {
-                            // Portrait phone: bottom sheet over song list (TOP controls -> MIDDLE 1:1 rounded album cover -> Next pill -> bottom toolbar)
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                MiniSimpleControlsColumn(
-                                    songTitle = songTitle,
-                                    songArtist = songArtist,
-                                    infoLabel = infoLabel,
-                                    waveformPreview = waveformPreview,
-                                    contentColor = simpleTopContent,
-                                    onContentColor = simpleTopOnContent,
-                                    compact = true,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 2.dp)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    MiniTransitionArtwork(
-                                        currentModel = artworkModel,
-                                        nextModel = nextArtworkModel,
-                                        transition = selectedTransition,
-                                        triggerTick = transitionPreviewTick,
-                                        accentColor = primaryColor,
-                                        surfaceColor = surfaceColor,
-                                        shape = coverShape,
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .aspectRatio(1f)
-                                    )
-                                }
-                                MiniNextSongPill(
-                                    text = nextTrackLabel,
-                                    containerColor = primaryColor,
-                                    contentColor = surfaceColor,
-                                    compact = true,
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                                MiniBottomToolbar(
-                                    iconColor = primaryColor,
-                                    compact = true
-                                )
-                            }
+                                    .fillMaxHeight()
+                                    .aspectRatio(1f)
+                            )
                         }
+                        MiniDockControlTray(
+                            songTitle = songTitle,
+                            songArtist = songArtist,
+                            nextTrackLabel = nextTrackLabel,
+                            playIconRes = playIconRes,
+                            waveformPreview = waveformPreview,
+                            trayColor = trayColor,
+                            trayContentColor = trayContentColor,
+                            fabBg = fabBg,
+                            fabFg = fabFg,
+                            trayBorder = trayBorder,
+                            sheetShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+                            compact = formFactor != PreviewFormFactor.PortraitPhone,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -1231,221 +1088,601 @@ private fun MiniTransitionArtwork(
     }
 }
 
-/**
- * Top-rounded partial-height sheet container mirroring `AbsPlayerFragment.applyPartialSheetBackground`:
- * uses a curved top-edge hairline border so the sheet remains clearly separated from the
- * underlying song list even when both share the exact same App Theme surface color.
- */
 @Composable
-private fun MiniPartialSheetContainer(
-    sheetBackgroundColor: Color,
-    sheetBackgroundBrush: Brush?,
-    topBorderColor: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+private fun MiniWaveformWithTimesBelow(
+    waveformPreview: MiniWaveformPreviewData,
+    accent: Color,
+    textColor: Color,
+    compact: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    val sheetShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
-    val fillModifier = if (sheetBackgroundBrush != null) {
-        Modifier.background(sheetBackgroundBrush)
-    } else {
-        Modifier.background(sheetBackgroundColor)
-    }
-    Box(
-        modifier = modifier
-            .clip(sheetShape)
-            .background(topBorderColor)
-            .padding(top = 1.5.dp)
-            .clip(sheetShape)
-            .then(fillModifier)
+    val heights = waveformPreview.bars
+    val playedCount = (waveformPreview.progressFraction * heights.size).roundToInt()
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(1.5.dp)
     ) {
-        content()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compact) 8.dp else 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            heights.forEachIndexed { idx, h ->
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .fillMaxHeight(h)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(if (idx < playedCount) accent else accent.copy(alpha = 0.28f))
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = waveformPreview.elapsedLabel,
+                color = textColor.copy(alpha = 0.78f),
+                fontSize = if (compact) 4.5.sp else 5.sp,
+                lineHeight = 5.5.sp,
+                maxLines = 1
+            )
+            Text(
+                text = waveformPreview.durationLabel,
+                color = textColor.copy(alpha = 0.78f),
+                fontSize = if (compact) 4.5.sp else 5.sp,
+                lineHeight = 5.5.sp,
+                maxLines = 1
+            )
+        }
     }
 }
 
-/**
- * Miniature library song list rendered behind half-height [NowPlayingScreen.Compact] and
- * [NowPlayingScreen.Simple] bottom sheets to convey their partial-screen height.
- */
 @Composable
-private fun MiniSongListBackdrop(
-    songs: List<Song>,
-    appSurface: Color,
-    appPrimary: Color,
-    showNavRail: Boolean,
-    compact: Boolean
+private fun MiniFadeBottomDeck(
+    songTitle: String,
+    songArtist: String,
+    nextTrackLabel: String,
+    playIconRes: Int,
+    waveformPreview: MiniWaveformPreviewData,
+    contentColor: Color,
+    onContentColor: Color,
+    compact: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    val previewSongs = remember(songs) { songs.take(7) }
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(appSurface)
+    val smallIcon = if (compact) 7.5.dp else 9.dp
+    val skipIcon = if (compact) 9.5.dp else 11.dp
+    val playBtn = if (compact) 17.dp else 21.dp
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.5.dp)
     ) {
-        if (showNavRail) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = songTitle,
+                color = contentColor,
+                fontSize = if (compact) 8.sp else 9.sp,
+                lineHeight = if (compact) 9.5.sp else 10.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = songArtist,
+                color = contentColor.copy(alpha = 0.76f),
+                fontSize = if (compact) 6.sp else 6.5.sp,
+                lineHeight = if (compact) 7.sp else 8.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        MiniWaveformWithTimesBelow(
+            waveformPreview = waveformPreview,
+            accent = contentColor,
+            textColor = contentColor,
+            compact = compact
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_repeat_24dp),
+                contentDescription = null,
+                tint = contentColor.copy(alpha = 0.6f),
+                modifier = Modifier.size(smallIcon)
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_previous_24dp),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(skipIcon)
+            )
+            MiniCircleIconButton(
+                iconRes = playIconRes,
+                containerColor = contentColor,
+                iconTint = onContentColor,
+                buttonSize = playBtn,
+                iconSize = playBtn * 0.56f
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_next_24dp),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(skipIcon)
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_shuffle_24dp),
+                contentDescription = null,
+                tint = contentColor.copy(alpha = 0.6f),
+                modifier = Modifier.size(smallIcon)
+            )
+        }
+
+        val pillHeight = if (compact) 13.dp else 15.dp
+        val pillFill = contentColor.copy(alpha = 0.14f)
+        val pillBorder = BorderStroke(0.6.dp, contentColor.copy(alpha = 0.24f))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = pillFill,
+                border = pillBorder,
+                modifier = Modifier.size(pillHeight)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_favorite_outline_24dp),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(pillHeight * 0.52f)
+                    )
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = pillFill,
+                border = pillBorder,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(pillHeight)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_queue_music_24dp),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(pillHeight * 0.48f)
+                    )
+                    Text(
+                        text = nextTrackLabel,
+                        color = contentColor,
+                        fontSize = if (compact) 4.8.sp else 5.2.sp,
+                        lineHeight = 6.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = pillFill,
+                border = pillBorder,
+                modifier = Modifier.size(pillHeight)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_more_vert_24dp),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(pillHeight * 0.52f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniBentoTileDeck(
+    songTitle: String,
+    songArtist: String,
+    nextTrackLabel: String,
+    playIconRes: Int,
+    waveformPreview: MiniWaveformPreviewData,
+    accentColor: Color,
+    onAccentColor: Color,
+    tileFill: Color,
+    tileBorder: BorderStroke,
+    compact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val gap = if (compact) 2.dp else 3.dp
+    val padHeight = if (compact) 15.dp else 18.dp
+    val dockTileSize = if (compact) 14.dp else 17.dp
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(gap, Alignment.Bottom)
+    ) {
+        // Tile 1: Info & Waveform module
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = tileFill,
+            border = tileBorder,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(
                 modifier = Modifier
-                    .width(20.dp)
-                    .fillMaxHeight()
-                    .background(appPrimary.copy(alpha = 0.08f))
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 5.dp, vertical = if (compact) 3.5.dp else 4.5.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                listOf(
-                    R.drawable.ic_music_note_24dp,
-                    R.drawable.ic_album_24dp,
-                    R.drawable.ic_artist_24dp,
-                    R.drawable.ic_playlist_play_24dp
-                ).forEachIndexed { idx, iconRes ->
-                    Box(
-                        modifier = Modifier
-                            .size(13.dp)
-                            .clip(CircleShape)
-                            .background(if (idx == 0) appPrimary.copy(alpha = 0.22f) else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(iconRes),
-                            contentDescription = null,
-                            tint = appPrimary.copy(alpha = if (idx == 0) 0.9f else 0.45f),
-                            modifier = Modifier.size(8.dp)
-                        )
-                    }
+                Text(
+                    text = songTitle,
+                    color = accentColor,
+                    fontSize = if (compact) 7.sp else 8.sp,
+                    lineHeight = if (compact) 8.5.sp else 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = songArtist,
+                    color = accentColor.copy(alpha = 0.76f),
+                    fontSize = if (compact) 5.5.sp else 6.sp,
+                    lineHeight = if (compact) 6.5.sp else 7.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                MiniWaveformWithTimes(
+                    waveformPreview = waveformPreview,
+                    accent = accentColor,
+                    textColor = accentColor,
+                    compact = compact
+                )
+            }
+        }
+
+        // Tile 2: Segmented 5-pad transport bar (Repeat, Prev, Play/Pause, Next, Shuffle)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tileFill,
+                border = tileBorder,
+                modifier = Modifier
+                    .weight(0.85f)
+                    .height(padHeight)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_repeat_24dp),
+                        contentDescription = null,
+                        tint = accentColor.copy(alpha = 0.72f),
+                        modifier = Modifier.size(padHeight * 0.44f)
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tileFill,
+                border = tileBorder,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(padHeight)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_previous_24dp),
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(padHeight * 0.50f)
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(7.dp),
+                color = accentColor,
+                modifier = Modifier
+                    .weight(1.45f)
+                    .height(padHeight)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(playIconRes),
+                        contentDescription = null,
+                        tint = onAccentColor,
+                        modifier = Modifier.size(padHeight * 0.58f)
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tileFill,
+                border = tileBorder,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(padHeight)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_next_24dp),
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(padHeight * 0.50f)
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tileFill,
+                border = tileBorder,
+                modifier = Modifier
+                    .weight(0.85f)
+                    .height(padHeight)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_shuffle_24dp),
+                        contentDescription = null,
+                        tint = accentColor.copy(alpha = 0.72f),
+                        modifier = Modifier.size(padHeight * 0.44f)
+                    )
                 }
             }
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+        // Tile 3: Symmetrical bottom dock with prominent centered Queue tile
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Miniature Songs screen header bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tileFill,
+                border = tileBorder,
+                modifier = Modifier.size(dockTileSize)
             ) {
-                Text(
-                    text = stringResource(R.string.songs_label),
-                    color = appPrimary,
-                    fontSize = if (compact) 7.sp else 8.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_search_24dp),
+                        painter = painterResource(R.drawable.ic_favorite_outline_24dp),
                         contentDescription = null,
-                        tint = appPrimary.copy(alpha = 0.7f),
-                        modifier = Modifier.size(if (compact) 7.5.dp else 8.5.dp)
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.ic_more_vert_24dp),
-                        contentDescription = null,
-                        tint = appPrimary.copy(alpha = 0.7f),
-                        modifier = Modifier.size(if (compact) 7.5.dp else 8.5.dp)
+                        tint = accentColor,
+                        modifier = Modifier.size(dockTileSize * 0.52f)
                     )
                 }
             }
-
-            Box(
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tileFill,
+                border = tileBorder,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(0.5.dp)
-                    .background(appPrimary.copy(alpha = 0.12f))
-            )
-
-            // Song rows (live queue tracks when available, otherwise clean placeholder tracks)
-            val rowThumbSize = if (compact) 14.dp else 18.dp
-            val rowSpacing = if (compact) 3.dp else 5.dp
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 7.dp, vertical = if (compact) 3.dp else 5.dp),
-                verticalArrangement = Arrangement.spacedBy(rowSpacing)
+                    .weight(1f)
+                    .height(dockTileSize)
             ) {
-                val itemCount = if (previewSongs.isNotEmpty()) previewSongs.size else 6
-                repeat(itemCount) { index ->
-                    val song = previewSongs.getOrNull(index)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        if (song != null) {
-                            MediaImage(
-                                model = song,
-                                modifier = Modifier
-                                    .size(rowThumbSize)
-                                    .clip(RoundedCornerShape(3.5.dp))
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = song.title,
-                                    color = appPrimary.copy(alpha = 0.88f),
-                                    fontSize = if (compact) 5.5.sp else 6.5.sp,
-                                    lineHeight = if (compact) 6.5.sp else 7.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = song.artistName,
-                                    color = appPrimary.copy(alpha = 0.55f),
-                                    fontSize = if (compact) 4.5.sp else 5.sp,
-                                    lineHeight = if (compact) 5.5.sp else 6.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(rowThumbSize)
-                                    .clip(RoundedCornerShape(3.5.dp))
-                                    .background(appPrimary.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_music_note_24dp),
-                                    contentDescription = null,
-                                    tint = appPrimary.copy(alpha = 0.5f),
-                                    modifier = Modifier.size(rowThumbSize * 0.55f)
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(if (index % 2 == 0) 0.78f else 0.62f)
-                                        .height(if (compact) 3.5.dp else 4.5.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(appPrimary.copy(alpha = 0.28f))
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(if (index % 2 == 0) 0.48f else 0.40f)
-                                        .height(if (compact) 2.5.dp else 3.dp)
-                                        .clip(RoundedCornerShape(1.5.dp))
-                                        .background(appPrimary.copy(alpha = 0.16f))
-                                )
-                            }
-                        }
+                Row(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_queue_music_24dp),
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(dockTileSize * 0.48f)
+                    )
+                    Text(
+                        text = nextTrackLabel,
+                        color = accentColor,
+                        fontSize = if (compact) 5.sp else 5.5.sp,
+                        lineHeight = 6.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tileFill,
+                border = tileBorder,
+                modifier = Modifier.size(dockTileSize)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_more_vert_24dp),
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(dockTileSize * 0.52f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniDockControlTray(
+    songTitle: String,
+    songArtist: String,
+    nextTrackLabel: String,
+    playIconRes: Int,
+    waveformPreview: MiniWaveformPreviewData,
+    trayColor: Color,
+    trayContentColor: Color,
+    fabBg: Color,
+    fabFg: Color,
+    trayBorder: BorderStroke,
+    sheetShape: RoundedCornerShape,
+    compact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val playBtnSize = if (compact) 16.dp else 19.dp
+    val smallIcon = if (compact) 7.5.dp else 8.5.dp
+    val medIcon = if (compact) 9.dp else 10.5.dp
+
+    Surface(
+        shape = sheetShape,
+        color = trayColor,
+        border = trayBorder,
+        shadowElevation = 3.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = 7.dp,
+                    end = 7.dp,
+                    top = if (compact) 5.dp else 7.dp,
+                    bottom = if (compact) 4.dp else 6.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp, Alignment.Bottom)
+        ) {
+            // Header row: Track info left, Favorite squircle right
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = songTitle,
+                        color = trayContentColor,
+                        fontSize = if (compact) 7.5.sp else 8.5.sp,
+                        lineHeight = if (compact) 9.sp else 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = songArtist,
+                        color = trayContentColor.copy(alpha = 0.76f),
+                        fontSize = if (compact) 5.5.sp else 6.sp,
+                        lineHeight = if (compact) 6.5.sp else 7.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = trayContentColor.copy(alpha = 0.14f),
+                    modifier = Modifier.size(if (compact) 12.dp else 14.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_more_vert_24dp),
+                            painter = painterResource(R.drawable.ic_favorite_outline_24dp),
                             contentDescription = null,
-                            tint = appPrimary.copy(alpha = 0.4f),
-                            modifier = Modifier.size(if (compact) 6.dp else 7.dp)
+                            tint = trayContentColor,
+                            modifier = Modifier.size(if (compact) 7.dp else 8.dp)
                         )
                     }
                 }
+            }
+
+            MiniWaveformWithTimesBelow(
+                waveformPreview = waveformPreview,
+                accent = trayContentColor,
+                textColor = trayContentColor,
+                compact = compact
+            )
+
+            // 5-action transport row with Play/Pause squircle centered between Previous and Next
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_repeat_24dp),
+                    contentDescription = null,
+                    tint = trayContentColor.copy(alpha = 0.6f),
+                    modifier = Modifier.size(smallIcon)
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_previous_24dp),
+                    contentDescription = null,
+                    tint = trayContentColor,
+                    modifier = Modifier.size(medIcon)
+                )
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = fabBg,
+                    modifier = Modifier.size(playBtnSize)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(playIconRes),
+                            contentDescription = null,
+                            tint = fabFg,
+                            modifier = Modifier.size(playBtnSize * 0.58f)
+                        )
+                    }
+                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_next_24dp),
+                    contentDescription = null,
+                    tint = trayContentColor,
+                    modifier = Modifier.size(medIcon)
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_shuffle_24dp),
+                    contentDescription = null,
+                    tint = trayContentColor.copy(alpha = 0.6f),
+                    modifier = Modifier.size(smallIcon)
+                )
+            }
+
+            // Symmetrical footer: Sound Settings, Queue pill, Overflow
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_volume_up_24dp),
+                    contentDescription = null,
+                    tint = trayContentColor,
+                    modifier = Modifier.size(smallIcon)
+                )
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    MiniNextSongPill(
+                        text = nextTrackLabel,
+                        containerColor = trayContentColor.copy(alpha = 0.16f),
+                        contentColor = trayContentColor,
+                        compact = true
+                    )
+                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert_24dp),
+                    contentDescription = null,
+                    tint = trayContentColor,
+                    modifier = Modifier.size(smallIcon)
+                )
             }
         }
     }
@@ -1675,90 +1912,6 @@ private fun MiniNextSongPill(
 }
 
 @Composable
-private fun MiniCompactFullControlsColumn(
-    songTitle: String,
-    songArtist: String,
-    nextTrackLabel: String,
-    infoLabel: String,
-    playIconRes: Int,
-    waveformPreview: MiniWaveformPreviewData,
-    headingColor: Color,
-    controlsBg: Color,
-    controlsFg: Color,
-    compact: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)
-        ) {
-            MiniTitleWithSideActions(
-                title = songTitle,
-                artist = songArtist,
-                contentColor = headingColor,
-                compact = compact
-            )
-            MiniWaveformWithTimes(
-                waveformPreview = waveformPreview,
-                accent = controlsBg,
-                textColor = controlsBg,
-                compact = compact
-            )
-            MiniFiveButtonTransportRow(
-                buttonBg = controlsBg,
-                buttonFg = controlsFg,
-                playIconRes = playIconRes,
-                compact = compact
-            )
-            MiniExtraInfoText(
-                text = infoLabel,
-                color = controlsBg
-            )
-            MiniNextSongPill(
-                text = nextTrackLabel,
-                containerColor = controlsBg,
-                contentColor = controlsFg,
-                compact = compact
-            )
-        }
-        // Bottom 3-icon bar unique to Compact & Full (Sound, Style, Sleep Timer)
-        val iconSize = if (compact) 8.dp else 9.5.dp
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = if (compact) 2.dp else 4.dp, start = 4.dp, end = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_volume_up_24dp),
-                contentDescription = null,
-                tint = controlsBg,
-                modifier = Modifier.size(iconSize)
-            )
-            Icon(
-                painter = painterResource(R.drawable.ic_settings_applications_24dp),
-                contentDescription = null,
-                tint = controlsBg,
-                modifier = Modifier.size(iconSize)
-            )
-            Icon(
-                painter = painterResource(R.drawable.ic_timer_24dp),
-                contentDescription = null,
-                tint = controlsBg,
-                modifier = Modifier.size(iconSize)
-            )
-        }
-    }
-}
-
-@Composable
 private fun MiniClassicControlsColumn(
     songTitle: String,
     songArtist: String,
@@ -1819,75 +1972,6 @@ private fun MiniClassicControlsColumn(
             playIconRes = playIconRes,
             compact = compact
         )
-    }
-}
-
-@Composable
-private fun MiniSimpleControlsColumn(
-    songTitle: String,
-    songArtist: String,
-    infoLabel: String,
-    waveformPreview: MiniWaveformPreviewData,
-    contentColor: Color,
-    onContentColor: Color,
-    compact: Boolean,
-    modifier: Modifier = Modifier
-) {
-    // Simple has Title, Artist, Info, Waveform, and ONLY Repeat + Shuffle buttons (no play/skip buttons)
-    val btnSize = if (compact) 11.dp else 13.dp
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 2.5.dp else 3.5.dp)
-    ) {
-        Text(
-            text = songTitle,
-            color = contentColor,
-            fontSize = if (compact) 7.5.sp else 8.5.sp,
-            lineHeight = if (compact) 9.sp else 10.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = songArtist,
-            color = contentColor.copy(alpha = 0.78f),
-            fontSize = if (compact) 6.sp else 6.5.sp,
-            lineHeight = if (compact) 7.sp else 8.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-        MiniExtraInfoText(
-            text = infoLabel,
-            color = contentColor
-        )
-        MiniWaveformWithTimes(
-            waveformPreview = waveformPreview,
-            accent = contentColor,
-            textColor = contentColor,
-            compact = compact
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MiniCircleIconButton(
-                iconRes = R.drawable.ic_repeat_24dp,
-                containerColor = contentColor,
-                iconTint = onContentColor.copy(alpha = 0.75f),
-                buttonSize = btnSize,
-                iconSize = btnSize * 0.58f
-            )
-            MiniCircleIconButton(
-                iconRes = R.drawable.ic_shuffle_24dp,
-                containerColor = contentColor,
-                iconTint = onContentColor.copy(alpha = 0.75f),
-                buttonSize = btnSize,
-                iconSize = btnSize * 0.58f
-            )
-        }
     }
 }
 
@@ -1955,6 +2039,11 @@ private fun <T> PreferenceScrollableSelector(
     ) {
         items(items) { item ->
             val isSelected = item == selectedItem
+            val containerColor = if (isSelected) {
+                playerColorScheme.primary
+            } else {
+                playerColorScheme.primary.copy(alpha = 0.2f)
+            }
             OutlinedCard(
                 border = BorderStroke(
                     width = if (isSelected) 2.dp else 0.dp,
@@ -1962,7 +2051,8 @@ private fun <T> PreferenceScrollableSelector(
                 ),
                 shape = RoundedCornerShape(8.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isSelected) playerColorScheme.primary else playerColorScheme.primary.copy(alpha = 0.2f)
+                    containerColor = containerColor,
+                    disabledContainerColor = containerColor
                 ),
                 onClick = { if (enabled) onItemSelected(item) },
                 enabled = enabled

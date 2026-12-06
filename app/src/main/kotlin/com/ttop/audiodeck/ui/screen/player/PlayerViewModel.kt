@@ -402,9 +402,13 @@ class PlayerViewModel(
 
     fun playSongAt(newPosition: Int) {
         mediaController?.let { controller ->
-            if (controller.playbackState == Player.STATE_READY) {
-                if (!controller.currentTimeline.isEmpty) {
-                    controller.seekToDefaultPosition(position.getIndexForPosition(newPosition))
+            if (!controller.currentTimeline.isEmpty) {
+                val timelineIndex = position.getIndexForPosition(newPosition)
+                if (timelineIndex != C.INDEX_UNSET) {
+                    if (controller.playbackState == Player.STATE_IDLE) {
+                        controller.prepare()
+                    }
+                    controller.seekToDefaultPosition(timelineIndex)
                 }
             }
         }
@@ -705,10 +709,10 @@ class PlayerViewModel(
         context: Context,
         mode: PlayerColorScheme.Mode,
         color: PaletteColor
-    ) = viewModelScope.launch(Dispatchers.Default) {
+    ) {
         val currentScheme = colorScheme.mode.takeIf { it == PlayerColorSchemeMode.AppTheme }
         if (currentScheme == mode && colorScheme.appThemeToken.isValid(context))
-            return@launch
+            return
 
         val result = runCatching {
             PlayerColorScheme.autoColorScheme(context, color, mode)

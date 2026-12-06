@@ -1,0 +1,1050 @@
+/*
+ * Copyright (c) 2025 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package com.ttop.audiodeck.ui.screen.player
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.util.LruCache
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.unit.Velocity
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.DeviceInfo
+import androidx.mediarouter.app.MediaRouteChooserDialog
+import androidx.mediarouter.app.MediaRouteControllerDialog
+import androidx.mediarouter.media.MediaControlIntent
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import com.google.android.gms.cast.framework.CastContext
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.MediaEventBus
+import com.ttop.audiodeck.core.model.MediaEvent
+import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.action.NowPlayingAction
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.data.local.EditTarget
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
+import com.ttop.audiodeck.data.repository.LyricsRepository
+import com.ttop.audiodeck.extensions.currentFragment
+import com.ttop.audiodeck.extensions.keepScreenOn
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.durationStr
+import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
+import com.ttop.audiodeck.extensions.navigation.findActivityNavController
+import com.ttop.audiodeck.extensions.navigation.songDetailArgs
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.core.palette.PaletteProcessor
+import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
+import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
+import com.ttop.audiodeck.ui.component.base.goToAlbum
+import com.ttop.audiodeck.ui.component.base.goToArtist
+import com.ttop.audiodeck.ui.component.base.goToDestination
+import com.ttop.audiodeck.ui.component.base.goToGenre
+import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
+import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
+import com.ttop.audiodeck.ui.component.menu.onSongMenu
+import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPreferenceDialog
+import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingScreenPreferenceDialog
+import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragment
+import com.ttop.audiodeck.ui.screen.equalizer.EqualizerFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsUiState
+import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.player.styles.BentoPlayerScreen
+import com.ttop.audiodeck.ui.screen.player.styles.CardPlayerScreen
+import com.ttop.audiodeck.ui.screen.player.styles.ClassicPlayerScreen
+import com.ttop.audiodeck.ui.screen.player.styles.DockPlayerScreen
+import com.ttop.audiodeck.ui.screen.player.styles.FadePlayerScreen
+import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
+import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
+import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
+import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
+import com.ttop.audiodeck.util.EXTRA_INFO
+import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
+import com.ttop.audiodeck.util.LYRICS_ON_COVER
+import com.ttop.audiodeck.util.LYRICS_OVER_ALBUM_ART
+import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
+import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
+import com.ttop.audiodeck.util.UNIFIED_NPS
+import com.ttop.audiodeck.util.oem.SystemMediaControlResolver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
+
+/**
+ * Unified Jetpack Compose Now Playing host fragment that replaces legacy `AbsPlayerFragment`,
+ * `AbsPlayerControlsFragment`, `CoverPagerFragment`, `ImageFragment`, `CoverLyricsFragment`,
+ * and all per-style XML fragments.
+ */
+class NowPlayingPlayerFragment : Fragment(),
+    SharedPreferences.OnSharedPreferenceChangeListener,
+    NavController.OnDestinationChangedListener {
+
+    private val playerViewModel: PlayerViewModel by activityViewModel()
+    private val libraryViewModel: LibraryViewModel by activityViewModel()
+    private val lyricsViewModel: LyricsViewModel by activityViewModel()
+    private val mediaEventBus: MediaEventBus by inject()
+    private val lyricsRepository: LyricsRepository by inject()
+
+    private val paletteCache = LruCache<Long, PaletteColor>(48)
+    private var paletteJob: Job? = null
+    private var prefetchPaletteJob: Job? = null
+    private var navController: NavController? = null
+    private var isDialogDestination = false
+
+    private var screenState by mutableStateOf(Preferences.nowPlayingScreen)
+    private var colorSchemeModeState by mutableStateOf(
+        Preferences.getNowPlayingColorSchemeMode(Preferences.nowPlayingScreen)
+    )
+    private var transitionState by mutableStateOf(
+        Preferences.getNowPlayingTransition(Preferences.nowPlayingScreen)
+    )
+    private var roundAlbumCoverState by mutableStateOf(Preferences.roundAlbumCover)
+    private var enableScrollingTextState by mutableStateOf(Preferences.enableScrollingText)
+    private var isExtraInfoEnabledState by mutableStateOf(computeExtraInfoEnabled())
+    private var extraInfoVersion by mutableIntStateOf(0)
+    private var isPanelExpandedState by mutableStateOf(false)
+    private var isLyricsVisibleState by mutableStateOf(false)
+    private var lyricsOverAlbumArtState by mutableStateOf(Preferences.lyricsOverAlbumArt)
+    private var lyricsGestureDoubleTapState by mutableStateOf(Preferences.lyricsGestureDoubleTap)
+    private var alwaysShowLyricsState by mutableStateOf(Preferences.alwaysShowLyrics)
+    private var isFavoriteState by mutableStateOf(false)
+    private var liveExtraInfoState by mutableStateOf<String?>(null)
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            isClickable = true
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
+                    val position by playerViewModel.positionFlow.collectAsStateWithLifecycle()
+                    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
+                    val nextSong by playerViewModel.nextSongFlow.collectAsStateWithLifecycle()
+                    val vmExtraInfo by playerViewModel.extraInfoFlow.collectAsStateWithLifecycle()
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
+                    val repeatMode by playerViewModel.repeatModeFlow.collectAsStateWithLifecycle()
+                    val shuffleModeEnabled by playerViewModel.shuffleModeFlow.collectAsStateWithLifecycle()
+                    val progressMs by playerViewModel.progressFlow.collectAsStateWithLifecycle()
+                    val durationMs by playerViewModel.durationFlow.collectAsStateWithLifecycle()
+                    val abLoop by playerViewModel.abLoopFlow.collectAsStateWithLifecycle()
+                    val waveformState by playerViewModel.waveformStateFlow.collectAsStateWithLifecycle()
+                    val rawColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle()
+                    val deviceInfo by playerViewModel.deviceInfoFlow.collectAsStateWithLifecycle()
+
+                    val effectiveColorScheme = remember(rawColorScheme, context) {
+                        if (rawColorScheme == PlayerColorScheme.Unspecified) {
+                            PlayerColorScheme.themeColorScheme(context)
+                        } else {
+                            rawColorScheme
+                        }
+                    }
+
+                    // Keep extra info synchronized immediately when user edits extra info fields
+                    LaunchedEffect(currentSong.id, extraInfoVersion) {
+                        liveExtraInfoState = withContext(Dispatchers.IO) {
+                            playerViewModel.getExtraInfo(currentSong)
+                        }
+                    }
+
+                    val displayedExtraInfo = liveExtraInfoState ?: vmExtraInfo
+                    val hasSideQueue =
+                        (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+
+                    val uiState = PlayerUiState(
+                        screen = screenState,
+                        colorScheme = effectiveColorScheme,
+                        transition = transitionState,
+                        queue = queue,
+                        currentPosition = position.current,
+                        currentSong = currentSong,
+                        nextSong = nextSong,
+                        nextSongLabel = formatNextSongInfo(nextSong),
+                        artistLabel = currentSong.displayArtistName(),
+                        extraInfo = displayedExtraInfo,
+                        isExtraInfoEnabled = isExtraInfoEnabledState,
+                        isPlaying = isPlaying,
+                        isFavorite = isFavoriteState,
+                        repeatMode = repeatMode,
+                        shuffleModeEnabled = shuffleModeEnabled,
+                        progressMs = progressMs,
+                        durationMs = durationMs,
+                        abLoop = abLoop,
+                        waveformState = waveformState,
+                        roundAlbumCover = roundAlbumCoverState,
+                        enableScrollingText = enableScrollingTextState,
+                        isPanelExpanded = isPanelExpandedState,
+                        isLyricsVisible = isLyricsVisibleState,
+                        lyricsOverAlbumArt = lyricsOverAlbumArtState,
+                        lyricsGestureDoubleTap = lyricsGestureDoubleTapState,
+                        alwaysShowLyrics = alwaysShowLyricsState,
+                        isCasting = deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE,
+                        hasSideQueue = hasSideQueue
+                    )
+
+                    val actions = remember {
+                        PlayerActions(
+                            onTogglePlayPause = { playerViewModel.togglePlayPause() },
+                            onSeekTo = { target -> playerViewModel.seekTo(target) },
+                            onSeekToNext = { playerViewModel.seekToNext() },
+                            onSeekToPrevious = { playerViewModel.seekToPrevious() },
+                            onSeekForward = { playerViewModel.seekForward() },
+                            onSeekBackward = { playerViewModel.seekBack() },
+                            onPlaySongAt = { index -> playerViewModel.playSongAt(index) },
+                            onCycleRepeatMode = { playerViewModel.cycleRepeatMode() },
+                            onToggleShuffleMode = { playerViewModel.toggleShuffleMode() },
+                            onToggleFavorite = { playerViewModel.toggleFavorite() },
+                            onToggleLyrics = { toggleCoverLyrics() },
+                            onOpenQueue = { onQuickActionEvent(NowPlayingAction.OpenPlayQueue) },
+                            onOpenOverflowMenu = { showOverflowMenu() },
+                            onOpenExtraInfoDialog = { openExtraInfoDialog() },
+                            onCollapsePanel = {
+                                (activity as? AbsSlidingMusicPanelActivity)?.collapsePanel()
+                            },
+                            onQuickAction = { action -> onQuickActionEvent(action) },
+                            onOpenEqualizer = { openEqualizer() },
+                            onOpenLyricsEditor = { openLyricsEditor() },
+                            onOpenTagEditor = { onQuickActionEvent(NowPlayingAction.TagEditor) }
+                        )
+                    }
+
+                    val hostView = LocalView.current
+                    val nestedScrollInterop = rememberNestedScrollInteropConnection()
+                    val sheetDragScrollState = rememberScrollableState { 0f }
+                    val sheetNestedScroll = remember(nestedScrollInterop) {
+                        object : NestedScrollConnection {
+                            private fun isSheetDragging(): Boolean =
+                                (activity as? AbsSlidingMusicPanelActivity)?.panelState ==
+                                    BottomSheetBehavior.STATE_DRAGGING
+
+                            override fun onPreScroll(
+                                available: Offset,
+                                source: NestedScrollSource
+                            ): Offset {
+                                return if (source == NestedScrollSource.UserInput && isSheetDragging()) {
+                                    nestedScrollInterop.onPreScroll(available, source)
+                                } else {
+                                    Offset.Zero
+                                }
+                            }
+
+                            override fun onPostScroll(
+                                consumed: Offset,
+                                available: Offset,
+                                source: NestedScrollSource
+                            ): Offset {
+                                return if (
+                                    source == NestedScrollSource.UserInput &&
+                                    (available.y > 0f || isSheetDragging())
+                                ) {
+                                    nestedScrollInterop.onPreScroll(available, source)
+                                } else {
+                                    Offset.Zero
+                                }
+                            }
+
+                            override suspend fun onPreFling(available: Velocity): Velocity {
+                                return if (isSheetDragging()) {
+                                    nestedScrollInterop.onPreFling(available)
+                                } else {
+                                    Velocity.Zero
+                                }
+                            }
+
+                            override suspend fun onPostFling(
+                                consumed: Velocity,
+                                available: Velocity
+                            ): Velocity {
+                                return nestedScrollInterop.onPostFling(consumed, available)
+                            }
+                        }
+                    }
+
+                    LaunchedEffect(hostView) {
+                        hostView.requestLayout()
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(sheetNestedScroll)
+                            .scrollable(
+                                state = sheetDragScrollState,
+                                orientation = Orientation.Vertical
+                            )
+                    ) {
+                        when (screenState) {
+                            NowPlayingScreen.Card -> CardPlayerScreen(
+                                state = uiState,
+                                actions = actions,
+                                lyricsViewModel = lyricsViewModel
+                            )
+
+                            NowPlayingScreen.Classic -> ClassicPlayerScreen(
+                                state = uiState,
+                                actions = actions,
+                                lyricsViewModel = lyricsViewModel
+                            )
+
+                            NowPlayingScreen.Fade -> FadePlayerScreen(
+                                state = uiState,
+                                actions = actions,
+                                lyricsViewModel = lyricsViewModel
+                            )
+
+                            NowPlayingScreen.Bento -> BentoPlayerScreen(
+                                state = uiState,
+                                actions = actions,
+                                lyricsViewModel = lyricsViewModel
+                            )
+
+                            NowPlayingScreen.Dock -> DockPlayerScreen(
+                                state = uiState,
+                                actions = actions,
+                                lyricsViewModel = lyricsViewModel
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        syncSettingsFromPreferences()
+
+        val panelExpanded =
+            (activity as? AbsSlidingMusicPanelActivity)?.panelState == BottomSheetBehavior.STATE_EXPANDED
+        isPanelExpandedState = panelExpanded
+        isLyricsVisibleState = panelExpanded && shouldShowLyrics()
+
+        navController = runCatching {
+            findActivityNavController(R.id.fragment_container)
+        }.getOrNull()
+        navController?.addOnDestinationChangedListener(this)
+
+        Preferences.registerOnSharedPreferenceChangeListener(this)
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.currentSongFlow.collect { song ->
+                observeFavorite(song)
+                updateColorSchemeForSong(song)
+                prefetchAdjacentPalettes()
+            }
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.queueFlow.collect {
+                prefetchAdjacentPalettes()
+            }
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            mediaEventBus.eventFlow
+                .filter { it == MediaEvent.FavoriteContentChanged }
+                .collect {
+                    observeFavorite(playerViewModel.currentSong)
+                }
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.isPlayingFlow.collect {
+                updateKeepScreenOn()
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        paletteJob?.cancel()
+        paletteJob = null
+        prefetchPaletteJob?.cancel()
+        prefetchPaletteJob = null
+        navController?.removeOnDestinationChangedListener(this)
+        navController = null
+        Preferences.unregisterOnSharedPreferenceChangeListener(this)
+        activity?.keepScreenOn(false)
+        super.onDestroyView()
+    }
+
+    fun onShow() {
+        isPanelExpandedState = true
+        isLyricsVisibleState = shouldShowLyrics()
+        updateKeepScreenOn()
+    }
+
+    fun onHide() {
+        isPanelExpandedState = false
+        isLyricsVisibleState = false
+        activity?.keepScreenOn(false)
+    }
+
+    override fun onDestinationChanged(
+        controller: NavController,
+        destination: NavDestination,
+        arguments: Bundle?
+    ) {
+        isDialogDestination = destination.navigatorName == "dialog"
+        updateKeepScreenOn()
+    }
+
+    override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        if (key == null) return
+        val activeScreen = Preferences.nowPlayingScreen
+        when {
+            key == NOW_PLAYING_SCREEN ||
+                key == NOW_PLAYING_SCREEN_FOLDABLE ||
+                key == UNIFIED_NPS -> {
+                syncSettingsFromPreferences()
+                isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
+                updateColorSchemeForSong(playerViewModel.currentSong)
+                updateKeepScreenOn()
+            }
+
+            key == Preferences.getNowPlayingColorSchemeKey(activeScreen) -> {
+                colorSchemeModeState = Preferences.getNowPlayingColorSchemeMode(activeScreen)
+                updateColorSchemeForSong(playerViewModel.currentSong)
+                prefetchAdjacentPalettes()
+            }
+
+            key == Preferences.getNowPlayingTransitionKey(activeScreen) -> {
+                transitionState = Preferences.getNowPlayingTransition(activeScreen)
+            }
+
+            key == ROUND_ALBUM_COVER -> {
+                roundAlbumCoverState = Preferences.roundAlbumCover
+            }
+
+            key == ENABLE_SCROLLING_TEXT -> {
+                enableScrollingTextState = Preferences.enableScrollingText
+            }
+
+            key == DISPLAY_EXTRA_INFO || key == EXTRA_INFO -> {
+                isExtraInfoEnabledState = computeExtraInfoEnabled()
+                extraInfoVersion++
+            }
+
+            key == LYRICS_ON_COVER -> {
+                isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
+                updateKeepScreenOn()
+            }
+
+            key == ALWAYS_SHOW_LYRICS -> {
+                alwaysShowLyricsState = Preferences.alwaysShowLyrics
+                isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
+                updateKeepScreenOn()
+            }
+
+            key == LYRICS_OVER_ALBUM_ART -> {
+                lyricsOverAlbumArtState = Preferences.lyricsOverAlbumArt
+            }
+
+            key == LYRICS_GESTURE_DOUBLE_TAP -> {
+                lyricsGestureDoubleTapState = Preferences.lyricsGestureDoubleTap
+            }
+        }
+    }
+
+    private fun syncSettingsFromPreferences() {
+        val screen = Preferences.nowPlayingScreen
+        screenState = screen
+        colorSchemeModeState = Preferences.getNowPlayingColorSchemeMode(screen)
+        transitionState = Preferences.getNowPlayingTransition(screen)
+        roundAlbumCoverState = Preferences.roundAlbumCover
+        enableScrollingTextState = Preferences.enableScrollingText
+        isExtraInfoEnabledState = computeExtraInfoEnabled()
+        lyricsOverAlbumArtState = Preferences.lyricsOverAlbumArt
+        lyricsGestureDoubleTapState = Preferences.lyricsGestureDoubleTap
+        alwaysShowLyricsState = Preferences.alwaysShowLyrics
+    }
+
+    private fun shouldShowLyrics(): Boolean =
+        screenState.supportsCoverLyrics && (alwaysShowLyricsState || Preferences.showLyricsOnCover)
+
+    private fun toggleCoverLyrics() {
+        if (!screenState.supportsCoverLyrics || alwaysShowLyricsState) return
+        val newValue = !Preferences.showLyricsOnCover
+        Preferences.showLyricsOnCover = newValue
+        isLyricsVisibleState = isPanelExpandedState && newValue
+        updateKeepScreenOn()
+    }
+
+    private fun updateKeepScreenOn() {
+        val keepOn = isPanelExpandedState &&
+            isLyricsVisibleState &&
+            playerViewModel.isPlaying &&
+            !isDialogDestination
+        activity?.keepScreenOn(keepOn)
+    }
+
+    private fun observeFavorite(song: Song) {
+        if (!isAdded || view == null) return
+        libraryViewModel.isSongFavorite(song).observe(viewLifecycleOwner) { favorite ->
+            isFavoriteState = favorite
+        }
+    }
+
+    private fun updateColorSchemeForSong(song: Song) {
+        val ctx = context ?: return
+        val mode = colorSchemeModeState
+        paletteJob?.cancel()
+
+        if (mode == PlayerColorSchemeMode.AppTheme || song == Song.emptySong || song.id <= 0L) {
+            playerViewModel.generatePlayerScheme(ctx, mode, PaletteColor.errorColor(ctx))
+            return
+        }
+
+        val cached = paletteCache.get(song.id)
+            ?: playerViewModel.miniPlayerPaletteFlow.value
+                ?.takeIf { playerViewModel.miniPlayerPaletteSongId == song.id }
+            ?: Preferences.getCachedMiniPlayerPalette(song.id)
+
+        if (cached != null) {
+            paletteCache.put(song.id, cached)
+            playerViewModel.generatePlayerScheme(ctx, mode, cached)
+            return
+        }
+
+        val appContext = ctx.applicationContext
+        paletteJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
+            val palette = extractAndCachePalette(appContext, song) ?: return@launch
+            withContext(Dispatchers.Main.immediate) {
+                context?.let { activeCtx ->
+                    playerViewModel.generatePlayerScheme(activeCtx, colorSchemeModeState, palette)
+                }
+            }
+        }
+    }
+
+    private fun prefetchAdjacentPalettes() {
+        val ctx = context ?: return
+        if (colorSchemeModeState == PlayerColorSchemeMode.AppTheme) {
+            prefetchPaletteJob?.cancel()
+            prefetchPaletteJob = null
+            return
+        }
+        val queue = playerViewModel.queue
+        if (queue.isEmpty()) return
+        val currentIndex = playerViewModel.position.current
+        if (currentIndex !in queue.indices) return
+
+        val adjacentSongs = buildList {
+            val size = queue.size
+            if (size > 1) {
+                add(queue[(currentIndex + 1) % size])
+                add(queue[(currentIndex - 1 + size) % size])
+            }
+            if (size > 2) {
+                add(queue[(currentIndex + 2) % size])
+            }
+        }.distinctBy { it.id }
+            .filter { it != Song.emptySong && it.id > 0L && paletteCache.get(it.id) == null }
+
+        if (adjacentSongs.isEmpty()) return
+
+        val appContext = ctx.applicationContext
+        prefetchPaletteJob?.cancel()
+        prefetchPaletteJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
+            for (song in adjacentSongs) {
+                if (!isActive) return@launch
+                if (paletteCache.get(song.id) == null) {
+                    extractAndCachePalette(appContext, song)
+                }
+            }
+        }
+    }
+
+    private suspend fun extractAndCachePalette(appContext: Context, song: Song): PaletteColor? {
+        val request = ImageRequest.Builder(appContext)
+            .data(song)
+            .size(64)
+            .allowHardware(false)
+            .build()
+        val result = SingletonImageLoader.get(appContext).execute(request)
+        if (!kotlinx.coroutines.currentCoroutineContext().isActive) return null
+        return if (result is SuccessResult) {
+            PaletteProcessor.getPaletteColor(appContext, result.image.toBitmap()).also {
+                paletteCache.put(song.id, it)
+            }
+        } else {
+            PaletteColor.errorColor(appContext)
+        }
+    }
+
+    private fun computeExtraInfoEnabled(): Boolean =
+        Preferences.displayExtraInfo && Preferences.nowPlayingExtraInfoList.any { it.isEnabled }
+
+    private fun formatNextSongInfo(nextSong: Song): String {
+        if (!isAdded) return ""
+        return if (nextSong != Song.emptySong) {
+            if (!nextSong.isArtistNameUnknown()) {
+                getString(R.string.next_song_x_by_artist_x, nextSong.title, nextSong.displayArtistName())
+            } else {
+                getString(R.string.next_song_x, nextSong.title)
+            }
+        } else {
+            getString(R.string.list_end)
+        }
+    }
+
+    private fun showOverflowMenu() {
+        val fragmentActivity = activity ?: return
+        val scheme = playerViewModel.colorScheme.takeUnless { it == PlayerColorScheme.Unspecified }
+            ?: PlayerColorScheme.themeColorScheme(fragmentActivity)
+        MenuBottomSheetDialog.show(
+            fragmentActivity.supportFragmentManager,
+            R.menu.menu_now_playing,
+            primaryColor = scheme.primaryColor,
+            surfaceColor = scheme.surfaceColor,
+            onPrepareMenu = { menu -> preparePlayerMenu(menu) },
+            onMenuItemSelected = { menuItem -> handleMenuItemClick(menuItem) }
+        )
+    }
+
+    private fun preparePlayerMenu(menu: Menu) {
+        when (screenState) {
+            NowPlayingScreen.Card -> {
+                menu.removeItem(R.id.action_favorite)
+            }
+
+            NowPlayingScreen.Classic -> {
+                menu.removeItem(R.id.action_sleep_timer)
+                menu.removeItem(R.id.action_equalizer)
+                menu.removeItem(R.id.action_style)
+                menu.removeItem(R.id.action_favorite)
+                menu.removeItem(R.id.action_sound_settings)
+            }
+
+            NowPlayingScreen.Fade -> {
+                menu.removeItem(R.id.action_favorite)
+            }
+
+            NowPlayingScreen.Bento -> {
+                menu.removeItem(R.id.action_favorite)
+            }
+
+            NowPlayingScreen.Dock -> {
+                menu.removeItem(R.id.action_favorite)
+                menu.removeItem(R.id.action_sound_settings)
+            }
+        }
+
+        val isCasting =
+            playerViewModel.deviceInfoFlow.value.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+        menu.findItem(R.id.media_route_menu_item)?.apply {
+            isChecked = isCasting
+            setIcon(
+                if (isCasting) {
+                    androidx.media3.cast.R.drawable.media_route_button_connected
+                } else {
+                    androidx.media3.cast.R.drawable.media_route_button_disconnected
+                }
+            )
+        }
+
+        val lyricsState = lyricsViewModel.lyricsUiState.value
+        val hasSynced =
+            lyricsState is LyricsUiState.Synced && lyricsState.id == playerViewModel.currentSong.id
+        menu.findItem(R.id.action_skip_to_first_vocal)?.isEnabled =
+            hasSynced && !Preferences.alwaysSkipToFirstVocal
+        menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked =
+            Preferences.lyricsOverAlbumArt
+
+        val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+        menu.findItem(R.id.action_queue_position)?.apply {
+            isVisible = hasSideQueue
+            val selectedItemId = when (Preferences.sideQueuePosition) {
+                SideQueuePosition.Top -> R.id.action_side_queue_on_top
+                SideQueuePosition.Right -> R.id.action_side_queue_on_right
+                SideQueuePosition.Bottom -> R.id.action_side_queue_on_bottom
+                SideQueuePosition.Left -> R.id.action_side_queue_on_left
+            }
+            subMenu?.findItem(selectedItemId)?.isChecked = true
+        }
+
+        val currentLoop = playerViewModel.abLoop
+        val activeSongId = playerViewModel.currentSong.id
+        menu.findItem(R.id.action_ab_loop)?.apply {
+            val matches = currentLoop.matchesSong(activeSongId)
+            isChecked = matches && currentLoop.hasStart
+            setTitle(
+                when {
+                    matches && currentLoop.isActive -> R.string.action_ab_loop_clear
+                    matches && currentLoop.hasStart -> R.string.action_ab_loop_set_b
+                    else -> R.string.action_ab_loop_set_a
+                }
+            )
+        }
+    }
+
+    private fun handleMenuItemClick(menuItem: MenuItem): Boolean {
+        val currentSong = playerViewModel.currentSong
+        return when (menuItem.itemId) {
+            R.id.media_route_menu_item -> {
+                view?.performHapticFeedback()
+                val ctx = requireContext()
+                val isCasting =
+                    playerViewModel.deviceInfoFlow.value.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+                if (!SystemMediaControlResolver.openMediaOutputSwitcher(ctx)) {
+                    if (isCasting) {
+                        MediaRouteControllerDialog(ctx).show()
+                    } else {
+                        val selector = runCatching {
+                            CastContext.getSharedInstance()?.mergedSelector
+                        }.getOrNull() ?: MediaRouteSelector.Builder()
+                            .addControlCategory(MediaControlIntent.CATEGORY_REMOTE_PLAYBACK)
+                            .build()
+                        MediaRouteChooserDialog(ctx).apply {
+                            routeSelector = selector
+                        }.show()
+                    }
+                }
+                true
+            }
+
+            R.id.action_favorite -> {
+                onQuickActionEvent(NowPlayingAction.ToggleFavoriteState)
+                true
+            }
+
+            R.id.action_dashboard -> {
+                onQuickActionEvent(NowPlayingAction.Dashboard)
+                true
+            }
+
+            R.id.action_sleep_timer -> {
+                onQuickActionEvent(NowPlayingAction.SleepTimer)
+                true
+            }
+
+            R.id.action_tag_editor -> {
+                onQuickActionEvent(NowPlayingAction.TagEditor)
+                true
+            }
+
+            R.id.action_web_search -> {
+                onQuickActionEvent(NowPlayingAction.WebSearch)
+                true
+            }
+
+            R.id.action_go_to_album -> {
+                onQuickActionEvent(NowPlayingAction.OpenAlbum)
+                true
+            }
+
+            R.id.action_go_to_artist -> {
+                onQuickActionEvent(NowPlayingAction.OpenArtist)
+                true
+            }
+
+            R.id.action_go_to_genre -> {
+                libraryViewModel.genreBySong(currentSong).observe(viewLifecycleOwner) { genre ->
+                    goToGenre(requireActivity(), genre)
+                }
+                true
+            }
+
+            R.id.action_style -> {
+                onQuickActionEvent(NowPlayingAction.StyleSettings)
+                true
+            }
+
+            R.id.action_equalizer -> {
+                openEqualizer()
+                true
+            }
+
+            R.id.action_sound_settings -> {
+                onQuickActionEvent(NowPlayingAction.SoundSettings)
+                true
+            }
+
+            R.id.action_skip_to_first_vocal -> {
+                skipToFirstVocal()
+                true
+            }
+
+            R.id.action_ab_loop -> {
+                view?.performHapticFeedback()
+                val updatedLoop = playerViewModel.toggleAbLoopPoint()
+                when {
+                    updatedLoop.isActive -> {
+                        showToast(
+                            getString(
+                                R.string.ab_loop_active,
+                                updatedLoop.startMs!!.durationStr(),
+                                updatedLoop.endMs!!.durationStr()
+                            )
+                        )
+                    }
+
+                    updatedLoop.hasStart -> {
+                        showToast(
+                            getString(
+                                R.string.ab_loop_point_a_set,
+                                updatedLoop.startMs!!.durationStr()
+                            )
+                        )
+                    }
+
+                    else -> {
+                        showToast(R.string.ab_loop_cleared)
+                    }
+                }
+                true
+            }
+
+            R.id.action_lyrics_over_album_art -> {
+                view?.performHapticFeedback()
+                val newValue = !Preferences.lyricsOverAlbumArt
+                Preferences.lyricsOverAlbumArt = newValue
+                menuItem.isChecked = newValue
+                true
+            }
+
+            R.id.action_side_queue_on_top -> {
+                Preferences.sideQueuePosition = SideQueuePosition.Top
+                menuItem.isChecked = true
+                true
+            }
+
+            R.id.action_side_queue_on_right -> {
+                Preferences.sideQueuePosition = SideQueuePosition.Right
+                menuItem.isChecked = true
+                true
+            }
+
+            R.id.action_side_queue_on_bottom -> {
+                Preferences.sideQueuePosition = SideQueuePosition.Bottom
+                menuItem.isChecked = true
+                true
+            }
+
+            R.id.action_side_queue_on_left -> {
+                Preferences.sideQueuePosition = SideQueuePosition.Left
+                menuItem.isChecked = true
+                true
+            }
+
+            else -> currentSong.onSongMenu(this, menuItem, true)
+        }
+    }
+
+    private fun openEqualizer() {
+        if (currentFragment(R.id.fragment_container) is EqualizerFragment) {
+            (activity as? MainActivity)?.collapsePanel()
+        } else {
+            goToDestination(
+                activity = requireActivity(),
+                destinationId = R.id.nav_equalizer,
+                args = EqualizerFragmentArgs.Builder()
+                    .setFromPlayer(true)
+                    .build()
+                    .toBundle()
+            )
+        }
+    }
+
+    private fun openLyricsEditor() {
+        goToDestination(
+            activity = requireActivity(),
+            destinationId = R.id.nav_lyrics_editor,
+            args = LyricsEditorFragmentArgs.Builder(playerViewModel.currentSong)
+                .build()
+                .toBundle()
+        )
+    }
+
+    private fun openExtraInfoDialog() {
+        NowPlayingExtraInfoPreferenceDialog()
+            .show(requireActivity().supportFragmentManager, "NowPlayingExtraInfoDialog")
+    }
+
+    private fun skipToFirstVocal() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val song = playerViewModel.currentSong
+            if (song == Song.emptySong) return@launch
+
+            val rawLyrics = lyricsRepository.fileLyrics(song)
+                ?: lyricsRepository.embeddedLyrics(song)
+                ?: lyricsRepository.storedLyrics(song, true)
+
+            if (rawLyrics != null) {
+                when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
+                    is ParsedLyrics.Synced -> {
+                        val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
+                            ?: parsed.lyrics.lines.firstOrNull()?.start
+                        if (firstLineStart != null) {
+                            val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
+                            withContext(Dispatchers.Main) {
+                                playerViewModel.seekTo(targetPos)
+                                showToast(R.string.skipped_to_first_vocal)
+                            }
+                        }
+                    }
+
+                    else -> {}
+                }
+            }
+        }
+    }
+
+    private fun onQuickActionEvent(action: NowPlayingAction) {
+        val currentSong = playerViewModel.currentSong
+        when (action) {
+            NowPlayingAction.OpenAlbum -> {
+                goToAlbum(requireActivity(), currentSong)
+            }
+
+            NowPlayingAction.OpenArtist -> {
+                goToArtist(requireActivity(), currentSong)
+            }
+
+            NowPlayingAction.OpenPlayQueue -> {
+                view?.performHapticFeedback()
+                val panelActivity = activity as? AbsSlidingMusicPanelActivity
+                if (panelActivity?.hasSideQueuePanel() == true) {
+                    panelActivity.toggleSideQueuePanel()
+                } else {
+                    goToDestination(
+                        activity = requireActivity(),
+                        destinationId = R.id.nav_queue,
+                        args = QueueFragmentArgs.Builder()
+                            .setFromPlayer(true)
+                            .build()
+                            .toBundle(),
+                        hidePlayer = false
+                    )
+                }
+            }
+
+            NowPlayingAction.TogglePlayState -> {
+                playerViewModel.togglePlayPause()
+            }
+
+            NowPlayingAction.WebSearch -> {
+                findActivityNavController(R.id.fragment_container)
+                    .navigate(R.id.nav_web_search, songDetailArgs(currentSong))
+            }
+
+            NowPlayingAction.Lyrics -> {
+                toggleCoverLyrics()
+            }
+
+            NowPlayingAction.ToggleFavoriteState -> {
+                playerViewModel.toggleFavorite()
+            }
+
+            NowPlayingAction.TagEditor -> {
+                val tagEditorIntent = Intent(requireContext(), SongTagEditorActivity::class.java)
+                tagEditorIntent.putExtra(AbsTagEditorActivity.EXTRA_TARGET, EditTarget.song(currentSong))
+                startActivity(tagEditorIntent)
+            }
+
+            NowPlayingAction.SleepTimer -> {
+                findActivityNavController(R.id.fragment_container)
+                    .navigate(R.id.nav_sleep_timer)
+            }
+
+            NowPlayingAction.SoundSettings -> {
+                findActivityNavController(R.id.fragment_container)
+                    .navigate(R.id.nav_sound_settings)
+            }
+
+            NowPlayingAction.SeekBackward -> {
+                playerViewModel.seekBack()
+            }
+
+            NowPlayingAction.SeekForward -> {
+                playerViewModel.seekForward()
+            }
+
+            NowPlayingAction.StyleSettings -> {
+                view?.performHapticFeedback()
+                NowPlayingScreenPreferenceDialog()
+                    .show(requireActivity().supportFragmentManager, "NowPlayingScreenDialog")
+            }
+
+            NowPlayingAction.Dashboard -> {
+                view?.performHapticFeedback()
+                startActivity(Intent(requireContext(), DashboardActivity::class.java))
+            }
+        }
+    }
+}

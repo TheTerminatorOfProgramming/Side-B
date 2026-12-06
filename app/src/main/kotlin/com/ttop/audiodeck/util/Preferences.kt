@@ -39,6 +39,7 @@ import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.extensions.isTablet
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -299,9 +300,19 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SHOW_SIDE_QUEUE, true)
         set(value) = preferences.edit { putBoolean(SHOW_SIDE_QUEUE, value) }
 
-    var sideQueueOnLeft: Boolean
-        get() = preferences.getBoolean(SIDE_QUEUE_ON_LEFT, false)
-        set(value) = preferences.edit { putBoolean(SIDE_QUEUE_ON_LEFT, value) }
+    var sideQueuePosition: SideQueuePosition
+        get() {
+            return preferences.nullString(SIDE_QUEUE_POSITION)?.toEnum<SideQueuePosition>()
+                ?: if (preferences.getBoolean(SIDE_QUEUE_ON_LEFT, false)) {
+                    SideQueuePosition.Left
+                } else {
+                    SideQueuePosition.Right
+                }
+        }
+        set(value) = preferences.edit {
+            putString(SIDE_QUEUE_POSITION, value.name)
+            putBoolean(SIDE_QUEUE_ON_LEFT, value == SideQueuePosition.Left)
+        }
 
     var rotationLock: String?
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
@@ -790,6 +801,7 @@ const val AUTO_LAUNCH_CAR_BT_DEVICE = "auto_launch_car_bt_device"
 const val AUTO_LAUNCH_DESK_MODE = "auto_launch_desk_mode"
 const val SHOW_SIDE_QUEUE = "show_side_queue"
 const val SIDE_QUEUE_ON_LEFT = "side_queue_on_left"
+const val SIDE_QUEUE_POSITION = "side_queue_position"
 const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"

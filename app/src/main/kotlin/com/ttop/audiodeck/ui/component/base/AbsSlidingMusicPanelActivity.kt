@@ -33,7 +33,10 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.TooltipCompat
+import android.animation.ValueAnimator
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.animation.doOnEnd
+import androidx.core.graphics.Insets
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -43,8 +46,7 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.core.view.updateLayoutParams
-import androidx.transition.AutoTransition
-import androidx.transition.TransitionManager
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.fragment.app.commit
 import androidx.media3.session.MediaController
 import androidx.navigation.findNavController
@@ -68,6 +70,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
 import com.ttop.audiodeck.extensions.EXTRA_IS_ONBOARD_RERUN
@@ -103,15 +106,15 @@ import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
 import com.ttop.audiodeck.ui.screen.other.RailSwipeListener
 import com.ttop.audiodeck.ui.screen.other.resolveMiniPlayerSurfaceColor
 import com.ttop.audiodeck.ui.screen.other.shouldHideMiniPlayerUntilColorReady
+import com.ttop.audiodeck.ui.screen.player.NowPlayingPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.cardstyle.CardPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
 import com.ttop.audiodeck.ui.screen.queue.QueueScreen
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.constraintlayout.widget.ConstraintSet
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
@@ -123,11 +126,13 @@ import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
-import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
+import com.ttop.audiodeck.util.SIDE_QUEUE_POSITION
+import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import kotlinx.coroutines.flow.combine
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import kotlin.math.roundToInt
 
 
 /**
@@ -155,9 +160,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     val slidingPanel: FrameLayout
         get() = binding.sheetView
 
-    private var playerFragment: AbsPlayerFragment? = null
+    private var playerFragment: NowPlayingPlayerFragment? = null
     private var paletteColor: Int = 0
     private var isRecreated = false
+    private var sideQueueAnimator: ValueAnimator? = null
+    private var sideQueueShown: Boolean? = null
+    private var sideQueuePositionApplied: SideQueuePosition? = null
+    private var sideQueuePositionState by mutableStateOf(Preferences.sideQueuePosition)
+    private var sideQueueProgress: Float = 0f
 
     var panelState: Int
         get() = bottomSheetBehavior.state
@@ -239,17 +249,22 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             insets.also { windowInsets = it }
         }
 
+        setupBottomSheet(savedInstanceState)
         chooseFragmentForTheme()
         setupSideQueuePanel()
         setupNavigationView()
         setupSlidingUpPanel()
-        setupBottomSheet(savedInstanceState)
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
-                paletteColor = scheme.surfaceColor
+                val resolvedScheme = scheme.takeUnless { it == PlayerColorScheme.Unspecified }
+                    ?: PlayerColorScheme.themeColorScheme(this@AbsSlidingMusicPanelActivity)
+                paletteColor = resolvedScheme.surfaceColor
                 onPaletteColorChanged()
-                binding.sideQueueDivider?.setBackgroundColor(scheme.primaryColor)
+                binding.playerAndQueueContainer?.setBackgroundColor(resolvedScheme.surfaceColor)
+                binding.playerContainer.setBackgroundColor(resolvedScheme.surfaceColor)
+                binding.sideQueueContainer?.setBackgroundColor(resolvedScheme.surfaceColor)
+                binding.sideQueueDivider?.setBackgroundColor(resolvedScheme.primaryColor)
             }
         }
 
@@ -362,6 +377,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onDestroy() {
         super.onDestroy()
+        sideQueueAnimator?.cancel()
+        sideQueueAnimator = null
         clearNavigationViewGestures()
         bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback)
         miniPlayerFragment = null
@@ -429,6 +446,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     },
                     isFromPlayer = true,
                     isSidePanel = true,
+                    sidePanelPosition = sideQueuePositionState,
                     onDetailsClick = { song ->
                         goToDestination(
                             activity = this@AbsSlidingMusicPanelActivity,
@@ -443,108 +461,256 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 )
             }
         }
+        installPlayerContainerInsetsListener()
         updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
     }
 
-    private fun updateSideQueueVisibility(hasQueue: Boolean) {
-        val show = hasSideQueuePanel() && Preferences.showSideQueue && hasQueue
-        val queueOnLeft = Preferences.sideQueueOnLeft
-
-        val container = binding.playerAndQueueContainer
-        if (container != null) {
-            TransitionManager.beginDelayedTransition(
-                container,
-                AutoTransition().apply {
-                    duration = 250
-                }
-            )
-
-            val constraintSet = ConstraintSet()
-            constraintSet.clone(container)
-
-            if (show) {
-                if (queueOnLeft) {
-                    constraintSet.setGuidelinePercent(R.id.side_queue_guideline, 0.42f)
-
-                    constraintSet.connect(R.id.side_queue_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                    constraintSet.connect(R.id.side_queue_container, ConstraintSet.END, R.id.side_queue_divider, ConstraintSet.START)
-
-                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.START, R.id.side_queue_container, ConstraintSet.END)
-                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.END, R.id.side_queue_guideline, ConstraintSet.START)
-
-                    constraintSet.connect(R.id.player_container, ConstraintSet.START, R.id.side_queue_guideline, ConstraintSet.END)
-                    constraintSet.connect(R.id.player_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                } else {
-                    constraintSet.setGuidelinePercent(R.id.side_queue_guideline, 0.58f)
-
-                    constraintSet.connect(R.id.player_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                    constraintSet.connect(R.id.player_container, ConstraintSet.END, R.id.side_queue_guideline, ConstraintSet.START)
-
-                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.START, R.id.side_queue_guideline, ConstraintSet.END)
-                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.END, R.id.side_queue_container, ConstraintSet.START)
-
-                    constraintSet.connect(R.id.side_queue_container, ConstraintSet.START, R.id.side_queue_divider, ConstraintSet.END)
-                    constraintSet.connect(R.id.side_queue_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                }
+    private fun installPlayerContainerInsetsListener() {
+        val playerContainer = binding.playerContainer
+        ViewCompat.setOnApplyWindowInsetsListener(playerContainer) { _, insets ->
+            val shown = sideQueueShown == true
+            val pos = sideQueuePositionApplied ?: Preferences.sideQueuePosition
+            if (!shown || pos.isHorizontalSplit) {
+                insets
             } else {
-                val hiddenGuideline = if (queueOnLeft) 0.0f else 1.0f
-                constraintSet.setGuidelinePercent(R.id.side_queue_guideline, hiddenGuideline)
-                if (queueOnLeft) {
-                    constraintSet.connect(R.id.player_container, ConstraintSet.START, R.id.side_queue_guideline, ConstraintSet.END)
-                    constraintSet.connect(R.id.player_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                } else {
-                    constraintSet.connect(R.id.player_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-                    constraintSet.connect(R.id.player_container, ConstraintSet.END, R.id.side_queue_guideline, ConstraintSet.START)
+                val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+                val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+                val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                val builder = WindowInsetsCompat.Builder(insets)
+                when (pos) {
+                    SideQueuePosition.Top -> {
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.statusBars(),
+                            Insets.of(statusBars.left, 0, statusBars.right, statusBars.bottom)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.systemBars(),
+                            Insets.of(sysBars.left, 0, sysBars.right, sysBars.bottom)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.displayCutout(),
+                            Insets.of(cutout.left, 0, cutout.right, cutout.bottom)
+                        )
+                    }
+                    SideQueuePosition.Bottom -> {
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.navigationBars(),
+                            Insets.of(navBars.left, navBars.top, navBars.right, 0)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.systemBars(),
+                            Insets.of(sysBars.left, sysBars.top, sysBars.right, 0)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.displayCutout(),
+                            Insets.of(cutout.left, cutout.top, cutout.right, 0)
+                        )
+                    }
+                    else -> Unit
                 }
+                builder.build()
             }
-
-            constraintSet.applyTo(container)
-        }
-
-        binding.sideQueueGuideline?.setGuidelinePercent(
-            if (show) {
-                if (queueOnLeft) 0.42f else 0.58f
-            } else {
-                if (queueOnLeft) 0.0f else 1.0f
-            }
-        )
-
-        val sideQueue = binding.sideQueueContainer
-        val divider = binding.sideQueueDivider
-
-        if (show) {
-            sideQueue?.isVisible = true
-            divider?.isVisible = true
-            sideQueue?.animate()?.alpha(1f)?.setDuration(250)?.start()
-            divider?.animate()?.alpha(1f)?.setDuration(250)?.start()
-        } else {
-            sideQueue?.animate()?.alpha(0f)?.setDuration(250)?.withEndAction {
-                sideQueue.isVisible = false
-            }?.start()
-            divider?.animate()?.alpha(0f)?.setDuration(250)?.withEndAction {
-                divider.isVisible = false
-            }?.start()
         }
     }
 
-    private fun updateSlidingPanelHeight() {
-        val sideQueueShown = hasSideQueuePanel() && Preferences.showSideQueue && playerViewModel.queue.isNotEmpty()
-        val wrapContent = !sideQueueShown &&
-            (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple)
-        val targetHeight = if (wrapContent) {
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        } else {
-            ViewGroup.LayoutParams.MATCH_PARENT
+    private fun updateSideQueueVisibility(hasQueue: Boolean) {
+        val container = binding.playerAndQueueContainer ?: return
+        val sideQueue = binding.sideQueueContainer ?: return
+        val divider = binding.sideQueueDivider
+
+        val show = Preferences.showSideQueue && hasQueue
+        val position = Preferences.sideQueuePosition
+        sideQueuePositionState = position
+
+        if (sideQueueShown == show && sideQueuePositionApplied == position) {
+            return
         }
+
+        val isFirstApply = sideQueueShown == null
+        val positionChanged = sideQueuePositionApplied != position
+        val targetProgress = if (show) 1f else 0f
+
+        sideQueueShown = show
+        sideQueuePositionApplied = position
+        ViewCompat.requestApplyInsets(binding.playerContainer)
+
+        sideQueueAnimator?.cancel()
+        sideQueueAnimator = null
+
+        if (isFirstApply || positionChanged) {
+            applySideQueueConstraints(container, position)
+        }
+
+        if (isFirstApply || !container.isLaidOut || positionChanged) {
+            sideQueue.isVisible = show
+            divider?.isVisible = show
+            applySideQueueProgress(targetProgress, position)
+            return
+        }
+
+        sideQueue.isVisible = true
+        divider?.isVisible = true
+
+        val animator = ValueAnimator.ofFloat(sideQueueProgress, targetProgress).apply {
+            duration = 280L
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                applySideQueueProgress(anim.animatedValue as Float, position)
+            }
+            doOnEnd {
+                if (sideQueueShown == false) {
+                    sideQueue.isVisible = false
+                    divider?.isVisible = false
+                }
+                if (sideQueueAnimator === this) {
+                    sideQueueAnimator = null
+                }
+            }
+        }
+        sideQueueAnimator = animator
+        animator.start()
+    }
+
+    private fun applySideQueueConstraints(container: ConstraintLayout, position: SideQueuePosition) {
+        val constraintSet = ConstraintSet()
+        constraintSet.clone(container)
+
+        val dividerPx = (1f * resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+
+        // Reset edges for all 3 managed views before re-anchoring to the selected edge
+        for (viewId in intArrayOf(R.id.side_queue_container, R.id.player_container, R.id.side_queue_divider)) {
+            constraintSet.clear(viewId, ConstraintSet.START)
+            constraintSet.clear(viewId, ConstraintSet.END)
+            constraintSet.clear(viewId, ConstraintSet.TOP)
+            constraintSet.clear(viewId, ConstraintSet.BOTTOM)
+        }
+
+        // Anchor the queue panel at its full fixed fraction along the selected edge so it fades
+        // cleanly without squishing/reflowing while the player slides over it.
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+        constraintSet.constrainWidth(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT)
+        constraintSet.constrainHeight(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT)
+
+        constraintSet.constrainWidth(R.id.player_container, ConstraintSet.MATCH_CONSTRAINT)
+        constraintSet.constrainHeight(R.id.player_container, ConstraintSet.MATCH_CONSTRAINT)
+
+        when (position) {
+            SideQueuePosition.Left,
+            SideQueuePosition.Right -> {
+                val queueOnLeft = position == SideQueuePosition.Left
+
+                constraintSet.constrainDefaultWidth(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_PERCENT)
+                constraintSet.constrainPercentWidth(R.id.side_queue_container, SIDE_QUEUE_WIDTH_FRACTION)
+                constraintSet.setHorizontalBias(R.id.side_queue_container, if (queueOnLeft) 0f else 1f)
+
+                constraintSet.constrainDefaultHeight(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_SPREAD)
+                constraintSet.constrainPercentHeight(R.id.side_queue_container, 1f)
+                constraintSet.setVerticalBias(R.id.side_queue_container, 0.5f)
+
+                constraintSet.constrainWidth(R.id.side_queue_divider, dividerPx)
+                constraintSet.constrainHeight(R.id.side_queue_divider, ConstraintSet.MATCH_CONSTRAINT)
+                constraintSet.connect(R.id.side_queue_divider, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+                constraintSet.connect(R.id.side_queue_divider, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+
+                constraintSet.connect(R.id.player_container, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+                constraintSet.connect(R.id.player_container, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+
+                if (queueOnLeft) {
+                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.END, R.id.side_queue_guideline, ConstraintSet.START)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.START, R.id.side_queue_guideline, ConstraintSet.END)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+                } else {
+                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.START, R.id.side_queue_guideline, ConstraintSet.END)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.END, R.id.side_queue_guideline, ConstraintSet.START)
+                }
+
+                val verticalPercent = if (queueOnLeft) {
+                    SIDE_QUEUE_WIDTH_FRACTION * sideQueueProgress
+                } else {
+                    1f - (SIDE_QUEUE_WIDTH_FRACTION * sideQueueProgress)
+                }
+                constraintSet.setGuidelinePercent(R.id.side_queue_guideline, verticalPercent)
+                constraintSet.setGuidelinePercent(R.id.side_queue_horizontal_guideline, 1f)
+            }
+
+            SideQueuePosition.Top,
+            SideQueuePosition.Bottom -> {
+                val queueOnTop = position == SideQueuePosition.Top
+
+                constraintSet.constrainDefaultWidth(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_SPREAD)
+                constraintSet.constrainPercentWidth(R.id.side_queue_container, 1f)
+                constraintSet.setHorizontalBias(R.id.side_queue_container, 0.5f)
+
+                constraintSet.constrainDefaultHeight(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_PERCENT)
+                constraintSet.constrainPercentHeight(R.id.side_queue_container, SIDE_QUEUE_HEIGHT_FRACTION)
+                constraintSet.setVerticalBias(R.id.side_queue_container, if (queueOnTop) 0f else 1f)
+
+                constraintSet.constrainWidth(R.id.side_queue_divider, ConstraintSet.MATCH_CONSTRAINT)
+                constraintSet.constrainHeight(R.id.side_queue_divider, dividerPx)
+                constraintSet.connect(R.id.side_queue_divider, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+                constraintSet.connect(R.id.side_queue_divider, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+
+                constraintSet.connect(R.id.player_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+                constraintSet.connect(R.id.player_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+
+                if (queueOnTop) {
+                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.BOTTOM, R.id.side_queue_horizontal_guideline, ConstraintSet.TOP)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.TOP, R.id.side_queue_horizontal_guideline, ConstraintSet.BOTTOM)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+                } else {
+                    constraintSet.connect(R.id.side_queue_divider, ConstraintSet.TOP, R.id.side_queue_horizontal_guideline, ConstraintSet.BOTTOM)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.BOTTOM, R.id.side_queue_horizontal_guideline, ConstraintSet.TOP)
+                }
+
+                val horizontalPercent = if (queueOnTop) {
+                    SIDE_QUEUE_HEIGHT_FRACTION * sideQueueProgress
+                } else {
+                    1f - (SIDE_QUEUE_HEIGHT_FRACTION * sideQueueProgress)
+                }
+                constraintSet.setGuidelinePercent(R.id.side_queue_horizontal_guideline, horizontalPercent)
+                constraintSet.setGuidelinePercent(R.id.side_queue_guideline, 1f)
+            }
+        }
+
+        constraintSet.applyTo(container)
+    }
+
+    private fun applySideQueueProgress(progress: Float, position: SideQueuePosition) {
+        sideQueueProgress = progress
+        when (position) {
+            SideQueuePosition.Left -> {
+                binding.sideQueueGuideline?.setGuidelinePercent(SIDE_QUEUE_WIDTH_FRACTION * progress)
+            }
+            SideQueuePosition.Right -> {
+                binding.sideQueueGuideline?.setGuidelinePercent(1f - (SIDE_QUEUE_WIDTH_FRACTION * progress))
+            }
+            SideQueuePosition.Top -> {
+                binding.sideQueueHorizontalGuideline?.setGuidelinePercent(SIDE_QUEUE_HEIGHT_FRACTION * progress)
+            }
+            SideQueuePosition.Bottom -> {
+                binding.sideQueueHorizontalGuideline?.setGuidelinePercent(1f - (SIDE_QUEUE_HEIGHT_FRACTION * progress))
+            }
+        }
+        binding.sideQueueContainer?.alpha = progress
+        binding.sideQueueDivider?.alpha = SIDE_QUEUE_DIVIDER_ALPHA * progress
+    }
+
+    private fun updateSlidingPanelHeight() {
         slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-            height = targetHeight
+            height = ViewGroup.LayoutParams.MATCH_PARENT
         }
         if (binding.playerAndQueueContainer != null) {
             binding.playerAndQueueContainer?.updateLayoutParams<ViewGroup.LayoutParams> {
-                height = targetHeight
+                height = ViewGroup.LayoutParams.MATCH_PARENT
             }
             binding.playerContainer.updateLayoutParams<ViewGroup.LayoutParams> {
-                height = if (wrapContent) ViewGroup.LayoutParams.WRAP_CONTENT else 0
+                height = 0
             }
         }
     }
@@ -768,20 +934,20 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     private fun onPaletteColorChanged() {
-        if (panelState == STATE_EXPANDED) {
+        if (::bottomSheetBehavior.isInitialized && ::nowPlayingScreen.isInitialized && panelState == STATE_EXPANDED) {
             val isColorLight = paletteColor.isColorLight
             when (nowPlayingScreen) {
-                NowPlayingScreen.Classic -> {
+                NowPlayingScreen.Classic,
+                NowPlayingScreen.Bento,
+                NowPlayingScreen.Dock -> {
                     setLightStatusBar(isColorLight)
                     setLightNavigationBar(isColorLight)
                 }
                 NowPlayingScreen.Card,
-                NowPlayingScreen.Full -> {
+                NowPlayingScreen.Fade -> {
                     setLightNavigationBar(isColorLight)
                     setLightStatusBar(false)
                 }
-                NowPlayingScreen.Compact,
-                NowPlayingScreen.Simple -> setLightNavigationBar(isColorLight)
             }
         }
     }
@@ -803,6 +969,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             NOW_PLAYING_SCREEN_FOLDABLE,
             UNIFIED_NPS,
             SIDE_QUEUE_ON_LEFT,
+            SIDE_QUEUE_POSITION,
             ROUND_ALBUM_COVER -> {
                 binding.root.post {
                     if (!isFinishing && !isDestroyed) {
@@ -871,8 +1038,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private fun updateSlidingPanelBackground(
         palette: PaletteColor? = playerViewModel.miniPlayerPaletteFlow.value,
     ) {
-        val isPartialSheet = nowPlayingScreen == NowPlayingScreen.Compact ||
-            nowPlayingScreen == NowPlayingScreen.Simple
         val bg = resolveMiniPlayerSurfaceColor(
             palette = palette,
             useAlbumColors = Preferences.miniPlayerAlbumColors,
@@ -880,11 +1045,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         )
         binding.sheetView.backgroundTintList = bg.toColorStateList()
         (binding.sheetView.background as? MaterialShapeDrawable)?.let { shapeDrawable ->
-            val cornerPx = if (isPartialSheet) 24f * resources.displayMetrics.density else 0f
             shapeDrawable.shapeAppearanceModel = shapeDrawable.shapeAppearanceModel
                 .toBuilder()
-                .setTopLeftCorner(CornerFamily.ROUNDED, cornerPx)
-                .setTopRightCorner(CornerFamily.ROUNDED, cornerPx)
+                .setTopLeftCorner(CornerFamily.ROUNDED, 0f)
+                .setTopRightCorner(CornerFamily.ROUNDED, 0f)
                 .setBottomLeftCorner(CornerFamily.ROUNDED, 0f)
                 .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
                 .build()
@@ -894,22 +1058,18 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private fun chooseFragmentForTheme() {
         nowPlayingScreen = Preferences.nowPlayingScreen
 
-        val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
-            NowPlayingScreen.Compact -> CompactPlayerFragment()
-            NowPlayingScreen.Card -> CardPlayerFragment()
-            NowPlayingScreen.Full -> FullPlayerFragment()
-            NowPlayingScreen.Simple -> SimplePlayerFragment()
-            else -> ClassicPlayerFragment()
+        val existing = supportFragmentManager.findFragmentById(R.id.player_container) as? NowPlayingPlayerFragment
+        if (existing == null) {
+            supportFragmentManager.commit {
+                replace(R.id.player_container, NowPlayingPlayerFragment())
+            }
+            supportFragmentManager.executePendingTransactions()
         }
-
-        supportFragmentManager.commit {
-            replace(R.id.player_container, fragment)
-        }
-        supportFragmentManager.executePendingTransactions()
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
 
         updateSlidingPanelBackground()
+        onPaletteColorChanged()
     }
 
     fun checkPostUpdateStatus(): Boolean {
@@ -982,5 +1142,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     companion object {
         private const val BOTTOM_SHEET_HIDDEN = "is_bottom_sheet_hidden"
+        private const val SIDE_QUEUE_WIDTH_FRACTION = 0.42f
+        private const val SIDE_QUEUE_HEIGHT_FRACTION = 0.44f
+        private const val SIDE_QUEUE_DIVIDER_ALPHA = 0.16f
     }
 }

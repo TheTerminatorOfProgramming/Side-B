@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,6 +71,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.resources.colorControlHighlight
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -159,8 +161,10 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                             contentAlignment = Alignment.Center
                         ) {
                             if (isSubMenu) {
+                                val headerView = LocalView.current
                                 IconButton(
                                     onClick = {
+                                        headerView.performHapticFeedback()
                                         if (menuStack.size > 1) {
                                             menuStack.removeAt(menuStack.lastIndex)
                                         }
@@ -226,6 +230,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         surfaceColor: Color,
         isFromPlayer: Boolean
     ) {
+        val view = LocalView.current
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -247,6 +252,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                         surfaceColor = surfaceColor,
                         isFromPlayer = isFromPlayer,
                         onClick = {
+                            view.performHapticFeedback()
                             if (option.hasSubMenu && option.menuItem.subMenu != null) {
                                 val subMenu = option.menuItem.subMenu!!
                                 val subItems = extractItems(subMenu)
@@ -407,7 +413,11 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_equalizer -> R.drawable.ic_equalizer_24dp
             R.id.action_sound_settings -> R.drawable.ic_equalizer_24dp
             R.id.action_lyrics_over_album_art -> R.drawable.ic_lyrics_outline_24dp
-            R.id.action_side_queue_on_left -> R.drawable.ic_queue_music_24dp
+            R.id.action_queue_position -> R.drawable.ic_queue_music_24dp
+            R.id.action_side_queue_on_top -> R.drawable.ic_dock_top_24dp
+            R.id.action_side_queue_on_right -> R.drawable.ic_dock_right_24dp
+            R.id.action_side_queue_on_bottom -> R.drawable.ic_dock_bottom_24dp
+            R.id.action_side_queue_on_left -> R.drawable.ic_dock_left_24dp
             R.id.action_ab_loop -> R.drawable.ic_repeat_24dp
             R.id.action_add_to_playlist -> R.drawable.ic_playlist_add_24dp
             R.id.action_play_next -> R.drawable.ic_queue_play_next_24dp

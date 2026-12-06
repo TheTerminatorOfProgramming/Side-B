@@ -148,7 +148,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     override fun onConnected(controller: MediaController) {
         super.onConnected(controller)
-        intent?.let { handlePlaybackIntent(it, true) }
+        intent?.let { intentToHandle ->
+            setIntent(Intent())
+            handlePlaybackIntent(intentToHandle, true)
+        }
     }
 
     @OptIn(UnstableApi::class)
