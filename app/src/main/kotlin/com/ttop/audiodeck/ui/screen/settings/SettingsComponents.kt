@@ -150,7 +150,7 @@ fun SettingsCategoryHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 10.dp, end = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (!title.isNullOrEmpty()) {
@@ -172,7 +172,7 @@ fun SettingsCategoryHeader(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp)
+                    .padding(top = if (!title.isNullOrEmpty()) 8.dp else 0.dp)
             )
         }
     }

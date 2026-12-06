@@ -52,13 +52,14 @@ object Preferences : KoinComponent {
     private val context: Context by inject()
 
     val defaultCategories = listOf(
+        CategoryInfo(CategoryInfo.Category.Home, true),
         CategoryInfo(CategoryInfo.Category.Songs, true),
         CategoryInfo(CategoryInfo.Category.Artists, true),
         CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Playlists, true),
         CategoryInfo(CategoryInfo.Category.Genres, false),
         CategoryInfo(CategoryInfo.Category.Years, false),
-        CategoryInfo(CategoryInfo.Category.Folders, true),
+        CategoryInfo(CategoryInfo.Category.Folders, false),
         CategoryInfo(CategoryInfo.Category.Search, true),
         CategoryInfo(CategoryInfo.Category.Settings, true)
     )
@@ -90,10 +91,83 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
 
     var libraryCategories: List<CategoryInfo>
-        get() = preferences.nullString(LIBRARY_CATEGORIES).deserialize(
-            defaultCategories
+        get() = normalizeLibraryCategories(
+            preferences.nullString(LIBRARY_CATEGORIES).deserialize(defaultCategories)
         )
         set(categories) = preferences.edit { putString(LIBRARY_CATEGORIES, categories.serialize()) }
+
+    var isHomeScreenEnabled: Boolean
+        get() = libraryCategories.firstOrNull { it.category == CategoryInfo.Category.Home }?.visible == true
+        set(enabled) {
+            val updated = toggleHomeCategory(libraryCategories, enabled)
+            libraryCategories = updated
+            if (!enabled && lastPage == CategoryInfo.Category.Home.id) {
+                lastPage = updated.firstOrNull { it.visible }?.category?.id ?: CategoryInfo.Category.Songs.id
+            }
+        }
+
+    internal fun normalizeLibraryCategories(saved: List<CategoryInfo>): List<CategoryInfo> {
+        val existingCategories = saved.mapTo(HashSet(saved.size)) { it.category }
+        val missing = CategoryInfo.Category.entries.filter { it !in existingCategories }
+        if (missing.isEmpty()) return saved
+
+        val result = saved.toMutableList()
+        var visibleCount = result.count { it.visible }
+        for (category in missing) {
+            val defaultVisible = defaultCategories.firstOrNull { it.category == category }?.visible ?: false
+            val canShow = defaultVisible && visibleCount < CategoryInfo.MAX_VISIBLE_CATEGORIES
+            val info = CategoryInfo(category, canShow)
+            if (canShow) visibleCount++
+            if (category == CategoryInfo.Category.Home) {
+                result.add(0, info)
+            } else {
+                result.add(info)
+            }
+        }
+        return result
+    }
+
+    internal fun toggleHomeCategory(
+        current: List<CategoryInfo>,
+        enabled: Boolean
+    ): List<CategoryInfo> {
+        val normalized = normalizeLibraryCategories(current)
+            .map { CategoryInfo(it.category, it.visible) }
+            .toMutableList()
+        val homeIndex = normalized.indexOfFirst { it.category == CategoryInfo.Category.Home }
+        if (homeIndex == -1) return normalized
+
+        normalized[homeIndex] = CategoryInfo(CategoryInfo.Category.Home, enabled)
+        if (enabled) {
+            var visibleCount = normalized.count { it.visible }
+            if (visibleCount > CategoryInfo.MAX_VISIBLE_CATEGORIES) {
+                val trimPriority = listOf(
+                    CategoryInfo.Category.Folders,
+                    CategoryInfo.Category.Years,
+                    CategoryInfo.Category.Genres,
+                    CategoryInfo.Category.Search,
+                    CategoryInfo.Category.Playlists,
+                    CategoryInfo.Category.Albums,
+                    CategoryInfo.Category.Artists,
+                    CategoryInfo.Category.Songs
+                )
+                for (candidate in trimPriority) {
+                    if (visibleCount <= CategoryInfo.MAX_VISIBLE_CATEGORIES) break
+                    val idx = normalized.indexOfFirst { it.category == candidate && it.visible }
+                    if (idx != -1) {
+                        normalized[idx] = CategoryInfo(candidate, false)
+                        visibleCount--
+                    }
+                }
+            }
+        } else if (normalized.count { it.visible } < 2) {
+            val songsIdx = normalized.indexOfFirst { it.category == CategoryInfo.Category.Songs }
+            if (songsIdx != -1) {
+                normalized[songsIdx] = CategoryInfo(CategoryInfo.Category.Songs, true)
+            }
+        }
+        return normalized
+    }
 
     var lastPage: Int
         get() = preferences.getInt(LAST_PAGE, 0)

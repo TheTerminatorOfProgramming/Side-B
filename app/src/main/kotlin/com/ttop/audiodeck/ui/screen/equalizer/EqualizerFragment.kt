@@ -49,6 +49,7 @@ class EqualizerFragment : Fragment() {
             setContent {
                 AudioDeckTheme {
                     EqualizerScreen(
+                        isFromPlayer = arguments.fromPlayer,
                         onBackClick = { findNavController().navigateUp() }
                     )
                 }

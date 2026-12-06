@@ -50,6 +50,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
 import com.ttop.audiodeck.ui.component.compose.EmptyView
+import com.ttop.audiodeck.ui.component.compose.EmptyViewDefaults
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -57,16 +58,18 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun EqualizerScreen(
+    isFromPlayer: Boolean = false,
     onBackClick: () -> Unit,
     eqViewModel: EqualizerViewModel = koinViewModel(),
     playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
 
-    val initialColorScheme = remember(context) { PlayerColorScheme.themeColorScheme(context) }
-    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
-        initialValue = initialColorScheme
+    val themeColorScheme = remember(context) { PlayerColorScheme.themeColorScheme(context) }
+    val livePlayerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+        initialValue = themeColorScheme
     )
+    val playerColorScheme = if (isFromPlayer) livePlayerColorScheme else themeColorScheme
 
     val hasSystemEqualizer = remember(context) { eqViewModel.hasSystemEqualizer(context) }
 
@@ -551,6 +554,12 @@ fun EqualizerScreen(
                     EmptyView(
                         icon = painterResource(R.drawable.ic_equalizer_24dp),
                         title = stringResource(it.titleRes),
+                        colors = EmptyViewDefaults.defaultColors(
+                            iconColor = playerColorScheme.surface,
+                            iconContainerColor = playerColorScheme.primary,
+                            titleColor = playerColorScheme.primary,
+                            textColor = playerColorScheme.primary
+                        ),
                         modifier = Modifier.fillMaxSize()
                     )
                 }

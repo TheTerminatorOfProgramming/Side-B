@@ -31,7 +31,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,14 +143,57 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                     val menuStack = remember {
                         mutableStateListOf(MenuLevelData(title = null, items = rootItems))
                     }
+                    val currentLevel = menuStack.lastOrNull() ?: MenuLevelData(null, emptyList())
+                    val isSubMenu = menuStack.size > 1
+                    val headerTitle = if (isSubMenu) {
+                        currentLevel.title ?: stringResource(R.string.menu_label)
+                    } else {
+                        stringResource(R.string.menu_label)
+                    }
+                    val sheetTitle: @Composable ColumnScope.() -> Unit = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSubMenu) {
+                                IconButton(
+                                    onClick = {
+                                        if (menuStack.size > 1) {
+                                            menuStack.removeAt(menuStack.lastIndex)
+                                        }
+                                    },
+                                    modifier = Modifier.align(Alignment.CenterStart)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_back_24dp),
+                                        contentDescription = stringResource(R.string.back_action),
+                                        tint = primaryColor
+                                    )
+                                }
+                            }
+                            Text(
+                                text = headerTitle,
+                                color = primaryColor,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = if (isSubMenu) 48.dp else 0.dp)
+                            )
+                        }
+                    }
 
                     if (isFromPlayer) {
                         BottomSheetDialogSurface(
                             playerColorScheme = scheme,
-                            isFromPlayer = true
+                            isFromPlayer = true,
+                            columnGap = 0.dp,
+                            title = sheetTitle
                         ) {
                             MenuContent(
-                                currentLevel = menuStack.lastOrNull() ?: MenuLevelData(null, emptyList()),
+                                currentLevel = currentLevel,
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
@@ -157,9 +201,11 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                             )
                         }
                     } else {
-                        ShuffleBottomSheetDialogSurface {
+                        ShuffleBottomSheetDialogSurface(
+                            title = sheetTitle
+                        ) {
                             MenuContent(
-                                currentLevel = menuStack.lastOrNull() ?: MenuLevelData(null, emptyList()),
+                                currentLevel = currentLevel,
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
@@ -185,36 +231,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                 .fillMaxWidth()
                 .padding(vertical = 16.dp)
         ) {
-            if (menuStack.size > 1 && currentLevel.title != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    IconButton(
-                        onClick = {
-                            if (menuStack.size > 1) {
-                                menuStack.removeAt(menuStack.lastIndex)
-                            }
-                        }
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_back_24dp),
-                            contentDescription = "Back",
-                            tint = primaryColor
-                        )
-                    }
-                    Text(
-                        text = currentLevel.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = primaryColor
-                    )
-                }
-            }
-
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier
@@ -347,7 +363,13 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                         }
                     } else {
                         Icon(
-                            painter = painterResource(R.drawable.ic_music_note_24dp),
+                            painter = painterResource(
+                                if (option.hasSubMenu) {
+                                    R.drawable.ic_arrow_forward_24dp
+                                } else {
+                                    R.drawable.ic_music_note_24dp
+                                }
+                            ),
                             contentDescription = option.title,
                             tint = contentTint,
                             modifier = Modifier.size(24.dp)

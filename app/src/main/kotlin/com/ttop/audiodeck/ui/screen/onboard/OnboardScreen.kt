@@ -132,6 +132,7 @@ import com.ttop.audiodeck.ui.screen.whatsnew.whatsNewChangelogItems
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
+import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import org.koin.androidx.compose.koinViewModel
@@ -146,6 +147,43 @@ enum class OnboardStep {
     CONFIGURATION
 }
 
+internal fun resolveOnboardSteps(
+    isPermissionRequest: Boolean,
+    isRerun: Boolean,
+    hasAllRequiredPermissions: Boolean
+): List<OnboardStep> {
+    if (isPermissionRequest) {
+        return listOf(OnboardStep.PERMISSIONS)
+    }
+    if (!isRerun) {
+        return OnboardStep.entries
+    }
+    return buildList {
+        add(OnboardStep.WELCOME)
+        add(OnboardStep.WHATS_NEW)
+        if (!hasAllRequiredPermissions) {
+            add(OnboardStep.PERMISSIONS)
+        }
+        add(OnboardStep.CONTROLS)
+    }
+}
+
+internal fun nextOnboardStep(
+    availableSteps: List<OnboardStep>,
+    currentStep: OnboardStep
+): OnboardStep? {
+    val index = availableSteps.indexOf(currentStep)
+    return if (index in 0 until availableSteps.lastIndex) availableSteps[index + 1] else null
+}
+
+internal fun previousOnboardStep(
+    availableSteps: List<OnboardStep>,
+    currentStep: OnboardStep
+): OnboardStep? {
+    val index = availableSteps.indexOf(currentStep)
+    return if (index > 0) availableSteps[index - 1] else null
+}
+
 @Composable
 fun OnboardScreen(
     onFinish: () -> Unit,
@@ -157,25 +195,31 @@ fun OnboardScreen(
 ) {
     check(availableSteps.isNotEmpty()) { "OnboardScreen needs at least one step" }
     var currentStep by rememberSaveable { mutableStateOf(availableSteps.first()) }
+    val activeStep = if (currentStep in availableSteps) currentStep else availableSteps.first()
+    val canGoBack = previousOnboardStep(availableSteps, activeStep) != null
 
     val hapticFeedback = LocalHapticFeedback.current
 
-    fun goToStep(step: OnboardStep, onStepNotAvailable: () -> Unit = onFinish) {
-        if (step in availableSteps) {
-            currentStep = step
+    fun goNext() {
+        val next = nextOnboardStep(availableSteps, activeStep)
+        if (next != null) {
+            currentStep = next
         } else {
-            onStepNotAvailable()
+            onFinish()
+        }
+    }
+
+    fun goBack() {
+        val prev = previousOnboardStep(availableSteps, activeStep)
+        if (prev != null) {
+            currentStep = prev
+        } else {
+            onBackToExit()
         }
     }
 
     BackHandler {
-        when (currentStep) {
-            OnboardStep.CONFIGURATION -> goToStep(OnboardStep.CONTROLS, onBackToExit)
-            OnboardStep.CONTROLS -> goToStep(OnboardStep.PERMISSIONS, onBackToExit)
-            OnboardStep.PERMISSIONS -> goToStep(OnboardStep.WHATS_NEW, onBackToExit)
-            OnboardStep.WHATS_NEW -> goToStep(OnboardStep.WELCOME, onBackToExit)
-            OnboardStep.WELCOME -> onBackToExit()
-        }
+        goBack()
     }
 
     Surface(
@@ -185,7 +229,7 @@ fun OnboardScreen(
         Box(modifier = Modifier.fillMaxSize()) {
 
             AnimatedContent(
-                targetState = currentStep,
+                targetState = activeStep,
                 transitionSpec = {
                     if (targetState.ordinal > initialState.ordinal) {
                         (slideInHorizontally { width -> width } + fadeIn(tween(400)))
@@ -213,58 +257,59 @@ fun OnboardScreen(
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.WHATS_NEW)
+                                goNext()
                             }
                         )
                     }
 
                     OnboardStep.WHATS_NEW -> {
                         WhatsNewStepContent(
-                            canGoBack = availableSteps.any { it < OnboardStep.WHATS_NEW },
+                            canGoBack = canGoBack,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.PERMISSIONS)
+                                goNext()
                             },
-                            onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
+                            onBackClick = { goBack() }
                         )
                     }
 
                     OnboardStep.PERMISSIONS -> {
                         PermissionsStepContent(
-                            canGoBack = availableSteps.any { it < OnboardStep.PERMISSIONS },
+                            canGoBack = canGoBack,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.CONTROLS)
+                                goNext()
                             },
-                            onBackClick = { goToStep(OnboardStep.WHATS_NEW, onBackToExit) }
+                            onBackClick = { goBack() }
                         )
                     }
 
                     OnboardStep.CONTROLS -> {
                         ControlsStepContent(
-                            canGoBack = availableSteps.any { it < OnboardStep.CONTROLS },
+                            canGoBack = canGoBack,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.CONFIGURATION)
+                                goNext()
                             },
-                            onBackClick = { goToStep(OnboardStep.PERMISSIONS, onBackToExit) }
+                            onBackClick = { goBack() }
                         )
                     }
 
                     OnboardStep.CONFIGURATION -> {
                         ConfigurationStepContent(
-                            onFinish = onFinish,
+                            canGoBack = canGoBack,
+                            onFinish = { goNext() },
                             onBackClick = {
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.CONTROLS, onBackToExit)
+                                goBack()
                             },
                             onRestartRequired = onRestartRequired,
                             isFirstLaunch = isFirstLaunch
@@ -503,11 +548,7 @@ private fun PermissionsStepContent(
     )
 
     val nonOptionalPermissions = remember {
-        listOf(
-            getStoragePermissions(),
-            getNearbyDevicesPermissions(),
-            getNotificationsPermission()
-        ).flatten().distinct()
+        com.ttop.audiodeck.extensions.getRequiredOnboardPermissions()
     }
     val nonOptionalPermissionsState = rememberMultiplePermissionsState(nonOptionalPermissions)
 
@@ -699,6 +740,11 @@ private fun ControlsStepContent(
                 GuideSection(
                     headerRes = R.string.guide_section_library,
                     items = listOf(
+                        GuideItem(
+                            R.string.guide_item_home_screen_title,
+                            R.string.guide_item_home_screen_desc,
+                            R.drawable.ic_home_24dp
+                        ),
                         GuideItem(
                             R.string.guide_item_menu_fab_title,
                             R.string.guide_item_menu_fab_desc,
@@ -938,6 +984,7 @@ private data class PermissionItemData(
 
 @Composable
 private fun ConfigurationStepContent(
+    canGoBack: Boolean,
     onFinish: () -> Unit,
     onBackClick: () -> Unit,
     onRestartRequired: () -> Unit,
@@ -952,12 +999,16 @@ private fun ConfigurationStepContent(
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
     val useCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
+    val libraryCategoriesRaw by preferences.observeKeyAsState(LIBRARY_CATEGORIES, "")
+    val homeScreenEnabled = remember(libraryCategoriesRaw) { Preferences.isHomeScreenEnabled }
     val initialBackupDirectory = remember(preferences) {
         preferences.getString("backup_directory", "") ?: ""
     }
+    val wasBackupFolderInitiallySet = remember { initialBackupDirectory.isNotEmpty() }
     val backupDirectory by preferences.observeKeyAsState("backup_directory", initialBackupDirectory)
     val isBackupFolderSelected = backupDirectory.isNotEmpty()
     val requiresBackupFolder = isFirstLaunch && !isBackupFolderSelected
+    val showBackupRestoreSection = !wasBackupFolderInitiallySet
 
     val backupSelectorLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -1001,6 +1052,7 @@ private fun ConfigurationStepContent(
                 context.showToast(R.string.select_backup_folder_required)
             }
         },
+        canGoBack = canGoBack,
         canGoForward = !requiresBackupFolder,
         title = stringResource(R.string.initial_configuration_title),
         description = stringResource(R.string.initial_configuration_subtitle),
@@ -1092,6 +1144,39 @@ private fun ConfigurationStepContent(
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
 
+        sectionHeader(R.string.library_title)
+
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.onboard_home_screen_title),
+                summary = stringResource(R.string.onboard_home_screen_summary),
+                checked = homeScreenEnabled,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    } else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    Preferences.isHomeScreenEnabled = newValue
+                },
+                shapes = ListItemDefaults.segmentedShapes(0, 1).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 1).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 1).shape
+                )
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+
         sectionHeader(R.string.advanced_title)
 
         item {
@@ -1122,47 +1207,49 @@ private fun ConfigurationStepContent(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+        if (showBackupRestoreSection) {
+            item { Spacer(modifier = Modifier.height(24.dp)) }
 
-        sectionHeader(R.string.backup_restore_title)
-        if (!isTablet()) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SelectBackupFolderButton(
-                        onClick = { folderSelectorLauncher.launch(null) },
-                        modifier = Modifier.weight(1f)
-                    )
+            sectionHeader(R.string.backup_restore_title)
+            if (!isTablet()) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectBackupFolderButton(
+                            onClick = { folderSelectorLauncher.launch(null) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-            }
 
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+                item { Spacer(modifier = Modifier.height(8.dp)) }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    RestoreBackupButton(
-                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
-                        modifier = Modifier.weight(1f)
-                    )
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RestoreBackupButton(
+                            onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-            }
-        } else {
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SelectBackupFolderButton(
-                        onClick = { folderSelectorLauncher.launch(null) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    RestoreBackupButton(
-                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
-                        modifier = Modifier.weight(1f)
-                    )
+            } else {
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectBackupFolderButton(
+                            onClick = { folderSelectorLauncher.launch(null) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        RestoreBackupButton(
+                            onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }

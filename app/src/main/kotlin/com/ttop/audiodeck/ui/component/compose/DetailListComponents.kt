@@ -1,0 +1,1263 @@
+/*
+ * Copyright (c) 2026 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package com.ttop.audiodeck.ui.component.compose
+
+import android.view.Menu
+import android.view.MenuItem
+import androidx.activity.compose.BackHandler
+import androidx.annotation.MenuRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
+import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.getCurrentScreenId
+import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.media.songCountStr
+import com.ttop.audiodeck.extensions.media.songDurationStr
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
+import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
+import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
+import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
+import com.ttop.audiodeck.ui.component.menu.onSongMenu
+import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+
+internal fun AbsMainActivityFragment.openDetailSong(songs: List<Song>, index: Int) {
+    playerViewModel.openSongs(
+        position = index,
+        songs = songs,
+        behavior = SongClickBehavior.PlayWholeList,
+        sourceScreen = requireActivity().getCurrentScreenId()
+    )
+    if (!SongClickBehavior.PlayWholeList.isAbleToPlay) {
+        showToast(R.string.added_title_to_playing_queue)
+    }
+}
+
+internal fun AbsMainActivityFragment.showDetailSongMenu(
+    songs: List<Song>,
+    index: Int,
+    song: Song
+) {
+    MenuBottomSheetDialog.show(
+        fragmentManager = requireActivity().supportFragmentManager,
+        menuRes = R.menu.menu_item_song,
+        onPrepareMenu = { menu ->
+            menu.findItem(R.id.action_play)?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
+        },
+        onMenuItemSelected = { item ->
+            if (item.itemId == R.id.action_play) {
+                playerViewModel.openSongs(
+                    position = index,
+                    songs = songs,
+                    behavior = SongClickBehavior.PlayOnlyThisSong,
+                    sourceScreen = requireActivity().getCurrentScreenId()
+                )
+                true
+            } else {
+                song.onSongMenu(this, item, false)
+            }
+        }
+    )
+}
+
+internal fun AbsMainActivityFragment.showDetailSongsSelectionMenu(
+    selectedSongs: List<Song>,
+    onHandled: () -> Unit
+) {
+    MenuBottomSheetDialog.show(
+        fragmentManager = requireActivity().supportFragmentManager,
+        menuRes = R.menu.menu_media_selection,
+        onPrepareMenu = { menu ->
+            menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
+        },
+        onMenuItemSelected = { item ->
+            val handled = selectedSongs.onSongsMenu(this, item)
+            onHandled()
+            handled
+        }
+    )
+}
+
+internal fun AbsMainActivityFragment.showDetailAlbumMenu(album: Album) {
+    MenuBottomSheetDialog.show(
+        fragmentManager = requireActivity().supportFragmentManager,
+        menuRes = R.menu.menu_item_album,
+        onMenuItemSelected = { item ->
+            album.onAlbumMenu(this, item)
+        }
+    )
+}
+
+internal fun AbsMainActivityFragment.showDetailAlbumsSelectionMenu(
+    selectedAlbums: List<Album>,
+    onHandled: () -> Unit
+) {
+    MenuBottomSheetDialog.show(
+        fragmentManager = requireActivity().supportFragmentManager,
+        menuRes = R.menu.menu_media_selection,
+        onPrepareMenu = { menu ->
+            menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
+        },
+        onMenuItemSelected = { item ->
+            val handled = selectedAlbums.onAlbumsMenu(this, item)
+            onHandled()
+            handled
+        }
+    )
+}
+
+internal fun AbsMainActivityFragment.showDetailArtistsSelectionMenu(
+    selectedArtists: List<Artist>,
+    onHandled: () -> Unit
+) {
+    MenuBottomSheetDialog.show(
+        fragmentManager = requireActivity().supportFragmentManager,
+        menuRes = R.menu.menu_media_selection,
+        onPrepareMenu = { menu ->
+            menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
+        },
+        onMenuItemSelected = { item ->
+            val handled = selectedArtists.onArtistsMenu(this, item)
+            onHandled()
+            handled
+        }
+    )
+}
+
+internal fun AbsMainActivityFragment.showDetailOverflowMenu(
+    @MenuRes menuRes: Int,
+    onPrepareMenu: ((Menu) -> Unit)? = null,
+    onMenuItemSelected: (MenuItem) -> Boolean
+) {
+    MenuBottomSheetDialog.show(
+        fragmentManager = requireActivity().supportFragmentManager,
+        menuRes = menuRes,
+        onPrepareMenu = { menu ->
+            menu.findItem(R.id.action_search)?.isVisible = false
+            onPrepareMenu?.invoke(menu)
+        },
+        onMenuItemSelected = onMenuItemSelected
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DetailListTopBar(
+    title: String,
+    showCollapsedTitle: Boolean,
+    isEmbedded: Boolean,
+    selectedCount: Int,
+    allSelected: Boolean,
+    surfaceColor: Color,
+    primaryColor: Color,
+    onNavigateUp: () -> Unit,
+    onClearSelection: () -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onSelectionOverflowClick: () -> Unit,
+    onSearchClick: (() -> Unit)? = null,
+    onOverflowClick: (() -> Unit)? = null
+) {
+    val inSelectionMode = selectedCount > 0
+    TopAppBar(
+        windowInsets = if (isEmbedded) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = surfaceColor,
+            scrolledContainerColor = surfaceColor,
+            navigationIconContentColor = primaryColor,
+            titleContentColor = primaryColor,
+            actionIconContentColor = primaryColor
+        ),
+        navigationIcon = {
+            if (inSelectionMode) {
+                IconButton(onClick = onClearSelection) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close_24dp),
+                        contentDescription = stringResource(android.R.string.cancel)
+                    )
+                }
+            } else if (!isEmbedded) {
+                IconButton(onClick = onNavigateUp) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_back_24dp),
+                        contentDescription = null
+                    )
+                }
+            }
+        },
+        title = {
+            if (inSelectionMode) {
+                Text(
+                    text = selectedCount.toString(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                AnimatedVisibility(
+                    visible = showCollapsedTitle && title.isNotBlank(),
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        },
+        actions = {
+            if (inSelectionMode) {
+                IconButton(onClick = onToggleSelectAll) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_select_all_24dp),
+                        contentDescription = if (allSelected) {
+                            stringResource(android.R.string.cancel)
+                        } else {
+                            stringResource(R.string.select_all_title)
+                        }
+                    )
+                }
+                IconButton(onClick = onSelectionOverflowClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_more_vert_24dp),
+                        contentDescription = null
+                    )
+                }
+            } else {
+                if (onSearchClick != null) {
+                    IconButton(onClick = onSearchClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_search_24dp),
+                            contentDescription = stringResource(R.string.search_label)
+                        )
+                    }
+                }
+                if (onOverflowClick != null) {
+                    IconButton(onClick = onOverflowClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_more_vert_24dp),
+                            contentDescription = null
+                        )
+                    }
+                }
+            }
+        }
+    )
+}
+
+@Composable
+fun DetailListHeader(
+    title: String,
+    subtitle: String,
+    showShuffleButton: Boolean,
+    actionsEnabled: Boolean,
+    primaryColor: Color,
+    surfaceColor: Color,
+    onPlayAll: () -> Unit,
+    onShuffleAll: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 4.dp, bottom = 14.dp)
+    ) {
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = primaryColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.titleSmall,
+                color = primaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = onPlayAll,
+                enabled = actionsEnabled,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = primaryColor,
+                    contentColor = surfaceColor,
+                    disabledContainerColor = primaryColor.copy(alpha = 0.38f),
+                    disabledContentColor = surfaceColor.copy(alpha = 0.6f)
+                ),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_play_24dp),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.action_play),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (showShuffleButton) {
+                Button(
+                    onClick = onShuffleAll,
+                    enabled = actionsEnabled,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = primaryColor,
+                        contentColor = surfaceColor,
+                        disabledContainerColor = primaryColor.copy(alpha = 0.38f),
+                        disabledContentColor = surfaceColor.copy(alpha = 0.6f)
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_shuffle_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.shuffle_action),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun DetailSongListScreen(
+    title: String,
+    subtitle: String,
+    songs: List<Song>,
+    isLoading: Boolean,
+    isEmbedded: Boolean = false,
+    showShuffleButton: Boolean = true,
+    emptyMessage: String? = null,
+    currentSongId: Long,
+    isPlaying: Boolean,
+    useFileNameAsTitle: Boolean = false,
+    miniPlayerBottomPadding: Dp = 0.dp,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onNavigateUp: () -> Unit,
+    onPlayAll: () -> Unit,
+    onShuffleAll: () -> Unit,
+    onSongClick: (index: Int, song: Song) -> Unit,
+    onSongMenuClick: (index: Int, song: Song) -> Unit,
+    onSelectionMenuClick: (selectedSongs: List<Song>, clearSelection: () -> Unit) -> Unit,
+    onSearchClick: (() -> Unit)? = null,
+    onOverflowClick: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val surfaceColor = Color(context.surfaceColor())
+    val primaryColor = Color(context.primaryColor())
+
+    val listState = rememberLazyListState()
+    val showCollapsedTitle by remember {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 }
+    }
+
+    var selectedSongIds by remember { mutableStateOf(emptySet<Long>()) }
+    LaunchedEffect(songs) {
+        if (selectedSongIds.isNotEmpty()) {
+            val validIds = songs.mapTo(HashSet(songs.size)) { it.id }
+            selectedSongIds = selectedSongIds.intersect(validIds)
+        }
+    }
+
+    val inSelectionMode = selectedSongIds.isNotEmpty()
+    BackHandler(enabled = inSelectionMode) {
+        selectedSongIds = emptySet()
+    }
+
+    val navBarBottom = if (isEmbedded) 0.dp else {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    }
+    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 12.dp
+
+    Scaffold(
+        containerColor = surfaceColor,
+        contentWindowInsets = if (isEmbedded) {
+            WindowInsets(0, 0, 0, 0)
+        } else {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+        },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = miniPlayerBottomPadding)
+            )
+        },
+        topBar = {
+            DetailListTopBar(
+                title = title,
+                showCollapsedTitle = showCollapsedTitle,
+                isEmbedded = isEmbedded,
+                selectedCount = selectedSongIds.size,
+                allSelected = songs.isNotEmpty() && selectedSongIds.size >= songs.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedSongIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedSongIds = if (selectedSongIds.size >= songs.size) {
+                        emptySet()
+                    } else {
+                        songs.mapTo(LinkedHashSet(songs.size)) { it.id }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = songs.filter { it.id in selectedSongIds }
+                    if (selected.isNotEmpty()) {
+                        onSelectionMenuClick(selected) { selectedSongIds = emptySet() }
+                    }
+                },
+                onSearchClick = onSearchClick,
+                onOverflowClick = onOverflowClick
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = effectiveBottomPadding),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item(key = "detail_header") {
+                    DetailListHeader(
+                        title = title,
+                        subtitle = subtitle,
+                        showShuffleButton = showShuffleButton,
+                        actionsEnabled = !isLoading && songs.isNotEmpty(),
+                        primaryColor = primaryColor,
+                        surfaceColor = surfaceColor,
+                        onPlayAll = onPlayAll,
+                        onShuffleAll = onShuffleAll
+                    )
+                }
+
+                if (!isLoading && songs.isNotEmpty()) {
+                    itemsIndexed(
+                        items = songs,
+                        key = { index, song -> "${song.id}_$index" }
+                    ) { index, song ->
+                        val isCurrentSong = song.id == currentSongId && song.id != -1L
+                        val isSelected = song.id in selectedSongIds
+                        DetailSongRow(
+                            song = song,
+                            displayTitle = if (useFileNameAsTitle) song.fileName else song.title,
+                            isCurrentPlaying = isCurrentSong && isPlaying,
+                            isSelected = isSelected,
+                            inSelectionMode = inSelectionMode,
+                            primaryColor = primaryColor,
+                            surfaceColor = surfaceColor,
+                            onClick = {
+                                if (inSelectionMode) {
+                                    selectedSongIds = if (isSelected) {
+                                        selectedSongIds - song.id
+                                    } else {
+                                        selectedSongIds + song.id
+                                    }
+                                } else {
+                                    onSongClick(index, song)
+                                }
+                            },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                selectedSongIds = if (isSelected) {
+                                    selectedSongIds - song.id
+                                } else {
+                                    selectedSongIds + song.id
+                                }
+                            },
+                            onMenuClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSongMenuClick(index, song)
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = primaryColor,
+                    strokeCap = StrokeCap.Round,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else if (songs.isEmpty() && !emptyMessage.isNullOrBlank()) {
+                Text(
+                    text = emptyMessage,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = primaryColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 24.dp)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DetailSongRow(
+    song: Song,
+    displayTitle: String,
+    isCurrentPlaying: Boolean,
+    isSelected: Boolean,
+    inSelectionMode: Boolean,
+    primaryColor: Color,
+    surfaceColor: Color,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onMenuClick: () -> Unit
+) {
+    val rowBackground = if (isSelected) {
+        primaryColor.copy(alpha = 0.14f)
+    } else {
+        Color.Transparent
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(rowBackground)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(60.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Crossfade(
+                targetState = isCurrentPlaying,
+                label = "songPlayingEq",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            ) { showEq ->
+                if (showEq) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(primaryColor, CircleShape)
+                    ) {
+                        AnimatedEqBars(
+                            color = surfaceColor,
+                            isPlaying = true,
+                            modifier = Modifier.size(28.dp, 22.dp)
+                        )
+                    }
+                } else {
+                    MediaImage(
+                        model = song,
+                        placeholderIcon = R.drawable.ic_music_note_24dp,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            if (isSelected) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(primaryColor)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check_24dp),
+                        contentDescription = null,
+                        tint = surfaceColor,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.width(14.dp))
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = displayTitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = primaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = song.displayArtistName(),
+                style = MaterialTheme.typography.titleSmall,
+                color = primaryColor.copy(alpha = 0.82f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = song.songDurationStr(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = primaryColor.copy(alpha = 0.68f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (!inSelectionMode) {
+            IconButton(onClick = onMenuClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert_24dp),
+                    contentDescription = null,
+                    tint = primaryColor
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun DetailAlbumGridScreen(
+    title: String,
+    subtitle: String,
+    albums: List<Album>,
+    isLoading: Boolean,
+    gridColumns: Int,
+    miniPlayerBottomPadding: Dp = 0.dp,
+    onNavigateUp: () -> Unit,
+    onPlayAll: () -> Unit,
+    onAlbumClick: (Album) -> Unit,
+    onAlbumMenuClick: (Album) -> Unit,
+    onSelectionMenuClick: (selectedAlbums: List<Album>, clearSelection: () -> Unit) -> Unit,
+    onSearchClick: (() -> Unit)? = null,
+    onOverflowClick: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val surfaceColor = Color(context.surfaceColor())
+    val primaryColor = Color(context.primaryColor())
+
+    val gridState = rememberLazyGridState()
+    val showCollapsedTitle by remember {
+        derivedStateOf { gridState.firstVisibleItemIndex > 0 }
+    }
+
+    var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
+    LaunchedEffect(albums) {
+        if (selectedIds.isNotEmpty()) {
+            val validIds = albums.mapTo(HashSet(albums.size)) { it.id }
+            selectedIds = selectedIds.intersect(validIds)
+        }
+    }
+
+    val inSelectionMode = selectedIds.isNotEmpty()
+    BackHandler(enabled = inSelectionMode) {
+        selectedIds = emptySet()
+    }
+
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 12.dp
+
+    Scaffold(
+        containerColor = surfaceColor,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+        ),
+        topBar = {
+            DetailListTopBar(
+                title = title,
+                showCollapsedTitle = showCollapsedTitle,
+                isEmbedded = false,
+                selectedCount = selectedIds.size,
+                allSelected = albums.isNotEmpty() && selectedIds.size >= albums.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedIds = if (selectedIds.size >= albums.size) {
+                        emptySet()
+                    } else {
+                        albums.mapTo(LinkedHashSet(albums.size)) { it.id }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = albums.filter { it.id in selectedIds }
+                    if (selected.isNotEmpty()) {
+                        onSelectionMenuClick(selected) { selectedIds = emptySet() }
+                    }
+                },
+                onSearchClick = onSearchClick,
+                onOverflowClick = onOverflowClick
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridColumns.coerceAtLeast(2)),
+                state = gridState,
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    bottom = effectiveBottomPadding
+                ),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item(
+                    key = "detail_album_header",
+                    span = { GridItemSpan(maxLineSpan) }
+                ) {
+                    DetailListHeader(
+                        title = title,
+                        subtitle = subtitle,
+                        showShuffleButton = false,
+                        actionsEnabled = !isLoading && albums.isNotEmpty(),
+                        primaryColor = primaryColor,
+                        surfaceColor = surfaceColor,
+                        onPlayAll = onPlayAll,
+                        onShuffleAll = {},
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+
+                if (!isLoading) {
+                    gridItemsIndexed(
+                        items = albums,
+                        key = { index, album -> "${album.id}_$index" }
+                    ) { _, album ->
+                        val isSelected = album.id in selectedIds
+                        DetailAlbumCard(
+                            album = album,
+                            isSelected = isSelected,
+                            inSelectionMode = inSelectionMode,
+                            primaryColor = primaryColor,
+                            surfaceColor = surfaceColor,
+                            onClick = {
+                                if (inSelectionMode) {
+                                    selectedIds = if (isSelected) {
+                                        selectedIds - album.id
+                                    } else {
+                                        selectedIds + album.id
+                                    }
+                                } else {
+                                    onAlbumClick(album)
+                                }
+                            },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                selectedIds = if (isSelected) {
+                                    selectedIds - album.id
+                                } else {
+                                    selectedIds + album.id
+                                }
+                            },
+                            onMenuClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onAlbumMenuClick(album)
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = primaryColor,
+                    strokeCap = StrokeCap.Round,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DetailAlbumCard(
+    album: Album,
+    isSelected: Boolean,
+    inSelectionMode: Boolean,
+    primaryColor: Color,
+    surfaceColor: Color,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onMenuClick: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isSelected) primaryColor.copy(alpha = 0.14f) else Color.Transparent)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .padding(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+        ) {
+            MediaImage(
+                model = album,
+                placeholderIcon = R.drawable.ic_album_24dp,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+
+            if (isSelected) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(primaryColor)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check_24dp),
+                        contentDescription = null,
+                        tint = surfaceColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            } else if (!inSelectionMode) {
+                FilledIconButton(
+                    onClick = onMenuClick,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = surfaceColor.copy(alpha = 0.85f),
+                        contentColor = primaryColor
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(34.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_more_vert_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = album.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = primaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = album.displayArtistName(),
+                style = MaterialTheme.typography.titleSmall,
+                color = primaryColor.copy(alpha = 0.82f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = album.songCountStr(context),
+                style = MaterialTheme.typography.bodyMedium,
+                color = primaryColor.copy(alpha = 0.68f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun DetailArtistGridScreen(
+    title: String,
+    subtitle: String,
+    artists: List<Artist>,
+    isLoading: Boolean,
+    gridColumns: Int,
+    miniPlayerBottomPadding: Dp = 0.dp,
+    onNavigateUp: () -> Unit,
+    onPlayAll: () -> Unit,
+    onArtistClick: (Artist) -> Unit,
+    onSelectionMenuClick: (selectedArtists: List<Artist>, clearSelection: () -> Unit) -> Unit,
+    onSearchClick: (() -> Unit)? = null,
+    onOverflowClick: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val surfaceColor = Color(context.surfaceColor())
+    val primaryColor = Color(context.primaryColor())
+
+    val gridState = rememberLazyGridState()
+    val showCollapsedTitle by remember {
+        derivedStateOf { gridState.firstVisibleItemIndex > 0 }
+    }
+
+    var selectedKeys by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(artists) {
+        if (selectedKeys.isNotEmpty()) {
+            val validKeys = artists.mapTo(HashSet(artists.size)) { "${it.id}_${it.name}" }
+            selectedKeys = selectedKeys.intersect(validKeys)
+        }
+    }
+
+    val inSelectionMode = selectedKeys.isNotEmpty()
+    BackHandler(enabled = inSelectionMode) {
+        selectedKeys = emptySet()
+    }
+
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 12.dp
+
+    Scaffold(
+        containerColor = surfaceColor,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+        ),
+        topBar = {
+            DetailListTopBar(
+                title = title,
+                showCollapsedTitle = showCollapsedTitle,
+                isEmbedded = false,
+                selectedCount = selectedKeys.size,
+                allSelected = artists.isNotEmpty() && selectedKeys.size >= artists.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedKeys = emptySet() },
+                onToggleSelectAll = {
+                    selectedKeys = if (selectedKeys.size >= artists.size) {
+                        emptySet()
+                    } else {
+                        artists.mapTo(LinkedHashSet(artists.size)) { "${it.id}_${it.name}" }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = artists.filter { "${it.id}_${it.name}" in selectedKeys }
+                    if (selected.isNotEmpty()) {
+                        onSelectionMenuClick(selected) { selectedKeys = emptySet() }
+                    }
+                },
+                onSearchClick = onSearchClick,
+                onOverflowClick = onOverflowClick
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridColumns.coerceAtLeast(2)),
+                state = gridState,
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    bottom = effectiveBottomPadding
+                ),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item(
+                    key = "detail_artist_header",
+                    span = { GridItemSpan(maxLineSpan) }
+                ) {
+                    DetailListHeader(
+                        title = title,
+                        subtitle = subtitle,
+                        showShuffleButton = false,
+                        actionsEnabled = !isLoading && artists.isNotEmpty(),
+                        primaryColor = primaryColor,
+                        surfaceColor = surfaceColor,
+                        onPlayAll = onPlayAll,
+                        onShuffleAll = {},
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+
+                if (!isLoading) {
+                    gridItemsIndexed(
+                        items = artists,
+                        key = { index, artist -> "${artist.id}_${artist.name}_$index" }
+                    ) { _, artist ->
+                        val itemKey = "${artist.id}_${artist.name}"
+                        val isSelected = itemKey in selectedKeys
+                        DetailArtistCard(
+                            artist = artist,
+                            isSelected = isSelected,
+                            primaryColor = primaryColor,
+                            surfaceColor = surfaceColor,
+                            onClick = {
+                                if (inSelectionMode) {
+                                    selectedKeys = if (isSelected) {
+                                        selectedKeys - itemKey
+                                    } else {
+                                        selectedKeys + itemKey
+                                    }
+                                } else {
+                                    onArtistClick(artist)
+                                }
+                            },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                selectedKeys = if (isSelected) {
+                                    selectedKeys - itemKey
+                                } else {
+                                    selectedKeys + itemKey
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = primaryColor,
+                    strokeCap = StrokeCap.Round,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DetailArtistCard(
+    artist: Artist,
+    isSelected: Boolean,
+    primaryColor: Color,
+    surfaceColor: Color,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isSelected) primaryColor.copy(alpha = 0.14f) else Color.Transparent)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .padding(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .padding(4.dp)
+        ) {
+            MediaImage(
+                model = artist,
+                placeholderIcon = R.drawable.ic_artist_24dp,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+
+            if (isSelected) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(primaryColor)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check_24dp),
+                        contentDescription = null,
+                        tint = surfaceColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = artist.displayName(),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = primaryColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DetailListHeaderPreview() {
+    AudioDeckTheme {
+        DetailListHeader(
+            title = "2024",
+            subtitle = "18 songs • 1 hr 4 min",
+            showShuffleButton = true,
+            actionsEnabled = true,
+            primaryColor = MaterialTheme.colorScheme.primary,
+            surfaceColor = MaterialTheme.colorScheme.surface,
+            onPlayAll = {},
+            onShuffleAll = {}
+        )
+    }
+}

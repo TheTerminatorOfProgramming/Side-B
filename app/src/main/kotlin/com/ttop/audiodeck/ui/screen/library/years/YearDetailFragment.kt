@@ -18,194 +18,179 @@
 package com.ttop.audiodeck.ui.screen.library.years
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.graphics.BlendModeColorFilterCompat
-import androidx.core.graphics.BlendModeCompat.SRC_IN
-import androidx.core.view.updatePadding
+import android.view.ViewGroup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import androidx.recyclerview.widget.DefaultItemAnimator
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.data.model.ReleaseYear
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.databinding.FragmentDetailListBinding
-import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
-import com.ttop.audiodeck.extensions.isNullOrEmpty
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.setSupportActionBar
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
-import com.ttop.audiodeck.ui.ISongCallback
-import com.ttop.audiodeck.ui.adapters.song.SongAdapter
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewFragment
-import com.ttop.audiodeck.ui.component.menu.onSongMenu
+import com.ttop.audiodeck.ui.component.compose.DetailSongListScreen
+import com.ttop.audiodeck.ui.component.compose.openDetailSong
+import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
+import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
+import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
-class YearDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list), ISongCallback {
+class YearDetailFragment : AbsMainActivityFragment() {
 
     private val arguments by navArgs<YearDetailFragmentArgs>()
     private val detailViewModel: YearDetailViewModel by viewModel {
         parametersOf(arguments.extraYear)
     }
 
-    private var _binding: FragmentDetailListBinding? = null
-    private val binding get() = _binding!!
-
-    private lateinit var songAdapter: SongAdapter
-
-    private val year: ReleaseYear
-        get() = detailViewModel.getYear().value ?: ReleaseYear.Empty
-
     private val isEmbeddedInMasterDetail: Boolean
         get() = parentFragment is AbsRecyclerViewFragment<*, *> ||
             getArguments()?.getBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, false) == true
 
-    override val registerActivityMenuProvider: Boolean
-        get() = !isEmbeddedInMasterDetail
+    override val registerActivityMenuProvider: Boolean = false
+
+    private val sortVersion = mutableIntStateOf(0)
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val density = LocalDensity.current
+                    val yearState by detailViewModel.getYear().observeAsState()
+                    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState()
+                    val currentSong by playerViewModel.currentSongFlow.collectAsState()
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
+                    val currentSortVersion = sortVersion.intValue
+
+                    var navigatedAway by remember { mutableStateOf(false) }
+                    LaunchedEffect(yearState) {
+                        if (yearState != null && yearState!!.songs.isEmpty() && !navigatedAway) {
+                            navigatedAway = true
+                            if (isEmbeddedInMasterDetail) {
+                                (parentFragment as? AbsRecyclerViewFragment<*, *>)?.clearDetailFragment()
+                            } else {
+                                findNavController().navigateUp()
+                            }
+                        }
+                    }
+
+                    val songs = yearState?.songs.orEmpty()
+                    val subtitle = remember(songs, context) {
+                        if (songs.isEmpty()) {
+                            ""
+                        } else {
+                            buildInfoString(songs.songCountStr(context), songs.songsDurationStr())
+                        }
+                    }
+                    val miniPlayerBottomDp = with(density) {
+                        (miniPlayerMargin?.getWithSpace() ?: 0).toDp()
+                    }
+                    val useFileNameAsTitle = remember(currentSortVersion) {
+                        SongSortMode.YearSongs.selectedKey == SortKey.FileName
+                    }
+
+                    DetailSongListScreen(
+                        title = yearState?.name.orEmpty(),
+                        subtitle = subtitle,
+                        songs = songs,
+                        isLoading = yearState == null,
+                        isEmbedded = isEmbeddedInMasterDetail,
+                        currentSongId = currentSong.id,
+                        isPlaying = isPlaying,
+                        useFileNameAsTitle = useFileNameAsTitle,
+                        miniPlayerBottomPadding = miniPlayerBottomDp,
+                        onNavigateUp = { findNavController().navigateUp() },
+                        onPlayAll = {
+                            playerViewModel.openQueue(songs, shuffleMode = OpenShuffleMode.Off)
+                        },
+                        onShuffleAll = {
+                            playerViewModel.openAndShuffleQueue(songs)
+                        },
+                        onSongClick = { index, _ ->
+                            openDetailSong(songs, index)
+                        },
+                        onSongMenuClick = { index, song ->
+                            showDetailSongMenu(songs, index, song)
+                        },
+                        onSelectionMenuClick = { selectedSongs, clearSelection ->
+                            showDetailSongsSelectionMenu(selectedSongs, clearSelection)
+                        },
+                        onSearchClick = {
+                            val currentYear = yearState ?: ReleaseYear.Empty
+                            findNavController().navigate(
+                                R.id.nav_search,
+                                searchArgs(currentYear.searchFilter(requireContext()))
+                            )
+                        },
+                        onOverflowClick = {
+                            showDetailOverflowMenu(
+                                menuRes = R.menu.menu_genre_detail,
+                                onPrepareMenu = { menu ->
+                                    SongSortMode.YearSongs.createMenu(menu)
+                                },
+                                onMenuItemSelected = { item ->
+                                    if (SongSortMode.YearSongs.sortItemSelected(item)) {
+                                        sortVersion.intValue++
+                                        detailViewModel.loadDetail()
+                                        true
+                                    } else {
+                                        songs.onSongsMenu(this@YearDetailFragment, item)
+                                    }
+                                }
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentDetailListBinding.bind(view)
-        if (isEmbeddedInMasterDetail) {
-            binding.appBar.fitsSystemWindows = false
-            binding.toolbar.navigationIcon = null
-            binding.toolbar.menu.clear()
-            onCreateMenu(binding.toolbar.menu, requireActivity().menuInflater)
-            onPrepareMenu(binding.toolbar.menu)
-        } else {
-            setSupportActionBar(binding.toolbar)
+        if (!isEmbeddedInMasterDetail) {
             materialSharedAxis(view)
-            view.applyHorizontalWindowInsets()
-        }
-        setupToolbarBottomSheet(
-            binding.toolbar,
-            R.menu.menu_genre_detail,
-            onPrepareMenu = { menu ->
-                SongSortMode.YearSongs.createMenu(menu)
-                onPrepareMenu(menu)
-            }
-        ) { item -> onMenuItemSelected(item) }
-
-        libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it.getWithSpace())
-        }
-
-        setupButtons()
-        setupRecyclerView()
-        detailViewModel.getYear().observe(viewLifecycleOwner) { year ->
-            binding.collapsingAppBarLayout.title = year.name
-            binding.title.text = year.name
-            songs(year.songs)
         }
     }
 
-    private fun setupButtons() {
-        binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(songAdapter.dataSet, shuffleMode = OpenShuffleMode.Off)
-        }
-        binding.shuffleAction.setOnClickListener {
-            playerViewModel.openAndShuffleQueue(songAdapter.dataSet)
-        }
+    override fun onMediaContentChanged() {
+        super.onMediaContentChanged()
+        detailViewModel.loadDetail()
     }
 
-    private fun setupRecyclerView() {
-        songAdapter = SongAdapter(requireActivity(), ArrayList(), recyclerView = binding.recyclerView, 0, R.layout.item_list, callback = this)
-        binding.recyclerView.apply {
-            itemAnimator = DefaultItemAnimator()
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = songAdapter
-        }
+    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {}
 
-        songAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onChanged() {
-                super.onChanged()
-                checkIsEmpty()
-            }
-        })
-    }
-
-    fun songs(songs: List<Song>) {
-        binding.progressIndicator.hide()
-        val subtitle = binding.subtitle
-        subtitle.text  = buildInfoString(songs.songCountStr(requireContext()), songs.songsDurationStr())
-        songAdapter.dataSet = songs
-    }
-
-    private fun checkIsEmpty() {
-        if (songAdapter.isNullOrEmpty) {
-            if (isEmbeddedInMasterDetail) {
-                (parentFragment as? AbsRecyclerViewFragment<*, *>)?.clearDetailFragment()
-            } else {
-                findNavController().navigateUp()
-            }
-        }
-    }
-
-    override fun songMenuItemClick(
-        song: Song,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>?
-    ): Boolean = song.onSongMenu(this, menuItem, false)
-
-    override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {
-        songs.onSongsMenu(this, menuItem)
-    }
-
-    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        inflater.inflate(R.menu.menu_genre_detail, menu)
-        SongSortMode.YearSongs.createMenu(menu)
-    }
-
-    override fun onPrepareMenu(menu: Menu) {
-        binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            primaryColor(),
-            SRC_IN
-        )
-
-        menu.findItem(R.id.action_search)?.icon?.let { yourdrawable ->
-            yourdrawable.mutate()
-            yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                primaryColor(),
-                SRC_IN
-            )
-        }
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        return if (SongSortMode.YearSongs.sortItemSelected(item)) {
-            detailViewModel.loadDetail()
-            true
-        } else when (item.itemId) {
-            android.R.id.home -> {
-                findNavController().navigateUp()
-                true
-            }
-
-            R.id.action_search -> {
-                findNavController().navigate(R.id.nav_search, searchArgs(year.searchFilter(requireContext())))
-                true
-            }
-
-            else -> songAdapter.dataSet.onSongsMenu(this, item)
-        }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
-    }
+    override fun onMenuItemSelected(item: MenuItem): Boolean = false
 }

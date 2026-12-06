@@ -79,6 +79,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1317,6 +1318,15 @@ private fun EqualizerMenuBottomSheet(
             ) {
                 BottomSheetDefaults.DragHandle(
                     color = playerColorScheme.primary
+                )
+
+                Text(
+                    text = stringResource(R.string.menu_label),
+                    style = MaterialTheme.typography.headlineMediumEmphasized.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = playerColorScheme.primary,
+                    modifier = Modifier.padding(bottom = 16.dp)
                 )
 
                 LazyVerticalGrid(

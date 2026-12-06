@@ -34,3 +34,9 @@ fun getNotificationsPermission() = setOf(POST_NOTIFICATIONS)
 fun getImagesPermission() = setOf(READ_MEDIA_IMAGES)
 
 fun getNearbyDevicesPermissions() = setOf(BLUETOOTH_CONNECT)
+
+fun getRequiredOnboardPermissions(): List<String> = listOf(
+    getStoragePermissions(),
+    getNearbyDevicesPermissions(),
+    getNotificationsPermission()
+).flatten().distinct()

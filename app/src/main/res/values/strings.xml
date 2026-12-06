@@ -45,6 +45,15 @@
 
     <!-- Home -->
     <string name="home_label">Home</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_quick_access">Quick access</string>
+    <string name="home_jump_back_in">Jump back in</string>
+    <string name="home_smart_mixes">Smart mixes</string>
+    <string name="home_see_all">See all</string>
+    <string name="onboard_home_screen_title">Home Screen</string>
+    <string name="onboard_home_screen_summary">Show a Home tab with quick access to recent tracks, top picks, and smart playlists</string>
     <string name="recent_albums">Recent albums</string>
     <string name="recent_artists">Recent artists</string>
     <string name="top_albums">Top albums</string>
@@ -227,7 +236,7 @@
     <!--Settings -->
     <string name="advanced_title">Advanced</string>
     <string name="connectivity_title">Connectivity</string>
-    <string name="experimental_summary">All options listed in this section are in BETA and need further testing</string>
+    <string name="experimental_summary">Features here are experimental and still in development. They may change or behave unexpectedly.</string>
     <string name="experimental_title">Experimental</string>
     <string name="library_title">Library &amp; UI</string>
     <string name="lyrics_preferences_title">Lyrics</string>
@@ -631,6 +640,8 @@
     <string name="guide_item_dashboard_title">Dashboard (Car &amp; Desk Modes)</string>
     <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the full-screen player, and press and hold the next or previous buttons to scrub forward or backward.</string>
     <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
+    <string name="guide_item_home_screen_title">Home Screen</string>
+    <string name="guide_item_home_screen_desc">Jump back into recently played tracks, Smart Mixes, Top Albums, Top Artists, and quick Search, Equalizer, or Shuffle All actions—toggleable anytime in Library settings.</string>
     <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and quick actions.</string>
     <string name="guide_item_menu_fab_title">Quick Menu Button</string>
     <string name="guide_item_queue_desc">Tap the queue button to inspect, reorder, or jump to any track in your active queue.</string>
@@ -655,8 +666,8 @@
     <string name="folder_playlist_synced">Playlist synced successfully</string>
     <string name="folder_playlist_sync_guide_title">Folder Playlist Sync</string>
     <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app.</string>
-    <string name="guide_item_device_eq_title">Per-Device EQ &amp; Audio Profiles</string>
-    <string name="guide_item_device_eq_desc">Bind equalizer profiles, saved volume levels, and automatic bit-perfect audio to specific Bluetooth, USB, or wired devices—also included in backups.</string>
+    <string name="guide_item_device_eq_title">Equalizer, Per-Device Profiles &amp; ReplayGain</string>
+    <string name="guide_item_device_eq_desc">Open the Equalizer from Home or Now Playing to bind AutoEQ profiles, saved volumes, and bit-perfect audio per device, or scan untagged tracks for ReplayGain.</string>
     <string name="guide_item_cast_title">Google Cast</string>
     <string name="guide_item_cast_desc">Stream your local music directly from the player to Chromecast and Cast-enabled speakers or displays.</string>
     <string name="guide_item_sleep_timer_title">Smart Sleep Timer</string>
