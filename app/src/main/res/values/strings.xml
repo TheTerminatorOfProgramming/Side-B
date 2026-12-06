@@ -93,9 +93,13 @@
     <string name="compressor_label">Compressor</string>
     <string name="continue_action">Continue</string>
     <string name="custom">Custom</string>
+    <string name="delete_profile_content_description">Delete profile %s</string>
     <string name="delete_profile_label">Delete profile</string>
     <string name="delete_profile_x">Delete profile \"%s\"?</string>
+    <string name="edit_profile_content_description">Edit profile %s</string>
     <string name="edit_profile_label">Edit profile</string>
+    <string name="file_picker_not_found">File picker not found</string>
+    <string name="flatten_eq_bands">Flatten bands</string>
     <string name="empty_queue">No queued tracks</string>
     <string name="empty_queue_shuffle">Tap to create a new shuffled queue</string>
     <string name="enable_audio_float_output_description">Enables 32-bit floating-point audio for better sound quality. Keep in mind this will turn off features like ReplayGain, skip silence, &amp; volume balance. It might use a bit more battery, &amp; you’ll need to restart the app for it to take effect</string>

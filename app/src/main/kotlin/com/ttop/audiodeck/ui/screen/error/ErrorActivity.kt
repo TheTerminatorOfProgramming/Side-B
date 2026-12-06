@@ -2,6 +2,7 @@ package com.ttop.audiodeck.ui.screen.error
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.core.app.ShareCompat
@@ -12,6 +13,7 @@ import com.ttop.audiodeck.extensions.files.asFormattedFileTime
 import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.screen.about.ISSUE_TRACKER_LINK
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -58,15 +60,15 @@ class ErrorActivity : AbsThemeActivity() {
     }
 
     private fun sendFile(file: File) {
-        val intent = ShareCompat.IntentBuilder(this)
+        val shareIntent = ShareCompat.IntentBuilder(this)
             .setSubject("${getString(R.string.app_name)} - crash log")
             .setText("Please, add a description of the problem")
             .setType("*/*")
             .setStream(file.getFileProviderUri(this))
-            .setChooserTitle(R.string.uncaught_error_send)
-            .createChooserIntent()
+            .intent
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-        startActivity(intent)
+        startActivity(shareIntent.toChooser(getString(R.string.uncaught_error_send)))
     }
 
     companion object {

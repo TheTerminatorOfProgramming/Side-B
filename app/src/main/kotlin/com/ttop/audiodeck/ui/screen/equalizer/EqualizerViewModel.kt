@@ -16,8 +16,6 @@ package com.ttop.audiodeck.ui.screen.equalizer
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
@@ -41,7 +39,6 @@ import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.resolveActivity
-import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +50,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -83,11 +81,11 @@ class EqualizerViewModel(
         val presets = settings.profiles.filter { !it.isAutoEq }
         val autoEqs = settings.profiles.filter { it.isAutoEq }
         presets + settings.customProfile + autoEqs
-    }
+    }.distinctUntilChanged()
 
     val eqBands = equalizerSettings.map {
         it.bandCapabilities.getBands(it.currentProfile, it.eqState.preferredBandCount)
-    }
+    }.distinctUntilChanged()
 
     private val _autoEqSyncState = MutableStateFlow<AutoEqSyncState>(AutoEqSyncState.Idle)
     val autoEqSyncState: StateFlow<AutoEqSyncState> = _autoEqSyncState.asStateFlow()
@@ -166,6 +164,10 @@ class EqualizerViewModel(
 
     fun setCustomProfileBandGain(band: Int, gain: Float) = viewModelScope.launch {
         equalizerManager.setCustomProfileBandGain(band, gain)
+    }
+
+    fun flattenEqualizerBands() = viewModelScope.launch {
+        equalizerManager.flattenEqualizerBands()
     }
 
     fun setEnableBitPerfect(enabled: Boolean) = viewModelScope.launch {
@@ -537,6 +539,12 @@ class EqualizerViewModel(
             if (exportsDir == null || (!exportsDir.exists() && !exportsDir.mkdirs())) {
                 EqualizerUiEvent.ExportResult(false, R.string.an_unexpected_error_occurred)
             } else {
+                val cutoffMs = System.currentTimeMillis() - EXPORT_CACHE_TTL_MS
+                exportsDir.listFiles()?.forEach { file ->
+                    if (file.lastModified() < cutoffMs) {
+                        file.delete()
+                    }
+                }
                 val name = equalizerManager.getNewExportName()
                 val result = runCatching {
                     File(exportsDir, name)
@@ -573,19 +581,16 @@ class EqualizerViewModel(
         return context.packageManager.resolveActivity(intent) != null
     }
 
-    fun openSystemEqualizer(context: Context) {
+    fun createSystemEqualizerIntent(): Intent? {
         val sessionId = this.equalizerManager.eqSession.id
-        if (sessionId != AudioEffect.ERROR_BAD_VALUE) {
-            try {
-                val equalizer = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-                equalizer.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
-                equalizer.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-                (context as? Activity)?.startActivityForResult(equalizer, 500)
-            } catch (_: ActivityNotFoundException) {
-                context.showToast(R.string.no_equalizer)
-            }
-        } else {
-            context.showToast(R.string.no_audio_ID)
+        if (sessionId == AudioEffect.ERROR_BAD_VALUE) return null
+        return Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+            putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
         }
+    }
+
+    companion object {
+        private const val EXPORT_CACHE_TTL_MS = 24L * 60L * 60L * 1000L
     }
 }

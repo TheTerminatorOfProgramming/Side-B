@@ -65,8 +65,8 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,7 +91,7 @@ import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONGS
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.parcelableListExtra
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
@@ -122,7 +122,7 @@ sealed class AddToPlaylistUiState(open val isLoading: Boolean) {
 class AddToPlaylistDialog: BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
-    private val songs by extraNotNull<List<Song>>(EXTRA_SONGS)
+    private val songs by parcelableListExtra<Song>(EXTRA_SONGS)
 
     override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
 
@@ -176,10 +176,10 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
         onDismiss: () -> Unit
     ) {
         val context = LocalContext.current
-        val uiState by libraryViewModel.addToPlaylistUiState.collectAsState()
+        val uiState by libraryViewModel.addToPlaylistUiState.collectAsStateWithLifecycle()
 
-        val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+        val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+            initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
         )
 
         val checkedPlaylists = rememberSaveable { mutableStateListOf<Long>() }

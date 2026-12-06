@@ -47,21 +47,29 @@ object PaletteProcessor {
         bitmap: Bitmap,
         colorAccuracy: Boolean = true
     ): PaletteColor = withContext(Dispatchers.Default) {
+        var softwareBitmap: Bitmap? = null
+        var workingBitmap: Bitmap? = null
         try {
             if (bitmap.isRecycled) {
                 return@withContext PaletteColor.errorColor(context)
             }
 
+            val readableBitmap = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)?.also { softwareBitmap = it }
+                    ?: return@withContext PaletteColor.errorColor(context)
+            } else {
+                bitmap
+            }
+
             val requestedSize = if (colorAccuracy) 64 else 16
-            val workingBitmap =
-                if (bitmap.width > requestedSize || bitmap.height > requestedSize)
-                    bitmap.scale(requestedSize, requestedSize)
-                else bitmap
+            workingBitmap =
+                if (readableBitmap.width > requestedSize || readableBitmap.height > requestedSize)
+                    readableBitmap.scale(requestedSize, requestedSize)
+                else readableBitmap
 
             val bitmapWidth = workingBitmap.width
             val bitmapHeight = workingBitmap.height
             if (bitmapWidth <= 0 || bitmapHeight <= 0) {
-                if (workingBitmap !== bitmap) workingBitmap.recycle()
                 return@withContext PaletteColor.errorColor(context)
             }
 
@@ -114,10 +122,6 @@ object PaletteProcessor {
 
             val foregroundColors = ensureColors(backgroundColor, foregroundColor)
 
-            if (workingBitmap !== bitmap) {
-                workingBitmap.recycle()
-            }
-
             PaletteColor(
                 backgroundColor = backgroundColor,
                 primaryColor = vibrantColor,
@@ -127,6 +131,15 @@ object PaletteProcessor {
         } catch (t: Throwable) {
             Log.e("PaletteProcessor", "Failed to extract palette colors from bitmap", t)
             PaletteColor.errorColor(context)
+        } finally {
+            val working = workingBitmap
+            val copied = softwareBitmap
+            if (working != null && working !== bitmap && working !== copied && !working.isRecycled) {
+                working.recycle()
+            }
+            if (copied != null && copied !== bitmap && !copied.isRecycled) {
+                copied.recycle()
+            }
         }
     }
 

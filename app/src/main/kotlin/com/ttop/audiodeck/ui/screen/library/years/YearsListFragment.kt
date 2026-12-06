@@ -32,6 +32,7 @@ import com.ttop.audiodeck.core.sort.YearSortMode
 import com.ttop.audiodeck.data.model.ReleaseYear
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.IYearCallback
 import com.ttop.audiodeck.ui.adapters.YearAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
@@ -96,6 +97,7 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
 
     override fun yearClick(year: ReleaseYear) {
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             showYearDetail(year)
             return
         }

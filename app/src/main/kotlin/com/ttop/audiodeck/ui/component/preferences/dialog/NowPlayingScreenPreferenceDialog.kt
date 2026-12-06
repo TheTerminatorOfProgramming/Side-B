@@ -48,8 +48,8 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -91,8 +91,8 @@ class NowPlayingScreenPreferenceDialog : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnDetachedFromWindow
             )
             setContent {
-                val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-                    initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+                val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+                    initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
                 )
                 AudioDeckTheme {
                     BottomSheetDialogSurface(
@@ -129,8 +129,8 @@ private fun NowPlayingScreenPreferenceContent(
         pageCount = { screens.size }
     )
 
-    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+        initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
     )
 
     val customSchemesMap = remember { mutableStateMapOf<NowPlayingScreen, PlayerColorSchemeMode>() }

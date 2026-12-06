@@ -40,8 +40,14 @@ class PersistentStorage(
     private val repository: Repository by inject()
     private val preferences = context.getSharedPreferences(PREFERENCE_NAME, Context.MODE_PRIVATE)
 
-    // Tracks the latest save operation to prevent overlapping writes
+    // Tracks the latest debounced save operation to prevent overlapping writes
     private var saveJob: Job? = null
+
+    // Serialized IO scope that outlives serviceScope teardown so immediate saves
+    // triggered from onDestroy() complete without blocking the main thread.
+    private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val writeScope = CoroutineScope(SupervisorJob() + writeDispatcher)
+    private var pendingWriteJob: Job? = null
 
     private val simpleListeners = LinkedHashSet<Runnable>()
     private val mediaItemsListeners = LinkedHashSet<RestorationListener>()
@@ -247,7 +253,9 @@ class PersistentStorage(
                     else -> null
                 }
 
-                preferences.edit(commit = true) {
+                // apply() updates in-memory prefs immediately and flushes asynchronously
+                // without blocking the main/service looper.
+                preferences.edit {
                     putInt(REPEAT_MODE, repeatMode)
                     putBoolean(SHUFFLE_MODE, shuffleModeEnabled)
                     putString(SHUFFLE_ORDER, shuffleOrder?.toString())
@@ -261,12 +269,18 @@ class PersistentStorage(
                             QueueEntity(id = item.mediaId, order = index)
                         else null
                     }
-                    runBlocking(Dispatchers.IO) {
-                        queueDao.replaceQueue(queueItems)
+                    pendingWriteJob = writeScope.launch {
+                        withContext(NonCancellable) {
+                            try {
+                                queueDao.replaceQueue(queueItems)
+                            } catch (e: Throwable) {
+                                Log.e(TAG, "Failed to persist queue immediately", e)
+                            }
+                        }
                     }
                 }
             } catch (e: Throwable) {
-                Log.e(TAG, "Failed to write current state immediately", e)
+                Log.e(TAG, "Failed to capture current state immediately", e)
             }
         } else {
             saveJob = coroutineScope.launch {
@@ -319,9 +333,12 @@ class PersistentStorage(
     /** Suspends until nothing is queued for writing */
     suspend fun awaitPendingSave() {
         repeat(MAX_SAVE_WAITS) {
-            val job = saveJob ?: return
-            job.join()
-            if (job === saveJob) return
+            val debounced = saveJob
+            val write = pendingWriteJob
+            if (debounced == null && write == null) return
+            debounced?.join()
+            write?.join()
+            if (debounced === saveJob && write === pendingWriteJob) return
         }
     }
 

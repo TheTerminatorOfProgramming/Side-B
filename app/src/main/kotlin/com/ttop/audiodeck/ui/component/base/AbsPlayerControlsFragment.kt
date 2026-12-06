@@ -30,9 +30,9 @@ import android.view.ViewConfiguration
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.Fragment
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -218,17 +218,17 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             )
             waveformSeekBarView.setContent {
                 com.ttop.audiodeck.ui.theme.AudioDeckTheme {
-                    val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
-                    val progress by playerViewModel.progressFlow.collectAsState(0L)
-                    val isPlaying by playerViewModel.isPlayingFlow.collectAsState(false)
+                    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle(null)
+                    val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle(0L)
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle(false)
 
                     val songDuration = (currentSong?.duration ?: 0L).takeIf { it > 0L }
                         ?: playerViewModel.duration.coerceAtLeast(0L)
                     val safeProgress = progress.coerceAtLeast(0L)
                     val fraction = if (songDuration > 0L) (safeProgress.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f) else 0f
 
-                    val colorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-                        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+                    val colorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+                        initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
                     )
                     val primaryColor = colorScheme.primary
 

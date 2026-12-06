@@ -33,6 +33,7 @@ import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.IPlaylistCallback
 import com.ttop.audiodeck.ui.adapters.PlaylistAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
@@ -113,6 +114,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
 
     override fun playlistClick(playlist: PlaylistWithSongs) {
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             showPlaylistDetail(playlist)
             return
         }

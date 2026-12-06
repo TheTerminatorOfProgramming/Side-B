@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.ui.component.compose.WaveformProgressIndicator
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import coil3.request.Disposable
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.google.android.material.shape.CornerFamily
@@ -61,6 +62,7 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import android.content.res.ColorStateList
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import coil3.toBitmap
 import com.ttop.audiodeck.core.model.PaletteColor
@@ -163,6 +165,7 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
                     }
 
                     disposable = binding.image.songImage(currentSong) {
+                        allowHardware(false)
                         if (awaitingInitialReveal) {
                             crossfade(false)
                         }
@@ -384,12 +387,12 @@ open class MiniPlayerFragment: Fragment(R.layout.fragment_mini_player)
             )
             binding.waveformProgressView.setContent {
                 AudioDeckTheme {
-                    val currentSong by playerViewModel.currentSongFlow.collectAsState(null)
-                    val progress by playerViewModel.progressFlow.collectAsState(0L)
-                    val duration by playerViewModel.durationFlow.collectAsState(playerViewModel.duration)
-                    val albumPalette by playerViewModel.miniPlayerPaletteFlow.collectAsState()
-                    val useAlbumColors by useAlbumColorsFlow.collectAsState()
-                    val isColorReady by playerViewModel.isMiniPlayerColorReadyFlow.collectAsState()
+                    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle(null)
+                    val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle(0L)
+                    val duration by playerViewModel.durationFlow.collectAsStateWithLifecycle(playerViewModel.duration)
+                    val albumPalette by playerViewModel.miniPlayerPaletteFlow.collectAsStateWithLifecycle()
+                    val useAlbumColors by useAlbumColorsFlow.collectAsStateWithLifecycle()
+                    val isColorReady by playerViewModel.isMiniPlayerColorReadyFlow.collectAsStateWithLifecycle()
                     val fraction = if (duration > 0L) (progress.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
                     val context = LocalContext.current
                     val primaryColor = when {

@@ -46,21 +46,24 @@ object ReplayGainTagExtractor {
         if (gainValues == null) {
             val metadataReader = MetadataReader(uri)
             val rawTags = metadataReader.all()
-
-            val gainTags = parseStandardTags(rawTags)
-                .plus(parseItunesTags(rawTags))
-                .plus(parseOpusR128(rawTags))
-
-            gainValues = ReplayGain(
-                albumGain = gainTags[TAG_ALBUM_GAIN] ?: 0f,
-                trackGain = gainTags[TAG_TRACK_GAIN] ?: 0f,
-                albumPeak = gainTags[TAG_ALBUM_PEAK] ?: 1f,
-                trackPeak = gainTags[TAG_TRACK_PEAK] ?: 1f
-            )
+            gainValues = parseFromTags(rawTags)
 
             cache.put(uri, gainValues)
         }
         return gainValues
+    }
+
+    internal fun parseFromTags(rawTags: Map<String, Array<String>>): ReplayGain {
+        val gainTags = parseStandardTags(rawTags)
+            .plus(parseItunesTags(rawTags))
+            .plus(parseOpusR128(rawTags))
+
+        return ReplayGain(
+            albumGain = gainTags[TAG_ALBUM_GAIN] ?: 0f,
+            trackGain = gainTags[TAG_TRACK_GAIN] ?: 0f,
+            albumPeak = gainTags[TAG_ALBUM_PEAK] ?: 1f,
+            trackPeak = gainTags[TAG_TRACK_PEAK] ?: 1f
+        )
     }
 
     /** Cache-only, unlike [getReplayGain]. Safe on the audio thread. */

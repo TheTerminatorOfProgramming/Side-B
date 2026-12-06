@@ -38,8 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -103,12 +103,12 @@ fun SleepTimerBottomSheet(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
 
-    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+        initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
     )
 
-    val uiState by viewModel.uiState.collectAsState()
-    val sleepTimerEvent by viewModel.sleepTimerEvent.collectAsState(null)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val sleepTimerEvent by viewModel.sleepTimerEvent.collectAsStateWithLifecycle(null)
 
     LaunchedEffect(sleepTimerEvent) {
         sleepTimerEvent?.let { event ->

@@ -609,6 +609,23 @@ class EqualizerManager(
         eqEngine?.setBandGain(band, gainInDb)
     }
 
+    suspend fun flattenEqualizerBands() {
+        val customProfile = equalizerSettings.value.customProfile
+        val targetBandCount = equalizerSettings.value.eqState.preferredBandCount
+        val adaptedProfile = customProfile.adaptToBandCount(targetBandCount)
+        val levels = FloatArray(adaptedProfile.levels.size)
+        val flatProfile = adaptedProfile.copy(
+            name = EqProfile.CUSTOM_PROFILE_NAME,
+            levels = levels,
+            isAutoEq = false,
+            isCustom = true
+        )
+        setCustomProfile(flatProfile, fromUser = true)
+        levels.indices.forEach { band ->
+            eqEngine?.setBandGain(band, 0f)
+        }
+    }
+
     private suspend fun setCustomProfile(profile: EqProfile, fromUser: Boolean) {
         val targetBandCount = equalizerSettings.value.eqState.preferredBandCount
         val adaptedProfile = profile.adaptToBandCount(targetBandCount).copy(isCustom = true)

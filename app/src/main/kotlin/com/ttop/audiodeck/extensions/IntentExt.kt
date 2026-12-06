@@ -21,7 +21,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.ShareCompat
 import androidx.core.net.toUri
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song
 
 const val MIME_TYPE_AUDIO = "audio/*"
@@ -41,8 +40,8 @@ fun Context.getShareSongIntent(song: Song): Intent {
         ShareCompat.IntentBuilder(this)
             .setType(MIME_TYPE_AUDIO)
             .setStream(song.uri)
-            .setChooserTitle(R.string.action_share)
-            .createChooserIntent()
+            .intent
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     } catch (e: IllegalArgumentException) {
         e.printStackTrace()
         showToast("Could not share this file.")
@@ -51,19 +50,26 @@ fun Context.getShareSongIntent(song: Song): Intent {
 }
 
 fun Context.getShareSongsIntent(songs: List<Song>): Intent {
-    if (songs.size == 1) {
-        return getShareSongIntent(songs.first())
-    } else if (songs.isNotEmpty()) {
-        val intent = ShareCompat.IntentBuilder(this)
+    val validSongs = songs.filterNot { it == Song.emptySong }
+    if (validSongs.size == 1) {
+        return getShareSongIntent(validSongs.first())
+    } else if (validSongs.isNotEmpty()) {
+        val builder = ShareCompat.IntentBuilder(this)
             .setType(MIME_TYPE_AUDIO)
-            .setChooserTitle(R.string.action_share)
-        for (song in songs.filterNot { it == Song.emptySong }) {
-            intent.addStream(song.uri)
+        for (song in validSongs) {
+            builder.addStream(song.uri)
         }
-        return intent.createChooserIntent()
+        return builder.intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     return Intent()
 }
 
 fun Intent.toChooser(chooserTitle: CharSequence? = null): Intent =
-    Intent.createChooser(this, chooserTitle)
+    Intent.createChooser(this, chooserTitle).also { chooser ->
+        val uriGrantFlags = flags and (
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+        if (uriGrantFlags != 0) {
+            chooser.addFlags(uriGrantFlags)
+        }
+    }

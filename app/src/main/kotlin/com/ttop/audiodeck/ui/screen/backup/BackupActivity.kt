@@ -70,8 +70,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,6 +101,7 @@ import com.ttop.audiodeck.extensions.files.asReadableFileSize
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
@@ -167,7 +168,7 @@ class BackupActivity : AbsThemeActivity() {
     ) {
         val context = LocalContext.current
         val activity = LocalActivity.current
-        val state by viewModel.state.collectAsState()
+        val state by viewModel.state.collectAsStateWithLifecycle()
 
         var showCreateBackupDialog by rememberSaveable { mutableStateOf(false) }
         var showRestartDialog by rememberSaveable { mutableStateOf(false) }
@@ -188,11 +189,14 @@ class BackupActivity : AbsThemeActivity() {
 
         @SuppressLint("LocalContextGetResourceValueCall")
         fun shareBackupFile(backupFileUri: Uri) {
-            ShareCompat.IntentBuilder(context)
-                .setChooserTitle(context.getString(R.string.share_profiles))
+            val shareIntent = ShareCompat.IntentBuilder(context)
                 .setType(BackupComponent.BACKUP_MIME_TYPE)
                 .setStream(backupFileUri)
-                .startChooser()
+                .intent
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.startActivity(
+                shareIntent.toChooser(context.getString(R.string.share_profiles))
+            )
         }
 
         ObserveAsEvent(viewModel.backupInfoEvent) { backupFileWithMetadata ->

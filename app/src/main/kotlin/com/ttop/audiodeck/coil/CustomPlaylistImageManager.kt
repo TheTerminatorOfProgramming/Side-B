@@ -9,6 +9,7 @@ import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.ttop.audiodeck.extensions.resources.toJPG
 import com.ttop.audiodeck.util.FileUtil
@@ -28,6 +29,7 @@ class CustomPlaylistImageManager(private val context: Context) {
                 .execute(
                     ImageRequest.Builder(context)
                         .data(selectedUri)
+                        .allowHardware(false)
                         .memoryCachePolicy(CachePolicy.DISABLED)
                         .size(1080)
                         .build()

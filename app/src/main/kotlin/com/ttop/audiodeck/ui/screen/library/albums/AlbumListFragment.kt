@@ -35,6 +35,7 @@ import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.IAlbumCallback
 import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
@@ -131,6 +132,7 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
 
     override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>?) {
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             showAlbumDetail(album)
             return
         }

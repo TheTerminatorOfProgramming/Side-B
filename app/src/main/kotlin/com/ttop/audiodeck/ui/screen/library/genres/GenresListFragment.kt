@@ -33,6 +33,7 @@ import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.IGenreCallback
 import com.ttop.audiodeck.ui.adapters.GenreAdapter
 import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
@@ -95,6 +96,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
 
     override fun genreClick(genre: Genre) {
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             showGenreDetail(genre)
             return
         }

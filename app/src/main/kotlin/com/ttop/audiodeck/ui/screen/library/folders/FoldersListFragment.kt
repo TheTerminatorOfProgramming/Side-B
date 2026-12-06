@@ -43,6 +43,7 @@ import com.ttop.audiodeck.extensions.getCurrentScreenId
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.folderDetailArgs
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.IFileCallback
@@ -166,6 +167,7 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
                     libraryViewModel.navigateToPath(file.filePath)
                 } else if (file is Folder) {
                     if (isMasterDetailActive) {
+                        view?.performHapticFeedback()
                         showFolderDetail(file)
                     } else {
                         findNavController().navigate(R.id.nav_folder_detail, folderDetailArgs(file))

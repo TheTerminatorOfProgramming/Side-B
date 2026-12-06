@@ -3,26 +3,20 @@ package com.ttop.audiodeck.playback
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.Process
-import android.os.SystemClock
 import android.service.quicksettings.TileService
 import android.view.KeyEvent
 import androidx.annotation.OptIn
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
@@ -91,7 +85,6 @@ import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
 import com.ttop.audiodeck.service.PlaybackQuickSettingsTileService
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardMode
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
@@ -203,23 +196,11 @@ class PlaybackService :
     }
 
     // ---- Playback ownership arbitration (Bluetooth vs Android Auto) -------------------------------
-    private enum class PlaybackSource { BLUETOOTH, ANDROID_AUTO, LOCAL }
+    private val sourceArbiter = PlaybackSourceArbiter(Process.myUid())
+    private val dashboardAutoLauncher by lazy { DashboardAutoLauncher(this) }
 
-    @Volatile
-    private var playbackOwner: PlaybackSource? = null
-
-    @Volatile
-    private var aaAutoResumeArmed = true
-
-    private fun sourceOf(controller: MediaSession.ControllerInfo): PlaybackSource = when {
-        controller.uid == Process.myUid() -> PlaybackSource.LOCAL
-        controller.packageName == "com.android.bluetooth" -> PlaybackSource.BLUETOOTH
-        else -> PlaybackSource.ANDROID_AUTO
-    }
-
-    private fun releaseOwnership() {
-        playbackOwner = null
-    }
+    private fun sourceOf(controller: MediaSession.ControllerInfo): PlaybackSourceArbiter.PlaybackSource =
+        sourceArbiter.sourceOf(controller.uid, controller.packageName)
 
     private fun notifyRejected(controller: MediaSession.ControllerInfo) {
         runCatching {
@@ -236,67 +217,54 @@ class PlaybackService :
         playerCommand: Int
     ): Int {
         val src = sourceOf(controller)
-        if (src != PlaybackSource.LOCAL &&
-            (playerCommand == Player.COMMAND_PLAY_PAUSE ||
-                playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
-                playerCommand == Player.COMMAND_PREPARE)
-        ) {
-            val owner = playbackOwner
-            if (owner != null && owner != src) {
-                notifyRejected(controller)
-                return SessionResult.RESULT_ERROR_PERMISSION_DENIED
-            }
-            val isStart = playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
-                (playerCommand == Player.COMMAND_PLAY_PAUSE && !player.isPlaying)
-            if (owner == null && isStart) {
-                playbackOwner = src
-            }
+        val isPlaybackCommand = playerCommand == Player.COMMAND_PLAY_PAUSE ||
+            playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
+            playerCommand == Player.COMMAND_PREPARE
+        val isStartCommand = playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
+            (playerCommand == Player.COMMAND_PLAY_PAUSE && !player.isPlaying)
+        if (!sourceArbiter.handleCommand(src, isPlaybackCommand, isStartCommand)) {
+            notifyRejected(controller)
+            return SessionResult.RESULT_ERROR_PERMISSION_DENIED
         }
         return super.onPlayerCommandRequest(session, controller, playerCommand)
     }
 
     override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
         super.onPostConnect(session, controller)
-        if (sourceOf(controller) == PlaybackSource.ANDROID_AUTO &&
-            playbackOwner == null &&
-            aaAutoResumeArmed &&
-            !player.isPlaying &&
-            Preferences.playOnBluetoothConnect
+        if (sourceArbiter.onControllerConnected(
+                source = sourceOf(controller),
+                isPlaying = player.isPlaying,
+                autoPlayEnabled = Preferences.playOnBluetoothConnect
+            )
         ) {
-            aaAutoResumeArmed = false
-            playbackOwner = PlaybackSource.ANDROID_AUTO
             player.play()
         }
     }
 
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
-        if (sourceOf(controller) == PlaybackSource.ANDROID_AUTO) {
+        if (sourceOf(controller) == PlaybackSourceArbiter.PlaybackSource.ANDROID_AUTO) {
             val aaStillConnected = mediaSession?.connectedControllers.orEmpty()
-                .any { it != controller && sourceOf(it) == PlaybackSource.ANDROID_AUTO }
-            if (!aaStillConnected) {
-                aaAutoResumeArmed = true
-                if (playbackOwner == PlaybackSource.ANDROID_AUTO) {
-                    if (Preferences.playOnBluetoothConnect) player.pause()
-                    releaseOwnership()
-                }
+                .any { it != controller && sourceOf(it) == PlaybackSourceArbiter.PlaybackSource.ANDROID_AUTO }
+            if (sourceArbiter.onAndroidAutoDisconnected(
+                    otherAndroidAutoStillConnected = aaStillConnected,
+                    autoPlayEnabled = Preferences.playOnBluetoothConnect
+                )
+            ) {
+                player.pause()
             }
         }
         super.onDisconnected(session, controller)
     }
 
     private fun onBluetoothConnected() {
-        if (playbackOwner == PlaybackSource.ANDROID_AUTO) return
-        if (Preferences.playOnBluetoothConnect) {
-            if (playbackOwner == null) playbackOwner = PlaybackSource.BLUETOOTH
+        if (sourceArbiter.onBluetoothConnected(Preferences.playOnBluetoothConnect)) {
             player.play()
         }
     }
 
     private fun onBluetoothDisconnected() {
-        if (playbackOwner == PlaybackSource.ANDROID_AUTO) return
-        if (Preferences.playOnBluetoothConnect) {
+        if (sourceArbiter.onBluetoothDisconnected(Preferences.playOnBluetoothConnect)) {
             player.pause()
-            if (playbackOwner == PlaybackSource.BLUETOOTH) releaseOwnership()
         }
     }
 
@@ -510,7 +478,7 @@ class PlaybackService :
                     device?.address.equals(carDevice, ignoreCase = true)
                 }
                 if (matchesCar) {
-                    triggerDashboardLaunch(DashboardMode.Car)
+                    dashboardAutoLauncher.triggerLaunch(DashboardMode.Car)
                 }
             }
         }
@@ -524,121 +492,9 @@ class PlaybackService :
             }
         }
 
-        registerPowerDockTriggerReceiver()
+        dashboardAutoLauncher.register()
         prepareEqualizerAndSoundSettings()
         widgets.start()
-    }
-
-    private var lastDashboardTriggerTimeMs: Long = 0L
-    private var isPowerDockReceiverRegistered: Boolean = false
-
-    private val powerDockTriggerReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (!Preferences.autoLaunchDeskMode) return
-            when (intent.action) {
-                Intent.ACTION_POWER_CONNECTED -> {
-                    triggerDashboardLaunch(DashboardMode.Desk)
-                }
-                Intent.ACTION_DOCK_EVENT -> {
-                    val dockState = intent.getIntExtra(Intent.EXTRA_DOCK_STATE, Intent.EXTRA_DOCK_STATE_UNDOCKED)
-                    if (dockState == Intent.EXTRA_DOCK_STATE_DESK ||
-                        dockState == Intent.EXTRA_DOCK_STATE_LE_DESK ||
-                        dockState == Intent.EXTRA_DOCK_STATE_HE_DESK
-                    ) {
-                        triggerDashboardLaunch(DashboardMode.Desk)
-                    } else if (dockState == Intent.EXTRA_DOCK_STATE_CAR && Preferences.autoLaunchCarMode) {
-                        triggerDashboardLaunch(DashboardMode.Car)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun registerPowerDockTriggerReceiver() {
-        if (isPowerDockReceiverRegistered) return
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_POWER_CONNECTED)
-            addAction(Intent.ACTION_DOCK_EVENT)
-        }
-        ContextCompat.registerReceiver(
-            this,
-            powerDockTriggerReceiver,
-            filter,
-            ContextCompat.RECEIVER_EXPORTED
-        )
-        isPowerDockReceiverRegistered = true
-    }
-
-    private fun isAppInForeground(): Boolean {
-        val am = getSystemService<ActivityManager>() ?: return false
-        val myPid = Process.myPid()
-        return am.runningAppProcesses?.any { proc ->
-            proc.pid == myPid && proc.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-        } == true
-    }
-
-    private fun triggerDashboardLaunch(mode: DashboardMode) {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastDashboardTriggerTimeMs < 3_000L) return
-        lastDashboardTriggerTimeMs = now
-
-        val dashboardIntent = Intent(this, DashboardActivity::class.java).apply {
-            putExtra(DashboardActivity.EXTRA_DASHBOARD_MODE, mode.prefValue)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-
-        if (isAppInForeground()) {
-            runCatching { startActivity(dashboardIntent) }
-        } else {
-            postDashboardTriggerNotification(mode, dashboardIntent)
-        }
-    }
-
-    private fun postDashboardTriggerNotification(mode: DashboardMode, dashboardIntent: Intent) {
-        val nm = getSystemService<NotificationManager>() ?: return
-        val channelId = "dashboard_triggers"
-        if (nm.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(
-                channelId,
-                getString(R.string.dashboard_trigger_channel_name),
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            nm.createNotificationChannel(channel)
-        }
-
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            if (mode == DashboardMode.Car) 4101 else 4102,
-            dashboardIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val title = getString(
-            if (mode == DashboardMode.Car) {
-                R.string.dashboard_trigger_car_notification_title
-            } else {
-                R.string.dashboard_trigger_desk_notification_title
-            }
-        )
-        val text = getString(
-            if (mode == DashboardMode.Car) {
-                R.string.dashboard_trigger_car_notification_text
-            } else {
-                R.string.dashboard_trigger_desk_notification_text
-            }
-        )
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_music_note_24dp)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
-
-        runCatching {
-            nm.notify(4100, notification)
-        }
     }
 
     override fun onDestroy() {
@@ -646,10 +502,7 @@ class PlaybackService :
         persistentStorage.saveState(savePlaylist = true, immediate = true)
         widgets.stop()
 
-        if (isPowerDockReceiverRegistered) {
-            runCatching { unregisterReceiver(powerDockTriggerReceiver) }
-            isPowerDockReceiverRegistered = false
-        }
+        dashboardAutoLauncher.unregister()
         eqStateHandler.removeCallbacksAndMessages(null)
         uiHandler.removeCallbacks(headsetClickRunnable)
         uiHandler.removeCallbacks(bluetoothResumeRunnable)
@@ -997,7 +850,7 @@ class PlaybackService :
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED ||
             (playbackState == Player.STATE_IDLE && !player.playWhenReady)) {
-            releaseOwnership()
+            sourceArbiter.releaseOwnership()
         }
         if (player.playbackState == Player.STATE_ENDED &&
             preferences.getBoolean(CLEAR_QUEUE_ON_COMPLETION, false)) {
@@ -1017,7 +870,7 @@ class PlaybackService :
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY &&
-            playbackOwner == PlaybackSource.ANDROID_AUTO
+            sourceArbiter.shouldIgnoreBecomingNoisy()
         ) {
             player.play()
             return

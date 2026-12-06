@@ -37,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -162,13 +161,13 @@ fun CoverLyricsScreen(
     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
     val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
 
-    val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsState()
-    val uiState by lyricsViewModel.lyricsUiState.collectAsState()
+    val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsStateWithLifecycle()
+    val uiState by lyricsViewModel.lyricsUiState.collectAsStateWithLifecycle()
 
     var showDelayControls by remember { mutableStateOf(Preferences.showSyncedLyricsDelayControls) }
 
-    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-        initial = PlayerColorScheme.themeColorScheme(context)
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+        initialValue = PlayerColorScheme.themeColorScheme(context)
     )
 
     val isDoubleTapLyrics by lyricsViewModel.lyricsGestureDoubleTap.collectAsStateWithLifecycle()

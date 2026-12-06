@@ -32,9 +32,9 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,7 +59,7 @@ fun ShuffleModeBottomSheet(
     modes: Array<SpecialShuffleMode> = SpecialShuffleMode.entries.toTypedArray()
 ) {
     val allSongs by libraryViewModel.getSongs().observeAsState(emptyList())
-    val shuffleState by playerViewModel.shuffleOperationState.collectAsState()
+    val shuffleState by playerViewModel.shuffleOperationState.collectAsStateWithLifecycle()
 
     val isBusy = shuffleState.status == ShuffleOperationState.Status.InProgress
 

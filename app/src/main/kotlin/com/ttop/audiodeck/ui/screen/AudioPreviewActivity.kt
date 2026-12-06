@@ -51,7 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -167,7 +166,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
         val cfg = LocalConfiguration.current
         val isLandscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        val song by playerViewModel.currentSongFlow.collectAsState()
+        val song by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
         val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
 
         val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle()

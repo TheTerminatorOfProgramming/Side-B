@@ -47,7 +47,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONGS
-import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.parcelableListExtra
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
@@ -62,7 +62,7 @@ import kotlin.getValue
 class CreatePlaylistDialog : BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
-    private val songs: List<Song> by extraNotNull(EXTRA_SONGS, arrayListOf())
+    private val songs: List<Song> by parcelableListExtra(EXTRA_SONGS, arrayListOf())
 
     private var callback: PlaylistCreatedCallback? = null
     private var selectedCoverUri by mutableStateOf<Uri?>(null)

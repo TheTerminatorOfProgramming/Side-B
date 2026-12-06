@@ -35,7 +35,6 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,6 +48,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.window.layout.WindowInfoTracker
 import coil3.SingletonImageLoader
@@ -130,7 +130,7 @@ class SettingsFragment : AbsMainActivityFragment() {
                         }
                     }
 
-                    val queue by playerViewModel.queueFlow.collectAsState(initial = playerViewModel.queue)
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(initialValue = playerViewModel.queue)
                     val hasQueue = queue.isNotEmpty()
                     val rootBottomMargin = if (isTablet) {
                         if (hasQueue) dimensionResource(R.dimen.mini_player_height) else 0.dp
@@ -145,7 +145,7 @@ class SettingsFragment : AbsMainActivityFragment() {
                     val windowLayoutInfo by remember(activity) {
                         WindowInfoTracker.getOrCreate(requireActivity())
                             .windowLayoutInfo(requireActivity())
-                    }.collectAsState(initial = null)
+                    }.collectAsStateWithLifecycle(initialValue = null)
 
                     val updateEvent by updateViewModel.updateEventObservable.observeAsState()
                     val updateResult = updateEvent?.peekContent()

@@ -35,6 +35,7 @@ import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.IArtistCallback
 import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
@@ -128,6 +129,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
 
     override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>?) {
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             showArtistDetail(artist)
             return
         }

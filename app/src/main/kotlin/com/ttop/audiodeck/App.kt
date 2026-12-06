@@ -36,7 +36,6 @@ import coil3.memory.MemoryCache
 import okio.Path.Companion.toOkioPath
 import coil3.SingletonImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
-import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.util.Logger
 import com.ttop.audiodeck.coil.fetcher.ArtistImageFetcher
@@ -63,15 +62,6 @@ class App : Application(), SingletonImageLoader.Factory {
         }
 
         if (BuildConfig.DEBUG) enableStrictMode()
-
-//        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-//        // we cannot call setDefaultValues for multiple fragment based XML preference
-//         //files with readAgain flag set to false, so always check KEY_HAS_SET_DEFAULT_VALUES
-//        if (!prefs.getBoolean(PreferenceManager.KEY_HAS_SET_DEFAULT_VALUES, false)) {
-//            for (screen in SettingsScreen.entries) {
-//                PreferenceManager.setDefaultValues(this, screen.layoutRes, true)
-//            }
-//        }
 
         // setting Error activity
         CaocConfig.Builder.create()
@@ -104,6 +94,9 @@ class App : Application(), SingletonImageLoader.Factory {
             startedActivities = (startedActivities - 1).coerceAtLeast(0)
             if (startedActivities == 0 && !activity.isChangingConfigurations) {
                 isAppInBackground = true
+                // Android 18 suppresses TRIM_MEMORY_UI_HIDDEN while mediaPlayback FGS is active
+                // and enforces elevated background memory limits, so release UI image caches here.
+                releaseUiMemoryCaches()
             }
         }
 
@@ -112,10 +105,13 @@ class App : Application(), SingletonImageLoader.Factory {
         override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
+    @Volatile
+    private var isImageLoaderInitialized = false
+
     override fun newImageLoader(context: PlatformContext): ImageLoader {
+        isImageLoaderInitialized = true
         return ImageLoader.Builder(context)
             .crossfade(true)
-            .allowHardware(false)
             .memoryCache {
                 MemoryCache.Builder()
                     .maxSizePercent(context, 0.25)
@@ -191,9 +187,13 @@ class App : Application(), SingletonImageLoader.Factory {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         ReplayGainTagExtractor.clearCache()
+        releaseUiMemoryCaches()
+    }
 
-        val imageLoader = SingletonImageLoader.get(this)
-        imageLoader.memoryCache?.clear()
+    private fun releaseUiMemoryCaches() {
+        if (isImageLoaderInitialized) {
+            SingletonImageLoader.get(this).memoryCache?.clear()
+        }
     }
 
     private fun enableStrictMode() {
@@ -230,7 +230,7 @@ class App : Application(), SingletonImageLoader.Factory {
             get() = instance.packageManager
 
         val appContext: Context
-            get() = instance.baseContext
+            get() = instance.applicationContext
 
         fun restart(activity: Activity) {
             val intent = Intent(activity, MainActivity::class.java)

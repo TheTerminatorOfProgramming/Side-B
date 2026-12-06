@@ -30,54 +30,32 @@ import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
-import androidx.compose.material3.CheckboxColors
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,20 +66,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
@@ -111,20 +83,12 @@ import com.ttop.audiodeck.data.model.lyrics.LyricsMode
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
 import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.remote.lyrics.api.LyricsProvider
-import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
-import com.ttop.audiodeck.ui.component.compose.ButtonGroup
-import com.ttop.audiodeck.ui.component.compose.DialogListItemWithCheckBox
-import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
-import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.ui.component.compose.menu.MenuDefaults
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
-import com.ttop.audiodeck.ui.component.compose.menu.OverflowMenu
 import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.delay
@@ -180,8 +144,8 @@ fun LyricsEditorScreen(
     val clipboard = LocalClipboard.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+        initialValue = PlayerColorScheme.themeColorScheme(context)
     )
 
     val coroutineScope = rememberCoroutineScope()
@@ -289,9 +253,7 @@ fun LyricsEditorScreen(
 
     if (downloadedLyricsForSelector != null) {
         LyricsSelectorDialog(
-            onDismissRequest = {
-                downloadedLyricsForSelector = null
-            },
+            onDismissRequest = { downloadedLyricsForSelector = null },
             onModeSelected = { mode ->
                 val content = when (mode) {
                     LyricsMode.Plain -> downloadedLyricsForSelector?.plain?.lyrics
@@ -379,7 +341,7 @@ fun LyricsEditorScreen(
         if (NetworkFeature.isOnline()) {
             showLyricsDownloadDialog = true
         } else {
-            showNoConnectionDialog =  true
+            showNoConnectionDialog = true
         }
     }
 
@@ -412,6 +374,7 @@ fun LyricsEditorScreen(
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val editorTextFieldColors = lyricsEditorTextFieldColors(playerColorScheme)
 
     Scaffold(
         containerColor = playerColorScheme.surface,
@@ -536,20 +499,10 @@ fun LyricsEditorScreen(
                     placeholder = {
                         Text(
                             stringResource(R.string.write_lyrics_here),
-                            color = playerColorScheme.primary)
+                            color = playerColorScheme.primary
+                        )
                     },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = playerColorScheme.primary,
-                        focusedTextColor = playerColorScheme.primary,
-                        focusedLabelColor = playerColorScheme.primary,
-                        focusedPrefixColor = playerColorScheme.primary,
-                        focusedSuffixColor = playerColorScheme.primary,
-                        unfocusedBorderColor = playerColorScheme.primary,
-                        unfocusedTextColor = playerColorScheme.primary,
-                        unfocusedLabelColor = playerColorScheme.primary,
-                        unfocusedPrefixColor = playerColorScheme.primary,
-                        unfocusedSuffixColor = playerColorScheme.primary,
-                    ),
+                    colors = editorTextFieldColors,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -568,8 +521,7 @@ fun LyricsEditorScreen(
                     song = song,
                     isLoading = uiState.isLoading,
                     playerColorScheme = playerColorScheme,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
                 LyricsSourceSelector(
@@ -584,21 +536,12 @@ fun LyricsEditorScreen(
                     state = textFieldState,
                     readOnly = isFileSource,
                     placeholder = {
-                        Text( stringResource(R.string.write_lyrics_here),
-                            color = playerColorScheme.primary)
+                        Text(
+                            stringResource(R.string.write_lyrics_here),
+                            color = playerColorScheme.primary
+                        )
                     },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = playerColorScheme.primary,
-                        focusedTextColor = playerColorScheme.primary,
-                        focusedLabelColor = playerColorScheme.primary,
-                        focusedPrefixColor = playerColorScheme.primary,
-                        focusedSuffixColor = playerColorScheme.primary,
-                        unfocusedBorderColor = playerColorScheme.primary,
-                        unfocusedTextColor = playerColorScheme.primary,
-                        unfocusedLabelColor = playerColorScheme.primary,
-                        unfocusedPrefixColor = playerColorScheme.primary,
-                        unfocusedSuffixColor = playerColorScheme.primary,
-                    ),
+                    colors = editorTextFieldColors,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -615,448 +558,5 @@ fun LyricsEditorScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun LyricsSelectorDialog(
-    playerColorScheme: PlayerColorScheme,
-    onDismissRequest: () -> Unit,
-    onModeSelected: (LyricsMode) -> Unit
-) {
-    var selectedMode by remember { mutableStateOf(LyricsMode.Plain) }
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(stringResource(R.string.choose_lyrics)) },
-        text = {
-            Column(Modifier.fillMaxWidth()) {
-                DialogListItemWithRadio(
-                    title = stringResource(R.string.plain_lyrics),
-                    onClick = {
-                        selectedMode = LyricsMode.Plain
-                    },
-                    color = playerColorScheme.primary,
-                    isSelected = selectedMode == LyricsMode.Plain,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                DialogListItemWithRadio(
-                    title = stringResource(R.string.synced_lyrics),
-                    onClick = {
-                        selectedMode = LyricsMode.Synced
-                    },
-                    color = playerColorScheme.primary,
-                    isSelected = selectedMode == LyricsMode.Synced,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onModeSelected(selectedMode)
-                }
-            ) {
-                Text(stringResource(android.R.string.ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        }
-    )
-}
-
-@Composable
-private fun LyricsSearchDialog(
-    song: Song,
-    title: String,
-    showProviders: Boolean,
-    playerColorScheme: PlayerColorScheme,
-    onSearchClick: (title: String, artist: String, providers: List<LyricsProvider>) -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    var searchTitle by remember { mutableStateOf(song.title) }
-    var searchArtist by remember { mutableStateOf(song.artistName) }
-
-    val allProviders = remember { LyricsProvider.AvailableProviders }
-    val selectedProviders = remember {
-        mutableStateListOf<LyricsProvider>().apply {
-            addAll(allProviders.filter { it.isEnabled })
-        }
-    }
-
-    AlertDialog(
-        containerColor = playerColorScheme.surface,
-        onDismissRequest = onDismissRequest,
-        title = {
-            Text(text = title,
-                color = playerColorScheme.primary
-            )},
-        text = {
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                item {
-                    OutlinedTextField(
-                        value = searchTitle,
-                        onValueChange = { searchTitle = it },
-                        label = { Text(stringResource(R.string.title)) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = playerColorScheme.primary,
-                            focusedTextColor = playerColorScheme.primary,
-                            focusedLabelColor = playerColorScheme.primary,
-                            focusedPrefixColor = playerColorScheme.primary,
-                            focusedSuffixColor = playerColorScheme.primary,
-                            unfocusedBorderColor = playerColorScheme.primary,
-                            unfocusedTextColor = playerColorScheme.primary,
-                            unfocusedLabelColor = playerColorScheme.primary,
-                            unfocusedPrefixColor = playerColorScheme.primary,
-                            unfocusedSuffixColor = playerColorScheme.primary,
-                        ),
-                        placeholder = { Text(
-                            song.title,
-                            color = playerColorScheme.primary) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                item { Spacer(Modifier.height(16.dp)) }
-
-                item {
-                    OutlinedTextField(
-                        value = searchArtist,
-                        onValueChange = { searchArtist = it },
-                        label = { Text(stringResource(R.string.artist)) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = playerColorScheme.primary,
-                            focusedTextColor = playerColorScheme.primary,
-                            focusedLabelColor = playerColorScheme.primary,
-                            focusedPrefixColor = playerColorScheme.primary,
-                            focusedSuffixColor = playerColorScheme.primary,
-                            unfocusedBorderColor = playerColorScheme.primary,
-                            unfocusedTextColor = playerColorScheme.primary,
-                            unfocusedLabelColor = playerColorScheme.primary,
-                            unfocusedPrefixColor = playerColorScheme.primary,
-                            unfocusedSuffixColor = playerColorScheme.primary,
-                        ),
-                        placeholder = { Text(
-                            song.artistName,
-                            color = playerColorScheme.surface) },
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words
-                        ),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                if (showProviders) {
-                    item { Spacer(Modifier.height(16.dp)) }
-
-                    item {
-                        Text(
-                            text = stringResource(R.string.allow_lyrics_download_from),
-                            color = playerColorScheme.primary,
-                            style = MaterialTheme.typography.labelMedium,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .padding(horizontal = 8.dp)
-                                .padding(bottom = 4.dp)
-                        )
-                    }
-
-                    items(allProviders, key = { it.name }) {
-                        DialogListItemWithCheckBox(
-                            title = it.displayName,
-                            isSelected = it in selectedProviders,
-                            textColor = playerColorScheme.primary,
-                            colors = CheckboxColors(
-                                checkedCheckmarkColor = playerColorScheme.surface,
-                                uncheckedCheckmarkColor = Color.Transparent,
-                                disabledCheckmarkColor = playerColorScheme.surface.copy(0.5f),
-                                checkedBoxColor = playerColorScheme.primary,
-                                uncheckedBoxColor = Color.Transparent,
-                                disabledCheckedBoxColor = playerColorScheme.surface.copy(0.5f),
-                                disabledUncheckedBoxColor = Color.Transparent,
-                                disabledIndeterminateBoxColor = playerColorScheme.primary,
-                                checkedBorderColor = playerColorScheme.primary,
-                                uncheckedBorderColor = playerColorScheme.primary,
-                                disabledBorderColor = playerColorScheme.primary,
-                                disabledUncheckedBorderColor = playerColorScheme.primary,
-                                disabledIndeterminateBorderColor = playerColorScheme.primary,
-                            ),
-                            onClick = {
-                                if (it in selectedProviders) {
-                                    selectedProviders.remove(it)
-                                } else {
-                                    selectedProviders.add(it)
-                                }
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSearchClick(
-                        searchTitle.ifEmpty { song.title },
-                        searchArtist.ifEmpty { song.artistName },
-                        selectedProviders
-                    )
-                },
-                colors = ButtonColors(
-                    containerColor = playerColorScheme.primary,
-                    contentColor = playerColorScheme.surface,
-                    disabledContainerColor = playerColorScheme.primary.copy(0.5f),
-                    disabledContentColor =playerColorScheme.surface.copy(0.5f),
-                ),
-                enabled = !showProviders || selectedProviders.isNotEmpty()
-            ) {
-                Text(stringResource(R.string.continue_action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        }
-    )
-}
-
-@Composable
-fun LyricsSourceSelector(
-    selectedSource: LyricsSource,
-    onSourceSelected: (LyricsSource) -> Unit,
-    modifier: Modifier = Modifier,
-    playerColorScheme: PlayerColorScheme,
-    enabled: Boolean = true
-) {
-    ButtonGroup(
-        onSelected = onSourceSelected,
-        buttonItems = LyricsSource.entries,
-        buttonStateResolver = { source -> source == selectedSource },
-        buttonTextResolver = { source -> stringResource(source.titleRes) },
-        buttonIconResolver = { source, isChecked ->
-            if (isChecked) when (source) {
-                LyricsSource.Embedded -> painterResource(R.drawable.ic_audio_file_24dp)
-                LyricsSource.Downloaded -> painterResource(R.drawable.ic_download_24dp)
-                LyricsSource.File -> painterResource(R.drawable.ic_file_open_24dp)
-            } else null
-        },
-        enabled = enabled,
-        borderColor = playerColorScheme.surface,
-        buttonColors = ToggleButtonDefaults.colors(
-            containerColor = playerColorScheme.surface,
-            contentColor = playerColorScheme.primary,
-            disabledContainerColor = playerColorScheme.primary,
-            disabledContentColor = playerColorScheme.primary,
-            checkedContainerColor = playerColorScheme.primary,
-            checkedContentColor = playerColorScheme.surface,
-        ),
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun LyricsEditorHeader(
-    song: Song,
-    isLoading: Boolean,
-    playerColorScheme: PlayerColorScheme,
-    modifier: Modifier = Modifier
-) {
-    val configuration = LocalConfiguration.current
-    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-        configuration.smallestScreenWidthDp >= 600) {
-        Column(
-            modifier = modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            MediaImage(
-                model = song,
-                modifier = Modifier
-                    .size(148.dp)
-                    .clip(MaterialTheme.shapes.medium),
-            )
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = song.title,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    color = playerColorScheme.primary,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = song.displayArtistName(),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = playerColorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (isLoading) {
-                LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-            }
-        }
-    } else {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MediaImage(
-                model = song,
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(MaterialTheme.shapes.small),
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = playerColorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = song.displayArtistName(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = playerColorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (isLoading) {
-                CircularProgressIndicator(Modifier.size(24.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun LyricsEditorBottomBar(
-    playerColorScheme: PlayerColorScheme,
-    enabled: Boolean,
-    onSearchClick: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onPasteClick: () -> Unit,
-    onSaveClick: () -> Unit,
-    onUndoChangesClick: () -> Unit,
-    onSelectAllClick: () -> Unit
-) {
-
-    FlexibleBottomAppBar(
-        containerColor = playerColorScheme.primary
-    ) {
-        IconButton(
-            onClick = onSearchClick,
-            enabled = enabled
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_search_24dp),
-                tint = playerColorScheme.surface,
-                contentDescription = stringResource(R.string.search_lyrics)
-            )
-        }
-        IconButton(
-            onClick = onDownloadClick,
-            enabled = enabled
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_download_24dp),
-                tint = playerColorScheme.surface,
-                contentDescription = stringResource(R.string.download_lyrics)
-            )
-        }
-        FilledIconButton(
-            onClick = onSaveClick,
-            shapes = IconButtonDefaults.shapes(
-                shape = IconButtonDefaults.smallSquareShape,
-                pressedShape = IconButtonDefaults.smallPressedShape
-            ),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = playerColorScheme.surface,
-                disabledContainerColor = playerColorScheme.surface.copy(0.7f)
-            ),
-            enabled = enabled
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_save_24dp),
-                tint = playerColorScheme.primary,
-                contentDescription = stringResource(R.string.action_save)
-            )
-        }
-        IconButton(
-            onClick = onPasteClick,
-            enabled = enabled
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_content_paste_24dp),
-                tint = playerColorScheme.surface,
-                contentDescription = stringResource(android.R.string.paste)
-            )
-        }
-        OverflowMenu(
-            enabled = enabled,
-            items = listOf(
-                MenuItem.Button.DropDown(
-                    text = stringResource(R.string.select_all_title),
-                    icon = painterResource(R.drawable.ic_select_all_24dp),
-                    onClick = { onSelectAllClick() }
-                ),
-                MenuItem.Button.DropDown(
-                    text = stringResource(R.string.undo_changes),
-                    icon = painterResource(R.drawable.ic_restart_alt_24dp),
-                    dangerous = true,
-                    onClick = { onUndoChangesClick() }
-                )
-            ),
-            colors = MenuDefaults.dropDownMenuColors(
-                containerColor = playerColorScheme.primary,
-                overflowIconColor = playerColorScheme.surface,
-                overflowContainerColor = playerColorScheme.primary
-            ),
-            surfaceColor = playerColorScheme.surface,
-            primaryColor = playerColorScheme.primary
-        )
-    }
-}
-
-@Composable
-fun ColumnScope.LyricsFileNotice(
-    isFileSource: Boolean,
-    playerColorScheme: PlayerColorScheme,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = isFileSource,
-        modifier = modifier
-    ) {
-        Text(
-            text = stringResource(R.string.cannot_edit_lyrics_file),
-            color = playerColorScheme.primary,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        )
     }
 }

@@ -9,6 +9,7 @@ import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.ttop.audiodeck.coil.model.ArtistImage
 import com.ttop.audiodeck.data.model.Artist
@@ -55,6 +56,7 @@ class CustomArtistImageManager(private val context: Context) {
             val result = SingletonImageLoader.get(context).execute(
                 ImageRequest.Builder(context)
                     .data(uri)
+                    .allowHardware(false)
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .size(MAX_BITMAP_SIZE)
                     .build()

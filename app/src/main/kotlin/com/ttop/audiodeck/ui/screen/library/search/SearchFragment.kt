@@ -749,6 +749,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         viewModel.saveRecentSearch(_binding?.searchView?.text?.toString())
         val key = SearchAdapter.detailKeyFor(album) ?: "album_${album.id}"
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             val detailFragment = AlbumDetailFragment().apply {
                 arguments = albumDetailArgs(album.id)
             }
@@ -775,6 +776,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         viewModel.saveRecentSearch(_binding?.searchView?.text?.toString())
         val key = SearchAdapter.detailKeyFor(artist) ?: "artist_${artist.id}_${artist.name}"
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             val detailFragment = ArtistDetailFragment().apply {
                 arguments = artistDetailArgs(artist)
             }
@@ -801,6 +803,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         viewModel.saveRecentSearch(_binding?.searchView?.text?.toString())
         val key = SearchAdapter.detailKeyFor(playlist) ?: "playlist_${playlist.playlistEntity.playListId}"
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             val detailFragment = PlaylistDetailFragment().apply {
                 arguments = playlistDetailArgs(playlist.playlistEntity.playListId)
             }
@@ -822,6 +825,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         viewModel.saveRecentSearch(_binding?.searchView?.text?.toString())
         val key = SearchAdapter.detailKeyFor(genre) ?: "genre_${genre.id}_${genre.name}"
         if (isMasterDetailActive) {
+            view?.performHapticFeedback()
             val detailFragment = GenreDetailFragment().apply {
                 arguments = genreDetailArgs(genre)
             }

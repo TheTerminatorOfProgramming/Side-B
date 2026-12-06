@@ -15,12 +15,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-@file:OptIn(ExperimentalPermissionsApi::class)
-
 package com.ttop.audiodeck.ui.screen.onboard
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -104,12 +104,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
@@ -766,6 +766,54 @@ private fun ControlsStepContent(
                 leadingIconTint = MaterialTheme.colorScheme.surface
             )
         }
+    }
+}
+
+private class MultiplePermissionsState(
+    val allPermissionsGranted: Boolean,
+    val shouldShowRationale: Boolean,
+    val launchMultiplePermissionRequest: () -> Unit
+)
+
+@Composable
+private fun rememberMultiplePermissionsState(
+    permissions: List<String>
+): MultiplePermissionsState {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+
+    fun checkGranted(): Boolean = permissions.all {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun checkRationale(): Boolean = activity != null && permissions.any {
+        ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
+    }
+
+    var allGranted by remember(permissions) { mutableStateOf(checkGranted()) }
+    var shouldShowRationale by remember(permissions) { mutableStateOf(checkRationale()) }
+
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        allGranted = checkGranted()
+        shouldShowRationale = checkRationale()
+    }
+
+    LifecycleResumeEffect(permissions) {
+        allGranted = checkGranted()
+        shouldShowRationale = checkRationale()
+        onPauseOrDispose {}
+    }
+
+    return remember(allGranted, shouldShowRationale, permissions, launcher) {
+        MultiplePermissionsState(
+            allPermissionsGranted = allGranted,
+            shouldShowRationale = shouldShowRationale,
+            launchMultiplePermissionRequest = {
+                launcher.launch(permissions.toTypedArray())
+            }
+        )
     }
 }
 
