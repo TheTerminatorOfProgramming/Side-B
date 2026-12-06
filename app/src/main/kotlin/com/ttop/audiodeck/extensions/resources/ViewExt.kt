@@ -35,7 +35,6 @@ import androidx.appcompat.widget.Toolbar
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.core.animation.doOnEnd
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
@@ -61,9 +60,6 @@ import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.slider.Slider
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.libraries.fastscroll.FastScroller
-import com.ttop.audiodeck.libraries.fastscroll.FastScrollerBuilder
-import com.ttop.audiodeck.libraries.fastscroll.PopupTextProvider
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
@@ -312,27 +308,6 @@ fun RecyclerView.onVerticalScroll(
             removeOnScrollListener(scrollListener)
         }
     })
-}
-
-fun ViewGroup.createFastScroller(disablePopup: Boolean = false): FastScroller {
-    val thumbDrawable = ContextCompat.getDrawable(context, R.drawable.scroller_thumb)
-    val trackDrawable = ContextCompat.getDrawable(context, R.drawable.scroller_track)
-    val fastScrollerBuilder = FastScrollerBuilder(this)
-    fastScrollerBuilder.useMd2Style()
-    if (thumbDrawable != null) {
-        fastScrollerBuilder.setThumbDrawable(thumbDrawable)
-    }
-    if (trackDrawable != null) {
-        fastScrollerBuilder.setTrackDrawable(trackDrawable)
-    }
-    if (disablePopup) {
-        fastScrollerBuilder.setPopupTextProvider(object : PopupTextProvider {
-            override fun getPopupText(view: android.view.View, position: Int): CharSequence = ""
-        })
-    }
-    fastScrollerBuilder.setPadding(0, 10,0,10)
-    fastScrollerBuilder.disableScrollbarAutoHide()
-    return fastScrollerBuilder.build()
 }
 
 /**

@@ -305,9 +305,6 @@ dependencies {
     implementation(libs.compose.markdown)
 
     implementation(libs.fadingedgelayout)
-    implementation(libs.advrecyclerview) {
-        isTransitive = true
-    }
 
     implementation(libs.customactivityoncrash)
     implementation(libs.keyboardvisibilityevent)

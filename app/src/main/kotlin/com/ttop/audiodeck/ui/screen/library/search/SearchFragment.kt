@@ -68,7 +68,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistMenu
@@ -445,7 +445,7 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper {
         }
         selectedDetailKeyState = key
         fragment.arguments = (fragment.arguments ?: Bundle()).apply {
-            putBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, true)
+            putBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, true)
         }
         childFragmentManager.beginTransaction()
             .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -251,7 +252,8 @@ fun DetailListTopBar(
     onToggleSelectAll: () -> Unit,
     onSelectionOverflowClick: () -> Unit,
     onSearchClick: (() -> Unit)? = null,
-    onOverflowClick: (() -> Unit)? = null
+    onOverflowClick: (() -> Unit)? = null,
+    extraActions: (@Composable RowScope.() -> Unit)? = null
 ) {
     val inSelectionMode = selectedCount > 0
     TopAppBar(
@@ -324,6 +326,7 @@ fun DetailListTopBar(
                     )
                 }
             } else {
+                extraActions?.invoke(this)
                 if (onSearchClick != null) {
                     IconButton(onClick = onSearchClick) {
                         Icon(

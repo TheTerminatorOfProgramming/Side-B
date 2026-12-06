@@ -41,7 +41,6 @@ scrollbar = "2.2.0"
 reorderable = "3.1.0"
 composeMarkdown = "0.6.0"
 fadingedgelayout = "1.0.0"
-advrecyclerview = "1.0.0"
 customactivityoncrash = "2.4.0"
 keyboardvisibilityevent = "3.0.0-RC3"
 taglib = "1.0.6"
@@ -139,7 +138,6 @@ reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reo
 compose-markdown = { module = "com.github.jeziellago:compose-markdown", version.ref = "composeMarkdown" }
 
 fadingedgelayout = { module = "com.github.bosphere.android-fadingedgelayout:fadingedgelayout", version.ref = "fadingedgelayout" }
-advrecyclerview = { module = "com.h6ah4i.android.widget.advrecyclerview:advrecyclerview", version.ref = "advrecyclerview" }
 customactivityoncrash = { module = "cat.ereza:customactivityoncrash", version.ref = "customactivityoncrash" }
 keyboardvisibilityevent = { module = "net.yslibrary.keyboardvisibilityevent:keyboardvisibilityevent", version.ref = "keyboardvisibilityevent" }
 

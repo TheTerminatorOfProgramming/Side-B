@@ -19,45 +19,9 @@ package com.ttop.audiodeck.ui
 
 import android.view.MenuItem
 import android.view.View
-import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
-import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.data.model.*
+import com.ttop.audiodeck.data.model.Song
 
 interface ISongCallback {
     fun songMenuItemClick(song: Song, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>?): Boolean
     fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem)
-}
-
-interface IAlbumCallback {
-    fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>?)
-    fun albumMenuItemClick(album: Album, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>?): Boolean
-    fun albumsMenuItemClick(albums: List<Album>, menuItem: MenuItem)
-}
-
-interface IArtistCallback {
-    fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>?)
-    fun artistMenuItemClick(artist: Artist, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>?): Boolean
-    fun artistsMenuItemClick(artists: List<Artist>, menuItem: MenuItem)
-}
-
-interface IGenreCallback {
-    fun genreClick(genre: Genre)
-}
-
-interface IYearCallback {
-    fun yearClick(year: ReleaseYear)
-    fun yearMenuItemClick(year: ReleaseYear, menuItem: MenuItem): Boolean
-    fun yearsMenuItemClick(selection: List<ReleaseYear>, menuItem: MenuItem): Boolean
-}
-
-interface IFileCallback {
-    fun fileClick(file: FileSystemItem)
-    fun fileMenuItemClick(file: FileSystemItem, menuItem: MenuItem): Boolean
-    fun filesMenuItemClick(selection: List<FileSystemItem>, menuItem: MenuItem): Boolean
-}
-
-interface IPlaylistCallback {
-    fun playlistClick(playlist: PlaylistWithSongs)
-    fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean
-    fun playlistsMenuItemClick(playlists: List<PlaylistWithSongs>, menuItem: MenuItem)
 }

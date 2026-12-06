@@ -18,19 +18,10 @@
 package com.ttop.audiodeck.core.model
 
 import androidx.annotation.IdRes
-import androidx.annotation.LayoutRes
-import androidx.annotation.Px
 import com.ttop.audiodeck.R
 
-enum class GridViewType(@IdRes val itemId: Int, @LayoutRes val layoutRes: Int, val margin: Int = 4) {
-    Normal(R.id.action_view_type_normal,  R.layout.item_grid),
-    Card(R.id.action_view_type_card, R.layout.item_card),
-    ColoredCard(R.id.action_view_type_colored_card, R.layout.item_card_color);
-
-    companion object {
-        @Px
-        fun getMarginForLayout(@LayoutRes layoutRes: Int): Int {
-            return entries.firstOrNull { type -> type.layoutRes == layoutRes }?.margin ?: 0
-        }
-    }
+enum class GridViewType(@IdRes val itemId: Int, val marginDp: Int = 4) {
+    Normal(R.id.action_view_type_normal),
+    Card(R.id.action_view_type_card),
+    ColoredCard(R.id.action_view_type_colored_card);
 }

@@ -52,7 +52,7 @@ import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.compose.DetailSongListScreen
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
 import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
@@ -74,8 +74,8 @@ class FolderDetailFragment : AbsMainActivityFragment() {
     }
 
     private val isEmbeddedInMasterDetail: Boolean
-        get() = parentFragment is AbsRecyclerViewFragment<*, *> ||
-            getArguments()?.getBoolean(AbsRecyclerViewFragment.EXTRA_EMBEDDED_DETAIL, false) == true
+        get() = parentFragment is MasterDetailHost ||
+            getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -105,7 +105,7 @@ class FolderDetailFragment : AbsMainActivityFragment() {
                         if (folderState != null && folderState!!.songs.isEmpty() && !navigatedAway) {
                             navigatedAway = true
                             if (isEmbeddedInMasterDetail) {
-                                (parentFragment as? AbsRecyclerViewFragment<*, *>)?.clearDetailFragment()
+                                (parentFragment as? MasterDetailHost)?.clearDetailFragment()
                             } else {
                                 findNavController().popBackStack()
                             }

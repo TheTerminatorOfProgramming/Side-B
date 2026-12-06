@@ -17,72 +17,163 @@
 
 package com.ttop.audiodeck.ui.screen.library.genres
 
-import android.annotation.SuppressLint
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
+import android.view.ViewGroup
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
 import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.data.model.Genre
-import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.media.asNumberOfSongs
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.ui.IGenreCallback
-import com.ttop.audiodeck.ui.adapters.GenreAdapter
-import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
+import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
+import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
-class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, GridLayoutManager>(),
-    IGenreCallback {
+class GenresListFragment : AbsLibraryTabFragment() {
 
-    override val titleRes: Int = R.string.genres_label
-    override val isShuffleVisible: Boolean = false
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_genre
     override val masterDetailGridSizeKey: String = "genres_grid_size_master_detail"
     override val emptyMessageRes: Int = R.string.no_genres_label
+    override val showViewTypeOption: Boolean
+        get() = isMasterDetailActive
+    override val gridSizePrefKey: String = GRID_SIZE
+    override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
+    override val viewTypePrefKey: String = VIEW_TYPE
+    override val viewTypeFoldablePrefKey: String = VIEW_TYPE_FOLDABLE
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        libraryViewModel.getGenres().observe(viewLifecycleOwner) { genres ->
-            hasObservedData = true
-            adapter?.dataSet = genres
-            if (isMasterDetailActive) {
-                if (genres.isEmpty()) {
-                    clearDetailFragment()
-                } else {
-                    val currentSelected = genres.firstOrNull { genreDetailKey(it) == selectedDetailKey }
-                    if (currentSelected == null) {
-                        showGenreDetail(genres.first())
+    private var sortVersion by mutableIntStateOf(0)
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val isTablet = LocalResources.current.isTablet
+                    val primaryColor = Color(context.primaryColor())
+                    val surfaceColor = Color(context.surfaceColor())
+
+                    val genresState by libraryViewModel.getGenres().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
+
+                    val hasObserved = genresState != null
+                    val genres = genresState.orEmpty()
+                    val currentSortVersion = sortVersion
+
+                    val masterDetailActive = isMasterDetailActive
+                    val gridColumns = currentGridSize
+                    val itemStyle = resolveLibraryItemStyle(
+                        isGridMode = isGridMode,
+                        viewType = currentViewType
+                    )
+
+                    LaunchedEffect(genresState, masterDetailActive) {
+                        if (masterDetailActive && genresState != null) {
+                            if (genres.isEmpty()) {
+                                clearDetailFragment()
+                            } else {
+                                val currentSelected = genres.firstOrNull {
+                                    genreDetailKey(it) == selectedDetailKeyState
+                                }
+                                if (currentSelected == null) {
+                                    showGenreDetail(genres.first())
+                                }
+                            }
+                        }
+                    }
+
+                    val sectionLabels = remember(genres, currentSortVersion) {
+                        genres.map { genre ->
+                            if (genre.id != -1L) genre.name.asSectionName() else ""
+                        }
+                    }
+
+                    LibraryTabScaffold(
+                        hasObservedData = hasObserved,
+                        itemCount = genres.size,
+                        sectionLabels = sectionLabels,
+                        isYearIndexBar = false,
+                        gridColumns = gridColumns,
+                        itemStyle = itemStyle,
+                        emptyMessage = stringResource(emptyMessageRes),
+                        isTablet = isTablet,
+                        isMasterDetailActive = masterDetailActive,
+                        masterDetailEmptyText = stringResource(masterDetailEmptyTextRes),
+                        selectedDetailKey = selectedDetailKeyState,
+                        hasQueue = queue.isNotEmpty(),
+                        navRailExpanded = navRailExpandedState,
+                        selectedCount = 0,
+                        selectionTitle = "",
+                        allSelected = false,
+                        scrollToTopTrigger = scrollToTopTrigger,
+                        onClearSelection = {},
+                        onToggleSelectAll = {},
+                        onSelectionMenuClick = {},
+                        onMenuFabClick = { showTabMenu() },
+                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                    ) {
+                        items(
+                            items = genres,
+                            key = { genre -> genreDetailKey(genre) }
+                        ) { genre ->
+                            val key = genreDetailKey(genre)
+                            val isMasterSelected = masterDetailActive && selectedDetailKeyState == key
+
+                            LibraryMediaItem(
+                                cacheKey = key,
+                                model = genre,
+                                placeholderIcon = DEFAULT_GENRE_IMAGE,
+                                title = genre.name,
+                                subtitle = genre.songCount.asNumberOfSongs(context),
+                                style = itemStyle,
+                                isTablet = isTablet,
+                                isChecked = false,
+                                isMasterSelected = isMasterSelected,
+                                highlightSelectedItem = highlightSelectedItemState,
+                                showMenuButton = false,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                onClick = { openGenre(genre) }
+                            )
+                        }
                     }
                 }
             }
         }
-
-        checkForMargins(recyclerView)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        libraryViewModel.forceReload(ReloadType.Genres)
-    }
-
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireActivity(), effectiveGridSize)
-    }
-
-    override fun createAdapter(): GenreAdapter {
-        val itemLayoutRes = itemLayoutRes
-        notifyLayoutResChanged(itemLayoutRes)
-        val dataSet = adapter?.dataSet ?: ArrayList()
-        return GenreAdapter(requireActivity(), dataSet, itemLayoutRes, this)
     }
 
     private fun genreDetailKey(genre: Genre) = "genre_${genre.id}_${genre.name}"
@@ -94,7 +185,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         showDetailFragment(detailFragment, genreDetailKey(genre))
     }
 
-    override fun genreClick(genre: Genre) {
+    private fun openGenre(genre: Genre) {
         if (isMasterDetailActive) {
             view?.performHapticFeedback()
             showGenreDetail(genre)
@@ -103,91 +194,30 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         findNavController().navigate(R.id.nav_genre_detail, genreDetailArgs(genre))
     }
 
-    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateMenu(menu, inflater)
+    override fun onPrepareTabMenu(menu: Menu) {
         if (!isMasterDetailActive) {
             menu.removeItem(R.id.action_view_type)
         }
         GenreSortMode.AllGenres.createMenu(menu)
     }
 
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
+    override fun onTabMenuItemSelected(item: MenuItem): Boolean {
         if (GenreSortMode.AllGenres.sortItemSelected(item)) {
+            sortVersion++
             libraryViewModel.forceReload(ReloadType.Genres)
             return true
         }
-        return super.onMenuItemSelected(item)
+        return false
+    }
+
+    override fun onResume() {
+        super.onResume()
+        libraryViewModel.forceReload(ReloadType.Genres)
     }
 
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Genres)
-    }
-
-    override fun getSavedViewType(): GridViewType {
-        return if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                GridViewType.entries.firstOrNull {
-                    it.name == sharedPreferences.getString(VIEW_TYPE_FOLDABLE, null)
-                } ?: GridViewType.Normal
-            } else {
-                GridViewType.entries.firstOrNull {
-                    it.name == sharedPreferences.getString(VIEW_TYPE, null)
-                } ?: GridViewType.Normal
-            }
-        } else {
-            GridViewType.entries.firstOrNull {
-                it.name == sharedPreferences.getString(VIEW_TYPE, null)
-            } ?: GridViewType.Normal
-        }
-    }
-
-    override fun saveViewType(viewType: GridViewType) {
-      if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.edit { putString(VIEW_TYPE_FOLDABLE, viewType.name) }
-            }else {
-                sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-            }
-        }else {
-          sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-        }
-    }
-
-    override fun getSavedGridSize(): Int {
-        return if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.getInt(GRID_SIZE_FOLDABLE, defaultGridSize)
-            }else {
-                sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-            }
-        }else {
-            sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-        }
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE_FOLDABLE, newGridSize)
-                }
-            }else {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE, newGridSize)
-                }
-            }
-        }else {
-            sharedPreferences.edit {
-                putInt(GRID_SIZE, newGridSize)
-            }
-        }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
     }
 
     companion object {
