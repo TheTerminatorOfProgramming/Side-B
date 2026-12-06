@@ -386,6 +386,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_sound_settings -> R.drawable.ic_equalizer_24dp
             R.id.action_lyrics_over_album_art -> R.drawable.ic_lyrics_outline_24dp
             R.id.action_side_queue_on_left -> R.drawable.ic_queue_music_24dp
+            R.id.action_ab_loop -> R.drawable.ic_repeat_24dp
             R.id.action_add_to_playlist -> R.drawable.ic_playlist_add_24dp
             R.id.action_play_next -> R.drawable.ic_queue_play_next_24dp
             R.id.action_add_to_playing_queue -> R.drawable.ic_library_add_24dp

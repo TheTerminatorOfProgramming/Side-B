@@ -40,7 +40,6 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
-import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.core.model.player.tintTarget
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
@@ -80,6 +79,7 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSimplePlayerBinding.bind(view)
+        setupPartialSheetOutline(binding.root)
         setupToolbar()
         inflateMenuInView(playerToolbar)
         setViewAction(binding.queueInfo, NowPlayingAction.OpenPlayQueue)
@@ -145,12 +145,15 @@ class SimplePlayerFragment : AbsPlayerFragment(R.layout.fragment_simple_player),
         val oldPrimaryControlColor = this.primaryControlColor
         primaryControlColor = scheme.primaryColor
         return mutableListOf(
-            binding.root.surfaceTintTarget(scheme.surfaceColor),
-            binding.playerToolbar.tintTarget(oldPrimaryControlColor,toolbar)
+            binding.playerToolbar.tintTarget(oldPrimaryControlColor, toolbar)
         ).also {
             it.addAll(playerControlsFragment.getTintTargets(scheme))
         }
     }
+
+    override fun getExtraColorAnimators(scheme: PlayerColorScheme) = listOf(
+        createPartialSheetColorAnimator(binding.root, scheme)
+    )
 
     override fun onDestroyView() {
         super.onDestroyView()

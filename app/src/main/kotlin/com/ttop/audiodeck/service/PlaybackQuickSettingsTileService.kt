@@ -3,6 +3,7 @@ package com.ttop.audiodeck.service
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -72,6 +73,7 @@ class PlaybackQuickSettingsTileService : TileService() {
 
     private fun updateTile(isPlaying: Boolean, trackTitle: String?) {
         val tile = qsTile ?: return
+        tile.icon = Icon.createWithResource(this, R.drawable.icon_web)
         tile.label = getString(R.string.qs_tile_playback_label)
         tile.subtitle = when {
             !trackTitle.isNullOrBlank() -> trackTitle

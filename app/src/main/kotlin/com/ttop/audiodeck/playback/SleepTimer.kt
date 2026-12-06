@@ -8,7 +8,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -193,13 +192,12 @@ class SleepTimer {
             while (true) {
                 val remaining = synchronized(lock) {
                     if (currentMode != SleepTimerMode.Time || nextElapsedTimeRealTime <= 0L) {
-                        -1L
+                        null
                     } else {
                         nextElapsedTimeRealTime - SystemClock.elapsedRealtime()
                     }
-                }
-                if (remaining < 0L) break
-                if (remaining == 0L) {
+                } ?: break
+                if (remaining <= 0L) {
                     onAlarm()
                     break
                 }
@@ -250,7 +248,6 @@ class SleepTimer {
             setRunning(false)
             _shakeToExtendActive.value = false
             listeners.clear()
-            scope.cancel()
         }
     }
 

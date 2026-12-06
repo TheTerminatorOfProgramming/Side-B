@@ -4,6 +4,7 @@ package com.ttop.audiodeck.ui.screen.equalizer
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,8 +25,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -911,11 +915,14 @@ internal fun LimiterCard(
 @Composable
 internal fun ReplayGainCard(
     replayGain: ReplayGainState,
+    scanState: com.ttop.audiodeck.playback.ReplayGainScanState,
     playerColorScheme: PlayerColorScheme,
     onModeSelected: (ReplayGainMode) -> Unit,
     onPreampChanged: (Float) -> Unit,
     onPreampWithoutGainChanged: (Float) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    onStartScan: () -> Unit,
+    onCancelScan: () -> Unit
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     TitledCard(
@@ -964,6 +971,95 @@ internal fun ReplayGainCard(
                         playerColorScheme = playerColorScheme,
                         onClick = onReset
                     )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = playerColorScheme.surface.copy(alpha = 0.16f))
+            Spacer(Modifier.height(12.dp))
+
+            if (scanState.isScanning || scanState.isPreparing) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (scanState.isPreparing) {
+                            stringResource(R.string.rg_scan_preparing)
+                        } else {
+                            stringResource(
+                                R.string.rg_scan_scanning,
+                                scanState.currentIndex,
+                                scanState.totalCount,
+                                scanState.currentTitle
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = playerColorScheme.surface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (scanState.isPreparing) {
+                        LinearProgressIndicator(
+                            color = playerColorScheme.surface,
+                            trackColor = playerColorScheme.surface.copy(alpha = 0.25f),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { scanState.progress },
+                            color = playerColorScheme.surface,
+                            trackColor = playerColorScheme.surface.copy(alpha = 0.25f),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onCancelScan()
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = playerColorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, playerColorScheme.surface.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(R.string.rg_scan_cancel))
+                    }
+                }
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onStartScan()
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = playerColorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, playerColorScheme.surface.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_sound_sampler_24dp),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(text = stringResource(R.string.rg_scan_library))
+                    }
+                    scanState.statusMessage?.let { status ->
+                        Text(
+                            text = status,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = playerColorScheme.surface.copy(alpha = 0.8f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }

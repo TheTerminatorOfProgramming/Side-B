@@ -204,10 +204,12 @@ fun QueueScreen(
     }
 
     LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo }
-            .collect { itemInfos ->
-                showLocateCurrentTrack = position.current >= 0 && itemInfos.none { it.index == position.current }
-            }
+        snapshotFlow {
+            val current = position.current
+            current >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == current }
+        }.collect { isOffScreen ->
+            showLocateCurrentTrack = isOffScreen
+        }
     }
 
     QueueContainer(

@@ -136,6 +136,10 @@ interface Repository {
     fun historySongsFlow(): Flow<List<Song>>
     suspend fun historySongIds(limit: Int): List<Long>
     suspend fun notRecentlyPlayedSongs(): List<Song>
+    suspend fun neverPlayedSongs(): List<Song>
+    suspend fun mostSkippedSongs(): List<Song>
+    suspend fun forgottenFavoriteSongs(): List<Song>
+    suspend fun losslessAudioSongs(): List<Song>
     suspend fun initializeWhitelist()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
     suspend fun searchSongs(query: String): List<Song>
@@ -475,6 +479,18 @@ class RealRepository(
 
     override suspend fun notRecentlyPlayedSongs(): List<Song> =
         smartRepository.notRecentlyPlayedSongs()
+
+    override suspend fun neverPlayedSongs(): List<Song> =
+        smartRepository.neverPlayedSongs()
+
+    override suspend fun mostSkippedSongs(): List<Song> =
+        smartRepository.mostSkippedSongs()
+
+    override suspend fun forgottenFavoriteSongs(): List<Song> =
+        smartRepository.forgottenFavoriteSongs()
+
+    override suspend fun losslessAudioSongs(): List<Song> =
+        smartRepository.losslessAudioSongs()
 
     override suspend fun initializeWhitelist() {
         songRepository.initializeWhitelist()

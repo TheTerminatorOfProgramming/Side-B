@@ -17,9 +17,9 @@ import kotlin.math.pow
 
 @OptIn(UnstableApi::class)
 class ReplayGainAudioProcessor(
-    var mode: ReplayGainMode = ReplayGainMode.Off,
-    var preAmpGain: Float = 0f,
-    var preAmpGainWithoutTag: Float = 0f
+    @Volatile var mode: ReplayGainMode = ReplayGainMode.Off,
+    @Volatile var preAmpGain: Float = 0f,
+    @Volatile var preAmpGainWithoutTag: Float = 0f
 ) : BaseAudioProcessor() {
 
     private val period = Timeline.Period()
@@ -54,7 +54,7 @@ class ReplayGainAudioProcessor(
             } else {
                 adjustDB += preAmpGain
 
-                if (peak in 0f..1f) {
+                if (peak > 0f) {
                     val peakDB = -20f * log10(peak.toDouble()).toFloat()
                     adjustDB = min(adjustDB, peakDB)
                 }

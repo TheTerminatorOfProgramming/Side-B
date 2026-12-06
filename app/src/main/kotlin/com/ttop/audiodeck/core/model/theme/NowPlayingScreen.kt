@@ -17,7 +17,6 @@
 
 package com.ttop.audiodeck.core.model.theme
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
@@ -25,14 +24,10 @@ import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeList
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
-import com.ttop.audiodeck.extensions.isDeviceFoldable
-import com.ttop.audiodeck.extensions.isTablet
 
 enum class NowPlayingScreen(
     @param:StringRes
     val titleRes: Int,
-    @param:DrawableRes
-    val drawableResId: Int,
     @param:LayoutRes
     val albumCoverLayoutRes: Int,
     val supportsCoverLyrics: Boolean,
@@ -40,35 +35,30 @@ enum class NowPlayingScreen(
 ) {
     Card(
         R.string.card,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.card_tablet else R.drawable.card,
         R.layout.fragment_album_cover,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = false
     ),
     Classic(
         R.string.classic,
-         if (isTablet() && !isDeviceFoldable()) R.drawable.classic_tablet else R.drawable.classic,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
     Compact(
         R.string.compact,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.compact_tablet else R.drawable.compact,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
     Full(
         R.string.full,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.full_tablet else R.drawable.full,
         R.layout.fragment_album_cover,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = false
     ),
     Simple(
         R.string.simple,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.simple_tablet else R.drawable.simple,
         R.layout.fragment_album_cover_default,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true

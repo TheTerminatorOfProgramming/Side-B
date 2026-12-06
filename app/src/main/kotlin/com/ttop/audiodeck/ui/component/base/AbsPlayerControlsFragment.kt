@@ -23,6 +23,7 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
@@ -64,6 +65,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import java.lang.ref.WeakReference
+import kotlin.math.abs
 
 /**
  * @author Christians M. A. (mardous)
@@ -100,6 +102,10 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     private var lastDisabledPlaybackControlsColor: Int = 0
 
     private var isShown = false
+    private var isTrackingTouch = false
+    private var pendingSeekTargetMs: Long? = null
+    private var pendingSeekSetAtMs: Long = 0L
+    private var lastSongId: Long = -1L
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -129,6 +135,11 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(playerViewModel.currentSongFlow, playerViewModel.nextSongFlow)
             { currentSong, nextSong -> Pair(currentSong, nextSong) }.collect { (current, next) ->
+                if (current.id != lastSongId) {
+                    lastSongId = current.id
+                    isTrackingTouch = false
+                    pendingSeekTargetMs = null
+                }
                 onSongInfoChanged(current, next)
             }
         }
@@ -218,36 +229,75 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             )
             waveformSeekBarView.setContent {
                 com.ttop.audiodeck.ui.theme.AudioDeckTheme {
-                    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle(null)
-                    val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle(0L)
-                    val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle(false)
+                    val context = LocalContext.current
+                    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
+                    val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle()
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
+                    val abLoop by playerViewModel.abLoopFlow.collectAsStateWithLifecycle()
+                    val waveformState by playerViewModel.waveformStateFlow.collectAsStateWithLifecycle()
 
-                    val songDuration = (currentSong?.duration ?: 0L).takeIf { it > 0L }
+                    val songDuration = currentSong.duration.takeIf { it > 0L }
                         ?: playerViewModel.duration.coerceAtLeast(0L)
                     val safeProgress = progress.coerceAtLeast(0L)
                     val fraction = if (songDuration > 0L) (safeProgress.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f) else 0f
 
+                    val activeSongId = currentSong.id
+                    val cachedAmplitudes = androidx.compose.runtime.remember(
+                        activeSongId,
+                        currentSong.dateModified.time
+                    ) {
+                        com.ttop.audiodeck.playback.WaveformExtractor.getCachedWaveform(
+                            songId = activeSongId,
+                            dateModified = currentSong.dateModified.time
+                        )
+                    }
+                    val readyState = waveformState as? PlayerViewModel.WaveformState.Ready
+                    val isWaveformReady = cachedAmplitudes != null ||
+                        (readyState != null && readyState.songId == activeSongId)
+                    val extractedWaveform = cachedAmplitudes
+                        ?: readyState?.takeIf { it.songId == activeSongId }?.amplitudes
+
+                    val loopStartFraction = if (abLoop.matchesSong(activeSongId) && songDuration > 0L) {
+                        abLoop.startMs?.let { (it.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f) }
+                    } else null
+                    val loopEndFraction = if (abLoop.matchesSong(activeSongId) && songDuration > 0L) {
+                        abLoop.endMs?.let { (it.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f) }
+                    } else null
+
                     val colorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
-                        initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
+                        initialValue = PlayerColorScheme.themeColorScheme(context)
                     )
                     val primaryColor = colorScheme.primary
 
                     com.ttop.audiodeck.ui.component.compose.WaveformSeekBar(
                         progress = fraction,
                         isPlaying = isPlaying,
-                        songId = currentSong?.id ?: 0L,
+                        songId = activeSongId,
+                        amplitudes = extractedWaveform,
+                        isWaveformReady = isWaveformReady,
+                        loopStartFraction = loopStartFraction,
+                        loopEndFraction = loopEndFraction,
+                        onStartTrackingTouch = {
+                            isTrackingTouch = true
+                            pendingSeekTargetMs = null
+                        },
                         onProgressChange = { newFraction ->
                             if (songDuration > 0L) {
                                 val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
-                                songCurrentProgress?.text = target.durationStr()
-                                songTotalTime?.text = (songDuration - target).coerceAtLeast(0L).durationStr()
+                                updateTimeLabels(target, songDuration)
                             }
                         },
                         onSeek = { newFraction ->
                             if (songDuration > 0L) {
                                 val target = (newFraction * songDuration).toLong().coerceIn(0L, songDuration)
+                                updateTimeLabels(target, songDuration)
+                                pendingSeekTargetMs = target
+                                pendingSeekSetAtMs = SystemClock.elapsedRealtime()
                                 playerViewModel.seekTo(target)
                             }
+                        },
+                        onStopTrackingTouch = {
+                            isTrackingTouch = false
                         },
                         progressColor = primaryColor,
                         waveColor = primaryColor.copy(alpha = 0.35f)
@@ -260,25 +310,13 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     override fun onResume() {
         super.onResume()
         val isShown = (activity as? MainActivity)?.panelState == STATE_EXPANDED
-        if (isShown ) {
+        if (isShown) {
             onShow()
         } else {
             onHide()
         }
 
-
         setupWaveformSeekBar()
-
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            combine(
-                playerViewModel.progressFlow,
-                playerViewModel.durationFlow
-            ) { progress, duration -> ProgressState(progress, duration) }
-                .filter { progress -> progress.mayUpdateUI }
-                .collectLatest { progress ->
-                    onUpdateSlider(progress.progress, progress.total)
-                }
-        }
     }
 
     override fun onLongClick(view: View): Boolean {
@@ -320,21 +358,48 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     }
 
     private fun setUpProgressSlider() {
+        progressSlider?.clearOnChangeListeners()
+        progressSlider?.clearOnSliderTouchListeners()
         progressSlider?.addOnChangeListener { _, progress: Float, fromUser: Boolean ->
             if (fromUser) {
-                onUpdateSlider(progress.toLong(), playerViewModel.duration)
+                updateTimeLabels(progress.toLong(), playerViewModel.duration)
             }
         }
         progressSlider?.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
-            override fun onStartTrackingTouch(slider: Slider) {}
+            override fun onStartTrackingTouch(slider: Slider) {
+                isTrackingTouch = true
+                pendingSeekTargetMs = null
+            }
 
             override fun onStopTrackingTouch(slider: Slider) {
-                playerViewModel.seekTo(slider.value.toLong())
+                val target = slider.value.toLong().coerceAtLeast(0L)
+                updateTimeLabels(target, playerViewModel.duration)
+                pendingSeekTargetMs = target
+                pendingSeekSetAtMs = SystemClock.elapsedRealtime()
+                isTrackingTouch = false
+                playerViewModel.seekTo(target)
             }
         })
     }
 
     private fun onUpdateSlider(progress: Long, total: Long) {
+        if (isTrackingTouch) return
+        val safeProgress = progress.coerceAtLeast(0L)
+        val pendingTarget = pendingSeekTargetMs
+        if (pendingTarget != null) {
+            val elapsed = SystemClock.elapsedRealtime() - pendingSeekSetAtMs
+            if (abs(safeProgress - pendingTarget) <= SEEK_SETTLE_TOLERANCE_MS ||
+                elapsed >= SEEK_SETTLE_TIMEOUT_MS
+            ) {
+                pendingSeekTargetMs = null
+            } else {
+                return
+            }
+        }
+        updateTimeLabels(safeProgress, total)
+    }
+
+    private fun updateTimeLabels(progress: Long, total: Long) {
         val safeProgress = progress.coerceAtLeast(0L)
         val songDuration = (playerViewModel.currentSong.duration).takeIf { it > 0L }
             ?: total.coerceAtLeast(0L)
@@ -449,7 +514,14 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onDestroyView() {
         super.onDestroyView()
+        isTrackingTouch = false
+        pendingSeekTargetMs = null
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
+    }
+
+    companion object {
+        private const val SEEK_SETTLE_TOLERANCE_MS = 1500L
+        private const val SEEK_SETTLE_TIMEOUT_MS = 1500L
     }
 }
 

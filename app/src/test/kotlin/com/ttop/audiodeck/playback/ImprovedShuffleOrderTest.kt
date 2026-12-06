@@ -119,4 +119,35 @@ class ImprovedShuffleOrderTest {
         assertEquals(2, rebuilt.firstIndex)
         assertTrue(traverseForward(rebuilt).size == 5)
     }
+
+    @Test
+    fun `cloneAndMove handles single-item moves and preserves valid permutation`() {
+        val base = ImprovedShuffleOrder(firstIndex = 0, length = 6, randomSeed = 101L)
+        val moved = base.cloneAndMove(indexFrom = 1, indexToExclusive = 2, newIndexFrom = 4) as ImprovedShuffleOrder
+
+        val forward = traverseForward(moved)
+        assertEquals(6, moved.length)
+        assertEquals(6, forward.size)
+        assertEquals((0 until 6).toSet(), forward.toSet())
+        assertEquals(forward.reversed(), traverseBackward(moved))
+    }
+
+    @Test
+    fun `cloneAndMove handles multi-item range moves forward and backward`() {
+        val base = ImprovedShuffleOrder(firstIndex = 2, length = 8, randomSeed = 202L)
+
+        val movedForward = base.cloneAndMove(indexFrom = 1, indexToExclusive = 4, newIndexFrom = 5) as ImprovedShuffleOrder
+        val forwardList = traverseForward(movedForward)
+        assertEquals(8, movedForward.length)
+        assertEquals(8, forwardList.size)
+        assertEquals((0 until 8).toSet(), forwardList.toSet())
+        assertEquals(forwardList.reversed(), traverseBackward(movedForward))
+
+        val movedBackward = base.cloneAndMove(indexFrom = 4, indexToExclusive = 7, newIndexFrom = 1) as ImprovedShuffleOrder
+        val backwardList = traverseForward(movedBackward)
+        assertEquals(8, movedBackward.length)
+        assertEquals(8, backwardList.size)
+        assertEquals((0 until 8).toSet(), backwardList.toSet())
+        assertEquals(backwardList.reversed(), traverseBackward(movedBackward))
+    }
 }

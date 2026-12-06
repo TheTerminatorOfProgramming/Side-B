@@ -17,26 +17,27 @@
 
 package com.ttop.audiodeck.ui.screen.tageditor
 
-import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuItem
-import android.view.MotionEvent
-import android.view.ViewGroup
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
-import com.ttop.audiodeck.databinding.DialogMusicbrainzSearchBinding
-import com.ttop.audiodeck.databinding.TagEditorSongFieldBinding
 import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
-import com.ttop.audiodeck.ui.component.views.getPlaceholderDrawable
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -49,12 +50,28 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
         parametersOf(getEditTarget())
     }
 
-    override val placeholderDrawable: Drawable by lazy {
-        getPlaceholderDrawable(DEFAULT_SONG_IMAGE)
-    }
+    override val placeholderIconRes: Int = R.drawable.ic_music_note_24dp
 
-    private var _songBinding: TagEditorSongFieldBinding? = null
-    private val songBinding get() = _songBinding!!
+    private var songTitle by mutableStateOf("")
+    private var album by mutableStateOf("")
+    private var artist by mutableStateOf("")
+    private var albumArtist by mutableStateOf("")
+    private var composer by mutableStateOf("")
+    private var conductor by mutableStateOf("")
+    private var publisher by mutableStateOf("")
+    private var genre by mutableStateOf("")
+    private var year by mutableStateOf("")
+    private var trackNumber by mutableStateOf("")
+    private var trackTotal by mutableStateOf("")
+    private var discNumber by mutableStateOf("")
+    private var discTotal by mutableStateOf("")
+    private var lyrics by mutableStateOf("")
+    private var lyricist by mutableStateOf("")
+    private var arranger by mutableStateOf("")
+    private var comment by mutableStateOf("")
+
+    private var showMusicBrainzSearch by mutableStateOf(false)
+    private var musicBrainzRecordings by mutableStateOf<List<MusicBrainzRecording>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,81 +79,228 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
             setImageBitmap(picture?.toBitmap()?.getResized(1080))
         }
         viewModel.tagResult.observe(this) { tagResult ->
-            songBinding.title.setText(tagResult.title)
-            songBinding.album.setText(tagResult.album)
-            songBinding.artist.setText(tagResult.artist)
-            songBinding.albumArtist.setText(tagResult.albumArtist)
-            songBinding.composer.setText(tagResult.composer)
-            songBinding.conductor.setText(tagResult.conductor)
-            songBinding.publisher.setText(tagResult.publisher)
-            songBinding.genre.setText(tagResult.genre)
-            songBinding.year.setText(tagResult.year)
-            songBinding.trackNumber.setText(tagResult.trackNumber)
-            songBinding.trackTotal.setText(tagResult.trackTotal)
-            songBinding.discNumber.setText(tagResult.discNumber)
-            songBinding.discTotal.setText(tagResult.discTotal)
-            songBinding.lyrics.setText(tagResult.lyrics)
-            songBinding.lyricist.setText(tagResult.lyricist)
-            songBinding.arranger.setText(tagResult.arranger)
-            songBinding.comment.setText(tagResult.comment)
+            songTitle = tagResult.title.orEmpty()
+            album = tagResult.album.orEmpty()
+            artist = tagResult.artist.orEmpty()
+            albumArtist = tagResult.albumArtist.orEmpty()
+            composer = tagResult.composer.orEmpty()
+            conductor = tagResult.conductor.orEmpty()
+            publisher = tagResult.publisher.orEmpty()
+            genre = tagResult.genre.orEmpty()
+            year = tagResult.year.orEmpty()
+            trackNumber = tagResult.trackNumber.orEmpty()
+            trackTotal = tagResult.trackTotal.orEmpty()
+            discNumber = tagResult.discNumber.orEmpty()
+            discTotal = tagResult.discTotal.orEmpty()
+            lyrics = tagResult.lyrics.orEmpty()
+            lyricist = tagResult.lyricist.orEmpty()
+            arranger = tagResult.arranger.orEmpty()
+            comment = tagResult.comment.orEmpty()
         }
         viewModel.loadContent()
     }
 
-    override fun onWrapFieldViews(inflater: LayoutInflater, parent: ViewGroup) {
-        _songBinding = TagEditorSongFieldBinding.inflate(inflater, parent, true).apply {
-            genreTextInputLayout.setEndIconOnClickListener {
-                selectDefaultGenre()
-            }
-            lyrics.setOnTouchListener { v, event ->
-                v.parent?.requestDisallowInterceptTouchEvent(true)
-                if (event.action == MotionEvent.ACTION_UP) {
-                    v.performClick()
-                }
-                false
-            }
-            comment.setOnTouchListener { v, event ->
-                v.parent?.requestDisallowInterceptTouchEvent(true)
-                if (event.action == MotionEvent.ACTION_UP) {
-                    v.performClick()
-                }
-                false
-            }
+    @Composable
+    override fun RowScope.TopBarActions(primaryColor: Color) {
+        IconButton(
+            onClick = { showMusicBrainzSearch = true },
+            enabled = !isSaving
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_auto_awesome_24dp),
+                contentDescription = stringResource(R.string.action_auto_fill_from_musicbrainz),
+                tint = primaryColor
+            )
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.menu_song_tag_editor, menu)
-        return true
-    }
+    @Composable
+    override fun EditorFields(primaryColor: Color) {
+        TagEditorTextField(
+            value = songTitle,
+            onValueChange = { songTitle = it },
+            label = stringResource(R.string.title),
+            primaryColor = primaryColor
+        )
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_auto_fill) {
-            showMusicBrainzSearchDialog()
-            return true
-        }
-        return super.onOptionsItemSelected(item)
-    }
+        TagEditorTextField(
+            value = album,
+            onValueChange = { album = it },
+            label = stringResource(R.string.album),
+            primaryColor = primaryColor
+        )
 
-    private fun showMusicBrainzSearchDialog() {
-        val binding = DialogMusicbrainzSearchBinding.inflate(layoutInflater)
-        binding.title.text = songBinding.title.text
-        binding.artist.text = songBinding.artist.text
+        TagEditorTextField(
+            value = artist,
+            onValueChange = { artist = it },
+            label = stringResource(R.string.artist),
+            primaryColor = primaryColor
+        )
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.musicbrainz_search_title)
-            .setView(binding.root)
-            .setPositiveButton(R.string.search_label) { _, _ ->
-                val title = binding.title.text?.toString()
-                val artist = binding.artist.text?.toString()
-                if (!title.isNullOrBlank() && !artist.isNullOrBlank()) {
-                    searchMusicBrainz(title, artist)
-                    return@setPositiveButton
-                }
-                showToast(R.string.album_or_artist_empty)
+        TagEditorTextField(
+            value = albumArtist,
+            onValueChange = { albumArtist = it },
+            label = stringResource(R.string.album_artist),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = composer,
+            onValueChange = { composer = it },
+            label = stringResource(R.string.composer),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = conductor,
+            onValueChange = { conductor = it },
+            label = stringResource(R.string.conductor),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = publisher,
+            onValueChange = { publisher = it },
+            label = stringResource(R.string.publisher),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTwoColumnRow(
+            startContent = {
+                TagEditorGenreField(
+                    value = genre,
+                    onValueChange = { genre = it },
+                    primaryColor = primaryColor,
+                    onSelectGenreClick = { selectDefaultGenre() }
+                )
+            },
+            endContent = {
+                TagEditorTextField(
+                    value = year,
+                    onValueChange = { year = it },
+                    label = stringResource(R.string.year),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        )
+
+        TagEditorTwoColumnRow(
+            startContent = {
+                TagEditorTextField(
+                    value = trackNumber,
+                    onValueChange = { trackNumber = it },
+                    label = stringResource(R.string.track),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
+            },
+            endContent = {
+                TagEditorTextField(
+                    value = trackTotal,
+                    onValueChange = { trackTotal = it },
+                    label = stringResource(R.string.track_total),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
+            }
+        )
+
+        TagEditorTwoColumnRow(
+            startContent = {
+                TagEditorTextField(
+                    value = discNumber,
+                    onValueChange = { discNumber = it },
+                    label = stringResource(R.string.disc),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
+            },
+            endContent = {
+                TagEditorTextField(
+                    value = discTotal,
+                    onValueChange = { discTotal = it },
+                    label = stringResource(R.string.disc_total),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
+            }
+        )
+
+        TagEditorTextField(
+            value = lyrics,
+            onValueChange = { lyrics = it },
+            label = stringResource(R.string.lyrics),
+            primaryColor = primaryColor,
+            capitalization = KeyboardCapitalization.Sentences,
+            singleLine = false,
+            minLines = 4,
+            maxLines = 10
+        )
+
+        TagEditorTextField(
+            value = lyricist,
+            onValueChange = { lyricist = it },
+            label = stringResource(R.string.lyricist),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = arranger,
+            onValueChange = { arranger = it },
+            label = stringResource(R.string.arranger),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = comment,
+            onValueChange = { comment = it },
+            label = stringResource(R.string.comment),
+            primaryColor = primaryColor,
+            capitalization = KeyboardCapitalization.Sentences,
+            singleLine = false,
+            minLines = 3,
+            maxLines = 6
+        )
+    }
+
+    @Composable
+    override fun ExtraDialogs(surfaceColor: Color, primaryColor: Color) {
+        if (showMusicBrainzSearch) {
+            MusicBrainzSearchDialog(
+                initialTitle = songTitle,
+                initialArtist = artist,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSearch = { searchTitle, searchArtist ->
+                    showMusicBrainzSearch = false
+                    if (searchTitle.isNotBlank() && searchArtist.isNotBlank()) {
+                        searchMusicBrainz(searchTitle, searchArtist)
+                    } else {
+                        showToast(R.string.album_or_artist_empty)
+                    }
+                },
+                onDismiss = { showMusicBrainzSearch = false }
+            )
+        }
+
+        val recordings = musicBrainzRecordings
+        if (!recordings.isNullOrEmpty()) {
+            MusicBrainzRecordingSelectionDialog(
+                recordings = recordings,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSelect = { selectedRecording ->
+                    musicBrainzRecordings = null
+                    viewModel.fetchMusicBrainzRecordingDetails(selectedRecording).observe(this) { tagResult ->
+                        if (tagResult != null) {
+                            applyMusicBrainzTags(tagResult)
+                        }
+                    }
+                },
+                onDismiss = { musicBrainzRecordings = null }
+            )
+        }
     }
 
     private fun searchMusicBrainz(title: String, artist: String) {
@@ -146,74 +310,46 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
                 showToast(R.string.musicbrainz_no_results)
                 return@observe
             }
-            showRecordingSelectionDialog(response.recordings)
+            musicBrainzRecordings = response.recordings
         }
-    }
-
-    private fun showRecordingSelectionDialog(recordings: List<MusicBrainzRecording>) {
-        val titles = recordings.map { recording ->
-            val artist = recording.artistCredit.joinToString("; ") { it.name }
-            val release = recording.releases.firstOrNull()?.title ?: "Unknown Album"
-            "$artist - ${recording.title} ($release)"
-        }.toTypedArray()
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.musicbrainz_select_recording)
-            .setItems(titles) { _, which ->
-                val selectedRecording = recordings[which]
-                viewModel.fetchMusicBrainzRecordingDetails(selectedRecording).observe(this) { tagResult ->
-                    if (tagResult != null) {
-                        applyMusicBrainzTags(tagResult)
-                    }
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun applyMusicBrainzTags(mbContent: Pair<String?, TagEditorResult>) {
         val (imageUrl, tags) = mbContent
         if (imageUrl != null) loadImageFromUrl(imageUrl)
-        if (tags.title != null) songBinding.title.setText(tags.title)
-        if (tags.artist != null) songBinding.artist.setText(tags.artist)
-        if (tags.album != null) songBinding.album.setText(tags.album)
-        if (tags.albumArtist != null) songBinding.albumArtist.setText(tags.albumArtist)
-        if (tags.composer != null) songBinding.composer.setText(tags.composer)
-        if (tags.genre != null) songBinding.genre.setText(tags.genre)
-        if (tags.year != null) songBinding.year.setText(tags.year)
-        if (tags.trackNumber != null) songBinding.trackNumber.setText(tags.trackNumber)
-        if (tags.trackTotal != null) songBinding.trackTotal.setText(tags.trackTotal)
-        if (tags.discNumber != null) songBinding.discNumber.setText(tags.discNumber)
-        if (tags.discTotal != null) songBinding.discTotal.setText(tags.discTotal)
-        if (tags.lyricist != null) songBinding.lyricist.setText(tags.lyricist)
-        if (tags.comment != null) songBinding.comment.setText(tags.comment)
+        if (tags.title != null) songTitle = tags.title
+        if (tags.artist != null) artist = tags.artist
+        if (tags.album != null) album = tags.album
+        if (tags.albumArtist != null) albumArtist = tags.albumArtist
+        if (tags.composer != null) composer = tags.composer
+        if (tags.genre != null) genre = tags.genre
+        if (tags.year != null) year = tags.year
+        if (tags.trackNumber != null) trackNumber = tags.trackNumber
+        if (tags.trackTotal != null) trackTotal = tags.trackTotal
+        if (tags.discNumber != null) discNumber = tags.discNumber
+        if (tags.discTotal != null) discTotal = tags.discTotal
+        if (tags.lyricist != null) lyricist = tags.lyricist
+        if (tags.comment != null) comment = tags.comment
     }
 
     override fun onDefaultGenreSelection(genre: String) {
-        val genreContent = songBinding.genre.text?.toString()
-        if (!genreContent.isNullOrBlank()) {
-            songBinding.genre.setText(String.format("%s;%s", genreContent, genre))
-        } else songBinding.genre.setText(genre)
+        this.genre = if (this.genre.isNotBlank()) {
+            "${this.genre};$genre"
+        } else {
+            genre
+        }
     }
 
     override fun downloadOnlineImage() {
-        val songTitleStr = songBinding.title.text?.toString()
-        var albumArtistNameStr = songBinding.albumArtist.text?.toString()
-        if (albumArtistNameStr.isNullOrBlank()) {
-            albumArtistNameStr = songBinding.artist.text?.toString()
-        }
-        if (songTitleStr.isNullOrBlank() || albumArtistNameStr.isNullOrBlank()) {
+        val artistQuery = albumArtist.ifBlank { artist }
+        if (songTitle.isBlank() || artistQuery.isBlank()) {
             showToast(resources.getString(R.string.album_or_artist_empty))
             return
         }
-        viewModel.getTrackInfo(albumArtistNameStr, songTitleStr).observe(this) { deezerTrack ->
-            if (deezerTrack != null) {
-                val url = deezerTrack.imageUrl
-                if (!url.isNullOrEmpty()) {
-                    loadImageFromUrl(url)
-                } else {
-                    showToast(R.string.could_not_download_album_cover)
-                }
+        viewModel.getTrackInfo(artistQuery, songTitle).observe(this) { deezerTrack ->
+            val url = deezerTrack?.imageUrl
+            if (!url.isNullOrEmpty()) {
+                loadImageFromUrl(url)
             } else {
                 showToast(R.string.could_not_download_album_cover)
             }
@@ -221,7 +357,7 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
     }
 
     override fun searchOnlineImage() {
-        webSearch(songBinding.title.text.toString(), songBinding.artist.text.toString())
+        webSearch(songTitle, artist)
     }
 
     override fun restoreImage() {
@@ -230,27 +366,22 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
 
     override val propertyMap: Map<String, String?>
         get() = hashMapOf(
-            MetadataReader.TITLE to songBinding.title.text?.toString(),
-            MetadataReader.ALBUM to songBinding.album.text?.toString(),
-            MetadataReader.ARTIST to songBinding.artist.text?.toString(),
-            MetadataReader.ALBUM_ARTIST to songBinding.albumArtist.text?.toString(),
-            MetadataReader.COMPOSER to songBinding.composer.text?.toString(),
-            MetadataReader.PRODUCER to songBinding.conductor.text?.toString(),
-            MetadataReader.COPYRIGHT to songBinding.publisher.text?.toString(),
-            MetadataReader.GENRE to songBinding.genre.text?.toString(),
-            MetadataReader.YEAR to songBinding.year.text?.toString(),
-            MetadataReader.TRACK_NUMBER to songBinding.trackNumber.text?.toString(),
-            MetadataReader.TRACK_TOTAL to songBinding.trackTotal.text?.toString(),
-            MetadataReader.DISC_NUMBER to songBinding.discNumber.text?.toString(),
-            MetadataReader.DISC_TOTAL to songBinding.discTotal.text?.toString(),
-            MetadataReader.LYRICS to songBinding.lyrics.text?.toString(),
-            MetadataReader.LYRICIST to songBinding.lyricist.text?.toString(),
-            MetadataReader.ARRANGER to songBinding.arranger.text?.toString(),
-            MetadataReader.COMMENT to songBinding.comment.text?.toString()
+            MetadataReader.TITLE to songTitle,
+            MetadataReader.ALBUM to album,
+            MetadataReader.ARTIST to artist,
+            MetadataReader.ALBUM_ARTIST to albumArtist,
+            MetadataReader.COMPOSER to composer,
+            MetadataReader.PRODUCER to conductor,
+            MetadataReader.COPYRIGHT to publisher,
+            MetadataReader.GENRE to genre,
+            MetadataReader.YEAR to year,
+            MetadataReader.TRACK_NUMBER to trackNumber,
+            MetadataReader.TRACK_TOTAL to trackTotal,
+            MetadataReader.DISC_NUMBER to discNumber,
+            MetadataReader.DISC_TOTAL to discTotal,
+            MetadataReader.LYRICS to lyrics,
+            MetadataReader.LYRICIST to lyricist,
+            MetadataReader.ARRANGER to arranger,
+            MetadataReader.COMMENT to comment
         )
-
-    override fun onDestroy() {
-        super.onDestroy()
-        _songBinding = null
-    }
 }

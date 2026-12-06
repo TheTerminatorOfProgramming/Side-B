@@ -49,6 +49,10 @@ interface SmartRepository {
     suspend fun recentAlbums(): List<Album>
     suspend fun recentAlbumArtists(): List<Artist>
     suspend fun notRecentlyPlayedSongs(): List<Song>
+    suspend fun neverPlayedSongs(): List<Song>
+    suspend fun mostSkippedSongs(): List<Song>
+    suspend fun forgottenFavoriteSongs(): List<Song>
+    suspend fun losslessAudioSongs(): List<Song>
     suspend fun playCountSongs(): List<Song>
     fun playCountSongsFlow(): Flow<List<Song>>
     suspend fun playCountSongIds(limit: Int): List<Long>
@@ -114,6 +118,33 @@ class RealSmartRepository(
                 )
             )
             addAll(oldSongs)
+        }
+    }
+
+    override suspend fun neverPlayedSongs(): List<Song> {
+        val playedFromHistory = historyDao.playedSongIds(cutoff = 0, limit = Int.MAX_VALUE).toHashSet()
+        val playedFromCount = playCountDao.allPlayedSongIds().toHashSet()
+        return songRepository.songs().filter { it.id !in playedFromHistory && it.id !in playedFromCount }
+    }
+
+    override suspend fun mostSkippedSongs(): List<Song> =
+        playCountDao.mostSkippedSongs().fromPlayCountToSongs()
+
+    override suspend fun forgottenFavoriteSongs(): List<Song> {
+        val thirtyDaysMs = 30L * 24L * 60L * 60L * 1000L
+        val sevenDaysMs = 7L * 24L * 60L * 60L * 1000L
+        val now = System.currentTimeMillis()
+        val olderThan30Days = playCountDao.forgottenFavoriteSongs(cutoff = now - thirtyDaysMs)
+            .fromPlayCountToSongs()
+        if (olderThan30Days.isNotEmpty()) return olderThan30Days
+        return playCountDao.forgottenFavoriteSongs(cutoff = now - sevenDaysMs)
+            .fromPlayCountToSongs()
+    }
+
+    override suspend fun losslessAudioSongs(): List<Song> {
+        return songRepository.songs().filter { song ->
+            val ext = song.data.substringAfterLast('.', "").lowercase()
+            ext in LOSSLESS_EXTENSIONS
         }
     }
 
@@ -255,5 +286,11 @@ class RealSmartRepository(
         }
 
         validTracks.map { it.toSong() }
+    }
+
+    companion object {
+        private val LOSSLESS_EXTENSIONS = setOf(
+            "flac", "wav", "alac", "aiff", "aif", "dsf", "dff", "ape", "wv", "pcm"
+        )
     }
 }

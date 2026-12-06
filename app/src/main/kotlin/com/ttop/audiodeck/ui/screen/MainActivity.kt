@@ -6,11 +6,14 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutManager
 import android.os.Bundle
 import android.provider.MediaStore
+import android.view.KeyEvent
+import android.widget.EditText
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.data.mapper.toSongEntity
+import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Playlist
 import com.ttop.audiodeck.data.repository.Repository
@@ -48,9 +51,14 @@ import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.navigation.detailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.toEnum
+import com.ttop.audiodeck.core.shortcuts.AppShortcutsManager
+import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.playback.library.SearchQueryProvider
 import com.ttop.audiodeck.ui.IScrollHelper
+import com.ttop.audiodeck.ui.component.KeyboardAction
+import com.ttop.audiodeck.ui.component.KeyboardShortcutHandler
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
+import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateDialog
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
@@ -86,6 +94,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         val shortcutManager = getSystemService<ShortcutManager>()
         shortcutManager?.removeDynamicShortcuts(OLD_SHORTCUT_IDS)
+        lifecycleScope.launch {
+            AppShortcutsManager.refreshDynamicShortcuts(this@MainActivity, repository)
+        }
 
         prepareUpdateViewModel()
 
@@ -149,6 +160,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         val sessionResult = when (command.customAction) {
             Playback.EVENT_MEDIA_CONTENT_CHANGED -> {
                 mediaEventBus.postEvent(MediaEvent.MediaContentChanged)
+                lifecycleScope.launch {
+                    AppShortcutsManager.refreshDynamicShortcuts(this@MainActivity, repository)
+                }
                 SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
@@ -297,9 +311,106 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         return when (intent?.action) {
             ACTION_OPEN_SCREEN,
             ACTION_SHOW_CONTENT,
+            AppShortcutsManager.ACTION_DASHBOARD,
             Intent.ACTION_SEARCH,
             MediaStore.INTENT_ACTION_MEDIA_SEARCH -> false
             else -> true
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (event != null) {
+            val isTextInputFocused = currentFocus is EditText
+            val action = KeyboardShortcutHandler.resolveFromEvent(event, isTextInputFocused)
+            if (action != null && handleKeyboardAction(action)) {
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    private fun handleKeyboardAction(action: KeyboardAction): Boolean {
+        val navController = runCatching {
+            whichFragment<NavHostFragment>(R.id.fragment_container).navController
+        }.getOrNull()
+        return when (action) {
+            KeyboardAction.TogglePlayPause -> {
+                playerViewModel.togglePlayPause()
+                true
+            }
+            KeyboardAction.NextTrack -> {
+                playerViewModel.seekToNext()
+                true
+            }
+            KeyboardAction.PreviousTrack -> {
+                playerViewModel.seekToPrevious()
+                true
+            }
+            KeyboardAction.SeekForward -> {
+                val target = (playerViewModel.progress.coerceAtLeast(0L) + 10_000L)
+                    .coerceAtMost(playerViewModel.duration.coerceAtLeast(0L))
+                playerViewModel.seekTo(target)
+                true
+            }
+            KeyboardAction.SeekBackward -> {
+                val target = (playerViewModel.progress.coerceAtLeast(0L) - 10_000L)
+                    .coerceAtLeast(0L)
+                playerViewModel.seekTo(target)
+                true
+            }
+            KeyboardAction.ToggleMute -> {
+                KeyboardShortcutHandler.toggleSystemMute(this)
+                true
+            }
+            KeyboardAction.ToggleShuffle -> {
+                playerViewModel.toggleShuffleMode()
+                true
+            }
+            KeyboardAction.CycleRepeat -> {
+                playerViewModel.cycleRepeatMode()
+                true
+            }
+            KeyboardAction.OpenSearch -> {
+                collapsePanel()
+                navController?.navigate(R.id.nav_search)
+                true
+            }
+            KeyboardAction.OpenQueue -> {
+                if (playerViewModel.queue.isNotEmpty()) {
+                    expandPanel()
+                    true
+                } else false
+            }
+            KeyboardAction.OpenEqualizer -> {
+                collapsePanel()
+                navController?.navigate(R.id.nav_equalizer)
+                true
+            }
+            KeyboardAction.OpenDashboard -> {
+                startActivity(Intent(this, DashboardActivity::class.java))
+                true
+            }
+            KeyboardAction.ToggleAbLoop -> {
+                val loop = playerViewModel.toggleAbLoopPoint()
+                when {
+                    loop.isActive -> showToast(
+                        getString(R.string.ab_loop_active, loop.startMs!!.durationStr(), loop.endMs!!.durationStr())
+                    )
+                    loop.hasStart -> showToast(
+                        getString(R.string.ab_loop_point_a_set, loop.startMs!!.durationStr())
+                    )
+                    else -> showToast(R.string.ab_loop_cleared)
+                }
+                true
+            }
+            KeyboardAction.CollapseOrBack -> {
+                if (panelState == com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED) {
+                    collapsePanel()
+                    true
+                } else {
+                    false
+                }
+            }
         }
     }
 
@@ -341,7 +452,39 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             }
             APP_SHORTCUT_FAVORITES -> {
                 playerViewModel.playMediaId(MediaIDs.FAVORITES)
-                ShortcutManagerCompat.reportShortcutUsed(this, "favorites")
+                ShortcutManagerCompat.reportShortcutUsed(this, AppShortcutsManager.SHORTCUT_ID_FAVORITES)
+                setIntent(Intent())
+            }
+            AppShortcutsManager.ACTION_RESUME -> {
+                ShortcutManagerCompat.reportShortcutUsed(this, AppShortcutsManager.SHORTCUT_ID_RESUME)
+                if (playerViewModel.queue.isNotEmpty()) {
+                    playerViewModel.play()
+                    expandPanel()
+                } else {
+                    playerViewModel.restorePlayback()
+                    pendingExpandFromIntent = true
+                    expandPlayerIfQueueReady()
+                }
+                setIntent(Intent())
+            }
+            AppShortcutsManager.ACTION_DASHBOARD -> {
+                ShortcutManagerCompat.reportShortcutUsed(this, AppShortcutsManager.SHORTCUT_ID_DASHBOARD)
+                startActivity(Intent(this, DashboardActivity::class.java))
+                setIntent(Intent())
+            }
+            AppShortcutsManager.ACTION_PLAYLIST -> {
+                ShortcutManagerCompat.reportShortcutUsed(this, AppShortcutsManager.SHORTCUT_ID_TOP_PLAYLIST)
+                val playlistId = intent.getLongExtra(AppShortcutsManager.EXTRA_PLAYLIST_ID, -1L)
+                if (playlistId > 0L) {
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val songs = repository.playlistSongs(playlistId).toSongs()
+                        if (songs.isNotEmpty()) {
+                            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                playerViewModel.openQueue(songs, shuffleMode = OpenShuffleMode.Off)
+                            }
+                        }
+                    }
+                }
                 setIntent(Intent())
             }
 

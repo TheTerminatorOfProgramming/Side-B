@@ -1,62 +1,108 @@
 package com.ttop.audiodeck.ui.component.base
 
 import android.annotation.SuppressLint
-import android.app.Dialog
-import android.content.DialogInterface
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
-import android.view.LayoutInflater
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
+import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
-import coil3.Image
 import coil3.SingletonImageLoader
-import coil3.dispose
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
-import coil3.target.Target
 import coil3.toBitmap
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.sortedByName
 import com.ttop.audiodeck.data.local.EditTarget
-import com.ttop.audiodeck.databinding.ActivityTagEditorBinding
-import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.resources.iconTint
+import com.ttop.audiodeck.extensions.hideSoftKeyboard
 import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.component.compose.rememberMediaPlaceholderPainter
+import com.ttop.audiodeck.ui.screen.tageditor.TagEditorGenreDialog
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorImageBottomSheet
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.jaudiotagger.tag.reference.GenreTypes
 
 /**
  * @author Christians M. A. (mardous)
  */
-abstract class AbsTagEditorActivity : AbsBaseActivity(),
-    View.OnClickListener {
+abstract class AbsTagEditorActivity : AbsBaseActivity() {
 
     protected abstract val viewModel: TagEditorViewModel
 
-    protected lateinit var binding: ActivityTagEditorBinding
+    @get:DrawableRes
+    protected abstract val placeholderIconRes: Int
+
     private lateinit var imagePickerLauncher: ActivityResultLauncher<PickVisualMediaRequest>
     private lateinit var writeRequestLauncher: ActivityResultLauncher<IntentSenderRequest>
 
+    protected var artworkBitmap by mutableStateOf<Bitmap?>(null)
+        private set
+
+    protected var isSaving by mutableStateOf(false)
+        private set
+
+    private var showGenreSelector by mutableStateOf(false)
+
+    private val defaultGenreTitles: List<String> by lazy {
+        GenreTypes.getInstanceOf().idToValueMap.values.sortedByName { it }
+    }
+
     protected fun getEditTarget() =
         IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, EditTarget::class.java) ?: EditTarget.Empty
-
-    protected abstract val placeholderDrawable: Drawable
 
     @SuppressLint("InlinedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,44 +120,189 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
                 }
             }
 
-        binding = ActivityTagEditorBinding.inflate(layoutInflater)
-        onWrapFieldViews(layoutInflater, binding.editorFieldContainer)
-        setContentView(binding.root)
-        setSupportActionBar(binding.toolbar)
-
-        binding.root.applyScrollableContentInsets(binding.container)
-        binding.actionSave.applyBottomWindowInsets()
-
-        binding.image.setOnClickListener(this@AbsTagEditorActivity)
-        binding.actionSave.setOnClickListener(this@AbsTagEditorActivity)
-        binding.appBar.setupStatusBarForeground()
-        binding.appBar.isLiftOnScroll = false
-
-        binding.actionSave.backgroundTintList = ColorStateList.valueOf(primaryColor())
-        binding.actionSave.iconTint(surfaceColor())
-    }
-
-    override fun onDestroy() {
-        (binding.image as ImageView).dispose()
-        super.onDestroy()
-    }
-
-    override fun onClick(view: View) {
-        when (view) {
-            binding.image -> selectImage()
-            binding.actionSave -> save()
+        setContent {
+            AudioDeckTheme {
+                TagEditorScreen()
+            }
         }
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) {
-            onBackPressedDispatcher.onBackPressed()
-            return true
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun TagEditorScreen() {
+        val surfaceColor = Color(surfaceColor())
+        val primaryColor = Color(primaryColor())
+
+        Scaffold(
+            containerColor = surfaceColor,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = title?.toString().orEmpty().ifEmpty {
+                                stringResource(R.string.action_tag_editor)
+                            },
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = { onBackPressedDispatcher.onBackPressed() },
+                            enabled = !isSaving
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_back_24dp),
+                                contentDescription = null
+                            )
+                        }
+                    },
+                    actions = {
+                        TopBarActions(primaryColor = primaryColor)
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = surfaceColor,
+                        navigationIconContentColor = primaryColor,
+                        titleContentColor = primaryColor,
+                        actionIconContentColor = primaryColor
+                    )
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = { if (!isSaving) save() },
+                    containerColor = primaryColor,
+                    contentColor = surfaceColor
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.5.dp,
+                            color = surfaceColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_save_24dp),
+                            contentDescription = stringResource(R.string.action_save)
+                        )
+                    }
+                }
+            }
+        ) { innerPadding ->
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                val isWideLayout = maxWidth >= 600.dp
+                if (isWideLayout) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            TagEditorArtwork(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .imePadding()
+                                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            EditorFields(primaryColor = primaryColor)
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .imePadding()
+                            .padding(bottom = 96.dp)
+                    ) {
+                        TagEditorArtwork(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 48.dp, top = 24.dp, end = 48.dp, bottom = 24.dp)
+                                .aspectRatio(1f)
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            EditorFields(primaryColor = primaryColor)
+                        }
+                    }
+                }
+            }
         }
-        return super.onOptionsItemSelected(item)
+
+        if (showGenreSelector) {
+            TagEditorGenreDialog(
+                genres = defaultGenreTitles,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSelect = { selected ->
+                    showGenreSelector = false
+                    onDefaultGenreSelection(selected)
+                },
+                onDismiss = { showGenreSelector = false }
+            )
+        }
+
+        ExtraDialogs(surfaceColor = surfaceColor, primaryColor = primaryColor)
     }
 
-    protected abstract fun onWrapFieldViews(inflater: LayoutInflater, parent: ViewGroup)
+    @Composable
+    private fun TagEditorArtwork(modifier: Modifier = Modifier) {
+        val currentBitmap = artworkBitmap
+        val placeholderPainter = rememberMediaPlaceholderPainter(placeholderIconRes)
+
+        Box(
+            modifier = modifier
+                .clip(CircleShape)
+                .clickable(enabled = !isSaving) { selectImage() }
+        ) {
+            if (currentBitmap != null) {
+                Image(
+                    bitmap = currentBitmap.asImageBitmap(),
+                    contentDescription = stringResource(R.string.update_image),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Image(
+                    painter = placeholderPainter,
+                    contentDescription = stringResource(R.string.update_image),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    }
+
+    @Composable
+    protected abstract fun EditorFields(primaryColor: Color)
+
+    @Composable
+    protected open fun RowScope.TopBarActions(primaryColor: Color) {}
+
+    @Composable
+    protected open fun ExtraDialogs(surfaceColor: Color, primaryColor: Color) {}
 
     protected open fun onDefaultGenreSelection(genre: String) {}
 
@@ -146,8 +337,16 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
         SingletonImageLoader.get(this).enqueue(
             ImageRequest.Builder(this)
                 .data(url)
+                .allowHardware(false)
                 .crossfade(false)
-                .target(imageViewTarget)
+                .target(
+                    onError = { setImageBitmap(null) },
+                    onSuccess = { result ->
+                        val albumArtBitmap = result.toBitmap()
+                        setImageBitmap(albumArtBitmap)
+                        viewModel.setPictureBitmap(albumArtBitmap)
+                    }
+                )
                 .build()
         )
     }
@@ -159,34 +358,20 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
                 .allowHardware(false)
                 .crossfade(false)
                 .memoryCachePolicy(CachePolicy.READ_ONLY)
-                .target(imageViewTarget)
+                .target(
+                    onError = { setImageBitmap(null) },
+                    onSuccess = { result ->
+                        val albumArtBitmap = result.toBitmap()
+                        setImageBitmap(albumArtBitmap)
+                        viewModel.setPictureBitmap(albumArtBitmap)
+                    }
+                )
                 .build()
         )
     }
 
-    private val imageViewTarget: Target by lazy {
-        object : coil3.target.ImageViewTarget(binding.image as ImageView) {
-            override fun onError(error: Image?) {
-                super.onError(error)
-                setImageBitmap(null)
-            }
-
-            override fun onSuccess(result: Image) {
-                super.onSuccess(result)
-                val albumArtBitmap = result.toBitmap()
-                setImageBitmap(albumArtBitmap)
-                viewModel.setPictureBitmap(albumArtBitmap)
-            }
-        }
-    }
-
     protected fun setImageBitmap(bitmap: Bitmap?) {
-        val imgView = binding.image as ImageView
-        if (bitmap == null) {
-            imgView.setImageDrawable(placeholderDrawable)
-        } else {
-            imgView.setImageBitmap(bitmap)
-        }
+        artworkBitmap = bitmap
     }
 
     protected open fun save() {
@@ -197,15 +382,14 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
 
     private fun writeTags() {
         viewModel.write(this, propertyMap).observe(this) { result ->
+            isSaving = result.isLoading
             if (result.isLoading) {
-                binding.actionSave.hide()
-                showToast(com.ttop.audiodeck.R.string.saving_changes)
+                showToast(R.string.saving_changes)
             } else {
-                binding.actionSave.show()
                 if (result.isSuccess) {
-                    showToast(com.ttop.audiodeck.R.string.changes_saved_successfully)
+                    showToast(R.string.changes_saved_successfully)
                 } else {
-                    showToast(com.ttop.audiodeck.R.string.could_not_save_some_changes)
+                    showToast(R.string.could_not_save_some_changes)
                 }
             }
         }
@@ -213,18 +397,8 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
 
     protected abstract val propertyMap: Map<String, String?>
 
-    private val defaultGenreSelector: Dialog by lazy {
-        val titles = GenreTypes.getInstanceOf()
-            .idToValueMap.values.sortedByName { it }.toTypedArray()
-
-        MaterialAlertDialogBuilder(this)
-            .setItems(titles) { _: DialogInterface, i: Int -> onDefaultGenreSelection(titles[i]) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-    }
-
     protected fun selectDefaultGenre() {
-        defaultGenreSelector.show()
+        showGenreSelector = true
     }
 
     companion object {

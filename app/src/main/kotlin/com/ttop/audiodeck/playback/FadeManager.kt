@@ -45,12 +45,25 @@ class FadeManager(
     private var fadeOutJob: Job? = null
     private var wasPaused = false
 
+    private val targetVolume: Float
+        get() = equalizerManager.soundSettings.value.volume.currentVolume
+
+    private fun cancelFadesAndRestoreVolume() {
+        val hadActiveFade = isFading || fadeInJob?.isActive == true || fadeOutJob?.isActive == true
+        fadeInJob?.cancel()
+        fadeOutJob?.cancel()
+        fadeInJob = null
+        fadeOutJob = null
+        isFading = false
+        if (hadActiveFade) {
+            player.volume = targetVolume
+        }
+    }
+
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            fadeInJob?.cancel()
-            fadeOutJob?.cancel()
-            isFading = false
-            wasPaused = false
+            cancelFadesAndRestoreVolume()
+            wasPaused = !player.isPlaying
         }
 
         override fun onPositionDiscontinuity(
@@ -58,17 +71,17 @@ class FadeManager(
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            fadeInJob?.cancel()
-            fadeOutJob?.cancel()
-            isFading = false
-            wasPaused = false
+            cancelFadesAndRestoreVolume()
+            wasPaused = !player.isPlaying
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
-                if (Preferences.enableExperimentalSettings && Preferences.enablePauseFade && wasPaused) {
+                if (Preferences.enableExperimentalSettings && Preferences.enablePauseFade && (wasPaused || isFading)) {
                     player.volume = 0f
                     triggerPauseFadeIn()
+                } else if (isFading) {
+                    cancelFadesAndRestoreVolume()
                 }
                 wasPaused = false
             } else {
@@ -85,18 +98,24 @@ class FadeManager(
         if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) return
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
+        fadeInJob = null
+        fadeOutJob = null
         isFading = true
         player.volume = 0f
     }
 
     fun triggerPauseFadeIn() {
-        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) return
+        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) {
+            cancelFadesAndRestoreVolume()
+            return
+        }
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
+        fadeOutJob = null
 
         fadeInJob = scope.launch {
             isFading = true
-            val targetVolume = equalizerManager.soundSettings.value.volume.currentVolume
+            val destinationVolume = targetVolume
             player.volume = 0f
             val duration = 1000L // 1 second symmetrical fade in
             val steps = 30
@@ -106,7 +125,7 @@ class FadeManager(
 
             while (progress < 1f && isFading) {
                 progress = (progress + delta).coerceAtMost(1f)
-                val vol = (progress * targetVolume).coerceIn(0f, targetVolume)
+                val vol = (progress * destinationVolume).coerceIn(0f, destinationVolume)
                 player.volume = vol
                 delay(interval.milliseconds)
             }
@@ -123,10 +142,11 @@ class FadeManager(
         }
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
+        fadeInJob = null
 
         fadeOutJob = scope.launch {
             isFading = true
-            val startVolume = equalizerManager.soundSettings.value.volume.currentVolume
+            val startVolume = targetVolume
             val duration = 1000L // 1 second symmetrical fade out
             val steps = 30
             val interval = duration / steps
@@ -143,6 +163,8 @@ class FadeManager(
             isFading = false
             fadeOutJob = null
             onComplete()
+            // Restore volume once paused so playback can never resume muted if pause-fade is bypassed or disabled.
+            player.volume = targetVolume
         }
     }
 
@@ -150,6 +172,8 @@ class FadeManager(
         player.removeListener(playerListener)
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
+        fadeInJob = null
+        fadeOutJob = null
         isFading = false
     }
 }

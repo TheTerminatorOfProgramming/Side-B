@@ -301,6 +301,42 @@ class SettingsFragment : AbsMainActivityFragment() {
             KEY_ABOUT -> {
                 findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
             }
+            BOTTOM_SHEET_CORNER_RADIUS,
+            BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> {
+                findActivityNavController(R.id.fragment_container).navigate(R.id.nav_radius_test)
+            }
+            com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.SYNCED_FONT_SIZE -> {
+                com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment
+                    .newInstance(
+                        initialTab = com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment.TAB_SYNCED,
+                        isTabletLayout = false
+                    )
+                    .show(childFragmentManager, "LYRICS_FONT_SIZE")
+            }
+            com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.UNSYNCED_FONT_SIZE -> {
+                com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment
+                    .newInstance(
+                        initialTab = com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment.TAB_UNSYNCED,
+                        isTabletLayout = false
+                    )
+                    .show(childFragmentManager, "LYRICS_FONT_SIZE")
+            }
+            com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.SYNCED_FONT_SIZE_FOLDABLE -> {
+                com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment
+                    .newInstance(
+                        initialTab = com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment.TAB_SYNCED,
+                        isTabletLayout = true
+                    )
+                    .show(childFragmentManager, "LYRICS_FONT_SIZE")
+            }
+            com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings.Key.UNSYNCED_FONT_SIZE_FOLDABLE -> {
+                com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment
+                    .newInstance(
+                        initialTab = com.ttop.audiodeck.ui.dialogs.compose.lyricsfontsize.LyricsFontSizeFragment.TAB_UNSYNCED,
+                        isTabletLayout = true
+                    )
+                    .show(childFragmentManager, "LYRICS_FONT_SIZE")
+            }
         }
     }
 

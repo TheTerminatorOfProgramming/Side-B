@@ -80,6 +80,7 @@ fun BottomSheetDialogSurface(
     titleStyle: TextStyle = MaterialTheme.typography.headlineMediumEmphasized.copy(
         fontWeight = FontWeight.SemiBold
     ),
+    bottomCornerRadiusOverride: Dp? = null,
     content: @Composable BottomSheetDialogScope.() -> Unit
 ) {
     val context = LocalContext.current
@@ -98,13 +99,16 @@ fun BottomSheetDialogSurface(
         } catch (_: Exception) {}
     }
 
+    val resolvedBottomCorner = bottomCornerRadiusOverride
+        ?: if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
         border = BorderStroke(4.dp, if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())),
         shape = RoundedCornerShape(
-            bottomStart = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
-            bottomEnd = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
+            bottomStart = resolvedBottomCorner,
+            bottomEnd = resolvedBottomCorner,
             topStart = 28.dp,
             topEnd = 28.dp
         ),

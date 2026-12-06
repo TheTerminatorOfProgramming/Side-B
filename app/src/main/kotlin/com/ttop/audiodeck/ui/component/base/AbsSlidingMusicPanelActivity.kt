@@ -58,6 +58,8 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
 import com.google.android.material.bottomsheet.BottomSheetBehavior.from
 import com.google.android.material.navigation.NavigationBarView
+import com.google.android.material.shape.CornerFamily
+import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.BuildConfig
@@ -94,6 +96,7 @@ import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
+import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewActivity
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
@@ -119,6 +122,7 @@ import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
@@ -214,17 +218,17 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
             )
             finish()
-        }else {
+        } else if (checkPostUpdateStatus()) {
             if (Preferences.rerunOnboard) {
-                if (checkPostUpdateStatus()) {
-                    Preferences.onboardShown = false
-                    startActivity(
-                        Intent(this, OnboardActivity::class.java)
-                            .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
-                            .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
-                    )
-                    finish()
-                }
+                Preferences.onboardShown = false
+                startActivity(
+                    Intent(this, OnboardActivity::class.java)
+                        .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                        .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
+                )
+                finish()
+            } else {
+                startActivity(Intent(this, WhatsNewActivity::class.java))
             }
         }
 
@@ -798,7 +802,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             NOW_PLAYING_SCREEN,
             NOW_PLAYING_SCREEN_FOLDABLE,
             UNIFIED_NPS,
-            SIDE_QUEUE_ON_LEFT -> {
+            SIDE_QUEUE_ON_LEFT,
+            ROUND_ALBUM_COVER -> {
                 binding.root.post {
                     if (!isFinishing && !isDestroyed) {
                         chooseFragmentForTheme()
@@ -866,12 +871,24 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     private fun updateSlidingPanelBackground(
         palette: PaletteColor? = playerViewModel.miniPlayerPaletteFlow.value,
     ) {
+        val isPartialSheet = nowPlayingScreen == NowPlayingScreen.Compact ||
+            nowPlayingScreen == NowPlayingScreen.Simple
         val bg = resolveMiniPlayerSurfaceColor(
             palette = palette,
             useAlbumColors = Preferences.miniPlayerAlbumColors,
             defaultSurfaceColor = surfaceColor(),
         )
         binding.sheetView.backgroundTintList = bg.toColorStateList()
+        (binding.sheetView.background as? MaterialShapeDrawable)?.let { shapeDrawable ->
+            val cornerPx = if (isPartialSheet) 24f * resources.displayMetrics.density else 0f
+            shapeDrawable.shapeAppearanceModel = shapeDrawable.shapeAppearanceModel
+                .toBuilder()
+                .setTopLeftCorner(CornerFamily.ROUNDED, cornerPx)
+                .setTopRightCorner(CornerFamily.ROUNDED, cornerPx)
+                .setBottomLeftCorner(CornerFamily.ROUNDED, 0f)
+                .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
+                .build()
+        }
     }
 
     private fun chooseFragmentForTheme() {

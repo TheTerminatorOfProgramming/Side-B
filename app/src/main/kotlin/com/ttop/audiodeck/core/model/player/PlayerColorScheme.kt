@@ -26,7 +26,6 @@ import androidx.core.content.ContextCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.resources.lighten
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.GeneralTheme
@@ -94,9 +93,23 @@ data class PlayerColorScheme(
         }
     }
 
-    class AppThemeToken(private val isDark: Boolean) {
+    class AppThemeToken(
+        private val isDark: Boolean,
+        private val generalTheme: String = GeneralTheme.UNUSED,
+        private val customPrimary: Int = 0,
+        private val customSurface: Int = 0
+    ) {
         fun isValid(context: Context): Boolean {
-            return context.isNightMode == isDark  && Preferences.generalTheme == GeneralTheme.UNUSED
+            if (generalTheme == GeneralTheme.UNUSED) return false
+            if (context.isNightMode != isDark || Preferences.generalTheme != generalTheme) {
+                return false
+            }
+            return if (generalTheme == GeneralTheme.CUSTOM) {
+                Preferences.customColorPrimary == customPrimary &&
+                    Preferences.customColorSurface == customSurface
+            } else {
+                true
+            }
         }
 
         companion object {
@@ -129,11 +142,14 @@ data class PlayerColorScheme(
             return PlayerColorScheme(
                 mode = Mode.AppTheme,
                 appThemeToken = AppThemeToken(
-                    isDark = context.isNightMode
+                    isDark = context.isNightMode,
+                    generalTheme = Preferences.generalTheme,
+                    customPrimary = Preferences.customColorPrimary,
+                    customSurface = Preferences.customColorSurface
                 ),
                 blurToken = BlurToken.None,
                 shadowToken = ShadowToken.None,
-                surfaceColor = context.surfaceColor().lighten(0.05f),
+                surfaceColor = context.surfaceColor(),
                 primaryColor = context.primaryColor(),
                 toolbarColor = context.primaryColor(),
                 playButtonColor = context.surfaceColor(),

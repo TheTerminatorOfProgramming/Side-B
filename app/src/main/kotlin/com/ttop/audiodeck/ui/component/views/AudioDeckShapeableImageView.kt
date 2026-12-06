@@ -30,11 +30,21 @@ class AudioDeckShapeableImageView @JvmOverloads constructor(
     defStyle: Int = -1
 ) : ShapeableImageView(context, attrs, defStyle) {
 
+    var isCircular: Boolean = true
+        set(value) {
+            field = value
+            if (value && width > 0) {
+                shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(width / 2f)
+            }
+        }
+
     init {
         context.withStyledAttributes(attrs, R.styleable.AudioDeckRoundShapeableImageView, defStyle, -1) {
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                val radius = width / 2f
-                shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+                if (isCircular) {
+                    val radius = width / 2f
+                    shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+                }
             }
         }
     }

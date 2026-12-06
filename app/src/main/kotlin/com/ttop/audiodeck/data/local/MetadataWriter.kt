@@ -25,6 +25,8 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 
 class MetadataWriter : KoinComponent {
@@ -85,15 +87,16 @@ class MetadataWriter : KoinComponent {
         val paths = successContents.map { content -> content.path }.toTypedArray()
         if (paths.isNotEmpty()) {
             val total = paths.size
+            val pathToId = successContents.associate { it.path to it.id }
             val successIds = suspendCancellableCoroutine { continuation ->
-                var progress = 0
-                val successIds = mutableListOf<Long>()
-                MediaScannerConnection.scanFile(context, paths, null) { _, insertedUri ->
-                    if (insertedUri != null) successIds.add(successContents[progress].id)
-
-                    progress++
-                    if (progress == total && continuation.isActive) {
-                        continuation.resume(successIds)
+                val completed = AtomicInteger(0)
+                val scannedIds = Collections.synchronizedList(mutableListOf<Long>())
+                MediaScannerConnection.scanFile(context, paths, null) { scannedPath, insertedUri ->
+                    if (insertedUri != null) {
+                        pathToId[scannedPath]?.let { scannedIds.add(it) }
+                    }
+                    if (completed.incrementAndGet() == total && continuation.isActive) {
+                        continuation.resume(scannedIds.toList())
                     }
                 }
             }

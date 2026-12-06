@@ -125,6 +125,30 @@ fun EqualizerScreen(
     val eqProfiles by eqViewModel.eqProfiles.collectAsStateWithLifecycle(emptyList())
     val eqBands by eqViewModel.eqBands.collectAsStateWithLifecycle(emptyList())
     val autoEqSyncState by eqViewModel.autoEqSyncState.collectAsStateWithLifecycle()
+    val replayGainScanState by eqViewModel.replayGainScanState.collectAsStateWithLifecycle()
+
+    val replayGainWriteLauncher = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        eqViewModel.onReplayGainWritePermissionResult(
+            context = context,
+            granted = result.resultCode == android.app.Activity.RESULT_OK
+        )
+    }
+
+    LaunchedEffect(replayGainScanState.pendingWriteUris) {
+        val uris = replayGainScanState.pendingWriteUris
+        if (uris.isNotEmpty()) {
+            runCatching {
+                val pendingIntent = android.provider.MediaStore.createWriteRequest(context.contentResolver, uris)
+                replayGainWriteLauncher.launch(
+                    androidx.activity.result.IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                )
+            }.onFailure {
+                eqViewModel.onReplayGainWritePermissionResult(context, granted = false)
+            }
+        }
+    }
 
     val availableSpecificDevices = remember(currentAudioDevice, knownAudioDevices, context) {
         val currentKnown = currentAudioDevice.toKnownDevice(context)
@@ -505,11 +529,14 @@ fun EqualizerScreen(
         val replayGainCard: @Composable () -> Unit = {
             ReplayGainCard(
                 replayGain = replayGain,
+                scanState = replayGainScanState,
                 playerColorScheme = playerColorScheme,
                 onModeSelected = { eqViewModel.setReplayGain(mode = it) },
                 onPreampChanged = { eqViewModel.setReplayGain(preamp = it) },
                 onPreampWithoutGainChanged = { eqViewModel.setReplayGain(preampWithoutGain = it) },
-                onReset = { eqViewModel.setReplayGain(preamp = 0f, preampWithoutGain = 0f) }
+                onReset = { eqViewModel.setReplayGain(preamp = 0f, preampWithoutGain = 0f) },
+                onStartScan = { eqViewModel.prepareReplayGainScan(context) },
+                onCancelScan = { eqViewModel.cancelReplayGainScan(context) }
             )
         }
 

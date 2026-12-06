@@ -35,7 +35,6 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTintTarget
 import com.ttop.audiodeck.ui.component.base.AbsPlayerControlsFragment
 import com.ttop.audiodeck.ui.component.base.AbsPlayerFragment
-import com.ttop.audiodeck.core.model.player.surfaceTintTarget
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.databinding.FragmentCompactPlayerBinding
 import com.ttop.audiodeck.ui.ISongCallback
@@ -70,6 +69,7 @@ open class CompactPlayerFragment : AbsPlayerFragment(R.layout.fragment_compact_p
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCompactPlayerBinding.bind(view)
+        setupPartialSheetOutline(binding.root)
         inflateMenuInView(playerToolbar)
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { v: View, insets: WindowInsetsCompat ->
@@ -94,12 +94,12 @@ open class CompactPlayerFragment : AbsPlayerFragment(R.layout.fragment_compact_p
 
     override fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget> {
         primaryControlColor = scheme.primaryColor
-        return mutableListOf(
-            binding.root.surfaceTintTarget(scheme.surfaceColor),
-        ).also {
-            it.addAll(playerControlsFragment.getTintTargets(scheme))
-        }
+        return playerControlsFragment.getTintTargets(scheme)
     }
+
+    override fun getExtraColorAnimators(scheme: PlayerColorScheme) = listOf(
+        createPartialSheetColorAnimator(binding.root, scheme)
+    )
 
     override fun onCreateChildFragments() {
         super.onCreateChildFragments()

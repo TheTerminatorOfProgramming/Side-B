@@ -28,6 +28,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.cos
@@ -50,6 +51,8 @@ class CrossfadeManager(
     private val scope: CoroutineScope
 ) {
     private var secondaryExoPlayer: ExoPlayer? = null
+    private var monitorJob: Job? = null
+    private var crossfadeJob: Job? = null
     var isCrossfading = false
         private set
     private var lastCrossfadedFromIndex = -1
@@ -70,6 +73,13 @@ class CrossfadeManager(
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                startMonitorIfNeeded()
+            } else {
+                monitorJob?.cancel()
+                monitorJob = null
+            }
+
             // Synchronize play/pause state of the secondary player with the primary player
             secondaryExoPlayer?.let { secondary ->
                 if (isPlaying) {
@@ -87,10 +97,17 @@ class CrossfadeManager(
 
     init {
         primaryPlayer.addListener(playerListener)
-        scope.launch {
-            while (true) {
-                delay(100.milliseconds)
-                if ((Preferences.enableCrossfade && Preferences.enableExperimentalSettings) && primaryPlayer.isPlaying && !isCrossfading) {
+        if (primaryPlayer.isPlaying) {
+            startMonitorIfNeeded()
+        }
+    }
+
+    private fun startMonitorIfNeeded() {
+        if (monitorJob?.isActive == true) return
+        monitorJob = scope.launch {
+            while (primaryPlayer.isPlaying) {
+                val crossfadeEnabled = Preferences.enableCrossfade && Preferences.enableExperimentalSettings
+                if (crossfadeEnabled && !isCrossfading) {
                     val duration = primaryPlayer.duration
                     val position = primaryPlayer.currentPosition
                     val fadeDuration = Preferences.crossfadeDuration
@@ -108,6 +125,7 @@ class CrossfadeManager(
                         }
                     }
                 }
+                delay(if (crossfadeEnabled) 100.milliseconds else 500.milliseconds)
             }
         }
     }
@@ -118,79 +136,85 @@ class CrossfadeManager(
      * fades in the incoming track. Once complete, control is handed over to the primary player.
      */
     private fun executeCrossfade(nextIndex: Int, fadeDuration: Long) {
-        isCrossfading = true
         val currentMediaItem = primaryPlayer.currentMediaItem ?: return
         val currentPosition = primaryPlayer.currentPosition
         val currentVolume = primaryPlayer.volume
+        isCrossfading = true
 
-        scope.launch {
+        crossfadeJob?.cancel()
+        crossfadeJob = scope.launch {
             val targetVolume = equalizerManager.soundSettings.value.volume.currentVolume
+            var secondary: ExoPlayer? = null
+            try {
+                // Setup secondary player to take over playing the OUTGOING track (Track A)
+                // from currentPosition at currentVolume, ensuring Track A continues uninterrupted.
+                val audioAttributes = AudioAttributes.Builder()
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .setUsage(C.USAGE_MEDIA)
+                    .build()
 
-            // Setup secondary player to take over playing the OUTGOING track (Track A)
-            // from currentPosition at currentVolume, ensuring Track A continues uninterrupted.
-            val audioAttributes = AudioAttributes.Builder()
-                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                .setUsage(C.USAGE_MEDIA)
-                .build()
+                secondary = ExoPlayer.Builder(context)
+                    .setAudioAttributes(audioAttributes, false)
+                    .build().also {
+                        secondaryExoPlayer = it
+                        it.setMediaItem(currentMediaItem)
+                        it.prepare()
+                        it.seekTo(currentPosition)
+                        it.volume = currentVolume
+                        it.playWhenReady = primaryPlayer.isPlaying
+                    }
 
-            val secondary = ExoPlayer.Builder(context)
-                .setAudioAttributes(audioAttributes, false)
-                .build().also {
-                    secondaryExoPlayer = it
-                    it.setMediaItem(currentMediaItem)
-                    it.prepare()
-                    it.seekTo(currentPosition)
-                    it.volume = currentVolume
-                    it.playWhenReady = primaryPlayer.isPlaying
+                // Wait until secondary player is fully READY and outputting Track A audio
+                var waited = 0
+                while ((secondary.playbackState != Player.STATE_READY || !secondary.isPlaying) && waited < 1000 && isCrossfading) {
+                    delay(10.milliseconds)
+                    waited += 10
                 }
 
-            // Wait until secondary player is fully READY and outputting Track A audio
-            var waited = 0
-            while ((secondary.playbackState != Player.STATE_READY || !secondary.isPlaying) && waited < 1000 && isCrossfading) {
-                delay(10.milliseconds)
-                waited += 10
-            }
+                if (!isCrossfading) return@launch
 
-            // Now that secondary is smoothly playing Track A, switch primaryPlayer to the INCOMING track (Track B)
-            primaryPlayer.seekTo(nextIndex, 0L)
-            primaryPlayer.volume = 0f
-            primaryPlayer.play()
+                // Now that secondary is smoothly playing Track A, switch primaryPlayer to the INCOMING track (Track B)
+                primaryPlayer.seekTo(nextIndex, 0L)
+                primaryPlayer.volume = 0f
+                primaryPlayer.play()
 
-            // Wait until primaryPlayer is ready playing Track B
-            waited = 0
-            while ((primaryPlayer.playbackState != Player.STATE_READY || !primaryPlayer.isPlaying) && waited < 1000 && isCrossfading) {
-                delay(10.milliseconds)
-                waited += 10
-            }
-
-            val steps = 30
-            val interval = fadeDuration / steps
-            val delta = 1f / steps
-            var progress = 0f
-
-            // Equal-power crossfade loop:
-            // Outgoing track (secondary) fades out using cosine curve (currentVolume -> 0f)
-            // Incoming track (primaryPlayer) fades in using sine curve (0f -> targetVolume)
-            while (progress < 1f && isCrossfading) {
-                progress = (progress + delta).coerceAtMost(1f)
-                val angle = progress * (Math.PI / 2.0)
-                val secVol = (cos(angle).toFloat() * currentVolume).coerceIn(0f, currentVolume)
-                val primVol = (sin(angle).toFloat() * targetVolume).coerceIn(0f, targetVolume)
-
-                if (secondary.playbackState != Player.STATE_ENDED) {
-                    secondary.volume = secVol
+                // Wait until primaryPlayer is ready playing Track B
+                waited = 0
+                while ((primaryPlayer.playbackState != Player.STATE_READY || !primaryPlayer.isPlaying) && waited < 1000 && isCrossfading) {
+                    delay(10.milliseconds)
+                    waited += 10
                 }
-                primaryPlayer.volume = primVol
-                delay(interval.milliseconds)
-            }
 
-            // Cleanup: Crossfade complete. Primary player is already playing Track B natively at full targetVolume.
-            // NO SEEK AT THE END! This prevents any pause, gap, or screen-change crossfade anomaly.
-            primaryPlayer.volume = targetVolume
-            secondary.stop()
-            secondary.release()
-            secondaryExoPlayer = null
-            isCrossfading = false
+                val steps = 30
+                val interval = (fadeDuration / steps).coerceAtLeast(1L)
+                val delta = 1f / steps
+                var progress = 0f
+
+                // Equal-power crossfade loop:
+                // Outgoing track (secondary) fades out using cosine curve (currentVolume -> 0f)
+                // Incoming track (primaryPlayer) fades in using sine curve (0f -> targetVolume)
+                while (progress < 1f && isCrossfading) {
+                    progress = (progress + delta).coerceAtMost(1f)
+                    val angle = progress * (Math.PI / 2.0)
+                    val secVol = (cos(angle).toFloat() * currentVolume).coerceIn(0f, currentVolume)
+                    val primVol = (sin(angle).toFloat() * targetVolume).coerceIn(0f, targetVolume)
+
+                    if (secondary.playbackState != Player.STATE_ENDED) {
+                        secondary.volume = secVol
+                    }
+                    primaryPlayer.volume = primVol
+                    delay(interval.milliseconds)
+                }
+            } finally {
+                // Cleanup: Always restore primary volume and release secondary player even on cancellation/error.
+                primaryPlayer.volume = equalizerManager.soundSettings.value.volume.currentVolume
+                secondary?.stop()
+                secondary?.release()
+                if (secondaryExoPlayer === secondary) {
+                    secondaryExoPlayer = null
+                }
+                isCrossfading = false
+            }
         }
     }
 
@@ -199,6 +223,10 @@ class CrossfadeManager(
      */
     fun release() {
         primaryPlayer.removeListener(playerListener)
+        monitorJob?.cancel()
+        monitorJob = null
+        crossfadeJob?.cancel()
+        crossfadeJob = null
         isCrossfading = false
         secondaryExoPlayer?.release()
         secondaryExoPlayer = null

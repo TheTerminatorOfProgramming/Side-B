@@ -300,6 +300,38 @@ class LibraryViewModel(
         emit(repository.notRecentlyPlayedSongs())
     }
 
+    fun neverPlayedSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.neverPlayedSongs())
+    }
+
+    fun mostSkippedSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.mostSkippedSongs())
+    }
+
+    fun forgottenFavoriteSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.forgottenFavoriteSongs())
+    }
+
+    fun losslessAudioSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.losslessAudioSongs())
+    }
+
+    fun smartPlaylistCounts(): LiveData<Map<ContentType, Int>> = liveData(IO) {
+        emit(
+            mapOf(
+                ContentType.ForgottenFavorites to repository.forgottenFavoriteSongs().size,
+                ContentType.NeverPlayed to repository.neverPlayedSongs().size,
+                ContentType.MostSkipped to repository.mostSkippedSongs().size,
+                ContentType.LosslessAudio to repository.losslessAudioSongs().size,
+                ContentType.RecentSongs to repository.recentSongs().size,
+                ContentType.TopTracks to repository.playCountSongs().size,
+                ContentType.Favorites to repository.favoriteSongs().size,
+                ContentType.NotRecentlyPlayed to repository.notRecentlyPlayedSongs().size,
+                ContentType.History to repository.historySongs().size
+            )
+        )
+    }
+
     private val _addToPlaylistUiState = MutableStateFlow<AddToPlaylistUiState?>(null)
     val addToPlaylistUiState = _addToPlaylistUiState.asStateFlow()
 

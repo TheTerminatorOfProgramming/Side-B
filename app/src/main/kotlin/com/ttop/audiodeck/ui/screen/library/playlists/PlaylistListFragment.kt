@@ -145,6 +145,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
         menu.removeItem(R.id.action_view_type)
+        menu.add(0, R.id.action_smart_playlists, 0, R.string.smart_playlists_title)
         menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title)
         menu.add(0, R.id.action_import_playlist, 0, R.string.action_import_playlist)
         PlaylistSortMode.AllPlaylists.createMenu(menu)
@@ -156,6 +157,11 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
             return true
         }
         return when (item.itemId) {
+            R.id.action_smart_playlists -> {
+                com.ttop.audiodeck.ui.dialogs.playlists.SmartPlaylistsBottomSheet()
+                    .show(childFragmentManager, "SMART_PLAYLISTS")
+                true
+            }
             R.id.action_new_playlist -> {
                 CreatePlaylistDialog()
                     .show(childFragmentManager, "NEW_PLAYLIST")

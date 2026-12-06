@@ -582,15 +582,17 @@ class BackupManager(
             if (preferenceBackup.prefs.isNotEmpty()) {
                 for ((preferenceName, contents) in preferenceBackup.prefs) {
                     val appPackageName = packageInfo?.packageName
-                    val preferenceName =
+                    val resolvedPreferenceName =
                         if (appPackageName != null && metadata.appName != null &&
-                            appPackageName != metadata.appName) {
-                            if (preferenceName == "${metadata.appName}_preferences") null else preferenceName
-                        } else preferenceName
+                            appPackageName != metadata.appName &&
+                            preferenceName == "${metadata.appName}_preferences"
+                        ) {
+                            "${appPackageName}_preferences"
+                        } else {
+                            preferenceName
+                        }
 
-                    if (preferenceName == null) continue
-
-                    val sharedPrefs = context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
+                    val sharedPrefs = context.getSharedPreferences(resolvedPreferenceName, Context.MODE_PRIVATE)
                     val modifiedKeys = mutableSetOf<String>()
                     val currentKeys = sharedPrefs.all.keys
                     sharedPrefs.edit(commit = true) {

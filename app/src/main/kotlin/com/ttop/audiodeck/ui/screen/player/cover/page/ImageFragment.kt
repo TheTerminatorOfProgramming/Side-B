@@ -17,6 +17,7 @@ import coil3.toBitmap
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
+import com.google.android.material.shape.RelativeCornerSize
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.songImage
@@ -27,6 +28,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONG
 import com.ttop.audiodeck.extensions.requestContext
 import com.ttop.audiodeck.extensions.withArgs
+import com.ttop.audiodeck.ui.component.views.AudioDeckShapeableImageView
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -82,21 +84,33 @@ class ImageFragment : Fragment() {
         if (!nowPlayingScreen.supportsCustomCornerRadius)
             return
 
-        val shapeModel = requestContext {
-            val cornerRadiusPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 18f, resources.displayMetrics)
+        val useCircularCover = Preferences.roundAlbumCover
+        val shapeModel = if (useCircularCover) {
             ShapeAppearanceModel.builder()
-                .setAllCorners(CornerFamily.ROUNDED, cornerRadiusPx)
+                .setAllCorners(CornerFamily.ROUNDED, 0f)
+                .setAllCornerSizes(RelativeCornerSize(0.5f))
                 .build()
-        } ?: return
-
-        if (nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_carousel || nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_cover_flow) {
-            val carouselImage = carouselImage as MaterialCardView
-            carouselImage.shapeAppearanceModel = shapeModel
-        }else {
-            val image = albumCover as ShapeableImageView
-            image.shapeAppearanceModel = shapeModel
+        } else {
+            requestContext {
+                val cornerRadiusPx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    18f,
+                    resources.displayMetrics
+                )
+                ShapeAppearanceModel.builder()
+                    .setAllCorners(CornerFamily.ROUNDED, cornerRadiusPx)
+                    .build()
+            } ?: return
         }
 
+        (albumCover as? AudioDeckShapeableImageView)?.isCircular = useCircularCover
+
+        if (nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_carousel ||
+            nowPlayingScreen.albumCoverLayoutRes == R.layout.fragment_album_cover_cover_flow
+        ) {
+            carouselImage?.shapeAppearanceModel = shapeModel
+        }
+        (albumCover as? ShapeableImageView)?.shapeAppearanceModel = shapeModel
     }
 
     private fun loadAlbumCover() {

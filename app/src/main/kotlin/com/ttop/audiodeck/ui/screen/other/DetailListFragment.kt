@@ -96,7 +96,9 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     private fun setupButtons() {
         if (contentType == ContentType.Favorites || contentType == ContentType.History ||
             contentType == ContentType.TopTracks || contentType == ContentType.RecentSongs ||
-            contentType == ContentType.NotRecentlyPlayed
+            contentType == ContentType.NotRecentlyPlayed || contentType == ContentType.NeverPlayed ||
+            contentType == ContentType.MostSkipped || contentType == ContentType.ForgottenFavorites ||
+            contentType == ContentType.LosslessAudio
         ) {
             binding.shuffleAction.setOnClickListener {
                 playerViewModel.openAndShuffleQueue(songList)
@@ -125,7 +127,11 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
             ContentType.TopTracks,
             ContentType.Favorites,
-            ContentType.NotRecentlyPlayed -> songs.playlistInfo(requireContext())
+            ContentType.NotRecentlyPlayed,
+            ContentType.NeverPlayed,
+            ContentType.MostSkipped,
+            ContentType.ForgottenFavorites,
+            ContentType.LosslessAudio -> songs.playlistInfo(requireContext())
 
             else -> null
         }
@@ -147,6 +153,10 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             ContentType.RecentSongs -> lastAddedSongs()
             ContentType.Favorites -> loadFavoriteSongs()
             ContentType.NotRecentlyPlayed -> loadNotRecentlyPlayed()
+            ContentType.NeverPlayed -> loadSmartSongs(libraryViewModel.neverPlayedSongs())
+            ContentType.MostSkipped -> loadSmartSongs(libraryViewModel.mostSkippedSongs())
+            ContentType.ForgottenFavorites -> loadSmartSongs(libraryViewModel.forgottenFavoriteSongs())
+            ContentType.LosslessAudio -> loadSmartSongs(libraryViewModel.losslessAudioSongs())
         }
     }
 
@@ -197,6 +207,10 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
     }
 
     private fun loadNotRecentlyPlayed() {
+        loadSmartSongs(libraryViewModel.notRecentlyPlayedSongs())
+    }
+
+    private fun loadSmartSongs(source: androidx.lifecycle.LiveData<List<Song>>) {
         val songAdapter = songAdapter()
         binding.recyclerView.apply {
             adapter = songAdapter
@@ -204,9 +218,9 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
             createFastScroller(disablePopup = true)
         }
-        libraryViewModel.notRecentlyPlayedSongs().observe(viewLifecycleOwner) { songs ->
+        source.observe(viewLifecycleOwner) { songs ->
             songAdapter.dataSet = songs
-            songs(songs)
+            songs(songs, R.string.playlist_empty_text)
         }
     }
 

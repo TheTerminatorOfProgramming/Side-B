@@ -17,20 +17,24 @@
 
 package com.ttop.audiodeck.ui.screen.tageditor
 
-import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.ViewGroup
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
-import com.ttop.audiodeck.databinding.TagEditorAlbumFieldBinding
 import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
-import com.ttop.audiodeck.ui.component.views.getPlaceholderDrawable
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -43,11 +47,17 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
         parametersOf(getEditTarget())
     }
 
-    override val placeholderDrawable: Drawable by lazy {
-        getPlaceholderDrawable(DEFAULT_ALBUM_IMAGE)
-    }
+    override val placeholderIconRes: Int = R.drawable.ic_album_24dp
 
-    private lateinit var albumBinding: TagEditorAlbumFieldBinding
+    private var album by mutableStateOf("")
+    private var albumArtist by mutableStateOf("")
+    private var conductor by mutableStateOf("")
+    private var publisher by mutableStateOf("")
+    private var genre by mutableStateOf("")
+    private var year by mutableStateOf("")
+    private var trackTotal by mutableStateOf("")
+    private var discNumber by mutableStateOf("")
+    private var discTotal by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,49 +65,123 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
             setImageBitmap(artwork?.toBitmap()?.getResized(1080))
         }
         viewModel.tagResult.observe(this) { tagResult ->
-            albumBinding.album.setText(tagResult.album)
-            albumBinding.albumArtist.setText(tagResult.albumArtist)
-            albumBinding.conductor.setText(tagResult.conductor)
-            albumBinding.publisher.setText(tagResult.publisher)
-            albumBinding.genre.setText(tagResult.genre)
-            albumBinding.year.setText(tagResult.year)
-            albumBinding.trackTotal.setText(tagResult.trackTotal)
-            albumBinding.discNumber.setText(tagResult.discNumber)
-            albumBinding.discTotal.setText(tagResult.discTotal)
+            album = tagResult.album.orEmpty()
+            albumArtist = tagResult.albumArtist.orEmpty()
+            conductor = tagResult.conductor.orEmpty()
+            publisher = tagResult.publisher.orEmpty()
+            genre = tagResult.genre.orEmpty()
+            year = tagResult.year.orEmpty()
+            trackTotal = tagResult.trackTotal.orEmpty()
+            discNumber = tagResult.discNumber.orEmpty()
+            discTotal = tagResult.discTotal.orEmpty()
         }
         viewModel.loadContent()
     }
 
-    override fun onWrapFieldViews(inflater: LayoutInflater, parent: ViewGroup) {
-        albumBinding = TagEditorAlbumFieldBinding.inflate(inflater, parent, true).apply {
-            genreTextInputLayout.setEndIconOnClickListener {
-                selectDefaultGenre()
+    @Composable
+    override fun EditorFields(primaryColor: Color) {
+        TagEditorTextField(
+            value = album,
+            onValueChange = { album = it },
+            label = stringResource(R.string.album),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = albumArtist,
+            onValueChange = { albumArtist = it },
+            label = stringResource(R.string.album_artist),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = conductor,
+            onValueChange = { conductor = it },
+            label = stringResource(R.string.conductor),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTextField(
+            value = publisher,
+            onValueChange = { publisher = it },
+            label = stringResource(R.string.publisher),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTwoColumnRow(
+            startContent = {
+                TagEditorGenreField(
+                    value = genre,
+                    onValueChange = { genre = it },
+                    primaryColor = primaryColor,
+                    onSelectGenreClick = { selectDefaultGenre() }
+                )
+            },
+            endContent = {
+                TagEditorTextField(
+                    value = year,
+                    onValueChange = { year = it },
+                    label = stringResource(R.string.year),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
             }
-        }
+        )
+
+        TagEditorTwoColumnRow(
+            startContent = {
+                Spacer(modifier = Modifier.fillMaxWidth())
+            },
+            endContent = {
+                TagEditorTextField(
+                    value = trackTotal,
+                    onValueChange = { trackTotal = it },
+                    label = stringResource(R.string.track_total),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
+            }
+        )
+
+        TagEditorTwoColumnRow(
+            startContent = {
+                TagEditorTextField(
+                    value = discNumber,
+                    onValueChange = { discNumber = it },
+                    label = stringResource(R.string.disc),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
+            },
+            endContent = {
+                TagEditorTextField(
+                    value = discTotal,
+                    onValueChange = { discTotal = it },
+                    label = stringResource(R.string.disc_total),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
+            }
+        )
     }
 
     override fun onDefaultGenreSelection(genre: String) {
-        val genreContent = albumBinding.genre.text?.toString()
-        if (!genreContent.isNullOrBlank()) {
-            albumBinding.genre.setText(String.format("%s;%s", genreContent, genre))
-        } else albumBinding.genre.setText(genre)
+        this.genre = if (this.genre.isNotBlank()) {
+            "${this.genre};$genre"
+        } else {
+            genre
+        }
     }
 
     override fun downloadOnlineImage() {
-        val albumTitleStr = albumBinding.album.text?.toString()
-        val albumArtistNameStr = albumBinding.albumArtist.text?.toString()
-        if (albumArtistNameStr.isNullOrBlank() || albumTitleStr.isNullOrBlank()) {
+        if (albumArtist.isBlank() || album.isBlank()) {
             showToast(resources.getString(R.string.album_or_artist_empty))
             return
         }
-        viewModel.getAlbumInfo(albumArtistNameStr, albumTitleStr).observe(this) { deezerAlbum ->
-            if (deezerAlbum != null) {
-                val url = deezerAlbum.imageUrl
-                if (!url.isNullOrEmpty()) {
-                    loadImageFromUrl(url)
-                } else {
-                    showToast(R.string.could_not_download_album_cover)
-                }
+        viewModel.getAlbumInfo(albumArtist, album).observe(this) { deezerAlbum ->
+            val url = deezerAlbum?.imageUrl
+            if (!url.isNullOrEmpty()) {
+                loadImageFromUrl(url)
             } else {
                 showToast(R.string.could_not_download_album_cover)
             }
@@ -105,7 +189,7 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
     }
 
     override fun searchOnlineImage() {
-        webSearch(albumBinding.album.text.toString(), albumBinding.albumArtist.text.toString())
+        webSearch(album, albumArtist)
     }
 
     override fun restoreImage() {
@@ -114,14 +198,14 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
 
     override val propertyMap: Map<String, String?>
         get() = hashMapOf(
-            MetadataReader.ALBUM to albumBinding.album.text?.toString(),
-            MetadataReader.ALBUM_ARTIST to albumBinding.albumArtist.text?.toString(),
-            MetadataReader.PRODUCER to albumBinding.conductor.text?.toString(),
-            MetadataReader.COPYRIGHT to albumBinding.publisher.text?.toString(),
-            MetadataReader.GENRE to albumBinding.genre.text?.toString(),
-            MetadataReader.YEAR to albumBinding.year.text?.toString(),
-            MetadataReader.TRACK_TOTAL to albumBinding.trackTotal.text?.toString(),
-            MetadataReader.DISC_NUMBER to albumBinding.discNumber.text?.toString(),
-            MetadataReader.DISC_TOTAL to albumBinding.discTotal.text?.toString()
+            MetadataReader.ALBUM to album,
+            MetadataReader.ALBUM_ARTIST to albumArtist,
+            MetadataReader.PRODUCER to conductor,
+            MetadataReader.COPYRIGHT to publisher,
+            MetadataReader.GENRE to genre,
+            MetadataReader.YEAR to year,
+            MetadataReader.TRACK_TOTAL to trackTotal,
+            MetadataReader.DISC_NUMBER to discNumber,
+            MetadataReader.DISC_TOTAL to discTotal
         )
 }

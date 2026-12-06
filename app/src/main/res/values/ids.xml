@@ -17,6 +17,7 @@
     <item name="action_artist_split_whitelist" type="id"/>
     <item name="action_new_playlist" type="id"/>
     <item name="action_import_playlist" type="id"/>
+    <item name="action_smart_playlists" type="id"/>
     <item name="action_multi_select_adapter_check_all" type="id"/>
 
     <item name="id_inset_consumed" type="id"/>

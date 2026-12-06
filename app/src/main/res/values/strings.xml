@@ -622,21 +622,39 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
+    <string name="guide_section_playback">Playback &amp; Gestures</string>
+    <string name="guide_section_library">Library &amp; Editing</string>
+    <string name="guide_section_personalization">Personalization &amp; Audio</string>
+    <string name="guide_section_system">System &amp; Connected Devices</string>
+    <string name="guide_section_large_screens">Tablets &amp; Foldables</string>
     <string name="guide_item_dashboard_desc">Open Dashboard from the player menu for Car Mode or Desk Mode with night dim and synced lyrics, or auto-launch via Bluetooth and power triggers.</string>
     <string name="guide_item_dashboard_title">Dashboard (Car &amp; Desk Modes)</string>
-    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the immersive full-screen music player.</string>
+    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the full-screen player, and press and hold the next or previous buttons to scrub forward or backward.</string>
     <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
-    <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and options.</string>
+    <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and quick actions.</string>
     <string name="guide_item_menu_fab_title">Quick Menu Button</string>
-    <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
+    <string name="guide_item_queue_desc">Tap the queue button to inspect, reorder, or jump to any track in your active queue.</string>
     <string name="guide_item_queue_title">Playing Queue</string>
-    <string name="guide_item_lyrics_gesture_title">Lyrics Gestures &amp; Overlay</string>
-    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to toggle lyrics, and toggle Lyrics Over Album Art directly from the Now Playing menu.</string>
+    <string name="guide_item_waveform_seekbar_desc">Interactive cached and prefetched waveform visualization with scrubbing playhead highlights, haptic feedback, and A–B loop shading.</string>
+    <string name="guide_item_ab_loop_title">A–B Section Loop</string>
+    <string name="guide_item_ab_loop_desc">Set loop points A and B from the Now Playing menu (or press A on a keyboard) to seamlessly repeat any section of a track.</string>
+    <string name="guide_item_lyrics_gesture_title">Lyrics Gestures, Overlay &amp; Sizing</string>
+    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to toggle lyrics, overlay lyrics on album art, and dial in synced or unsynced font sizes with a live preview.</string>
+    <string name="guide_item_smart_playlists_title">Smart Playlists</string>
+    <string name="guide_item_smart_playlists_desc">Browse automatically curated playlists including Never Played, Most Skipped, Forgotten Favorites, Lossless &amp; Hi-Res, Top Tracks, and History.</string>
+    <string name="guide_item_tag_editors_title">Tag Editor, Batch Editing &amp; MusicBrainz</string>
+    <string name="guide_item_tag_editors_desc">Edit tags and artwork for songs, albums, and artists with MusicBrainz auto-fill, or multi-select tracks to batch-update shared tags and cover art together.</string>
+    <string name="guide_item_player_styles_title">Live Player Style Previews &amp; Cover Shape</string>
+    <string name="guide_item_player_styles_desc">Preview every Now Playing style with live waveforms and interactive cover transitions, and switch between circular and rounded album art.</string>
+    <string name="guide_item_keyboard_shortcuts_title">Keyboard Shortcuts</string>
+    <string name="guide_item_keyboard_shortcuts_desc">Control playback with a hardware keyboard: Space/K play-pause, J/L or arrows seek, N/P skip, S shuffle, R repeat, M mute, A A–B loop, Q queue, E equalizer, D dashboard, and / to search.</string>
+    <string name="guide_item_app_shortcuts_title">Dynamic App Shortcuts</string>
+    <string name="guide_item_app_shortcuts_desc">Long-press the AudioDeck launcher icon to instantly resume playback, open Car/Desk Dashboard, or jump directly into your top playlists.</string>
     <string name="sync_folder_playlist_title">Sync Folder as Playlist</string>
     <string name="folder_playlist_created">Playlist created successfully</string>
     <string name="folder_playlist_synced">Playlist synced successfully</string>
     <string name="folder_playlist_sync_guide_title">Folder Playlist Sync</string>
-    <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app</string>
+    <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app.</string>
     <string name="guide_item_device_eq_title">Per-Device EQ &amp; Audio Profiles</string>
     <string name="guide_item_device_eq_desc">Bind equalizer profiles, saved volume levels, and automatic bit-perfect audio to specific Bluetooth, USB, or wired devices—also included in backups.</string>
     <string name="guide_item_cast_title">Google Cast</string>
@@ -656,7 +674,7 @@
     <string name="guide_item_appfunctions_title">Assistant &amp; System Actions</string>
     <string name="guide_item_appfunctions_desc">Search your library, inspect listening stats, switch EQ profiles, manage the sleep timer, or open screens from supported AI assistants.</string>
     <string name="guide_item_nav_rail_gravity_title">Navigation Rail Gravity</string>
-    <string name="guide_item_nav_rail_gravity_desc">Configure navigation rail menu items to align to the top or center in tablet mode</string>
+    <string name="guide_item_nav_rail_gravity_desc">Configure navigation rail menu items to align to the top or center in tablet mode.</string>
     <string name="guide_item_two_pane_title">Two-Pane Library, Search &amp; Settings</string>
     <string name="guide_item_two_pane_desc">Browse albums, artists, playlists, genres, years, folders, search results, and settings side by side in a hinge-aware split view with active selection highlighting—or switch Search to the phone layout in Advanced settings.</string>
     <string name="guide_item_side_queue_title">Side Queue Panel</string>
@@ -1015,4 +1033,80 @@
     <string name="color_picker_family_purple">Purple</string>
     <string name="color_picker_family_pink">Pink</string>
     <string name="color_picker_family_neutral">Neutral</string>
+
+  <!-- A-B Loop -->
+  <string name="action_ab_loop_set_a">A–B Loop: Set A</string>
+  <string name="action_ab_loop_set_b">A–B Loop: Set B</string>
+  <string name="action_ab_loop_clear">A–B Loop: Clear</string>
+  <string name="ab_loop_point_a_set">Loop point A set at %s</string>
+  <string name="ab_loop_active">Looping %1$s – %2$s</string>
+  <string name="ab_loop_cleared">A–B loop cleared</string>
+
+  <!-- ReplayGain Scanner -->
+  <string name="rg_scan_library">Scan untagged tracks</string>
+  <string name="rg_scan_cancel">Cancel scan</string>
+  <string name="rg_scan_scanning">Scanning %1$d / %2$d: %3$s</string>
+  <string name="rg_scan_preparing">Checking library tags…</string>
+  <string name="rg_scan_complete">Tagged %1$d tracks (%2$d skipped)</string>
+  <string name="rg_scan_all_tagged">All tracks already have ReplayGain tags</string>
+  <string name="rg_scan_cancelled">ReplayGain scan cancelled</string>
+  <string name="rg_scan_permission_required">Write permission required to save ReplayGain tags</string>
+
+  <!-- Lyrics Font Size Live Preview -->
+  <string name="lyrics_font_size_title">Lyrics Font Size</string>
+  <string name="lyrics_font_size_synced_tab">Synced</string>
+  <string name="lyrics_font_size_unsynced_tab">Unsynced</string>
+  <string name="lyrics_font_size_preview_header">Live Preview</string>
+  <string name="lyrics_font_size_sample_past">Every melody carries a memory</string>
+  <string name="lyrics_font_size_sample_active">Feel the rhythm come alive right here</string>
+  <string name="lyrics_font_size_sample_next">Let the chorus echo through the room</string>
+  <string name="lyrics_font_size_sp_value">%d sp</string>
+  <string name="lyrics_font_size_reset">Reset</string>
+
+  <!-- Smart Playlists -->
+  <string name="smart_playlists_title">Smart Playlists</string>
+  <string name="smart_playlists_subtitle">Automatically curated from your listening history and audio files</string>
+  <string name="never_played_label">Never Played</string>
+  <string name="most_skipped_label">Most Skipped</string>
+  <string name="forgotten_favorites_label">Forgotten Favorites</string>
+  <string name="lossless_audio_label">Lossless &amp; Hi-Res</string>
+  <string name="smart_playlist_never_played_desc">Songs in your library you haven\'t played yet</string>
+  <string name="smart_playlist_most_skipped_desc">Tracks you skip most frequently</string>
+  <string name="smart_playlist_forgotten_favorites_desc">Highly played tracks you haven\'t heard recently</string>
+  <string name="smart_playlist_lossless_desc">FLAC, WAV, ALAC, AIFF, and DSD tracks</string>
+  <string name="smart_playlist_recent_desc">Recently added songs in your library</string>
+  <string name="smart_playlist_top_desc">Your most played songs overall</string>
+  <string name="smart_playlist_favorites_desc">Songs you\'ve marked as favorites</string>
+  <string name="smart_playlist_not_recent_desc">Tracks you haven\'t played in a while</string>
+  <string name="smart_playlist_history_desc">Songs you played recently</string>
+
+  <!-- Batch Tag Editor -->
+  <string name="action_batch_tag_editor">Batch tag editor</string>
+  <string name="batch_tag_editor_title">Batch Tag Editor</string>
+  <string name="batch_tag_editor_subtitle">%d songs selected • Only checked fields are updated</string>
+  <string name="batch_tag_editor_apply_changes">Apply to %d songs</string>
+  <string name="batch_tag_editor_saving">Updating %1$d songs…</string>
+  <string name="batch_tag_editor_no_changes">Enable at least one field to update</string>
+  <string name="batch_tag_editor_success">Updated %d songs</string>
+  <string name="batch_tag_editor_failed">Could not update tags</string>
+  <string name="batch_tag_editor_keep_mixed">Mixed values — tap checkbox to overwrite</string>
+  <string name="batch_tag_editor_update_artwork">Replace cover art</string>
+  <string name="batch_tag_editor_pick_artwork">Choose image</string>
+
+  <!-- Dynamic App Shortcuts -->
+  <string name="app_shortcut_resume_short">Resume</string>
+  <string name="app_shortcut_resume_long">Resume playback</string>
+  <string name="app_shortcut_dashboard_short">Dashboard</string>
+  <string name="app_shortcut_dashboard_long">Open Car / Desk Dashboard</string>
+  <string name="app_shortcut_playlist_long">Play %s</string>
+
+  <!-- What's New Changelog -->
+  <string name="whats_new_title">What\'s New</string>
+  <string name="whats_new_description">See what\'s new and improved in AudioDeck %s</string>
+  <string name="whats_new_version_badge">Version %s</string>
+  <string name="whats_new_latest_badge">Latest</string>
+  <string name="whats_new_category_new">New</string>
+  <string name="whats_new_category_improved">Improved</string>
+  <string name="whats_new_category_fixed">Fixed</string>
+  <string name="whats_new_previous_versions">Previous versions</string>
 </resources>

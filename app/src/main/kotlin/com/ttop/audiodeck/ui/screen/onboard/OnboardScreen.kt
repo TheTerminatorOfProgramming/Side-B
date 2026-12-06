@@ -110,6 +110,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
@@ -126,6 +127,8 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
+import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewChangelog
+import com.ttop.audiodeck.ui.screen.whatsnew.whatsNewChangelogItems
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
@@ -137,6 +140,7 @@ private const val PLACEHOLDER = "%s"
 
 enum class OnboardStep {
     WELCOME,
+    WHATS_NEW,
     PERMISSIONS,
     CONTROLS,
     CONFIGURATION
@@ -168,7 +172,8 @@ fun OnboardScreen(
         when (currentStep) {
             OnboardStep.CONFIGURATION -> goToStep(OnboardStep.CONTROLS, onBackToExit)
             OnboardStep.CONTROLS -> goToStep(OnboardStep.PERMISSIONS, onBackToExit)
-            OnboardStep.PERMISSIONS -> goToStep(OnboardStep.WELCOME, onBackToExit)
+            OnboardStep.PERMISSIONS -> goToStep(OnboardStep.WHATS_NEW, onBackToExit)
+            OnboardStep.WHATS_NEW -> goToStep(OnboardStep.WELCOME, onBackToExit)
             OnboardStep.WELCOME -> onBackToExit()
         }
     }
@@ -208,8 +213,21 @@ fun OnboardScreen(
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.PERMISSIONS)
+                                goToStep(OnboardStep.WHATS_NEW)
                             }
+                        )
+                    }
+
+                    OnboardStep.WHATS_NEW -> {
+                        WhatsNewStepContent(
+                            canGoBack = availableSteps.any { it < OnboardStep.WHATS_NEW },
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goToStep(OnboardStep.PERMISSIONS)
+                            },
+                            onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
                         )
                     }
 
@@ -222,7 +240,7 @@ fun OnboardScreen(
                                 )
                                 goToStep(OnboardStep.CONTROLS)
                             },
-                            onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
+                            onBackClick = { goToStep(OnboardStep.WHATS_NEW, onBackToExit) }
                         )
                     }
 
@@ -255,6 +273,31 @@ fun OnboardScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WhatsNewStepContent(
+    canGoBack: Boolean,
+    onNextClick: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showPreviousVersions by rememberSaveable { mutableStateOf(false) }
+
+    OnboardSurface(
+        onBackClick = onBackClick,
+        onContinueClick = onNextClick,
+        canGoBack = canGoBack,
+        title = stringResource(R.string.whats_new_title),
+        description = stringResource(R.string.whats_new_description, BuildConfig.VERSION_NAME),
+        modifier = modifier
+    ) {
+        whatsNewChangelogItems(
+            releases = WhatsNewChangelog.releases,
+            showPreviousVersions = showPreviousVersions,
+            onTogglePreviousVersions = { showPreviousVersions = !showPreviousVersions }
+        )
     }
 }
 
@@ -574,6 +617,17 @@ private fun GrantedBadge() {
     }
 }
 
+private data class GuideItem(
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descRes: Int,
+    @param:DrawableRes val iconRes: Int,
+)
+
+private data class GuideSection(
+    @param:StringRes val headerRes: Int,
+    val items: List<GuideItem>,
+)
+
 @Composable
 private fun ControlsStepContent(
     canGoBack: Boolean,
@@ -581,168 +635,188 @@ private fun ControlsStepContent(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val items = remember {
+    val isLargeScreen = isTablet() || isDeviceFoldable()
+    val sections = remember(isLargeScreen) {
         buildList {
             add(
-                Triple(
-                    R.string.guide_item_miniplayer_title,
-                    R.string.guide_item_miniplayer_desc,
-                    R.drawable.ic_music_note_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_menu_fab_title,
-                    R.string.guide_item_menu_fab_desc,
-                    R.drawable.ic_more_vert_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_dashboard_title,
-                    R.string.guide_item_dashboard_desc,
-                    R.drawable.ic_dashboard_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_queue_title,
-                    R.string.guide_item_queue_desc,
-                    R.drawable.ic_queue_music_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.always_skip_to_first_vocal_title,
-                    R.string.always_skip_to_first_vocal_summary,
-                    R.drawable.ic_mic_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.pause_fade_title,
-                    R.string.pause_fade_summary,
-                    R.drawable.ic_play_circle_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.crossfade_title,
-                    R.string.crossfade_summary,
-                    R.drawable.ic_speed_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.waveform_seekbar_title,
-                    R.string.waveform_seekbar_summary,
-                    R.drawable.ic_squiggly_seekbar_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.waveform_progress_title,
-                    R.string.waveform_progress_summary,
-                    R.drawable.ic_graphic_eq_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_lyrics_gesture_title,
-                    R.string.guide_item_lyrics_gesture_desc,
-                    R.drawable.ic_lyrics_outline_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.folder_playlist_sync_guide_title,
-                    R.string.folder_playlist_sync_guide_desc,
-                    R.drawable.ic_playlist_add_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_device_eq_title,
-                    R.string.guide_item_device_eq_desc,
-                    R.drawable.ic_equalizer_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_cast_title,
-                    R.string.guide_item_cast_desc,
-                    R.drawable.ic_media_output_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_sleep_timer_title,
-                    R.string.guide_item_sleep_timer_desc,
-                    R.drawable.ic_bedtime_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_qs_tiles_title,
-                    R.string.guide_item_qs_tiles_desc,
-                    R.drawable.ic_settings_applications_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_multi_artist_title,
-                    R.string.guide_item_multi_artist_desc,
-                    R.drawable.ic_artist_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_search_title,
-                    R.string.guide_item_search_desc,
-                    R.drawable.ic_search_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_settings_search_title,
-                    R.string.guide_item_settings_search_desc,
-                    R.drawable.ic_tune_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_custom_colors_title,
-                    R.string.guide_item_custom_colors_desc,
-                    R.drawable.ic_palette_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_appfunctions_title,
-                    R.string.guide_item_appfunctions_desc,
-                    R.drawable.ic_library_music_24dp
-                )
-            )
-            if (isTablet() || isDeviceFoldable()) {
-                add(
-                    Triple(
-                        R.string.guide_item_nav_rail_gravity_title,
-                        R.string.guide_item_nav_rail_gravity_desc,
-                        R.drawable.ic_grid_24dp
+                GuideSection(
+                    headerRes = R.string.guide_section_playback,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_miniplayer_title,
+                            R.string.guide_item_miniplayer_desc,
+                            R.drawable.ic_music_note_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_queue_title,
+                            R.string.guide_item_queue_desc,
+                            R.drawable.ic_queue_music_24dp
+                        ),
+                        GuideItem(
+                            R.string.waveform_seekbar_title,
+                            R.string.guide_item_waveform_seekbar_desc,
+                            R.drawable.ic_squiggly_seekbar_24dp
+                        ),
+                        GuideItem(
+                            R.string.waveform_progress_title,
+                            R.string.waveform_progress_summary,
+                            R.drawable.ic_graphic_eq_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_ab_loop_title,
+                            R.string.guide_item_ab_loop_desc,
+                            R.drawable.ic_repeat_24dp
+                        ),
+                        GuideItem(
+                            R.string.always_skip_to_first_vocal_title,
+                            R.string.always_skip_to_first_vocal_summary,
+                            R.drawable.ic_mic_24dp
+                        ),
+                        GuideItem(
+                            R.string.pause_fade_title,
+                            R.string.pause_fade_summary,
+                            R.drawable.ic_play_circle_24dp
+                        ),
+                        GuideItem(
+                            R.string.crossfade_title,
+                            R.string.crossfade_summary,
+                            R.drawable.ic_speed_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_lyrics_gesture_title,
+                            R.string.guide_item_lyrics_gesture_desc,
+                            R.drawable.ic_lyrics_outline_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_sleep_timer_title,
+                            R.string.guide_item_sleep_timer_desc,
+                            R.drawable.ic_bedtime_24dp
+                        ),
                     )
                 )
-                add(
-                    Triple(
-                        R.string.guide_item_two_pane_title,
-                        R.string.guide_item_two_pane_desc,
-                        R.drawable.ic_folder_24dp
+            )
+            add(
+                GuideSection(
+                    headerRes = R.string.guide_section_library,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_menu_fab_title,
+                            R.string.guide_item_menu_fab_desc,
+                            R.drawable.ic_more_vert_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_smart_playlists_title,
+                            R.string.guide_item_smart_playlists_desc,
+                            R.drawable.ic_auto_awesome_24dp
+                        ),
+                        GuideItem(
+                            R.string.folder_playlist_sync_guide_title,
+                            R.string.folder_playlist_sync_guide_desc,
+                            R.drawable.ic_playlist_add_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_tag_editors_title,
+                            R.string.guide_item_tag_editors_desc,
+                            R.drawable.ic_edit_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_multi_artist_title,
+                            R.string.guide_item_multi_artist_desc,
+                            R.drawable.ic_artist_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_search_title,
+                            R.string.guide_item_search_desc,
+                            R.drawable.ic_search_24dp
+                        ),
                     )
                 )
+            )
+            add(
+                GuideSection(
+                    headerRes = R.string.guide_section_personalization,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_player_styles_title,
+                            R.string.guide_item_player_styles_desc,
+                            R.drawable.ic_rounded_corner_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_custom_colors_title,
+                            R.string.guide_item_custom_colors_desc,
+                            R.drawable.ic_palette_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_device_eq_title,
+                            R.string.guide_item_device_eq_desc,
+                            R.drawable.ic_equalizer_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_settings_search_title,
+                            R.string.guide_item_settings_search_desc,
+                            R.drawable.ic_tune_24dp
+                        ),
+                    )
+                )
+            )
+            add(
+                GuideSection(
+                    headerRes = R.string.guide_section_system,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_dashboard_title,
+                            R.string.guide_item_dashboard_desc,
+                            R.drawable.ic_dashboard_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_cast_title,
+                            R.string.guide_item_cast_desc,
+                            R.drawable.ic_media_output_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_keyboard_shortcuts_title,
+                            R.string.guide_item_keyboard_shortcuts_desc,
+                            R.drawable.ic_keyboard_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_qs_tiles_title,
+                            R.string.guide_item_qs_tiles_desc,
+                            R.drawable.ic_settings_applications_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_app_shortcuts_title,
+                            R.string.guide_item_app_shortcuts_desc,
+                            R.drawable.ic_touch_app_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_appfunctions_title,
+                            R.string.guide_item_appfunctions_desc,
+                            R.drawable.ic_library_music_24dp
+                        ),
+                    )
+                )
+            )
+            if (isLargeScreen) {
                 add(
-                    Triple(
-                        R.string.guide_item_side_queue_title,
-                        R.string.guide_item_side_queue_desc,
-                        R.drawable.ic_queue_play_next_24dp
+                    GuideSection(
+                        headerRes = R.string.guide_section_large_screens,
+                        items = listOf(
+                            GuideItem(
+                                R.string.guide_item_nav_rail_gravity_title,
+                                R.string.guide_item_nav_rail_gravity_desc,
+                                R.drawable.ic_grid_24dp
+                            ),
+                            GuideItem(
+                                R.string.guide_item_two_pane_title,
+                                R.string.guide_item_two_pane_desc,
+                                R.drawable.ic_folder_24dp
+                            ),
+                            GuideItem(
+                                R.string.guide_item_side_queue_title,
+                                R.string.guide_item_side_queue_desc,
+                                R.drawable.ic_queue_play_next_24dp
+                            ),
+                        )
                     )
                 )
             }
@@ -757,14 +831,25 @@ private fun ControlsStepContent(
         description = stringResource(R.string.controls_guide_subtitle),
         modifier = modifier
     ) {
-        itemsIndexed(items) { index, (titleRes, descRes, iconRes) ->
-            OnboardPreference(
-                title = stringResource(titleRes),
-                summary = stringResource(descRes),
-                shapes = ListItemDefaults.segmentedShapes(index, items.size),
-                leadingIcon = painterResource(iconRes),
-                leadingIconTint = MaterialTheme.colorScheme.surface
-            )
+        sections.forEachIndexed { sectionIndex, section ->
+            if (sectionIndex > 0) {
+                item(key = "section_spacer_${section.headerRes}") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+            sectionHeader(section.headerRes)
+            itemsIndexed(
+                items = section.items,
+                key = { _, item -> item.titleRes }
+            ) { index, item ->
+                OnboardPreference(
+                    title = stringResource(item.titleRes),
+                    summary = stringResource(item.descRes),
+                    shapes = ListItemDefaults.segmentedShapes(index, section.items.size),
+                    leadingIcon = painterResource(item.iconRes),
+                    leadingIconTint = MaterialTheme.colorScheme.surface
+                )
+            }
         }
     }
 }

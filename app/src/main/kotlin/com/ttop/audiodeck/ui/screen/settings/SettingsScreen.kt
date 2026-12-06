@@ -603,15 +603,11 @@ private fun previewCategories(): List<SettingsCategorySpec> = listOf(
                         summary = "Ignore leading 'A', 'An', and 'The' when sorting",
                         checked = true
                     ),
-                    SettingsItem.Slider(
+                    SettingsItem.Action(
                         key = "bottom_sheet_corner_radius",
                         iconRes = R.drawable.ic_rounded_corner_24dp,
                         title = "Bottom sheet corner radius",
-                        summary = "Adjust bottom sheet corner roundness",
-                        value = 16,
-                        min = 0,
-                        max = 30,
-                        actionButtonLabel = "Check Radius"
+                        summary = "Adjust bottom sheet corner roundness • 16 dp"
                     )
                 )
             )

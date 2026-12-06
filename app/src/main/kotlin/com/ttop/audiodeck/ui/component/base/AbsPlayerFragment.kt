@@ -22,8 +22,10 @@ import android.animation.AnimatorSet
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -35,6 +37,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.lifecycleScope
+import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.showToast
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.toArgb
@@ -257,6 +260,20 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             isVisible = hasSideQueue
             isChecked = Preferences.sideQueueOnLeft
         }
+
+        val currentLoop = playerViewModel.abLoop
+        val activeSongId = playerViewModel.currentSong.id
+        menu.findItem(R.id.action_ab_loop)?.apply {
+            val matches = currentLoop.matchesSong(activeSongId)
+            isChecked = matches && currentLoop.hasStart
+            setTitle(
+                when {
+                    matches && currentLoop.isActive -> R.string.action_ab_loop_clear
+                    matches && currentLoop.hasStart -> R.string.action_ab_loop_set_b
+                    else -> R.string.action_ab_loop_set_a
+                }
+            )
+        }
     }
 
     internal fun inflateMenuInView(view: View?): PopupMenu? {
@@ -416,6 +433,34 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 true
             }
 
+            R.id.action_ab_loop -> {
+                view?.performHapticFeedback()
+                val updatedLoop = playerViewModel.toggleAbLoopPoint()
+                when {
+                    updatedLoop.isActive -> {
+                        showToast(
+                            getString(
+                                R.string.ab_loop_active,
+                                updatedLoop.startMs!!.durationStr(),
+                                updatedLoop.endMs!!.durationStr()
+                            )
+                        )
+                    }
+                    updatedLoop.hasStart -> {
+                        showToast(
+                            getString(
+                                R.string.ab_loop_point_a_set,
+                                updatedLoop.startMs!!.durationStr()
+                            )
+                        )
+                    }
+                    else -> {
+                        showToast(R.string.ab_loop_cleared)
+                    }
+                }
+                true
+            }
+
             R.id.action_lyrics_over_album_art -> {
                 view?.performHapticFeedback()
                 val newValue = !Preferences.lyricsOverAlbumArt
@@ -499,6 +544,14 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     protected abstract fun getTintTargets(scheme: PlayerColorScheme): List<PlayerTintTarget>
 
+    protected open fun getExtraColorAnimators(scheme: PlayerColorScheme): List<android.animation.Animator> =
+        emptyList()
+
+    private var partialSheetBorderDrawable: GradientDrawable? = null
+    private var partialSheetFillDrawable: GradientDrawable? = null
+    private var partialSheetFillColor: Int? = null
+    private var partialSheetStrokeColor: Int? = null
+
     private fun applyColorScheme(scheme: PlayerColorScheme): AnimatorSet? {
         cancelColorAnimator()
         colorAnimatorSet = AnimatorSet()
@@ -516,6 +569,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                         )
                     }
                 }
+                tintTargets.addAll(getExtraColorAnimators(scheme))
                 blurView?.let {
                     if (scheme.blurToken.isBlur) {
                         tintTargets.add(
@@ -592,8 +646,92 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         }
     }
 
+    /**
+     * Clips partial-height player sheets (Compact & Simple) to rounded top corners so
+     * gradients, blur layers, and backgrounds match the sheet silhouette cleanly.
+     */
+    protected fun setupPartialSheetOutline(rootView: View, cornerRadiusDp: Float = 24f) {
+        val radiusPx = cornerRadiusDp * rootView.resources.displayMetrics.density
+        rootView.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height + radiusPx.toInt(), radiusPx)
+            }
+        }
+        rootView.clipToOutline = true
+    }
+
+    /**
+     * Applies and smoothly animates a top-rounded surface with a subtle top-edge outline on
+     * partial-height player sheets so they stay clearly separated from the underlying song list
+     * in App Theme (MD3, light, dark, and custom themes) as well as vibrant color schemes.
+     */
+    protected fun createPartialSheetColorAnimator(
+        rootView: View,
+        scheme: PlayerColorScheme,
+        cornerRadiusDp: Float = 24f,
+        strokeWidthDp: Float = 1.5f
+    ): android.animation.Animator {
+        val ctx = rootView.context
+        val density = ctx.resources.displayMetrics.density
+        val radiusPx = cornerRadiusDp * density
+        val strokePx = (strokeWidthDp * density).toInt().coerceAtLeast(1)
+        val radii = floatArrayOf(radiusPx, radiusPx, radiusPx, radiusPx, 0f, 0f, 0f, 0f)
+
+        val targetFillColor = scheme.surfaceColor
+        val strokeAlpha = if (scheme.mode == PlayerColorSchemeMode.AppTheme) 0.28f else 0.16f
+        val targetStrokeColor = androidx.core.graphics.ColorUtils.setAlphaComponent(
+            scheme.primaryColor,
+            (255 * strokeAlpha).toInt().coerceIn(0, 255)
+        )
+
+        val borderDrawable = partialSheetBorderDrawable ?: GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadii = radii
+            setColor(targetStrokeColor)
+        }.also { partialSheetBorderDrawable = it }
+
+        val fillDrawable = partialSheetFillDrawable ?: GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadii = radii
+            setColor(targetFillColor)
+        }.also { partialSheetFillDrawable = it }
+
+        if (rootView.background !is LayerDrawable) {
+            rootView.background = LayerDrawable(arrayOf(borderDrawable, fillDrawable)).apply {
+                setLayerInset(1, 0, strokePx, 0, 0)
+            }
+        }
+
+        val startFillColor = partialSheetFillColor ?: targetFillColor
+        val startStrokeColor = partialSheetStrokeColor ?: targetStrokeColor
+
+        return android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            addUpdateListener { animator ->
+                val fraction = animator.animatedFraction
+                val currentFill = androidx.core.graphics.ColorUtils.blendARGB(
+                    startFillColor,
+                    targetFillColor,
+                    fraction
+                )
+                val currentStroke = androidx.core.graphics.ColorUtils.blendARGB(
+                    startStrokeColor,
+                    targetStrokeColor,
+                    fraction
+                )
+                borderDrawable.setColor(currentStroke)
+                fillDrawable.setColor(currentFill)
+                partialSheetFillColor = currentFill
+                partialSheetStrokeColor = currentStroke
+            }
+        }
+    }
+
     override fun onDestroyView() {
         cancelColorAnimator()
+        partialSheetBorderDrawable = null
+        partialSheetFillDrawable = null
+        partialSheetFillColor = null
+        partialSheetStrokeColor = null
         coverFragment = null
         super.onDestroyView()
     }

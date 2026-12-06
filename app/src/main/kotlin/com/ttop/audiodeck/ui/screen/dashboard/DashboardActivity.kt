@@ -21,7 +21,9 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
+import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -38,6 +40,8 @@ import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.playback.SleepTimer
+import com.ttop.audiodeck.ui.component.KeyboardAction
+import com.ttop.audiodeck.ui.component.KeyboardShortcutHandler
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -155,6 +159,62 @@ class DashboardActivity : ComponentActivity(), MediaController.Listener {
         if (hasFocus) {
             hideSystemBars()
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (event != null) {
+            val action = KeyboardShortcutHandler.resolveFromEvent(event, currentFocus is EditText)
+            if (action != null) {
+                when (action) {
+                    KeyboardAction.TogglePlayPause -> {
+                        playerViewModel.togglePlayPause()
+                        return true
+                    }
+                    KeyboardAction.NextTrack -> {
+                        playerViewModel.seekToNext()
+                        return true
+                    }
+                    KeyboardAction.PreviousTrack -> {
+                        playerViewModel.seekToPrevious()
+                        return true
+                    }
+                    KeyboardAction.SeekForward -> {
+                        val target = (playerViewModel.progress.coerceAtLeast(0L) + 10_000L)
+                            .coerceAtMost(playerViewModel.duration.coerceAtLeast(0L))
+                        playerViewModel.seekTo(target)
+                        return true
+                    }
+                    KeyboardAction.SeekBackward -> {
+                        val target = (playerViewModel.progress.coerceAtLeast(0L) - 10_000L)
+                            .coerceAtLeast(0L)
+                        playerViewModel.seekTo(target)
+                        return true
+                    }
+                    KeyboardAction.ToggleMute -> {
+                        KeyboardShortcutHandler.toggleSystemMute(this)
+                        return true
+                    }
+                    KeyboardAction.ToggleShuffle -> {
+                        playerViewModel.toggleShuffleMode()
+                        return true
+                    }
+                    KeyboardAction.CycleRepeat -> {
+                        playerViewModel.cycleRepeatMode()
+                        return true
+                    }
+                    KeyboardAction.ToggleAbLoop -> {
+                        playerViewModel.toggleAbLoopPoint()
+                        return true
+                    }
+                    KeyboardAction.CollapseOrBack -> {
+                        finish()
+                        return true
+                    }
+                    else -> Unit
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     private fun applyOrientationForMode(mode: DashboardMode) {

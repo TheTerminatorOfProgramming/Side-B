@@ -2,6 +2,7 @@ package com.ttop.audiodeck.service
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.ttop.audiodeck.R
@@ -15,6 +16,7 @@ class CarModeQuickSettingsTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         qsTile?.apply {
+            icon = Icon.createWithResource(this@CarModeQuickSettingsTileService, R.drawable.ic_qs_car_mode_24dp)
             label = getString(R.string.qs_tile_car_mode_label)
             subtitle = getString(R.string.dashboard_title)
             state = Tile.STATE_INACTIVE

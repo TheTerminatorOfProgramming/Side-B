@@ -54,6 +54,12 @@
 		android:checkable="true"
 		app:showAsAction="never"/>
 	<item
+		android:id="@+id/action_ab_loop"
+		android:title="@string/action_ab_loop_set_a"
+		android:icon="@drawable/ic_repeat_24dp"
+		android:checkable="true"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_add_to_playlist"
 		android:title="@string/action_add_to_playlist"
 		android:icon="@drawable/ic_playlist_add_24dp"

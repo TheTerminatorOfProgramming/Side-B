@@ -56,6 +56,10 @@ class QueueStateHolder {
         queue.getOrElse(position.current) { Song.emptySong }
     }
 
+    val previousSong = combine(queue, position) { queue, position ->
+        queue.getOrElse(position.previous) { Song.emptySong }
+    }
+
     val nextSong = combine(queue, position) { queue, position ->
         queue.getOrElse(position.next) { Song.emptySong }
     }

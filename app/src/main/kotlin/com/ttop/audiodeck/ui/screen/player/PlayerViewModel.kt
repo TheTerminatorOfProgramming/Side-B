@@ -16,6 +16,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import com.ttop.audiodeck.App
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
@@ -28,10 +29,12 @@ import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.playback.AbLoopState
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.ProgressObserver
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.QueueStateHolder
+import com.ttop.audiodeck.playback.WaveformExtractor
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.Preferences
@@ -74,6 +77,12 @@ class PlayerViewModel(
         initialValue = Song.emptySong
     )
     val currentSong get() = currentSongFlow.value
+
+    val previousSongFlow = queueStateHolder.previousSong.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = Song.emptySong
+    )
 
     val nextSongFlow = queueStateHolder.nextSong.stateIn(
         scope = viewModelScope,
@@ -147,6 +156,125 @@ class PlayerViewModel(
     private val _stopAfterPosition = Channel<Pair<String?, Boolean>>(Channel.BUFFERED)
     val stopAfterPosition = _stopAfterPosition.receiveAsFlow()
 
+    sealed interface WaveformState {
+        data object Loading : WaveformState
+        class Ready(val songId: Long, val amplitudes: FloatArray?) : WaveformState {
+            override fun equals(other: Any?): Boolean {
+                if (this === other) return true
+                if (other !is Ready) return false
+                return songId == other.songId && amplitudes.contentEquals(other.amplitudes)
+            }
+
+            override fun hashCode(): Int {
+                var result = songId.hashCode()
+                result = 31 * result + (amplitudes?.contentHashCode() ?: 0)
+                return result
+            }
+        }
+    }
+
+    private val _waveformStateFlow = MutableStateFlow<WaveformState>(WaveformState.Loading)
+    val waveformStateFlow: StateFlow<WaveformState> = _waveformStateFlow.asStateFlow()
+
+    private val _abLoopFlow = MutableStateFlow(AbLoopState.Empty)
+    val abLoopFlow = _abLoopFlow.asStateFlow()
+    val abLoop: AbLoopState get() = _abLoopFlow.value
+
+    init {
+        viewModelScope.launch {
+            currentSongFlow
+                .map { it.id }
+                .distinctUntilChanged()
+                .collect { songId ->
+                    val currentLoop = _abLoopFlow.value
+                    if (currentLoop.hasStart && currentLoop.songId != songId) {
+                        _abLoopFlow.value = AbLoopState.Empty
+                    }
+                }
+        }
+
+        // Proactively extract the active song's waveform as soon as it becomes current
+        // so it is already cached before the player screen is opened.
+        viewModelScope.launch {
+            currentSongFlow
+                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                .collectLatest { song ->
+                    if (song == Song.emptySong || song.id <= 0L) {
+                        _waveformStateFlow.value = WaveformState.Ready(song.id, null)
+                        return@collectLatest
+                    }
+                    val dateModified = song.dateModified.time
+                    val cached = WaveformExtractor.getCachedWaveform(song.id, dateModified)
+                    if (cached != null) {
+                        _waveformStateFlow.value = WaveformState.Ready(song.id, cached)
+                        return@collectLatest
+                    }
+                    _waveformStateFlow.value = WaveformState.Loading
+                    val appContext = runCatching { App.appContext }.getOrNull()
+                    val amplitudes = if (appContext != null) {
+                        WaveformExtractor.extractWaveform(
+                            context = appContext,
+                            songId = song.id,
+                            uri = song.uri,
+                            dateModified = dateModified
+                        )
+                    } else {
+                        null
+                    }
+                    _waveformStateFlow.value = WaveformState.Ready(song.id, amplitudes)
+                }
+        }
+
+        // Prefetch upcoming and previous songs' waveforms into cache so skipping in either direction is instant.
+        viewModelScope.launch {
+            nextSongFlow
+                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                .collectLatest { song -> prefetchWaveform(song) }
+        }
+
+        viewModelScope.launch {
+            previousSongFlow
+                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                .collectLatest { song -> prefetchWaveform(song) }
+        }
+    }
+
+    private suspend fun prefetchWaveform(song: Song) {
+        if (song == Song.emptySong || song.id <= 0L) return
+        val dateModified = song.dateModified.time
+        if (WaveformExtractor.getCachedWaveform(song.id, dateModified) != null) return
+        val appContext = runCatching { App.appContext }.getOrNull() ?: return
+        WaveformExtractor.extractWaveform(
+            context = appContext,
+            songId = song.id,
+            uri = song.uri,
+            dateModified = dateModified
+        )
+    }
+
+    fun toggleAbLoopPoint(): AbLoopState {
+        val song = currentSong
+        if (song == Song.emptySong || song.id <= 0L) {
+            _abLoopFlow.value = AbLoopState.Empty
+            return AbLoopState.Empty
+        }
+        val currentPos = (mediaController?.contentPosition ?: progress).coerceAtLeast(0L)
+        val updated = _abLoopFlow.value.nextState(song.id, currentPos)
+        _abLoopFlow.value = updated
+        if (updated.isActive) {
+            val start = updated.startMs ?: 0L
+            val end = updated.endMs ?: 0L
+            if (currentPos >= end || currentPos < start) {
+                mediaController?.seekTo(start)
+            }
+        }
+        return updated
+    }
+
+    fun clearAbLoop() {
+        _abLoopFlow.value = AbLoopState.Empty
+    }
+
     override fun onCleared() {
         progressObserver.stop()
     }
@@ -169,8 +297,17 @@ class PlayerViewModel(
         if (isPlaying) {
             progressObserver.start {
                 mediaController?.let { controller ->
-                    _progressFlow.value = controller.contentPosition
-                    _durationFlow.value = controller.contentDuration
+                    val pos = controller.contentPosition
+                    val dur = controller.contentDuration
+                    val loop = _abLoopFlow.value
+                    if (loop.shouldLoopBack(currentSong.id, pos)) {
+                        val loopStart = loop.startMs ?: 0L
+                        controller.seekTo(loopStart)
+                        _progressFlow.value = loopStart
+                    } else {
+                        _progressFlow.value = pos
+                    }
+                    _durationFlow.value = dur
                 }
             }
         } else {

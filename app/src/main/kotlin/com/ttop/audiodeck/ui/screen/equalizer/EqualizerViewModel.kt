@@ -34,11 +34,16 @@ import com.ttop.audiodeck.core.model.equalizer.LimiterState
 import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqProfile
 import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqSyncState
 import com.ttop.audiodeck.data.local.MediaStoreWriter
+import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.local.room.AutoEqEntity
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
+import com.ttop.audiodeck.data.repository.SongRepository
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.resolveActivity
+import com.ttop.audiodeck.playback.ReplayGainScanState
+import com.ttop.audiodeck.playback.ReplayGainScanner
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,7 +71,8 @@ import kotlin.time.Duration.Companion.milliseconds
 class EqualizerViewModel(
     private val equalizerManager: EqualizerManager,
     private val audioOutputObserver: AudioOutputObserver,
-    private val mediaStoreWriter: MediaStoreWriter
+    private val mediaStoreWriter: MediaStoreWriter,
+    private val songRepository: SongRepository
 ) : ViewModel() {
 
     val equalizerSettings = equalizerManager.equalizerSettings
@@ -89,6 +95,11 @@ class EqualizerViewModel(
 
     private val _autoEqSyncState = MutableStateFlow<AutoEqSyncState>(AutoEqSyncState.Idle)
     val autoEqSyncState: StateFlow<AutoEqSyncState> = _autoEqSyncState.asStateFlow()
+
+    private val _replayGainScanState = MutableStateFlow(ReplayGainScanState())
+    val replayGainScanState: StateFlow<ReplayGainScanState> = _replayGainScanState.asStateFlow()
+    private var replayGainScanJob: Job? = null
+    private var pendingReplayGainSongs: List<Song> = emptyList()
 
     private val _autoEqSearchQuery = MutableStateFlow("")
     private var autoEqSyncJob: Job? = null
@@ -227,6 +238,93 @@ class EqualizerViewModel(
                 )
             )
         }
+
+    fun prepareReplayGainScan(context: Context) {
+        if (_replayGainScanState.value.isScanning || _replayGainScanState.value.isPreparing) return
+        replayGainScanJob?.cancel()
+        replayGainScanJob = viewModelScope.launch(Dispatchers.IO) {
+            _replayGainScanState.value = ReplayGainScanState(
+                isPreparing = true,
+                statusMessage = context.getString(R.string.rg_scan_preparing)
+            )
+            val allSongs = songRepository.songs()
+            val untagged = allSongs.filter { song ->
+                val rg = ReplayGainTagExtractor.getReplayGain(song)
+                rg.trackGain == 0f && rg.albumGain == 0f
+            }
+            if (untagged.isEmpty()) {
+                _replayGainScanState.value = ReplayGainScanState(
+                    statusMessage = context.getString(R.string.rg_scan_all_tagged)
+                )
+                return@launch
+            }
+            // Limit each MediaStore write permission batch to 200 tracks to keep the system dialog responsive
+            val batch = untagged.take(200)
+            pendingReplayGainSongs = batch
+            _replayGainScanState.value = ReplayGainScanState(
+                isPreparing = false,
+                totalCount = batch.size,
+                pendingWriteUris = batch.map { it.uri }
+            )
+        }
+    }
+
+    fun onReplayGainWritePermissionResult(context: Context, granted: Boolean) {
+        val songs = pendingReplayGainSongs
+        if (!granted || songs.isEmpty()) {
+            pendingReplayGainSongs = emptyList()
+            _replayGainScanState.value = ReplayGainScanState(
+                statusMessage = if (!granted) context.getString(R.string.rg_scan_permission_required) else null
+            )
+            return
+        }
+        replayGainScanJob?.cancel()
+        replayGainScanJob = viewModelScope.launch(Dispatchers.IO) {
+            var tagged = 0
+            var skipped = 0
+            try {
+                for ((index, song) in songs.withIndex()) {
+                    _replayGainScanState.value = ReplayGainScanState(
+                        isScanning = true,
+                        currentIndex = index + 1,
+                        totalCount = songs.size,
+                        currentTitle = song.title,
+                        taggedCount = tagged,
+                        skippedCount = skipped
+                    )
+                    val gain = ReplayGainScanner.scanSong(context.applicationContext, song.uri)
+                    if (gain != null && ReplayGainScanner.writeReplayGainTags(context.applicationContext, song.uri, gain)) {
+                        tagged++
+                    } else {
+                        skipped++
+                    }
+                }
+                pendingReplayGainSongs = emptyList()
+                _replayGainScanState.value = ReplayGainScanState(
+                    isScanning = false,
+                    currentIndex = songs.size,
+                    totalCount = songs.size,
+                    taggedCount = tagged,
+                    skippedCount = skipped,
+                    statusMessage = context.getString(R.string.rg_scan_complete, tagged, skipped)
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                pendingReplayGainSongs = emptyList()
+                _replayGainScanState.value = ReplayGainScanState(
+                    statusMessage = context.getString(R.string.rg_scan_cancelled)
+                )
+                throw e
+            }
+        }
+    }
+
+    fun cancelReplayGainScan(context: Context) {
+        replayGainScanJob?.cancel()
+        pendingReplayGainSongs = emptyList()
+        _replayGainScanState.value = ReplayGainScanState(
+            statusMessage = context.getString(R.string.rg_scan_cancelled)
+        )
+    }
 
     fun setCompressor(
         enabled: Boolean = equalizerSettings.value.compressor.enabled,

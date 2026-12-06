@@ -483,11 +483,21 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(IS_FROM_PLAYER, false)
         set(value) = preferences.edit { putBoolean(IS_FROM_PLAYER, value) }
 
-    val bottomSheetCornerRadius: Int
+    var bottomSheetCornerRadius: Int
         get() = if (isTablet()) {
             preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
         } else {
             preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
+        }
+        set(value) {
+            val clamped = value.coerceIn(0, 30)
+            preferences.edit {
+                if (isTablet()) {
+                    putInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, clamped)
+                } else {
+                    putInt(BOTTOM_SHEET_CORNER_RADIUS, clamped)
+                }
+            }
         }
 
     var lastUpdateSearch: Long
@@ -569,6 +579,10 @@ object Preferences : KoinComponent {
     var lyricsOverAlbumArt: Boolean
         get() = preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false)
         set(value) = preferences.edit { putBoolean(LYRICS_OVER_ALBUM_ART, value) }
+
+    var roundAlbumCover: Boolean
+        get() = preferences.getBoolean(ROUND_ALBUM_COVER, true)
+        set(value) = preferences.edit { putBoolean(ROUND_ALBUM_COVER, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -713,6 +727,7 @@ const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
 const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
 const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"
 const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
+const val ROUND_ALBUM_COVER = "round_album_cover"
 const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
 const val SPLIT_MULTI_ARTISTS = "split_multi_artists"
 const val ARTIST_SEPARATORS = "artist_separators"

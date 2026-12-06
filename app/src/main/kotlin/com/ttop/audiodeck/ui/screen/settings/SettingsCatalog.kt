@@ -528,32 +528,28 @@ fun buildSettingsCategories(
                                     checked = snapshot.highlightSelectedItem
                                 )
                             )
-                            if (!snapshot.isTablet) {
-                                add(
-                                    SettingsItem.Slider(
-                                        key = BOTTOM_SHEET_CORNER_RADIUS,
-                                        iconRes = R.drawable.ic_rounded_corner_24dp,
-                                        title = context.getString(R.string.dialog_bottom_radius_title),
-                                        summary = context.getString(R.string.dialog_bottom_radius_summary),
-                                        value = snapshot.bottomSheetCornerRadius.coerceIn(0, 30),
-                                        min = 0,
-                                        max = 30,
-                                        actionButtonLabel = context.getString(R.string.check_radius)
-                                    )
-                                )
+                            val cornerRadiusKey = if (!snapshot.isTablet) {
+                                BOTTOM_SHEET_CORNER_RADIUS
                             } else {
-                                add(
-                                    SettingsItem.Slider(
-                                        key = BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE,
-                                        iconRes = R.drawable.ic_crop_square_24dp,
-                                        title = context.getString(R.string.dialog_bottom_radius_title),
-                                        summary = context.getString(R.string.dialog_bottom_radius_summary),
-                                        value = snapshot.bottomSheetCornerRadiusFoldable.coerceIn(0, 30),
-                                        min = 0,
-                                        max = 30
-                                    )
-                                )
+                                BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
                             }
+                            val cornerRadiusValue = (if (!snapshot.isTablet) {
+                                snapshot.bottomSheetCornerRadius
+                            } else {
+                                snapshot.bottomSheetCornerRadiusFoldable
+                            }).coerceIn(0, 30)
+                            add(
+                                SettingsItem.Action(
+                                    key = cornerRadiusKey,
+                                    iconRes = if (!snapshot.isTablet) {
+                                        R.drawable.ic_rounded_corner_24dp
+                                    } else {
+                                        R.drawable.ic_crop_square_24dp
+                                    },
+                                    title = context.getString(R.string.dialog_bottom_radius_title),
+                                    summary = "${context.getString(R.string.dialog_bottom_radius_summary)} • $cornerRadiusValue dp"
+                                )
+                            )
                         }
                     )
                 )
@@ -833,48 +829,36 @@ fun buildSettingsCategories(
                             )
                             if (!snapshot.isTablet) {
                                 add(
-                                    SettingsItem.Slider(
+                                    SettingsItem.Action(
                                         key = LyricsViewSettings.Key.SYNCED_FONT_SIZE,
                                         iconRes = R.drawable.ic_format_size_24dp,
                                         title = context.getString(R.string.synced_font_size_title),
-                                        summary = context.getString(R.string.synced_font_size_summary),
-                                        value = snapshot.syncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax),
-                                        min = lyricsFontMin,
-                                        max = lyricsFontMax
+                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.syncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.synced_font_size_summary)}"
                                     )
                                 )
                                 add(
-                                    SettingsItem.Slider(
+                                    SettingsItem.Action(
                                         key = LyricsViewSettings.Key.UNSYNCED_FONT_SIZE,
                                         iconRes = R.drawable.ic_text_fields_24dp,
                                         title = context.getString(R.string.unsynced_font_size_title),
-                                        summary = context.getString(R.string.unsynced_font_size_summary),
-                                        value = snapshot.unsyncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax),
-                                        min = lyricsFontMin,
-                                        max = lyricsFontMax
+                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.unsyncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.unsynced_font_size_summary)}"
                                     )
                                 )
                             } else {
                                 add(
-                                    SettingsItem.Slider(
+                                    SettingsItem.Action(
                                         key = LyricsViewSettings.Key.SYNCED_FONT_SIZE_FOLDABLE,
                                         iconRes = R.drawable.ic_text_increase_24dp,
                                         title = context.getString(R.string.synced_font_size_title),
-                                        summary = context.getString(R.string.synced_font_size_summary),
-                                        value = snapshot.syncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax),
-                                        min = lyricsFontMin,
-                                        max = lyricsFontMax
+                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.syncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.synced_font_size_summary)}"
                                     )
                                 )
                                 add(
-                                    SettingsItem.Slider(
+                                    SettingsItem.Action(
                                         key = LyricsViewSettings.Key.UNSYNCED_FONT_SIZE_FOLDABLE,
                                         iconRes = R.drawable.ic_format_align_left_24dp,
                                         title = context.getString(R.string.unsynced_font_size_title),
-                                        summary = context.getString(R.string.unsynced_font_size_summary),
-                                        value = snapshot.unsyncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax),
-                                        min = lyricsFontMin,
-                                        max = lyricsFontMax
+                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.unsyncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.unsynced_font_size_summary)}"
                                     )
                                 )
                             }

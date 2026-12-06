@@ -180,7 +180,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
         )
 
         LaunchedEffect(progressState) {
-            if (progressState.mayUpdateUI) {
+            if (progressState.mayUpdateUI && !sliderState.isDragging) {
                 sliderState.value = progressState.fraction
             }
         }

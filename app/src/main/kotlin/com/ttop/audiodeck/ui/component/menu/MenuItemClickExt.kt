@@ -183,6 +183,23 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
             true
         }
 
+        R.id.action_tag_editor -> {
+            if (size == 1) {
+                val tagEditorIntent =
+                    Intent(fragment.requireContext(), SongTagEditorActivity::class.java)
+                tagEditorIntent.putExtra(AbsTagEditorActivity.EXTRA_TARGET, EditTarget.song(first()))
+                fragment.startActivity(tagEditorIntent)
+            } else {
+                fragment.startActivity(
+                    com.ttop.audiodeck.ui.screen.tageditor.BatchTagEditorActivity.createIntent(
+                        fragment.requireContext(),
+                        this
+                    )
+                )
+            }
+            true
+        }
+
         R.id.action_share -> {
             fragment.startActivity(
                 fragment.requireContext()
