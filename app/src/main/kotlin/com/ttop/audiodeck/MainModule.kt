@@ -37,6 +37,8 @@ import com.ttop.audiodeck.data.remote.listenbrainz.ListenBrainzService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.musicbrainz.MusicBrainzService
 import com.ttop.audiodeck.data.remote.provideOkHttp
+import com.ttop.audiodeck.data.remote.youtube.InnerTubeService
+import com.ttop.audiodeck.data.remote.youtube.YouTubeService
 import com.ttop.audiodeck.playback.QueueStateHolder
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
@@ -60,6 +62,7 @@ import com.ttop.audiodeck.ui.screen.backup.BackupViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
+import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -75,6 +78,8 @@ val networkModule = module {
     single { ListenBrainzService(client = get()) }
     single { MusicBrainzService(client = get()) }
     single { LyricsDownloadService(client = get()) }
+    single { YouTubeService(client = get()) }
+    single { InnerTubeService(client = get()) }
     single { QueueStateHolder() }
 }
 
@@ -260,6 +265,14 @@ private val dataModule = module {
     single {
         RealAutoEqRepository(gitHubService = get(), autoEqDao = get())
     } bind AutoEqRepository::class
+
+    single {
+        MusicVideoRepository(
+            context = androidContext(),
+            youTubeService = get(),
+            innerTubeService = get()
+        )
+    }
 }
 
 private val viewModule = module {
@@ -355,6 +368,10 @@ private val viewModule = module {
 
     viewModel {
         OnboardViewModel(backupManager = get())
+    }
+
+    viewModel {
+        MusicVideoViewModel(repository = get())
     }
 }
 

@@ -59,7 +59,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -99,7 +98,9 @@ import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlin.math.roundToInt
@@ -772,12 +773,14 @@ fun SettingsBottomSearchBar(
     val haptic = LocalHapticFeedback.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    Surface(
+    UiEffectSurface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = colors.surface,
-        border = BorderStroke(2.dp, colors.primary),
-        tonalElevation = 0.dp
+        baseColor = colors.surface,
+        accentColor = colors.primary,
+        defaultBorder = BorderStroke(2.dp, colors.primary),
+        cornerRadiusHintDp = 28.dp,
+        useBackdrop = true
     ) {
         Row(
             modifier = Modifier
@@ -871,10 +874,15 @@ fun SettingsSingleChoiceBottomSheet(
         dragHandle = null,
         tonalElevation = 0.dp
     ) {
-        Surface(
+        ApplyDialogWindowUiEffect()
+
+        UiEffectSurface(
             modifier = Modifier.fillMaxWidth(),
-            color = colors.surface,
-            border = BorderStroke(4.dp, colors.primary),
+            baseColor = colors.surface,
+            accentColor = colors.primary,
+            defaultBorder = BorderStroke(4.dp, colors.primary),
+            cornerRadiusHintDp = 28.dp,
+            isBottomSheet = true,
             shape = RoundedCornerShape(
                 topStart = 28.dp,
                 topEnd = 28.dp,

@@ -129,6 +129,7 @@ import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewChangelog
 import com.ttop.audiodeck.ui.screen.whatsnew.whatsNewChangelogItems
+import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
@@ -719,11 +720,6 @@ private fun ControlsStepContent(
                             R.drawable.ic_play_circle_24dp
                         ),
                         GuideItem(
-                            R.string.crossfade_title,
-                            R.string.crossfade_summary,
-                            R.drawable.ic_speed_24dp
-                        ),
-                        GuideItem(
                             R.string.guide_item_lyrics_gesture_title,
                             R.string.guide_item_lyrics_gesture_desc,
                             R.drawable.ic_lyrics_outline_24dp
@@ -801,6 +797,28 @@ private fun ControlsStepContent(
                             R.string.guide_item_settings_search_title,
                             R.string.guide_item_settings_search_desc,
                             R.drawable.ic_tune_24dp
+                        ),
+                    )
+                )
+            )
+            add(
+                GuideSection(
+                    headerRes = R.string.guide_section_experimental,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_ui_effects_title,
+                            R.string.guide_item_ui_effects_desc,
+                            R.drawable.ic_auto_awesome_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_music_video_title,
+                            R.string.guide_item_music_video_desc,
+                            R.drawable.ic_music_video_24dp
+                        ),
+                        GuideItem(
+                            R.string.crossfade_title,
+                            R.string.guide_item_crossfade_desc,
+                            R.drawable.ic_instant_mix_24dp
                         ),
                     )
                 )
@@ -999,6 +1017,7 @@ private fun ConfigurationStepContent(
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
     val useCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
+    val enableExperimental by preferences.observeKeyAsState(ENABLE_EXPERIMENTAL, false)
     val libraryCategoriesRaw by preferences.observeKeyAsState(LIBRARY_CATEGORIES, "")
     val homeScreenEnabled = remember(libraryCategoriesRaw) { Preferences.isHomeScreenEnabled }
     val initialBackupDirectory = remember(preferences) {
@@ -1196,13 +1215,44 @@ private fun ConfigurationStepContent(
 
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) }
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 1).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 1).shape
+                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
+                )
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.enable_experimental_title),
+                summary = stringResource(R.string.enable_experimental_summary),
+                checked = enableExperimental,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    } else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, newValue) }
+                },
+                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
                 )
             )
         }

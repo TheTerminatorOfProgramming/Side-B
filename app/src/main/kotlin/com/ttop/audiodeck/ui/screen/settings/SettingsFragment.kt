@@ -81,9 +81,11 @@ import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
+import com.ttop.audiodeck.ui.screen.video.YouTubeApiKeyDialogFragment
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
@@ -291,6 +293,10 @@ class SettingsFragment : AbsMainActivityFragment() {
             LISTENBRAINZ_LOGIN -> {
                 ScrobblingServiceLoginFragment.create(ScrobblingService.ListenBrainz)
                     .show(childFragmentManager, "LISTENBRAINZ_LOGIN")
+            }
+            YOUTUBE_API_KEY -> {
+                YouTubeApiKeyDialogFragment()
+                    .show(childFragmentManager, "YOUTUBE_API_KEY")
             }
             KEY_BACKUP_AND_RESTORE -> {
                 startActivity(Intent(requireContext(), BackupActivity::class.java))

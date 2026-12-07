@@ -533,6 +533,7 @@ fun SearchScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .padding(bottom = with(density) { navBottomPx.toDp() })
                 ) {
                     AndroidView(
                         factory = { ctx ->

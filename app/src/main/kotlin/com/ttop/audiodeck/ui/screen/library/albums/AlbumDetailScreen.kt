@@ -24,11 +24,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -44,7 +42,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,13 +66,17 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.ui.component.compose.DetailListTopBar
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
+import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
 import com.ttop.audiodeck.ui.component.compose.MediaDetailAlbumCard
 import com.ttop.audiodeck.ui.component.compose.MediaDetailHeroHeader
 import com.ttop.audiodeck.ui.component.compose.MediaDetailSectionHeader
 import com.ttop.audiodeck.ui.component.compose.MediaDetailSongRow
 import com.ttop.audiodeck.ui.component.compose.MediaDetailWikiSection
+import com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance
+import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.shouldUseSplitTabletHeader
+import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 
 @Composable
 fun AlbumDetailScreen(
@@ -113,9 +115,6 @@ fun AlbumDetailScreen(
 
     val useSplitHeader = shouldUseSplitTabletHeader(isTablet, isEmbedded)
     val listState = rememberLazyListState()
-    val showCollapsedTitle by remember(useSplitHeader) {
-        derivedStateOf { !useSplitHeader && listState.firstVisibleItemIndex > 0 }
-    }
 
     val songs = album.songs
     var selectedSongIds by remember { mutableStateOf(emptySet<Long>()) }
@@ -131,10 +130,8 @@ fun AlbumDetailScreen(
         selectedSongIds = emptySet()
     }
 
-    val navBarBottom = if (isEmbedded) 0.dp else {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    }
-    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 16.dp
+    val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
+    val effectiveBottomPadding = bottomClearance + 88.dp
 
     val albumArtistName = if (!album.albumArtistName.isNullOrEmpty()) {
         album.albumArtistName
@@ -160,40 +157,20 @@ fun AlbumDetailScreen(
             WindowInsets(0, 0, 0, 0)
         } else {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-        },
-        topBar = {
-            DetailListTopBar(
-                title = album.name,
-                showCollapsedTitle = showCollapsedTitle,
-                isEmbedded = isEmbedded,
-                selectedCount = selectedSongIds.size,
-                allSelected = songs.isNotEmpty() && selectedSongIds.size >= songs.size,
-                surfaceColor = surfaceColor,
-                primaryColor = primaryColor,
-                onNavigateUp = onNavigateUp,
-                onClearSelection = { selectedSongIds = emptySet() },
-                onToggleSelectAll = {
-                    selectedSongIds = if (selectedSongIds.size >= songs.size) {
-                        emptySet()
-                    } else {
-                        songs.mapTo(LinkedHashSet(songs.size)) { it.id }
-                    }
-                },
-                onSelectionOverflowClick = {
-                    val selected = songs.filter { it.id in selectedSongIds }
-                    if (selected.isNotEmpty()) {
-                        onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
-                    }
-                },
-                onOverflowClick = onOverflowClick
-            )
         }
     ) { innerPadding ->
+        val backdropState = rememberUiEffectBackdropState()
+        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
+            ) {
             if (isLoading) {
                 CircularProgressIndicator(
                     color = primaryColor,
@@ -342,6 +319,34 @@ fun AlbumDetailScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+            }
+
+            DetailFloatingBottomControls(
+                isEmbedded = isEmbedded,
+                selectedCount = selectedSongIds.size,
+                allSelected = songs.isNotEmpty() && selectedSongIds.size >= songs.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                bottomClearance = bottomClearance,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedSongIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedSongIds = if (selectedSongIds.size >= songs.size) {
+                        emptySet()
+                    } else {
+                        songs.mapTo(LinkedHashSet(songs.size)) { it.id }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = songs.filter { it.id in selectedSongIds }
+                    if (selected.isNotEmpty()) {
+                        onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
+                    }
+                },
+                onOverflowClick = onOverflowClick,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
         }
     }
 }

@@ -23,3 +23,8 @@
 
 # Prevent R8 from merging Glance widget classes and mixing their IDs
 -keepnames class com.ttop.audiodeck.core.appwidgets.widget.**
+
+# Preserve @JavascriptInterface methods for the embedded YouTube IFrame Player bridge
+-keepclassmembers class com.ttop.audiodeck.ui.screen.video.AudioDeckYouTubeBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}

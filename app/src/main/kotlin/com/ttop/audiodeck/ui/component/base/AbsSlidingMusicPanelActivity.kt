@@ -115,9 +115,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.constraintlayout.widget.ConstraintSet
 import com.ttop.audiodeck.core.model.player.SideQueuePosition
+import com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
+import com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
+import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NAVIGATION_RAIL_GRAVITY
@@ -128,6 +131,7 @@ import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
 import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
 import com.ttop.audiodeck.util.SIDE_QUEUE_POSITION
+import com.ttop.audiodeck.util.UI_EFFECT
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import kotlinx.coroutines.flow.combine
@@ -1030,6 +1034,15 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 updateSlidingPanelBackground()
                 if (!isHiddenByDestination) {
                     hideBottomSheet(shouldHideBottomSheet())
+                }
+            }
+
+            UI_EFFECT,
+            ENABLE_EXPERIMENTAL -> {
+                val effect = Preferences.uiEffect
+                when (val nav = navigationView) {
+                    is TintedBottomNavigationView -> nav.applyUiEffect(effect)
+                    is TintedNavigationRailView -> nav.applyUiEffect(effect)
                 }
             }
         }

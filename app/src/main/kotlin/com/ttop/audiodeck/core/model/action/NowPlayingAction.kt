@@ -84,4 +84,8 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_dashboard_24dp,
         titleRes = R.string.dashboard_title
     ),
+    MusicVideo(
+        iconRes = R.drawable.ic_music_video_24dp,
+        titleRes = R.string.action_music_video
+    ),
 }

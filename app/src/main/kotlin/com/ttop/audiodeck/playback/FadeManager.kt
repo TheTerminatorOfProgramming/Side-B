@@ -77,7 +77,7 @@ class FadeManager(
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
-                if (Preferences.enableExperimentalSettings && Preferences.enablePauseFade && (wasPaused || isFading)) {
+                if (Preferences.enablePauseFade && (wasPaused || isFading)) {
                     player.volume = 0f
                     triggerPauseFadeIn()
                 } else if (isFading) {
@@ -95,7 +95,7 @@ class FadeManager(
     }
 
     fun prepareFadeInBeforePlay() {
-        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) return
+        if (!Preferences.enablePauseFade) return
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
         fadeInJob = null
@@ -105,7 +105,7 @@ class FadeManager(
     }
 
     fun triggerPauseFadeIn() {
-        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) {
+        if (!Preferences.enablePauseFade) {
             cancelFadesAndRestoreVolume()
             return
         }
@@ -136,7 +136,7 @@ class FadeManager(
     }
 
     fun fadeAndPause(onComplete: () -> Unit) {
-        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) {
+        if (!Preferences.enablePauseFade) {
             onComplete()
             return
         }

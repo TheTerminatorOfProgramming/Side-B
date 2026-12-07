@@ -17,6 +17,7 @@ data class ChangelogItem(
     val title: String,
     val description: String,
     val category: ChangeCategory,
+    val isExperimental: Boolean = false,
 )
 
 data class ChangelogRelease(
@@ -30,11 +31,34 @@ object WhatsNewChangelog {
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
             versionName = "3.2.0",
-            subtitle = "Full Jetpack Compose overhaul, new player styles, and 4-way queue docking",
+            subtitle = "Full Jetpack Compose redesign, new player styles, 4-way queue docking, and experimental UI effects & music videos",
             items = listOf(
                 ChangelogItem(
-                    title = "Compose Now Playing & New Player Styles",
-                    description = "Rebuilt the Now Playing screen and Miniplayer in Jetpack Compose with new Bento, Dock, and Fade styles alongside Card and Classic, plus unified portrait and landscape layouts.",
+                    title = "Full Jetpack Compose Redesign & New Player Styles",
+                    description = "Rebuilt Now Playing, Miniplayer, Library tabs, Search, and Detail screens in Jetpack Compose with new Bento, Dock, and Fade styles alongside Card and Classic, plus unified portrait and landscape layouts.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "UI Effects (Frosted & Liquid Glass)",
+                    description = "Choose from Frosted Glass, Liquid Glass, Ambient Glow, Soft Depth, and Brushed Metal in Experimental settings—featuring real-time backdrop blur and refraction across players, miniplayer, navigation bars, floating controls, menus, and bottom sheets.",
+                    category = ChangeCategory.NEW,
+                    isExperimental = true,
+                ),
+                ChangelogItem(
+                    title = "In-App Music Videos",
+                    description = "Watch matching YouTube music videos directly inside the Now Playing screen from the player menu, with match switching, video caching, and source options in Experimental settings.",
+                    category = ChangeCategory.NEW,
+                    isExperimental = true,
+                ),
+                ChangelogItem(
+                    title = "Audio Crossfade",
+                    description = "Smoothly fade between consecutive tracks with a configurable 1–10 second duration in Experimental settings.",
+                    category = ChangeCategory.NEW,
+                    isExperimental = true,
+                ),
+                ChangelogItem(
+                    title = "One-Handed Bottom Controls & Unified Menus",
+                    description = "Moved detail screen navigation to floating bottom-left Back and bottom-right Menu buttons, aligned the library quick-menu button to the bottom right so it stays visible while scrolling, and unified bottom-sheet menu colors across the app.",
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
@@ -73,8 +97,8 @@ object WhatsNewChangelog {
                     category = ChangeCategory.IMPROVED,
                 ),
                 ChangelogItem(
-                    title = "Player Theme, Queue State & URI Fixes",
-                    description = "Fixed App Theme color scheme cache invalidation, saved Queue Position selection state, cover lyrics overlay alignment, and external audio file URI playback handling.",
+                    title = "Player Theme, Layout & URI Fixes",
+                    description = "Fixed App Theme color scheme cache invalidation, saved Queue Position selection state, vertical centering of the alphabet index bar, cover lyrics overlay alignment, and external audio file URI playback handling.",
                     category = ChangeCategory.FIXED,
                 ),
             ),

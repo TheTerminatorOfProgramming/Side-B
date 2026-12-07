@@ -12,6 +12,12 @@
 		android:icon="@drawable/ic_dashboard_24dp"
 		app:showAsAction="never"/>
 	<item
+		android:id="@+id/action_music_video"
+		android:title="@string/action_music_video"
+		android:icon="@drawable/ic_music_video_24dp"
+		android:checkable="true"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_favorite"
 		android:title="@string/action_add_to_favorites"
 		android:icon="@drawable/ic_favorite_outline_24dp"

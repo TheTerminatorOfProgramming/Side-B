@@ -56,9 +56,12 @@ import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
 import com.ttop.audiodeck.util.HIGHLIGHT_SELECTED_ITEM
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
+import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.MUSIC_VIDEO_PROVIDER
+import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
@@ -74,7 +77,9 @@ import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
+import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.UI_EFFECT
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_APP_BROWSER
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
@@ -264,6 +269,8 @@ data class SettingsSnapshot(
     val lastfmNowPlayingEnabled: Boolean,
     val listenBrainzScrobblingEnabled: Boolean,
     val listenBrainzNowPlayingEnabled: Boolean,
+    val musicVideoProvider: String,
+    val youtubeApiKeyConfigured: Boolean,
     val rotationLock: String,
     val navigationRailGravity: Boolean,
     val useAppBrowser: Boolean,
@@ -271,6 +278,7 @@ data class SettingsSnapshot(
     val compactSearchLayout: Boolean,
     val useCustomFont: Boolean,
     val enableExperimental: Boolean,
+    val uiEffect: String,
     val enableCrossfade: Boolean,
     val crossfadeDurationSeconds: Int,
     val updateSearchMode: String,
@@ -363,6 +371,15 @@ fun readSettingsSnapshot(
         lastfmNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LASTFM_NOW_PLAYING_ENABLED_KEY, false),
         listenBrainzScrobblingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY, false),
         listenBrainzNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false),
+        musicVideoProvider = if (BuildConfig.ENABLE_INNERTUBE) {
+            MusicVideoProvider.fromPrefValue(
+                preferences.getString(MUSIC_VIDEO_PROVIDER, null),
+                default = MusicVideoProvider.InnerTube
+            ).prefValue
+        } else {
+            MusicVideoProvider.Official.prefValue
+        },
+        youtubeApiKeyConfigured = preferences.getString(YOUTUBE_API_KEY, "").orEmpty().isNotBlank(),
         rotationLock = preferences.getString(ROTATION_LOCK, "unspecified") ?: "unspecified",
         navigationRailGravity = Preferences.navigationRailGravity,
         useAppBrowser = preferences.getBoolean(USE_APP_BROWSER, true),
@@ -370,6 +387,7 @@ fun readSettingsSnapshot(
         compactSearchLayout = preferences.getBoolean(COMPACT_SEARCH_LAYOUT, false),
         useCustomFont = preferences.getBoolean(USE_CUSTOM_FONT, false),
         enableExperimental = preferences.getBoolean(ENABLE_EXPERIMENTAL, false),
+        uiEffect = UiEffect.fromPrefValue(preferences.getString(UI_EFFECT, UiEffect.None.prefValue)).prefValue,
         enableCrossfade = preferences.getBoolean(ENABLE_CROSSFADE, false),
         crossfadeDurationSeconds = crossfadeSeconds,
         updateSearchMode = preferences.getString(NetworkFeature.UPDATE_SEARCH_MODE_KEY, "never") ?: "never",
@@ -939,72 +957,90 @@ fun buildSettingsCategories(
                     SettingsSectionSpec(
                         id = "section_network",
                         title = context.getString(R.string.network_title),
-                        items = listOf(
-                            SettingsItem.Switch(
-                                key = NetworkFeature.ALLOW_ONLINE_ALBUM_COVERS_KEY,
-                                iconRes = R.drawable.ic_album_24dp,
-                                title = context.getString(R.string.online_album_covers_title),
-                                summary = context.getString(R.string.online_album_covers_summary),
-                                checked = snapshot.allowOnlineAlbumCovers
-                            ),
-                            SettingsItem.Switch(
-                                key = NetworkFeature.ALLOW_ONLINE_ARTIST_IMAGES_KEY,
-                                iconRes = R.drawable.ic_artist_24dp,
-                                title = context.getString(R.string.online_artist_images_title),
-                                summary = context.getString(R.string.online_artist_images_summary),
-                                checked = snapshot.allowOnlineArtistImages
-                            ),
-                            SettingsItem.Choice(
-                                key = PREFERRED_IMAGE_SIZE,
-                                iconRes = R.drawable.ic_photo_size_select_large_24dp,
-                                title = context.getString(R.string.preferred_image_size_title),
-                                dialogTitle = context.getString(R.string.preferred_image_size_title),
-                                summary = selectedLabel(imageSizeOptions, snapshot.preferredImageSize),
-                                selectedValue = snapshot.preferredImageSize,
-                                options = imageSizeOptions,
-                                enabled = snapshot.allowOnlineAlbumCovers || snapshot.allowOnlineArtistImages
-                            ),
-                            SettingsItem.Action(
-                                key = LASTFM_LOGIN,
-                                iconRes = R.drawable.ic_person_24dp,
-                                title = context.getString(R.string.lastfm_login_title),
-                                summary = context.getString(R.string.lastfm_login_summary)
-                            ),
-                            SettingsItem.Switch(
-                                key = NetworkFeature.LASTFM_SCROBBLING_ENABLED_KEY,
-                                iconRes = R.drawable.ic_radio_24dp,
-                                title = context.getString(R.string.lastfm_scrobbling_title),
-                                summary = context.getString(R.string.lastfm_scrobbling_summary),
-                                checked = snapshot.lastfmScrobblingEnabled
-                            ),
-                            SettingsItem.Switch(
-                                key = NetworkFeature.LASTFM_NOW_PLAYING_ENABLED_KEY,
-                                iconRes = R.drawable.ic_podcasts_24dp,
-                                title = context.getString(R.string.lastfm_now_playing_title),
-                                summary = context.getString(R.string.lastfm_now_playing_summary),
-                                checked = snapshot.lastfmNowPlayingEnabled
-                            ),
-                            SettingsItem.Action(
-                                key = LISTENBRAINZ_LOGIN,
-                                iconRes = R.drawable.ic_account_circle_24dp,
-                                title = context.getString(R.string.listenbrainz_login_title),
-                                summary = context.getString(R.string.listenbrainz_login_summary)
-                            ),
-                            SettingsItem.Switch(
-                                key = NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY,
-                                iconRes = R.drawable.ic_hub_24dp,
-                                title = context.getString(R.string.listenbrainz_scrobbling_title),
-                                summary = context.getString(R.string.listenbrainz_scrobbling_summary),
-                                checked = snapshot.listenBrainzScrobblingEnabled
-                            ),
-                            SettingsItem.Switch(
-                                key = NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY,
-                                iconRes = R.drawable.ic_sensors_24dp,
-                                title = context.getString(R.string.listenbrainz_now_playing_title),
-                                summary = context.getString(R.string.listenbrainz_now_playing_summary),
-                                checked = snapshot.listenBrainzNowPlayingEnabled
+                        items = buildList {
+                            add(
+                                SettingsItem.Switch(
+                                    key = NetworkFeature.ALLOW_ONLINE_ALBUM_COVERS_KEY,
+                                    iconRes = R.drawable.ic_album_24dp,
+                                    title = context.getString(R.string.online_album_covers_title),
+                                    summary = context.getString(R.string.online_album_covers_summary),
+                                    checked = snapshot.allowOnlineAlbumCovers
+                                )
                             )
-                        )
+                            add(
+                                SettingsItem.Switch(
+                                    key = NetworkFeature.ALLOW_ONLINE_ARTIST_IMAGES_KEY,
+                                    iconRes = R.drawable.ic_artist_24dp,
+                                    title = context.getString(R.string.online_artist_images_title),
+                                    summary = context.getString(R.string.online_artist_images_summary),
+                                    checked = snapshot.allowOnlineArtistImages
+                                )
+                            )
+                            add(
+                                SettingsItem.Choice(
+                                    key = PREFERRED_IMAGE_SIZE,
+                                    iconRes = R.drawable.ic_photo_size_select_large_24dp,
+                                    title = context.getString(R.string.preferred_image_size_title),
+                                    dialogTitle = context.getString(R.string.preferred_image_size_title),
+                                    summary = selectedLabel(imageSizeOptions, snapshot.preferredImageSize),
+                                    selectedValue = snapshot.preferredImageSize,
+                                    options = imageSizeOptions,
+                                    enabled = snapshot.allowOnlineAlbumCovers || snapshot.allowOnlineArtistImages
+                                )
+                            )
+                            add(
+                                SettingsItem.Action(
+                                    key = LASTFM_LOGIN,
+                                    iconRes = R.drawable.ic_person_24dp,
+                                    title = context.getString(R.string.lastfm_login_title),
+                                    summary = context.getString(R.string.lastfm_login_summary)
+                                )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = NetworkFeature.LASTFM_SCROBBLING_ENABLED_KEY,
+                                    iconRes = R.drawable.ic_radio_24dp,
+                                    title = context.getString(R.string.lastfm_scrobbling_title),
+                                    summary = context.getString(R.string.lastfm_scrobbling_summary),
+                                    checked = snapshot.lastfmScrobblingEnabled
+                                )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = NetworkFeature.LASTFM_NOW_PLAYING_ENABLED_KEY,
+                                    iconRes = R.drawable.ic_podcasts_24dp,
+                                    title = context.getString(R.string.lastfm_now_playing_title),
+                                    summary = context.getString(R.string.lastfm_now_playing_summary),
+                                    checked = snapshot.lastfmNowPlayingEnabled
+                                )
+                            )
+                            add(
+                                SettingsItem.Action(
+                                    key = LISTENBRAINZ_LOGIN,
+                                    iconRes = R.drawable.ic_account_circle_24dp,
+                                    title = context.getString(R.string.listenbrainz_login_title),
+                                    summary = context.getString(R.string.listenbrainz_login_summary)
+                                )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY,
+                                    iconRes = R.drawable.ic_hub_24dp,
+                                    title = context.getString(R.string.listenbrainz_scrobbling_title),
+                                    summary = context.getString(R.string.listenbrainz_scrobbling_summary),
+                                    checked = snapshot.listenBrainzScrobblingEnabled
+                                )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY,
+                                    iconRes = R.drawable.ic_sensors_24dp,
+                                    title = context.getString(R.string.listenbrainz_now_playing_title),
+                                    summary = context.getString(R.string.listenbrainz_now_playing_summary),
+                                    checked = snapshot.listenBrainzNowPlayingEnabled
+                                )
+                            )
+                        }
                     )
                 )
             )
@@ -1098,6 +1134,42 @@ fun buildSettingsCategories(
 
         // 8. Experimental
         if (snapshot.enableExperimental) {
+            val uiEffectOptions = listOf(
+                SettingsChoiceOption(
+                    context.getString(R.string.ui_effect_none),
+                    UiEffect.None.prefValue
+                ),
+                SettingsChoiceOption(
+                    context.getString(R.string.ui_effect_frosted_glass),
+                    UiEffect.FrostedGlass.prefValue
+                ),
+                SettingsChoiceOption(
+                    context.getString(R.string.ui_effect_liquid_glass),
+                    UiEffect.LiquidGlass.prefValue
+                ),
+                SettingsChoiceOption(
+                    context.getString(R.string.ui_effect_ambient_glow),
+                    UiEffect.AmbientGlow.prefValue
+                ),
+                SettingsChoiceOption(
+                    context.getString(R.string.ui_effect_soft_depth),
+                    UiEffect.SoftDepth.prefValue
+                ),
+                SettingsChoiceOption(
+                    context.getString(R.string.ui_effect_brushed_metal),
+                    UiEffect.BrushedMetal.prefValue
+                )
+            )
+            val musicVideoProviderOptions = listOf(
+                SettingsChoiceOption(
+                    context.getString(R.string.music_video_provider_official),
+                    MusicVideoProvider.Official.prefValue
+                ),
+                SettingsChoiceOption(
+                    context.getString(R.string.music_video_provider_innertube),
+                    MusicVideoProvider.InnerTube.prefValue
+                )
+            )
             add(
                 SettingsCategorySpec(
                     id = SettingsCategoryId.EXPERIMENTAL,
@@ -1109,6 +1181,17 @@ fun buildSettingsCategories(
                             title = context.getString(R.string.experimental_title),
                             summary = context.getString(R.string.experimental_summary),
                             items = buildList {
+                                add(
+                                    SettingsItem.Choice(
+                                        key = UI_EFFECT,
+                                        iconRes = R.drawable.ic_auto_awesome_24dp,
+                                        title = context.getString(R.string.ui_effect_title),
+                                        dialogTitle = context.getString(R.string.ui_effect_title),
+                                        summary = selectedLabel(uiEffectOptions, snapshot.uiEffect),
+                                        selectedValue = snapshot.uiEffect,
+                                        options = uiEffectOptions
+                                    )
+                                )
                                 add(
                                     SettingsItem.Switch(
                                         key = ENABLE_CROSSFADE,
@@ -1129,6 +1212,38 @@ fun buildSettingsCategories(
                                             min = 1,
                                             max = 10,
                                             valueSuffix = " s"
+                                        )
+                                    )
+                                }
+                                if (BuildConfig.ENABLE_INNERTUBE) {
+                                    add(
+                                        SettingsItem.Choice(
+                                            key = MUSIC_VIDEO_PROVIDER,
+                                            iconRes = R.drawable.ic_music_video_24dp,
+                                            title = context.getString(R.string.music_video_provider_title),
+                                            dialogTitle = context.getString(R.string.music_video_provider_title),
+                                            summary = selectedLabel(musicVideoProviderOptions, snapshot.musicVideoProvider),
+                                            selectedValue = snapshot.musicVideoProvider,
+                                            options = musicVideoProviderOptions
+                                        )
+                                    )
+                                }
+                                val isInnerTubeSelected = BuildConfig.ENABLE_INNERTUBE &&
+                                    snapshot.musicVideoProvider == MusicVideoProvider.InnerTube.prefValue
+                                if (!isInnerTubeSelected) {
+                                    add(
+                                        SettingsItem.Action(
+                                            key = YOUTUBE_API_KEY,
+                                            iconRes = R.drawable.ic_tune_24dp,
+                                            title = context.getString(R.string.youtube_api_key_title),
+                                            summary = when {
+                                                snapshot.youtubeApiKeyConfigured ->
+                                                    context.getString(R.string.youtube_api_key_summary_custom)
+                                                BuildConfig.YOUTUBE_API_KEY.isNotBlank() ->
+                                                    context.getString(R.string.youtube_api_key_summary_builtin)
+                                                else ->
+                                                    context.getString(R.string.youtube_api_key_summary_unset)
+                                            }
                                         )
                                     )
                                 }

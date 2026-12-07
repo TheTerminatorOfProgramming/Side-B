@@ -21,10 +21,8 @@ import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.compose.BackHandler
 import androidx.annotation.MenuRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -33,7 +31,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -61,7 +58,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,12 +66,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -224,128 +219,184 @@ internal fun AbsMainActivityFragment.showDetailArtistsSelectionMenu(
 internal fun AbsMainActivityFragment.showDetailOverflowMenu(
     @MenuRes menuRes: Int,
     onPrepareMenu: ((Menu) -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
     onMenuItemSelected: (MenuItem) -> Boolean
 ) {
     MenuBottomSheetDialog.show(
         fragmentManager = requireActivity().supportFragmentManager,
         menuRes = menuRes,
         onPrepareMenu = { menu ->
-            menu.findItem(R.id.action_search)?.isVisible = false
+            menu.findItem(R.id.action_search)?.isVisible = onSearchClick != null
             onPrepareMenu?.invoke(menu)
         },
-        onMenuItemSelected = onMenuItemSelected
+        onMenuItemSelected = { item ->
+            if (item.itemId == R.id.action_search && onSearchClick != null) {
+                onSearchClick()
+                true
+            } else {
+                onMenuItemSelected(item)
+            }
+        }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailListTopBar(
-    title: String,
-    showCollapsedTitle: Boolean,
+fun rememberDetailBottomClearance(
+    isEmbedded: Boolean,
+    miniPlayerBottomPadding: Dp = 0.dp
+): Dp {
+    val navBarBottom = if (isEmbedded) {
+        0.dp
+    } else {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    }
+    val animatedMiniPlayerPadding by animateDpAsState(
+        targetValue = if (isEmbedded) 0.dp else miniPlayerBottomPadding,
+        label = "detail_bottom_mini_player_padding"
+    )
+    return if (isEmbedded) 0.dp else navBarBottom + animatedMiniPlayerPadding
+}
+
+@Composable
+fun DetailFloatingBottomControls(
     isEmbedded: Boolean,
     selectedCount: Int,
     allSelected: Boolean,
     surfaceColor: Color,
     primaryColor: Color,
+    bottomClearance: Dp = 0.dp,
     onNavigateUp: () -> Unit,
     onClearSelection: () -> Unit,
     onToggleSelectAll: () -> Unit,
     onSelectionOverflowClick: () -> Unit,
-    onSearchClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null,
-    extraActions: (@Composable RowScope.() -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val inSelectionMode = selectedCount > 0
-    TopAppBar(
-        windowInsets = if (isEmbedded) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = surfaceColor,
-            scrolledContainerColor = surfaceColor,
-            navigationIconContentColor = primaryColor,
-            titleContentColor = primaryColor,
-            actionIconContentColor = primaryColor
-        ),
-        navigationIcon = {
-            if (inSelectionMode) {
-                IconButton(onClick = onClearSelection) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close_24dp),
-                        contentDescription = stringResource(android.R.string.cancel)
-                    )
-                }
-            } else if (!isEmbedded) {
-                IconButton(onClick = onNavigateUp) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_back_24dp),
-                        contentDescription = null
-                    )
-                }
-            }
-        },
-        title = {
-            if (inSelectionMode) {
-                Text(
-                    text = selectedCount.toString(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = bottomClearance + 16.dp
+            )
+    ) {
+        if (inSelectionMode) {
+            UiEffectFloatingButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onClearSelection()
+                },
+                primaryColor = primaryColor,
+                surfaceColor = surfaceColor,
+                modifier = Modifier.align(Alignment.BottomStart)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_close_24dp),
+                    contentDescription = stringResource(android.R.string.cancel)
                 )
+            }
+
+            val uiEffect = com.ttop.audiodeck.ui.theme.LocalUiEffect.current
+            val pillBaseColor = if (uiEffect.isEnabled && uiEffect != com.ttop.audiodeck.core.model.theme.UiEffect.AmbientGlow) {
+                surfaceColor
             } else {
-                AnimatedVisibility(
-                    visible = showCollapsedTitle && title.isNotBlank(),
-                    enter = fadeIn(),
-                    exit = fadeOut()
+                primaryColor
+            }
+            val pillContentColor = if (pillBaseColor == surfaceColor) primaryColor else surfaceColor
+            UiEffectSurface(
+                shape = CircleShape,
+                baseColor = pillBaseColor,
+                accentColor = primaryColor,
+                shadowElevation = 6.dp,
+                cornerRadiusHintDp = 24.dp,
+                useBackdrop = true,
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp)
                 ) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
+                        text = selectedCount.toString(),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                        color = pillContentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onToggleSelectAll()
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_select_all_24dp),
+                            contentDescription = if (allSelected) {
+                                stringResource(android.R.string.cancel)
+                            } else {
+                                stringResource(R.string.select_all_title)
+                            },
+                            tint = pillContentColor
+                        )
+                    }
                 }
             }
-        },
-        actions = {
-            if (inSelectionMode) {
-                IconButton(onClick = onToggleSelectAll) {
+
+            UiEffectFloatingButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onSelectionOverflowClick()
+                },
+                primaryColor = primaryColor,
+                surfaceColor = surfaceColor,
+                modifier = Modifier.align(Alignment.BottomEnd)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert_24dp),
+                    contentDescription = stringResource(R.string.menu_label)
+                )
+            }
+        } else {
+            if (!isEmbedded) {
+                UiEffectFloatingButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onNavigateUp()
+                    },
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor,
+                    modifier = Modifier.align(Alignment.BottomStart)
+                ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_select_all_24dp),
-                        contentDescription = if (allSelected) {
-                            stringResource(android.R.string.cancel)
-                        } else {
-                            stringResource(R.string.select_all_title)
-                        }
+                        painter = painterResource(R.drawable.ic_back_24dp),
+                        contentDescription = stringResource(R.string.back_action)
                     )
                 }
-                IconButton(onClick = onSelectionOverflowClick) {
+            }
+
+            if (onOverflowClick != null) {
+                UiEffectFloatingButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onOverflowClick()
+                    },
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor,
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert_24dp),
-                        contentDescription = null
+                        contentDescription = stringResource(R.string.menu_label)
                     )
-                }
-            } else {
-                extraActions?.invoke(this)
-                if (onSearchClick != null) {
-                    IconButton(onClick = onSearchClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search_24dp),
-                            contentDescription = stringResource(R.string.search_label)
-                        )
-                    }
-                }
-                if (onOverflowClick != null) {
-                    IconButton(onClick = onOverflowClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_more_vert_24dp),
-                            contentDescription = null
-                        )
-                    }
                 }
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -468,18 +519,15 @@ fun DetailSongListScreen(
     onSongClick: (index: Int, song: Song) -> Unit,
     onSongMenuClick: (index: Int, song: Song) -> Unit,
     onSelectionMenuClick: (selectedSongs: List<Song>, clearSelection: () -> Unit) -> Unit,
-    onSearchClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val surfaceColor = Color(context.surfaceColor())
     val primaryColor = Color(context.primaryColor())
+    val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
 
     val listState = rememberLazyListState()
-    val showCollapsedTitle by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 }
-    }
 
     var selectedSongIds by remember { mutableStateOf(emptySet<Long>()) }
     LaunchedEffect(songs) {
@@ -494,11 +542,6 @@ fun DetailSongListScreen(
         selectedSongIds = emptySet()
     }
 
-    val navBarBottom = if (isEmbedded) 0.dp else {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    }
-    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 12.dp
-
     Scaffold(
         containerColor = surfaceColor,
         contentWindowInsets = if (isEmbedded) {
@@ -509,38 +552,12 @@ fun DetailSongListScreen(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = miniPlayerBottomPadding)
-            )
-        },
-        topBar = {
-            DetailListTopBar(
-                title = title,
-                showCollapsedTitle = showCollapsedTitle,
-                isEmbedded = isEmbedded,
-                selectedCount = selectedSongIds.size,
-                allSelected = songs.isNotEmpty() && selectedSongIds.size >= songs.size,
-                surfaceColor = surfaceColor,
-                primaryColor = primaryColor,
-                onNavigateUp = onNavigateUp,
-                onClearSelection = { selectedSongIds = emptySet() },
-                onToggleSelectAll = {
-                    selectedSongIds = if (selectedSongIds.size >= songs.size) {
-                        emptySet()
-                    } else {
-                        songs.mapTo(LinkedHashSet(songs.size)) { it.id }
-                    }
-                },
-                onSelectionOverflowClick = {
-                    val selected = songs.filter { it.id in selectedSongIds }
-                    if (selected.isNotEmpty()) {
-                        onSelectionMenuClick(selected) { selectedSongIds = emptySet() }
-                    }
-                },
-                onSearchClick = onSearchClick,
-                onOverflowClick = onOverflowClick
+                modifier = Modifier.padding(bottom = bottomClearance + 80.dp)
             )
         }
     ) { innerPadding ->
+        val backdropState = rememberUiEffectBackdropState()
+        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -548,8 +565,10 @@ fun DetailSongListScreen(
         ) {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = effectiveBottomPadding),
-                modifier = Modifier.fillMaxSize()
+                contentPadding = PaddingValues(top = 8.dp, bottom = bottomClearance + 88.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
             ) {
                 item(key = "detail_header") {
                     DetailListHeader(
@@ -624,6 +643,33 @@ fun DetailSongListScreen(
                         .padding(horizontal = 24.dp)
                 )
             }
+
+            DetailFloatingBottomControls(
+                isEmbedded = isEmbedded,
+                selectedCount = selectedSongIds.size,
+                allSelected = songs.isNotEmpty() && selectedSongIds.size >= songs.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                bottomClearance = bottomClearance,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedSongIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedSongIds = if (selectedSongIds.size >= songs.size) {
+                        emptySet()
+                    } else {
+                        songs.mapTo(LinkedHashSet(songs.size)) { it.id }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = songs.filter { it.id in selectedSongIds }
+                    if (selected.isNotEmpty()) {
+                        onSelectionMenuClick(selected) { selectedSongIds = emptySet() }
+                    }
+                },
+                onOverflowClick = onOverflowClick,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
         }
     }
 }
@@ -768,18 +814,18 @@ fun DetailAlbumGridScreen(
     onAlbumClick: (Album) -> Unit,
     onAlbumMenuClick: (Album) -> Unit,
     onSelectionMenuClick: (selectedAlbums: List<Album>, clearSelection: () -> Unit) -> Unit,
-    onSearchClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val surfaceColor = Color(context.surfaceColor())
     val primaryColor = Color(context.primaryColor())
+    val bottomClearance = rememberDetailBottomClearance(
+        isEmbedded = false,
+        miniPlayerBottomPadding = miniPlayerBottomPadding
+    )
 
     val gridState = rememberLazyGridState()
-    val showCollapsedTitle by remember {
-        derivedStateOf { gridState.firstVisibleItemIndex > 0 }
-    }
 
     var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
     LaunchedEffect(albums) {
@@ -794,43 +840,14 @@ fun DetailAlbumGridScreen(
         selectedIds = emptySet()
     }
 
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 12.dp
-
     Scaffold(
         containerColor = surfaceColor,
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-        ),
-        topBar = {
-            DetailListTopBar(
-                title = title,
-                showCollapsedTitle = showCollapsedTitle,
-                isEmbedded = false,
-                selectedCount = selectedIds.size,
-                allSelected = albums.isNotEmpty() && selectedIds.size >= albums.size,
-                surfaceColor = surfaceColor,
-                primaryColor = primaryColor,
-                onNavigateUp = onNavigateUp,
-                onClearSelection = { selectedIds = emptySet() },
-                onToggleSelectAll = {
-                    selectedIds = if (selectedIds.size >= albums.size) {
-                        emptySet()
-                    } else {
-                        albums.mapTo(LinkedHashSet(albums.size)) { it.id }
-                    }
-                },
-                onSelectionOverflowClick = {
-                    val selected = albums.filter { it.id in selectedIds }
-                    if (selected.isNotEmpty()) {
-                        onSelectionMenuClick(selected) { selectedIds = emptySet() }
-                    }
-                },
-                onSearchClick = onSearchClick,
-                onOverflowClick = onOverflowClick
-            )
-        }
+        )
     ) { innerPadding ->
+        val backdropState = rememberUiEffectBackdropState()
+        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -842,11 +859,14 @@ fun DetailAlbumGridScreen(
                 contentPadding = PaddingValues(
                     start = 12.dp,
                     end = 12.dp,
-                    bottom = effectiveBottomPadding
+                    top = 8.dp,
+                    bottom = bottomClearance + 88.dp
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
             ) {
                 item(
                     key = "detail_album_header",
@@ -912,6 +932,33 @@ fun DetailAlbumGridScreen(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
+
+            DetailFloatingBottomControls(
+                isEmbedded = false,
+                selectedCount = selectedIds.size,
+                allSelected = albums.isNotEmpty() && selectedIds.size >= albums.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                bottomClearance = bottomClearance,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedIds = if (selectedIds.size >= albums.size) {
+                        emptySet()
+                    } else {
+                        albums.mapTo(LinkedHashSet(albums.size)) { it.id }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = albums.filter { it.id in selectedIds }
+                    if (selected.isNotEmpty()) {
+                        onSelectionMenuClick(selected) { selectedIds = emptySet() }
+                    }
+                },
+                onOverflowClick = onOverflowClick,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
         }
     }
 }
@@ -1034,18 +1081,18 @@ fun DetailArtistGridScreen(
     onPlayAll: () -> Unit,
     onArtistClick: (Artist) -> Unit,
     onSelectionMenuClick: (selectedArtists: List<Artist>, clearSelection: () -> Unit) -> Unit,
-    onSearchClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val surfaceColor = Color(context.surfaceColor())
     val primaryColor = Color(context.primaryColor())
+    val bottomClearance = rememberDetailBottomClearance(
+        isEmbedded = false,
+        miniPlayerBottomPadding = miniPlayerBottomPadding
+    )
 
     val gridState = rememberLazyGridState()
-    val showCollapsedTitle by remember {
-        derivedStateOf { gridState.firstVisibleItemIndex > 0 }
-    }
 
     var selectedKeys by remember { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(artists) {
@@ -1060,43 +1107,14 @@ fun DetailArtistGridScreen(
         selectedKeys = emptySet()
     }
 
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 12.dp
-
     Scaffold(
         containerColor = surfaceColor,
         contentWindowInsets = WindowInsets.safeDrawing.only(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-        ),
-        topBar = {
-            DetailListTopBar(
-                title = title,
-                showCollapsedTitle = showCollapsedTitle,
-                isEmbedded = false,
-                selectedCount = selectedKeys.size,
-                allSelected = artists.isNotEmpty() && selectedKeys.size >= artists.size,
-                surfaceColor = surfaceColor,
-                primaryColor = primaryColor,
-                onNavigateUp = onNavigateUp,
-                onClearSelection = { selectedKeys = emptySet() },
-                onToggleSelectAll = {
-                    selectedKeys = if (selectedKeys.size >= artists.size) {
-                        emptySet()
-                    } else {
-                        artists.mapTo(LinkedHashSet(artists.size)) { "${it.id}_${it.name}" }
-                    }
-                },
-                onSelectionOverflowClick = {
-                    val selected = artists.filter { "${it.id}_${it.name}" in selectedKeys }
-                    if (selected.isNotEmpty()) {
-                        onSelectionMenuClick(selected) { selectedKeys = emptySet() }
-                    }
-                },
-                onSearchClick = onSearchClick,
-                onOverflowClick = onOverflowClick
-            )
-        }
+        )
     ) { innerPadding ->
+        val backdropState = rememberUiEffectBackdropState()
+        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1108,11 +1126,14 @@ fun DetailArtistGridScreen(
                 contentPadding = PaddingValues(
                     start = 12.dp,
                     end = 12.dp,
-                    bottom = effectiveBottomPadding
+                    top = 8.dp,
+                    bottom = bottomClearance + 88.dp
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
             ) {
                 item(
                     key = "detail_artist_header",
@@ -1174,6 +1195,33 @@ fun DetailArtistGridScreen(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
+
+            DetailFloatingBottomControls(
+                isEmbedded = false,
+                selectedCount = selectedKeys.size,
+                allSelected = artists.isNotEmpty() && selectedKeys.size >= artists.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                bottomClearance = bottomClearance,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedKeys = emptySet() },
+                onToggleSelectAll = {
+                    selectedKeys = if (selectedKeys.size >= artists.size) {
+                        emptySet()
+                    } else {
+                        artists.mapTo(LinkedHashSet(artists.size)) { "${it.id}_${it.name}" }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = artists.filter { "${it.id}_${it.name}" in selectedKeys }
+                    if (selected.isNotEmpty()) {
+                        onSelectionMenuClick(selected) { selectedKeys = emptySet() }
+                    }
+                },
+                onOverflowClick = onOverflowClick,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
         }
     }
 }

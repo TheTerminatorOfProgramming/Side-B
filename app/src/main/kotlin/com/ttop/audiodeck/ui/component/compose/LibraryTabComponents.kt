@@ -64,7 +64,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +71,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -343,17 +343,12 @@ fun LibraryTabScaffold(
         }
     }
 
-    val fabEndMargin = when {
-        !isTablet || isMasterDetailActive -> 0.dp
-        navRailExpanded -> dimensionResource(R.dimen.margin_expanded)
-        else -> dimensionResource(R.dimen.margin_collapsed)
-    }
+    val fabEndMargin = dimensionResource(R.dimen.fab_margin_top_left_right)
 
     val indexItems = remember(sectionLabels, isYearIndexBar) {
         computeAlphabetIndexItems(sectionLabels, isYearIndexBar)
     }
     val showIndexBar = hasObservedData && itemCount > 0 && indexItems.size > 1
-    var isIndexBarInteracting by remember { mutableStateOf(false) }
 
     val selectedIndexLabel by remember(sectionLabels, isYearIndexBar) {
         derivedStateOf {
@@ -379,7 +374,8 @@ fun LibraryTabScaffold(
         itemStyle == LibraryItemStyle.PlaylistGrid
 
     val outerPadding = if (isGridStyle) 4.dp else 0.dp
-    val showFab = selectedCount == 0 && !gridState.isScrollInProgress && !isIndexBarInteracting
+    val showFab = selectedCount == 0
+    val backdropState = rememberUiEffectBackdropState()
 
     Row(
         modifier = Modifier
@@ -392,6 +388,7 @@ fun LibraryTabScaffold(
                 bottom = navBarBottomDp
             )
     ) {
+        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .then(
@@ -403,7 +400,11 @@ fun LibraryTabScaffold(
                 )
                 .fillMaxHeight()
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
+            ) {
                 AnimatedVisibility(
                     visible = selectedCount > 0,
                     enter = slideInVertically { -it } + fadeIn(),
@@ -476,9 +477,6 @@ fun LibraryTabScaffold(
                                     }
                                 }
                             },
-                            onTouchInteractingChange = { interacting ->
-                                isIndexBarInteracting = interacting
-                            },
                             modifier = Modifier
                                 .padding(end = if (isTablet) 4.dp else 5.dp)
                                 .width(40.dp)
@@ -493,17 +491,16 @@ fun LibraryTabScaffold(
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut(),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomEnd)
                     .padding(bottom = fabBottomMargin, end = fabEndMargin)
             ) {
-                FloatingActionButton(
+                UiEffectFloatingButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onMenuFabClick()
                     },
-                    shape = CircleShape,
-                    containerColor = primaryColor,
-                    contentColor = surfaceColor
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert_24dp),
@@ -511,6 +508,7 @@ fun LibraryTabScaffold(
                     )
                 }
             }
+        }
         }
 
         if (isMasterDetailActive) {
@@ -525,6 +523,7 @@ fun LibraryTabScaffold(
                 modifier = Modifier
                     .weight(0.55f)
                     .fillMaxHeight()
+                    .padding(bottom = listBottomMargin)
             ) {
                 AndroidView(
                     factory = { ctx ->
@@ -624,7 +623,7 @@ fun ComposeAlphabetIndexBar(
     isTablet: Boolean,
     primaryColor: Color,
     onIndexSelected: (String, Int) -> Unit,
-    onTouchInteractingChange: (Boolean) -> Unit,
+    onTouchInteractingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty()) return
@@ -1002,10 +1001,12 @@ fun LibraryMediaItem(
                 else -> null
             }
 
-            Surface(
+            UiEffectSurface(
                 shape = cardShape,
-                color = bgColor,
-                border = cardBorder,
+                baseColor = bgColor,
+                accentColor = if (isColored && palette != null) titleColor else primaryColor,
+                defaultBorder = cardBorder,
+                cornerRadiusHintDp = 18.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(4.dp)

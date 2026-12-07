@@ -43,6 +43,7 @@ android {
         versionName = "3.2.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
+        buildConfigField("Boolean", "ENABLE_INNERTUBE", "true")
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -106,6 +107,7 @@ android {
             isShrinkResources = true
             buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "true")
             buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "false")
+            buildConfigField("Boolean", "ENABLE_INNERTUBE", "false")
         }
         create("githubRelease") {
             initWith(getByName("release"))
@@ -166,10 +168,13 @@ androidComponents {
 
             val lastFmSecret = getProperties("local.properties")?.getProperty("LASTFM_SECRET") ?: System.getenv("LASTFM_SECRET") ?: ""
 
+            val youtubeApiKey = getProperties("local.properties")?.getProperty("YOUTUBE_API_KEY") ?: System.getenv("YOUTUBE_API_KEY") ?: ""
+
             variant.buildConfigFields?.putAll(
                 mapOf(
                     "LASTFM_API_KEY" to BuildConfigField("String", "\"$lastFmKey\"", "LastFM API Key"),
-                    "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret")
+                    "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret"),
+                    "YOUTUBE_API_KEY" to BuildConfigField("String", "\"$youtubeApiKey\"", "YouTube Data API v3 Key")
                 )
             )
 

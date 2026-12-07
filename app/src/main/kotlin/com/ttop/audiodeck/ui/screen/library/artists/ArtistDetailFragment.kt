@@ -32,9 +32,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.R
@@ -108,12 +110,13 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AudioDeckTheme {
-                    val density = LocalDensity.current
                     val localResources = LocalResources.current
                     val isTablet = localResources.isTablet
                     val isLandscape = localResources.isLandscape
                     val artistState by detailViewModel.getArtistDetail().observeAsState()
-                    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
                     val currentSong by playerViewModel.currentSongFlow.collectAsState()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
 
@@ -122,8 +125,10 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
                     val songSortKey = remember(currentSortVersion) {
                         SongSortMode.ArtistSongs.selectedKey
                     }
-                    val miniPlayerBottomDp = with(density) {
-                        (miniPlayerMargin?.getWithSpace() ?: 0).toDp()
+                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                        dimensionResource(R.dimen.mini_player_height)
+                    } else {
+                        0.dp
                     }
                     val albumGridColumns = resolveArtistAlbumGridColumns(
                         isEmbeddedInMasterDetail = isEmbeddedInMasterDetail,

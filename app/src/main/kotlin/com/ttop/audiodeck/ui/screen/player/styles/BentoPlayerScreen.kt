@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.screen.player.styles
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,13 +38,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -61,6 +60,8 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
 import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
@@ -70,7 +71,10 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerVibrantGradientBackground
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
+import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
+import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.theme.LocalUiEffect
 
 /**
  * Bottom-oriented modular Bento player: clean centered 1:1 album artwork up top with zero top
@@ -93,11 +97,16 @@ fun BentoPlayerScreen(
     val tileFill = accentColor.copy(alpha = if (isGradient) 0.16f else 0.11f)
     val tileBorder = BorderStroke(1.dp, accentColor.copy(alpha = if (isGradient) 0.30f else 0.20f))
     val artworkShape = if (state.roundAlbumCover) CircleShape else RoundedCornerShape(22.dp)
+    val isMusicVideoActive = state.showMusicVideo && !state.isLyricsVisible
+    val backdropState = rememberUiEffectBackdropState()
+    val tileSurfaceBase = lerp(onAccentColor, accentColor, if (isGradient) 0.16f else 0.10f)
 
+    CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
     Box(modifier = modifier.fillMaxSize()) {
         PlayerVibrantGradientBackground(
             scheme = state.colorScheme,
-            topWeightFraction = 0.42f
+            topWeightFraction = 0.42f,
+            modifier = Modifier.uiEffectBackdropSource(backdropState)
         )
 
         Column(
@@ -122,24 +131,56 @@ fun BentoPlayerScreen(
                 )
             }
 
-            BentoTileDeck(
-                state = state,
-                actions = actions,
-                accentColor = accentColor,
-                onAccentColor = onAccentColor,
-                tileFill = tileFill,
-                tileBorder = tileBorder,
-                compact = isCompact,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = 14.dp,
-                        end = 14.dp,
-                        top = 4.dp,
-                        bottom = if (isCompact) 8.dp else 14.dp
+            if (isMusicVideoActive) {
+                val dockTileHeight = if (isCompact) 44.dp else 52.dp
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = 14.dp,
+                            end = 14.dp,
+                            top = 4.dp,
+                            bottom = if (isCompact) 8.dp else 14.dp
+                        ),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BentoMiniTileButton(
+                        iconRes = R.drawable.ic_more_vert_24dp,
+                        contentDescription = stringResource(R.string.menu_label),
+                        containerColor = tileFill,
+                        contentColor = accentColor,
+                        border = tileBorder,
+                        effectBaseColor = tileSurfaceBase,
+                        effectAccentColor = accentColor,
+                        onClick = actions.onOpenOverflowMenu,
+                        shape = RoundedCornerShape(16.dp),
+                        iconSize = if (isCompact) 20.dp else 22.dp,
+                        modifier = Modifier.size(dockTileHeight)
                     )
-            )
+                }
+            } else {
+                BentoTileDeck(
+                    state = state,
+                    actions = actions,
+                    accentColor = accentColor,
+                    onAccentColor = onAccentColor,
+                    tileFill = tileFill,
+                    tileSurfaceBase = tileSurfaceBase,
+                    tileBorder = tileBorder,
+                    compact = isCompact,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = 14.dp,
+                            end = 14.dp,
+                            top = 4.dp,
+                            bottom = if (isCompact) 8.dp else 14.dp
+                        )
+                )
+            }
         }
+    }
     }
 }
 
@@ -150,15 +191,18 @@ private fun BentoTileDeck(
     accentColor: Color,
     onAccentColor: Color,
     tileFill: Color,
+    tileSurfaceBase: Color,
     tileBorder: BorderStroke,
     compact: Boolean,
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val uiEffect = LocalUiEffect.current
     val marquee = state.enableScrollingText && state.isPanelExpanded
     val tileGap = if (compact) 6.dp else 8.dp
     val padHeight = if (compact) 50.dp else 58.dp
     val dockTileHeight = if (compact) 44.dp else 52.dp
+    val effectiveTileColor = if (uiEffect.isEnabled) tileSurfaceBase else tileFill
 
     val skipAvailability = computeSkipButtonAvailability(
         queueSize = state.queue.size,
@@ -179,10 +223,13 @@ private fun BentoTileDeck(
         verticalArrangement = Arrangement.spacedBy(tileGap, Alignment.Bottom)
     ) {
         // Module 1: Combined Info & Waveform tile
-        Surface(
+        UiEffectSurface(
             shape = RoundedCornerShape(22.dp),
-            color = tileFill,
-            border = tileBorder,
+            baseColor = effectiveTileColor,
+            accentColor = accentColor,
+            defaultBorder = tileBorder,
+            cornerRadiusHintDp = 22.dp,
+            useBackdrop = true,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -253,6 +300,9 @@ private fun BentoTileDeck(
                 containerColor = if (repeatActive) accentColor else tileFill,
                 contentColor = if (repeatActive) onAccentColor else accentColor.copy(alpha = 0.72f),
                 border = if (repeatActive) null else tileBorder,
+                effectBaseColor = if (repeatActive) accentColor else tileSurfaceBase,
+                effectAccentColor = accentColor,
+                isAccentFilled = repeatActive,
                 onClick = actions.onCycleRepeatMode,
                 shape = RoundedCornerShape(16.dp),
                 iconSize = if (compact) 18.dp else 20.dp,
@@ -273,22 +323,27 @@ private fun BentoTileDeck(
                 iconSize = if (compact) 24.dp else 28.dp,
                 shape = RoundedCornerShape(16.dp),
                 border = tileBorder,
+                effectBaseColor = tileSurfaceBase,
+                useBackdrop = true,
                 modifier = Modifier
                     .weight(1f)
                     .height(padHeight)
             )
 
-            Surface(
+            UiEffectSurface(
                 shape = RoundedCornerShape(18.dp),
-                color = accentColor,
+                baseColor = accentColor,
+                accentColor = accentColor,
+                cornerRadiusHintDp = 18.dp,
+                useBackdrop = true,
+                isAccentFilled = true,
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onTogglePlayPause()
+                },
                 modifier = Modifier
                     .weight(1.45f)
                     .height(padHeight)
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable {
-                        view.performHapticFeedback()
-                        actions.onTogglePlayPause()
-                    }
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -312,6 +367,8 @@ private fun BentoTileDeck(
                 iconSize = if (compact) 24.dp else 28.dp,
                 shape = RoundedCornerShape(16.dp),
                 border = tileBorder,
+                effectBaseColor = tileSurfaceBase,
+                useBackdrop = true,
                 modifier = Modifier
                     .weight(1f)
                     .height(padHeight)
@@ -323,6 +380,9 @@ private fun BentoTileDeck(
                 containerColor = if (state.shuffleModeEnabled) accentColor else tileFill,
                 contentColor = if (state.shuffleModeEnabled) onAccentColor else accentColor.copy(alpha = 0.72f),
                 border = if (state.shuffleModeEnabled) null else tileBorder,
+                effectBaseColor = if (state.shuffleModeEnabled) accentColor else tileSurfaceBase,
+                effectAccentColor = accentColor,
+                isAccentFilled = state.shuffleModeEnabled,
                 onClick = actions.onToggleShuffleMode,
                 shape = RoundedCornerShape(16.dp),
                 iconSize = if (compact) 18.dp else 20.dp,
@@ -354,24 +414,29 @@ private fun BentoTileDeck(
                 containerColor = if (state.isFavorite) accentColor else tileFill,
                 contentColor = if (state.isFavorite) onAccentColor else accentColor,
                 border = if (state.isFavorite) null else tileBorder,
+                effectBaseColor = if (state.isFavorite) accentColor else tileSurfaceBase,
+                effectAccentColor = accentColor,
+                isAccentFilled = state.isFavorite,
                 onClick = actions.onToggleFavorite,
                 shape = RoundedCornerShape(16.dp),
                 iconSize = if (compact) 20.dp else 22.dp,
                 modifier = Modifier.size(dockTileHeight)
             )
 
-            Surface(
+            UiEffectSurface(
                 shape = RoundedCornerShape(16.dp),
-                color = tileFill,
-                border = tileBorder,
+                baseColor = effectiveTileColor,
+                accentColor = accentColor,
+                defaultBorder = tileBorder,
+                cornerRadiusHintDp = 16.dp,
+                useBackdrop = true,
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onOpenQueue()
+                },
                 modifier = Modifier
                     .weight(1f)
                     .height(dockTileHeight)
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable {
-                        view.performHapticFeedback()
-                        actions.onOpenQueue()
-                    }
             ) {
                 Row(
                     modifier = Modifier
@@ -406,6 +471,8 @@ private fun BentoTileDeck(
                 containerColor = tileFill,
                 contentColor = accentColor,
                 border = tileBorder,
+                effectBaseColor = tileSurfaceBase,
+                effectAccentColor = accentColor,
                 onClick = actions.onOpenOverflowMenu,
                 shape = RoundedCornerShape(16.dp),
                 iconSize = if (compact) 20.dp else 22.dp,
@@ -422,23 +489,30 @@ private fun BentoMiniTileButton(
     containerColor: Color,
     contentColor: Color,
     border: BorderStroke?,
+    effectBaseColor: Color,
+    effectAccentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isAccentFilled: Boolean = false,
     shape: RoundedCornerShape = RoundedCornerShape(14.dp),
     iconSize: androidx.compose.ui.unit.Dp = 20.dp
 ) {
     val view = LocalView.current
+    val uiEffect = LocalUiEffect.current
 
-    Surface(
+    UiEffectSurface(
         shape = shape,
-        color = containerColor,
-        border = border,
+        baseColor = if (uiEffect.isEnabled) effectBaseColor else containerColor,
+        accentColor = effectAccentColor,
+        defaultBorder = border,
+        cornerRadiusHintDp = 16.dp,
+        useBackdrop = true,
+        isAccentFilled = isAccentFilled,
+        onClick = {
+            view.performHapticFeedback()
+            onClick()
+        },
         modifier = modifier
-            .clip(shape)
-            .clickable {
-                view.performHapticFeedback()
-                onClick()
-            }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

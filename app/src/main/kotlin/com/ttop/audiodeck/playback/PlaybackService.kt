@@ -947,7 +947,7 @@ class PlaybackService :
         }
         requestQuickSettingsTileUpdate()
 
-        if (!Preferences.enableCrossfade) {
+        if (!(Preferences.enableExperimentalSettings && Preferences.enableCrossfade)) {
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
 

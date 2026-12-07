@@ -34,8 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.R
@@ -88,9 +90,10 @@ class GenreDetailFragment : AbsMainActivityFragment() {
             setContent {
                 AudioDeckTheme {
                     val context = LocalContext.current
-                    val density = LocalDensity.current
                     val songsState by detailViewModel.getSongs().observeAsState()
-                    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
                     val currentSong by playerViewModel.currentSongFlow.collectAsState()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
                     val currentSortVersion = sortVersion.intValue
@@ -115,8 +118,10 @@ class GenreDetailFragment : AbsMainActivityFragment() {
                             buildInfoString(songs.songCountStr(context), songs.songsDurationStr())
                         }
                     }
-                    val miniPlayerBottomDp = with(density) {
-                        (miniPlayerMargin?.getWithSpace() ?: 0).toDp()
+                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                        dimensionResource(R.dimen.mini_player_height)
+                    } else {
+                        0.dp
                     }
                     val useFileNameAsTitle = remember(currentSortVersion) {
                         SongSortMode.GenreSongs.selectedKey == SortKey.FileName
@@ -148,17 +153,17 @@ class GenreDetailFragment : AbsMainActivityFragment() {
                         onSelectionMenuClick = { selectedSongs, clearSelection ->
                             showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                         },
-                        onSearchClick = {
-                            findNavController().navigate(
-                                R.id.nav_search,
-                                searchArgs(genre.searchFilter(requireContext()))
-                            )
-                        },
                         onOverflowClick = {
                             showDetailOverflowMenu(
                                 menuRes = R.menu.menu_genre_detail,
                                 onPrepareMenu = { menu ->
                                     SongSortMode.GenreSongs.createMenu(menu)
+                                },
+                                onSearchClick = {
+                                    findNavController().navigate(
+                                        R.id.nav_search,
+                                        searchArgs(genre.searchFilter(requireContext()))
+                                    )
                                 },
                                 onMenuItemSelected = { item ->
                                     if (SongSortMode.GenreSongs.sortItemSelected(item)) {

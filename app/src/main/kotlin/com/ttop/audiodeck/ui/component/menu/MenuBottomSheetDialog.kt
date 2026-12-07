@@ -70,7 +70,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
@@ -108,6 +107,10 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        if (savedInstanceState != null && onMenuItemSelectedListener == null) {
+            dismissAllowingStateLoss()
+            return View(requireContext())
+        }
         val resId = arguments?.getInt(ARG_MENU_RES) ?: menuResId
         val overridePrimaryColor = arguments?.getInt(ARG_PRIMARY_COLOR) ?: 0
         val overrideSurfaceColor = arguments?.getInt(ARG_SURFACE_COLOR) ?: 0
@@ -200,8 +203,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 currentLevel = currentLevel,
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
-                                surfaceColor = surfaceColor,
-                                isFromPlayer = true
+                                surfaceColor = surfaceColor
                             )
                         }
                     } else {
@@ -212,8 +214,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 currentLevel = currentLevel,
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
-                                surfaceColor = surfaceColor,
-                                isFromPlayer = false
+                                surfaceColor = surfaceColor
                             )
                         }
                     }
@@ -227,8 +228,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         currentLevel: MenuLevelData,
         menuStack: MutableList<MenuLevelData>,
         primaryColor: Color,
-        surfaceColor: Color,
-        isFromPlayer: Boolean
+        surfaceColor: Color
     ) {
         val view = LocalView.current
         Column(
@@ -250,7 +250,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                         option = option,
                         primaryColor = primaryColor,
                         surfaceColor = surfaceColor,
-                        isFromPlayer = isFromPlayer,
                         onClick = {
                             view.performHapticFeedback()
                             if (option.hasSubMenu && option.menuItem.subMenu != null) {
@@ -278,7 +277,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         option: MenuOptionItem,
         primaryColor: Color,
         surfaceColor: Color,
-        isFromPlayer: Boolean,
         onClick: () -> Unit
     ) {
         val context = LocalContext.current
@@ -295,10 +293,10 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             else -> null
         }
 
-        val itemBgColor = if (isFromPlayer) {
-            primaryColor.copy(alpha = 0.12f)
-        } else {
-            Color(context.colorControlHighlight())
+        val itemBgColor = when {
+            option.isChecked && option.isEnabled -> primaryColor
+            option.isChecked -> primaryColor.copy(alpha = 0.38f)
+            else -> primaryColor.copy(alpha = 0.12f)
         }
 
         val contentTint = when {
@@ -316,7 +314,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (option.isChecked) primaryColor else itemBgColor,
+                color = itemBgColor,
                 onClick = onClick,
                 enabled = option.isEnabled,
                 modifier = Modifier.size(52.dp)
@@ -408,6 +406,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.media_route_menu_item -> androidx.media3.cast.R.drawable.media_route_button_disconnected
             R.id.action_favorite -> R.drawable.ic_favorite_outline_24dp
             R.id.action_dashboard -> R.drawable.ic_dashboard_24dp
+            R.id.action_music_video -> R.drawable.ic_music_video_24dp
             R.id.action_sleep_timer -> R.drawable.ic_timer_24dp
             R.id.action_style -> R.drawable.ic_settings_applications_24dp
             R.id.action_equalizer -> R.drawable.ic_equalizer_24dp

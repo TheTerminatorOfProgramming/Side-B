@@ -1,9 +1,13 @@
 package com.ttop.audiodeck.ui.component.views
+
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.util.AttributeSet
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.google.android.material.navigationrail.NavigationRailView
+import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
@@ -38,10 +42,30 @@ class TintedNavigationRailView @JvmOverloads constructor(
 
             setItemColors(iconColor, iconColor1)
             itemRippleColor = ColorStateList.valueOf(ContextCompat.getColor(context, android.R.color.transparent))
-            itemActiveIndicatorColor = ColorStateList.valueOf(context.surfaceColor())
+            itemActiveIndicatorColor = ColorStateList.valueOf(Color.TRANSPARENT)
             itemTextColor = colorStateList
-            setBackgroundColor(context.surfaceColor())
+            applyUiEffect(Preferences.uiEffect)
         }
+    }
+
+    fun applyUiEffect(effect: UiEffect) {
+        val surface = context.surfaceColor()
+        val primary = context.primaryColor()
+        if (effect == UiEffect.None) {
+            itemActiveIndicatorColor = ColorStateList.valueOf(surface)
+            setBackgroundColor(surface)
+            return
+        }
+        itemActiveIndicatorColor = ColorStateList.valueOf(
+            ColorUtils.setAlphaComponent(primary, 28)
+        )
+        background = createNavBarEffectDrawable(
+            context = context,
+            effect = effect,
+            surface = surface,
+            primary = primary,
+            isRail = true
+        )
     }
 
     override fun getMaxItemCount(): Int {

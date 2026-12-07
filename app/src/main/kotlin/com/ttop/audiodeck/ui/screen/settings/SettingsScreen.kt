@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -64,6 +65,9 @@ import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowLayoutInfo
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
+import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
+import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.util.GeneralTheme
 import kotlin.math.roundToInt
 
@@ -226,50 +230,55 @@ private fun SinglePaneSettingsContent(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                bottom = if (hideSearchBar) 16.dp else 88.dp
-            )
-        ) {
-            items(
-                items = rows,
-                key = { "${it.categoryId}:${it.item.key}" }
-            ) { row ->
-                SettingsItemRow(
-                    item = row.item,
-                    colors = colors,
-                    onChoiceClick = onChoiceClick,
-                    callbacks = callbacks
+    val backdropState = rememberUiEffectBackdropState()
+    CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState),
+                contentPadding = PaddingValues(
+                    bottom = if (hideSearchBar) 16.dp else 88.dp
+                )
+            ) {
+                items(
+                    items = rows,
+                    key = { "${it.categoryId}:${it.item.key}" }
+                ) { row ->
+                    SettingsItemRow(
+                        item = row.item,
+                        colors = colors,
+                        onChoiceClick = onChoiceClick,
+                        callbacks = callbacks
+                    )
+                }
+            }
+
+            if (rows.isEmpty() && normalizedQuery.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.no_matching_settings),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .alpha(0.7f)
+                        .padding(horizontal = 32.dp)
+                        .padding(bottom = 88.dp)
                 )
             }
-        }
 
-        if (rows.isEmpty() && normalizedQuery.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.no_matching_settings),
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .alpha(0.7f)
-                    .padding(horizontal = 32.dp)
-                    .padding(bottom = 88.dp)
-            )
-        }
-
-        if (!hideSearchBar) {
-            SettingsBottomSearchBar(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                colors = colors,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = searchCardBottomPadding)
-            )
+            if (!hideSearchBar) {
+                SettingsBottomSearchBar(
+                    query = searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    colors = colors,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = searchCardBottomPadding)
+                )
+            }
         }
     }
 }

@@ -31,9 +31,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -98,18 +100,21 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AudioDeckTheme {
-                    val density = LocalDensity.current
                     val isTablet = LocalResources.current.isTablet
                     val playlistState by detailViewModel.getPlaylist().observeAsState()
                     val songEntities by detailViewModel.getSongs().observeAsState()
-                    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
                     val currentSong by playerViewModel.currentSongFlow.collectAsState()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
 
                     val currentPlaylist = playlistState ?: PlaylistWithSongs.Empty
                     val songs = remember(songEntities) { songEntities?.toSongs() }
-                    val miniPlayerBottomDp = with(density) {
-                        (miniPlayerMargin?.getWithSpace() ?: 0).toDp()
+                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                        dimensionResource(R.dimen.mini_player_height)
+                    } else {
+                        0.dp
                     }
 
                     PlaylistDetailScreen(
@@ -129,7 +134,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
                             playerViewModel.openAndShuffleQueue(activeSongs)
                         },
                         onSearchClick = { goToSearch() },
-                        onToggleLock = { togglePlaylistLock() },
                         onOverflowClick = { showPlaylistOverflowMenu() },
                         onSongClick = { activeSongs, index, _ ->
                             openDetailSong(activeSongs, index)
@@ -190,7 +194,11 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
         showDetailOverflowMenu(
             menuRes = R.menu.menu_playlist_detail,
             onPrepareMenu = { menu ->
-                menu.removeItem(R.id.action_lock)
+                menu.findItem(R.id.action_lock)?.apply {
+                    isCheckable = true
+                    isChecked = isLockedState
+                    setIcon(if (isLockedState) R.drawable.ic_lock_24dp else R.drawable.ic_lock_open_24dp)
+                }
                 if (playlist.playlistEntity.isFavorites(requireContext())) {
                     menu.removeItem(R.id.action_delete_playlist)
                 }

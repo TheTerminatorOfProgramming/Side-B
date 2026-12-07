@@ -96,6 +96,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.goToDestination
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.WaveformProgressIndicator
 import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
 import com.ttop.audiodeck.ui.component.compose.rememberMediaPlaceholderPainter
@@ -428,10 +429,12 @@ private fun MiniPlayerContent(
         view.requestLayout()
     }
 
-    Surface(
+    UiEffectSurface(
         shape = cardShape,
-        color = surfaceColor,
-        border = BorderStroke(2.dp, primaryColor),
+        baseColor = surfaceColor,
+        accentColor = if (primaryColor == Color.Transparent) Color(defaultPrimary) else primaryColor,
+        defaultBorder = BorderStroke(2.dp, primaryColor),
+        cornerRadiusHintDp = bottomRadius.coerceAtLeast(12.dp),
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(nestedScrollInterop)

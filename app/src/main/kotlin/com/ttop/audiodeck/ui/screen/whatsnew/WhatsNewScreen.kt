@@ -360,20 +360,20 @@ private fun ChangelogEntryCard(
             }
 
             Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.weight(1f),
             ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = primary,
+                )
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = primary,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = primary.copy(alpha = 0.14f),
@@ -385,6 +385,33 @@ private fun ChangelogEntryCard(
                             color = primary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         )
+                    }
+
+                    if (item.isExperimental) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = primary.copy(alpha = 0.20f),
+                            border = BorderStroke(1.dp, primary.copy(alpha = 0.45f)),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_science_24dp),
+                                    contentDescription = null,
+                                    tint = primary,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.whats_new_experimental_badge),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primary,
+                                )
+                            }
+                        }
                     }
                 }
 

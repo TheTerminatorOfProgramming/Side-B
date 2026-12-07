@@ -5,23 +5,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
+import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
+import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.UI_EFFECT
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
+
+val LocalUiEffect = staticCompositionLocalOf { UiEffect.None }
 
 private val lightScheme = lightColorScheme(
     primary = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
@@ -53,6 +60,12 @@ fun AudioDeckTheme(
     val customPrimaryRaw by preferences.observeKeyAsState(CUSTOM_PRIMARY, Preferences.customColorPrimary)
     val customSurfaceRaw by preferences.observeKeyAsState(CUSTOM_SURFACE, Preferences.customColorSurface)
     val customHighlightRaw by preferences.observeKeyAsState(CUSTOM_HIGHLIGHT, Preferences.customColorHighlight)
+    val enableExperimental by preferences.observeKeyAsState(ENABLE_EXPERIMENTAL, false)
+    val uiEffectRaw by preferences.observeKeyAsState(UI_EFFECT, UiEffect.None.prefValue)
+
+    val activeUiEffect = remember(enableExperimental, uiEffectRaw) {
+        if (enableExperimental) UiEffect.fromPrefValue(uiEffectRaw) else UiEffect.None
+    }
 
     val customColorScheme = remember(customPrimaryRaw, customSurfaceRaw, customHighlightRaw) {
         val primaryInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customPrimaryRaw)
@@ -88,27 +101,29 @@ fun AudioDeckTheme(
         }
     }
 
-    MaterialTheme(
-        typography = if (isCustomFont) customTypography else defaultTypography,
-        colorScheme = when (generalTheme) {
-            GeneralTheme.MD3 -> {
-                if (isSystemInDarkTheme()) {
-                    md3DarkScheme
-                } else {
-                    md3LightScheme
+    CompositionLocalProvider(LocalUiEffect provides activeUiEffect) {
+        MaterialTheme(
+            typography = if (isCustomFont) customTypography else defaultTypography,
+            colorScheme = when (generalTheme) {
+                GeneralTheme.MD3 -> {
+                    if (isSystemInDarkTheme()) {
+                        md3DarkScheme
+                    } else {
+                        md3LightScheme
+                    }
                 }
-            }
-            GeneralTheme.CUSTOM -> customColorScheme
-            else -> {
-                if (isSystemInDarkTheme()) {
-                    darkScheme
-                } else {
-                    lightScheme
+                GeneralTheme.CUSTOM -> customColorScheme
+                else -> {
+                    if (isSystemInDarkTheme()) {
+                        darkScheme
+                    } else {
+                        lightScheme
+                    }
                 }
-            }
-        },
-        content = content
-    )
+            },
+            content = content
+        )
+    }
 }
 
 @Composable
@@ -118,7 +133,7 @@ fun PlayerTheme(
 ) {
     val base = MaterialTheme.colorScheme
 
-    val scheme = remember(playerColorScheme) {
+    val scheme = remember(playerColorScheme, base) {
         if (playerColorScheme.mode == PlayerColorScheme.Mode.AppTheme) {
             base
         } else {

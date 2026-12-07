@@ -34,8 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -93,9 +95,10 @@ class FolderDetailFragment : AbsMainActivityFragment() {
             setContent {
                 AudioDeckTheme {
                     val context = LocalContext.current
-                    val density = LocalDensity.current
                     val folderState by detailViewModel.getFolder().observeAsState()
-                    val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
                     val currentSong by playerViewModel.currentSongFlow.collectAsState()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
                     val currentSortVersion = sortVersion.intValue
@@ -120,8 +123,10 @@ class FolderDetailFragment : AbsMainActivityFragment() {
                             buildInfoString(songs.songCountStr(context), songs.songsDurationStr())
                         }
                     }
-                    val miniPlayerBottomDp = with(density) {
-                        (miniPlayerMargin?.getWithSpace() ?: 0).toDp()
+                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                        dimensionResource(R.dimen.mini_player_height)
+                    } else {
+                        0.dp
                     }
                     val useFileNameAsTitle = remember(currentSortVersion) {
                         SongSortMode.FolderSongs.selectedKey == SortKey.FileName
@@ -153,18 +158,18 @@ class FolderDetailFragment : AbsMainActivityFragment() {
                         onSelectionMenuClick = { selectedSongs, clearSelection ->
                             showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                         },
-                        onSearchClick = {
-                            val currentFolder = folderState ?: Folder.empty
-                            findNavController().navigate(
-                                R.id.nav_search,
-                                searchArgs(currentFolder.searchFilter(requireContext()))
-                            )
-                        },
                         onOverflowClick = {
                             showDetailOverflowMenu(
                                 menuRes = R.menu.menu_folder_detail,
                                 onPrepareMenu = { menu ->
                                     SongSortMode.FolderSongs.createMenu(menu)
+                                },
+                                onSearchClick = {
+                                    val currentFolder = folderState ?: Folder.empty
+                                    findNavController().navigate(
+                                        R.id.nav_search,
+                                        searchArgs(currentFolder.searchFilter(requireContext()))
+                                    )
                                 },
                                 onMenuItemSelected = { item ->
                                     when {

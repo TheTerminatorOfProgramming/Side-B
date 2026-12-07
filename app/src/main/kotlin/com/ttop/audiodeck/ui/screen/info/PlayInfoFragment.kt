@@ -30,8 +30,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -40,15 +42,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.livedata.observeAsState
@@ -62,7 +59,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -233,7 +229,6 @@ private fun PlayInfoRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayInfoContent(
     itemName: String,
@@ -248,34 +243,26 @@ private fun PlayInfoContent(
     primaryColor: Color,
     onNavigateUp: () -> Unit
 ) {
+    val bottomClearance = com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance(
+        isEmbedded = false,
+        miniPlayerBottomPadding = 0.dp
+    )
+
     Scaffold(
         containerColor = surfaceColor,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_back_24dp),
-                            contentDescription = null
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = surfaceColor,
-                    navigationIconContentColor = primaryColor,
-                    titleContentColor = primaryColor
-                )
-            )
-        }
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+        )
     ) { innerPadding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 24.dp)
+                .padding(innerPadding)
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = bottomClearance + 88.dp)
+            ) {
             item(key = "header") {
                 Column(
                     modifier = Modifier
@@ -376,6 +363,21 @@ private fun PlayInfoContent(
                     }
                 }
             }
+            }
+
+            com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls(
+                isEmbedded = false,
+                selectedCount = 0,
+                allSelected = false,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                bottomClearance = bottomClearance,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = {},
+                onToggleSelectAll = {},
+                onSelectionOverflowClick = {},
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -99,13 +98,20 @@ fun BottomSheetDialogSurface(
         } catch (_: Exception) {}
     }
 
+    ApplyDialogWindowUiEffect()
+
     val resolvedBottomCorner = bottomCornerRadiusOverride
         ?: if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+    val sheetSurfaceColor = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor())
+    val sheetPrimaryColor = if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())
 
-    Surface(
+    UiEffectSurface(
         modifier = modifier.fillMaxWidth(),
-        color = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor()),
-        border = BorderStroke(4.dp, if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())),
+        baseColor = sheetSurfaceColor,
+        accentColor = sheetPrimaryColor,
+        defaultBorder = BorderStroke(4.dp, sheetPrimaryColor),
+        cornerRadiusHintDp = 28.dp,
+        isBottomSheet = true,
         shape = RoundedCornerShape(
             bottomStart = resolvedBottomCorner,
             bottomEnd = resolvedBottomCorner,
@@ -229,10 +235,18 @@ fun ShuffleBottomSheetDialogSurface(
         } catch (_: Exception) {}
     }
 
-    Surface(
-        modifier = modifier,
-        color = Color(context.surfaceColor()),
-        border = BorderStroke(4.dp, Color(context.primaryColor())),
+    ApplyDialogWindowUiEffect()
+
+    val sheetSurfaceColor = Color(context.surfaceColor())
+    val sheetPrimaryColor = Color(context.primaryColor())
+
+    UiEffectSurface(
+        modifier = modifier.fillMaxWidth(),
+        baseColor = sheetSurfaceColor,
+        accentColor = sheetPrimaryColor,
+        defaultBorder = BorderStroke(4.dp, sheetPrimaryColor),
+        cornerRadiusHintDp = 28.dp,
+        isBottomSheet = true,
         shape = RoundedCornerShape(
             bottomStart = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
             bottomEnd = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,

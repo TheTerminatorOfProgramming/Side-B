@@ -30,11 +30,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -56,8 +54,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,11 +83,15 @@ import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
-import com.ttop.audiodeck.ui.component.compose.DetailListTopBar
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
+import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
 import com.ttop.audiodeck.ui.component.compose.MediaDetailHeroHeader
 import com.ttop.audiodeck.ui.component.compose.MediaImage
+import com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance
+import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.reorderListItem
 import com.ttop.audiodeck.ui.component.compose.shouldUseSplitTabletHeader
+import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -109,7 +111,6 @@ fun PlaylistDetailScreen(
     onPlayAll: (List<Song>) -> Unit,
     onShuffleAll: (List<Song>) -> Unit,
     onSearchClick: () -> Unit,
-    onToggleLock: () -> Unit,
     onOverflowClick: () -> Unit,
     onSongClick: (songs: List<Song>, index: Int, song: Song) -> Unit,
     onSongMenuClick: (songs: List<Song>, index: Int, song: Song) -> Unit,
@@ -146,10 +147,6 @@ fun PlaylistDetailScreen(
         }
     }
 
-    val showCollapsedTitle by remember(useSplitHeader) {
-        derivedStateOf { !useSplitHeader && listState.firstVisibleItemIndex > 0 }
-    }
-
     var selectedSongIds by remember { mutableStateOf(emptySet<Long>()) }
     LaunchedEffect(displayedSongs) {
         if (selectedSongIds.isNotEmpty()) {
@@ -163,10 +160,8 @@ fun PlaylistDetailScreen(
         selectedSongIds = emptySet()
     }
 
-    val navBarBottom = if (isEmbedded) 0.dp else {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    }
-    val effectiveBottomPadding = maxOf(miniPlayerBottomPadding, navBarBottom) + 16.dp
+    val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
+    val effectiveBottomPadding = bottomClearance + 88.dp
 
     val title = playlist.playlistEntity.playlistName
     val description = playlist.playlistEntity.description
@@ -180,50 +175,20 @@ fun PlaylistDetailScreen(
             WindowInsets(0, 0, 0, 0)
         } else {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-        },
-        topBar = {
-            DetailListTopBar(
-                title = title,
-                showCollapsedTitle = showCollapsedTitle,
-                isEmbedded = isEmbedded,
-                selectedCount = selectedSongIds.size,
-                allSelected = displayedSongs.isNotEmpty() && selectedSongIds.size >= displayedSongs.size,
-                surfaceColor = surfaceColor,
-                primaryColor = primaryColor,
-                onNavigateUp = onNavigateUp,
-                onClearSelection = { selectedSongIds = emptySet() },
-                onToggleSelectAll = {
-                    selectedSongIds = if (selectedSongIds.size >= displayedSongs.size) {
-                        emptySet()
-                    } else {
-                        displayedSongs.mapTo(LinkedHashSet(displayedSongs.size)) { it.id }
-                    }
-                },
-                onSelectionOverflowClick = {
-                    val selected = displayedSongs.filter { it.id in selectedSongIds }
-                    if (selected.isNotEmpty()) {
-                        onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
-                    }
-                },
-                onOverflowClick = onOverflowClick,
-                extraActions = {
-                    IconButton(onClick = onToggleLock) {
-                        Icon(
-                            painter = painterResource(
-                                if (isLocked) R.drawable.ic_lock_24dp else R.drawable.ic_lock_open_24dp
-                            ),
-                            contentDescription = stringResource(R.string.action_toggle_playlist_lock)
-                        )
-                    }
-                }
-            )
         }
     ) { innerPadding ->
+        val backdropState = rememberUiEffectBackdropState()
+        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
+            ) {
             if (useSplitHeader) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     Box(
@@ -406,6 +371,34 @@ fun PlaylistDetailScreen(
                     )
                 }
             }
+            }
+
+            DetailFloatingBottomControls(
+                isEmbedded = isEmbedded,
+                selectedCount = selectedSongIds.size,
+                allSelected = displayedSongs.isNotEmpty() && selectedSongIds.size >= displayedSongs.size,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                bottomClearance = bottomClearance,
+                onNavigateUp = onNavigateUp,
+                onClearSelection = { selectedSongIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedSongIds = if (selectedSongIds.size >= displayedSongs.size) {
+                        emptySet()
+                    } else {
+                        displayedSongs.mapTo(LinkedHashSet(displayedSongs.size)) { it.id }
+                    }
+                },
+                onSelectionOverflowClick = {
+                    val selected = displayedSongs.filter { it.id in selectedSongIds }
+                    if (selected.isNotEmpty()) {
+                        onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
+                    }
+                },
+                onOverflowClick = onOverflowClick,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
         }
     }
 }

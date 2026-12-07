@@ -35,8 +35,10 @@ import com.ttop.audiodeck.ui.screen.other.writeCachedMiniPlayerPalette
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
+import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
 import com.ttop.audiodeck.core.model.player.SideQueuePosition
@@ -237,7 +239,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(USE_GLOBAL_LYRICS_DELAY, value) }
 
     var enableCrossfade: Boolean
-        get() = preferences.getBoolean(ENABLE_CROSSFADE, false)
+        get() = enableExperimentalSettings && preferences.getBoolean(ENABLE_CROSSFADE, false)
         set(value) = preferences.edit { putBoolean(ENABLE_CROSSFADE, value) }
 
     var crossfadeDuration: Long
@@ -317,6 +319,27 @@ object Preferences : KoinComponent {
     var rotationLock: String?
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
         set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
+
+    var youtubeApiKey: String
+        get() = preferences.getString(YOUTUBE_API_KEY, "").orEmpty()
+        set(value) = preferences.edit { putString(YOUTUBE_API_KEY, value.trim()) }
+
+    var showMusicVideo: Boolean
+        get() = enableExperimentalSettings && preferences.getBoolean(SHOW_MUSIC_VIDEO, false)
+        set(value) = preferences.edit { putBoolean(SHOW_MUSIC_VIDEO, value) }
+
+    var musicVideoProvider: MusicVideoProvider
+        get() {
+            if (!BuildConfig.ENABLE_INNERTUBE) return MusicVideoProvider.Official
+            return MusicVideoProvider.fromPrefValue(
+                preferences.getString(MUSIC_VIDEO_PROVIDER, null),
+                default = MusicVideoProvider.InnerTube
+            )
+        }
+        set(value) {
+            val effective = if (BuildConfig.ENABLE_INNERTUBE) value else MusicVideoProvider.Official
+            preferences.edit { putString(MUSIC_VIDEO_PROVIDER, effective.prefValue) }
+        }
 
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen): String {
         val baseKey = "player_${nps.name.lowercase()}_color_scheme"
@@ -554,6 +577,14 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
 
+    var uiEffect: UiEffect
+        get() = if (enableExperimentalSettings) {
+            UiEffect.fromPrefValue(preferences.getString(UI_EFFECT, UiEffect.None.prefValue))
+        } else {
+            UiEffect.None
+        }
+        set(value) = preferences.edit { putString(UI_EFFECT, value.prefValue) }
+
     var panelState: Int
         get() = preferences.getInt(PANEL_STATE, STATE_COLLAPSED)
         set(value) = preferences.edit { putInt(PANEL_STATE, value) }
@@ -765,7 +796,11 @@ const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
+const val YOUTUBE_API_KEY = "youtube_api_key"
+const val SHOW_MUSIC_VIDEO = "show_music_video"
+const val MUSIC_VIDEO_PROVIDER = "music_video_provider"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
+const val UI_EFFECT = "ui_effect"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"

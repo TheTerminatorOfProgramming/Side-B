@@ -380,6 +380,10 @@ class PlayerViewModel(
         mediaController?.play()
     }
 
+    fun pause() {
+        mediaController?.pause()
+    }
+
     fun seekToNext() {
         mediaController?.seekToNext()
     }

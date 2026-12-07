@@ -21,6 +21,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,12 +35,13 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
@@ -59,6 +63,8 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerTransportRow
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.player.rememberAnimatedSchemeColor
+import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
+import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 
 /**
@@ -75,37 +81,95 @@ fun CardPlayerScreen(
     val surfaceColor = rememberAnimatedSchemeColor(state.colorScheme.surface)
     val primaryColor = state.colorScheme.primary
     val marquee = state.enableScrollingText && state.isPanelExpanded
+    val isMusicVideoActive = state.showMusicVideo && !state.isLyricsVisible
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(surfaceColor)
     ) {
-        ComposeAlbumCoverPager(
-            state = state,
-            actions = actions,
-            lyricsViewModel = lyricsViewModel,
-            fullBleed = true,
-            modifier = Modifier.fillMaxSize()
-        )
+        if (isMusicVideoActive) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    ComposeAlbumCoverPager(
+                        state = state,
+                        actions = actions,
+                        lyricsViewModel = lyricsViewModel,
+                        fullBleed = true,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = surfaceColor,
-            border = BorderStroke(2.dp, primaryColor),
-            shadowElevation = 6.dp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .windowInsetsPadding(WindowInsets.displayCutout)
-                .padding(10.dp)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
-        ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .windowInsetsPadding(WindowInsets.displayCutout)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    UiEffectSurface(
+                        shape = CircleShape,
+                        baseColor = surfaceColor,
+                        accentColor = primaryColor,
+                        defaultBorder = BorderStroke(2.dp, primaryColor),
+                        shadowElevation = 4.dp,
+                        cornerRadiusHintDp = 24.dp
+                    ) {
+                        IconButton(
+                            onClick = {
+                                view.performHapticFeedback()
+                                actions.onOpenOverflowMenu()
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_more_vert_24dp),
+                                contentDescription = stringResource(R.string.menu_label),
+                                tint = primaryColor,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            val backdropState = rememberUiEffectBackdropState()
+            CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
+            ComposeAlbumCoverPager(
+                state = state,
+                actions = actions,
+                lyricsViewModel = lyricsViewModel,
+                fullBleed = true,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
+            )
+
+            UiEffectSurface(
+                shape = RoundedCornerShape(28.dp),
+                baseColor = surfaceColor,
+                accentColor = primaryColor,
+                defaultBorder = BorderStroke(2.dp, primaryColor),
+                shadowElevation = 6.dp,
+                cornerRadiusHintDp = 28.dp,
+                useBackdrop = true,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .windowInsetsPadding(WindowInsets.displayCutout)
+                    .padding(10.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -221,13 +285,15 @@ fun CardPlayerScreen(
 
                 Spacer(Modifier.height(10.dp))
 
-                PlayerNextSongPill(
-                    label = state.nextSongLabel,
-                    containerColor = primaryColor,
-                    contentColor = surfaceColor,
-                    enableMarquee = marquee,
-                    onClick = actions.onOpenQueue
-                )
+                    PlayerNextSongPill(
+                        label = state.nextSongLabel,
+                        containerColor = primaryColor,
+                        contentColor = surfaceColor,
+                        enableMarquee = marquee,
+                        onClick = actions.onOpenQueue
+                    )
+                }
+            }
             }
         }
     }

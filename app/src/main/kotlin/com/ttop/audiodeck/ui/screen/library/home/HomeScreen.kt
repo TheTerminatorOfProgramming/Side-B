@@ -52,7 +52,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -88,8 +87,11 @@ import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import androidx.compose.ui.graphics.lerp
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.compose.MediaImage
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
+import com.ttop.audiodeck.ui.theme.LocalUiEffect
 import java.util.Calendar
 
 private data class QuickAccessSpec(
@@ -611,11 +613,20 @@ private fun QuickAccessTile(
         null
     }
 
-    Surface(
+    val uiEffect = LocalUiEffect.current
+    val tileSurface = if (uiEffect.isEnabled) {
+        lerp(MaterialTheme.colorScheme.surface, primaryColor, 0.08f)
+    } else {
+        primaryColor.copy(alpha = 0.09f)
+    }
+
+    UiEffectSurface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = primaryColor.copy(alpha = 0.09f),
-        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+        baseColor = tileSurface,
+        accentColor = primaryColor,
+        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+        cornerRadiusHintDp = 16.dp,
         modifier = modifier
     ) {
         Row(
@@ -867,11 +878,20 @@ private fun SmartMixCard(
     onClick: () -> Unit
 ) {
     val resources = LocalResources.current
-    Surface(
+    val uiEffect = LocalUiEffect.current
+    val cardSurface = if (uiEffect.isEnabled) {
+        lerp(MaterialTheme.colorScheme.surface, primaryColor, 0.08f)
+    } else {
+        primaryColor.copy(alpha = 0.09f)
+    }
+
+    UiEffectSurface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = primaryColor.copy(alpha = 0.09f),
-        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+        baseColor = cardSurface,
+        accentColor = primaryColor,
+        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+        cornerRadiusHintDp = 16.dp,
         modifier = Modifier.width(188.dp)
     ) {
         Column(

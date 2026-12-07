@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.screen.player.styles
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,14 +39,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -63,6 +61,7 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
 import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
@@ -73,6 +72,7 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
 import com.ttop.audiodeck.ui.component.compose.player.rememberAnimatedSchemeColor
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.theme.LocalUiEffect
 
 /**
  * Bottom-oriented full-bleed poster player: edge-to-edge artwork dissolves seamlessly into the
@@ -106,6 +106,9 @@ fun FadePlayerScreen(
         Modifier.background(surfaceColor)
     }
 
+    val isMusicVideoActive = state.showMusicVideo && !state.isLyricsVisible
+    val view = LocalView.current
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -125,7 +128,7 @@ fun FadePlayerScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                if (!state.isLyricsVisible) {
+                if (!state.isLyricsVisible && !state.showMusicVideo) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -142,18 +145,20 @@ fun FadePlayerScreen(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (isCompact) 48.dp else 76.dp)
-                        .align(Alignment.TopCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.32f),
-                                1f to Color.Transparent
+                if (!isMusicVideoActive) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (isCompact) 48.dp else 76.dp)
+                            .align(Alignment.TopCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 0.32f),
+                                    1f to Color.Transparent
+                                )
                             )
-                        )
-                )
+                    )
+                }
             }
 
             Column(
@@ -169,13 +174,48 @@ fun FadePlayerScreen(
                         bottom = if (isCompact) 8.dp else 12.dp
                     )
             ) {
-                FadeBottomDeck(
-                    state = state,
-                    actions = actions,
-                    contentColor = contentColor,
-                    onContentColor = onContentColor,
-                    compact = isCompact
-                )
+                if (isMusicVideoActive) {
+                    val uiEffect = LocalUiEffect.current
+                    val bottomBarHeight = if (isCompact) 40.dp else 46.dp
+                    val capsuleFill = contentColor.copy(alpha = 0.12f)
+                    val capsuleBase = if (uiEffect.isEnabled) lerp(onContentColor, contentColor, 0.12f) else capsuleFill
+                    val capsuleBorder = BorderStroke(0.8.dp, contentColor.copy(alpha = 0.22f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        UiEffectSurface(
+                            shape = CircleShape,
+                            baseColor = capsuleBase,
+                            accentColor = contentColor,
+                            defaultBorder = capsuleBorder,
+                            cornerRadiusHintDp = bottomBarHeight / 2f,
+                            onClick = {
+                                view.performHapticFeedback()
+                                actions.onOpenOverflowMenu()
+                            },
+                            modifier = Modifier.size(bottomBarHeight)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_more_vert_24dp),
+                                    contentDescription = stringResource(R.string.menu_label),
+                                    tint = contentColor,
+                                    modifier = Modifier.size(if (isCompact) 19.dp else 21.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    FadeBottomDeck(
+                        state = state,
+                        actions = actions,
+                        contentColor = contentColor,
+                        onContentColor = onContentColor,
+                        compact = isCompact
+                    )
+                }
             }
         }
     }
@@ -289,16 +329,17 @@ private fun FadeBottomDeck(
                 iconSize = if (compact) 30.dp else 34.dp
             )
 
-            Surface(
+            UiEffectSurface(
                 shape = CircleShape,
-                color = contentColor,
-                modifier = Modifier
-                    .size(if (compact) 58.dp else 68.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                        view.performHapticFeedback()
-                        actions.onTogglePlayPause()
-                    }
+                baseColor = contentColor,
+                accentColor = contentColor,
+                cornerRadiusHintDp = if (compact) 29.dp else 34.dp,
+                isAccentFilled = true,
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onTogglePlayPause()
+                },
+                modifier = Modifier.size(if (compact) 58.dp else 68.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -340,8 +381,10 @@ private fun FadeBottomDeck(
         Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
 
         // Clean symmetrical editorial bottom bar: circular Favorite, wide Up Next capsule, circular More
+        val uiEffect = LocalUiEffect.current
         val bottomBarHeight = if (compact) 40.dp else 46.dp
         val capsuleFill = contentColor.copy(alpha = 0.12f)
+        val capsuleBase = if (uiEffect.isEnabled) lerp(onContentColor, contentColor, 0.12f) else capsuleFill
         val capsuleBorder = BorderStroke(0.8.dp, contentColor.copy(alpha = 0.22f))
 
         Row(
@@ -349,17 +392,18 @@ private fun FadeBottomDeck(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
         ) {
-            Surface(
+            UiEffectSurface(
                 shape = CircleShape,
-                color = if (state.isFavorite) contentColor else capsuleFill,
-                border = if (state.isFavorite) null else capsuleBorder,
-                modifier = Modifier
-                    .size(bottomBarHeight)
-                    .clip(CircleShape)
-                    .clickable {
-                        view.performHapticFeedback()
-                        actions.onToggleFavorite()
-                    }
+                baseColor = if (state.isFavorite) contentColor else capsuleBase,
+                accentColor = contentColor,
+                defaultBorder = if (state.isFavorite) null else capsuleBorder,
+                cornerRadiusHintDp = bottomBarHeight / 2f,
+                isAccentFilled = state.isFavorite,
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onToggleFavorite()
+                },
+                modifier = Modifier.size(bottomBarHeight)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -383,18 +427,19 @@ private fun FadeBottomDeck(
                 }
             }
 
-            Surface(
+            UiEffectSurface(
                 shape = CircleShape,
-                color = capsuleFill,
-                border = capsuleBorder,
+                baseColor = capsuleBase,
+                accentColor = contentColor,
+                defaultBorder = capsuleBorder,
+                cornerRadiusHintDp = bottomBarHeight / 2f,
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onOpenQueue()
+                },
                 modifier = Modifier
                     .weight(1f)
                     .height(bottomBarHeight)
-                    .clip(CircleShape)
-                    .clickable {
-                        view.performHapticFeedback()
-                        actions.onOpenQueue()
-                    }
             ) {
                 Row(
                     modifier = Modifier
@@ -423,17 +468,17 @@ private fun FadeBottomDeck(
                 }
             }
 
-            Surface(
+            UiEffectSurface(
                 shape = CircleShape,
-                color = capsuleFill,
-                border = capsuleBorder,
-                modifier = Modifier
-                    .size(bottomBarHeight)
-                    .clip(CircleShape)
-                    .clickable {
-                        view.performHapticFeedback()
-                        actions.onOpenOverflowMenu()
-                    }
+                baseColor = capsuleBase,
+                accentColor = contentColor,
+                defaultBorder = capsuleBorder,
+                cornerRadiusHintDp = bottomBarHeight / 2f,
+                onClick = {
+                    view.performHapticFeedback()
+                    actions.onOpenOverflowMenu()
+                },
+                modifier = Modifier.size(bottomBarHeight)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

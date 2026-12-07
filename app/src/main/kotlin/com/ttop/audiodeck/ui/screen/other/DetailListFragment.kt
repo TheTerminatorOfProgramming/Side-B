@@ -38,10 +38,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.R
@@ -127,13 +129,16 @@ class DetailListFragment : AbsMainActivityFragment() {
     ) {
         val context = LocalContext.current
         val resources = LocalResources.current
-        val density = LocalDensity.current
         val coroutineScope = rememberCoroutineScope()
         val snackbarHostState = remember { SnackbarHostState() }
 
-        val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState()
-        val miniPlayerBottomDp = with(density) {
-            (miniPlayerMargin?.getWithSpace() ?: 0).toDp()
+        val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+            initialValue = playerViewModel.queue
+        )
+        val miniPlayerBottomDp = if (queue.isNotEmpty()) {
+            dimensionResource(R.dimen.mini_player_height)
+        } else {
+            0.dp
         }
         val title = stringResource(contentType.titleRes)
 
@@ -163,6 +168,7 @@ class DetailListFragment : AbsMainActivityFragment() {
                 onPrepareMenu = { menu ->
                     menu.findItem(R.id.action_clear_history)?.isVisible = contentType.isHistoryContent
                 },
+                onSearchClick = onSearchClick,
                 onMenuItemSelected = { menuItem ->
                     when (menuItem.itemId) {
                         R.id.action_clear_history -> {
@@ -227,7 +233,6 @@ class DetailListFragment : AbsMainActivityFragment() {
                     onSelectionMenuClick = { selectedArtists, clearSelection ->
                         showDetailArtistsSelectionMenu(selectedArtists, clearSelection)
                     },
-                    onSearchClick = onSearchClick,
                     onOverflowClick = { openOverflowMenu(allSongs) }
                 )
             }
@@ -279,7 +284,6 @@ class DetailListFragment : AbsMainActivityFragment() {
                     onSelectionMenuClick = { selectedAlbums, clearSelection ->
                         showDetailAlbumsSelectionMenu(selectedAlbums, clearSelection)
                     },
-                    onSearchClick = onSearchClick,
                     onOverflowClick = { openOverflowMenu(allSongs) }
                 )
             }
@@ -346,7 +350,6 @@ class DetailListFragment : AbsMainActivityFragment() {
                     onSelectionMenuClick = { selectedSongs, clearSelection ->
                         showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                     },
-                    onSearchClick = onSearchClick,
                     onOverflowClick = { openOverflowMenu(songs) }
                 )
             }
