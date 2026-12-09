@@ -30,13 +30,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,24 +41,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
+import com.ttop.audiodeck.ui.component.compose.player.PlayerActionCircleButton
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerNextSongPill
+import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerTransportRow
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerVibrantGradientBackground
@@ -69,11 +63,10 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.ui.theme.LocalUiEffect
 
 /**
- * Balanced classic AudioDeck player with framed artwork, centered playback controls, and a
- * full bottom action toolbar. Adapts cleanly to portrait and landscape/tablet layouts.
+ * Balanced classic AudioDeck player with framed artwork, centered playback controls, and circular
+ * Favorite and Menu buttons below the controls. Adapts cleanly to portrait and landscape/tablet layouts.
  */
 @Composable
 fun ClassicPlayerScreen(
@@ -89,7 +82,6 @@ fun ClassicPlayerScreen(
 
     val surfaceColor = state.colorScheme.surface
     val primaryColor = state.colorScheme.primary
-    val toolbarColor = Color(state.colorScheme.toolbarColor)
 
     val buttonBg = if (isGradient) surfaceColor else primaryColor
     val buttonFg = if (isGradient) primaryColor else surfaceColor
@@ -112,8 +104,27 @@ fun ClassicPlayerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.systemBars)
-                .windowInsetsPadding(WindowInsets.displayCutout)
+                .windowInsetsPadding(WindowInsets.displayCutout),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            if (!state.isLyricsVisible) {
+                PlayerTopActionBar(
+                    showMediaModeSelector = state.isMusicVideoEnabled,
+                    showMusicVideo = state.showMusicVideo,
+                    onSelectMusicVideo = actions.onSetShowMusicVideo,
+                    onOpenTrivia = actions.onOpenTrivia,
+                    containerColor = surfaceColor.copy(alpha = 0.85f),
+                    activeContainerColor = primaryColor,
+                    activeContentColor = surfaceColor,
+                    inactiveContentColor = primaryColor.copy(alpha = 0.78f),
+                    showTriviaButton = state.showTriviaButton,
+                    triviaContainerColor = primaryColor,
+                    triviaContentColor = surfaceColor,
+                    triviaFilled = true,
+                    modifier = Modifier.padding(top = if (isLandscapePhone) 4.dp else 8.dp, bottom = 2.dp)
+                )
+            }
+
             if (isMusicVideoActive) {
                 Box(
                     modifier = Modifier
@@ -201,13 +212,21 @@ fun ClassicPlayerScreen(
                 )
             }
 
-            ClassicBottomToolbar(
+            ClassicActionButtonsRow(
                 isFavorite = state.isFavorite,
-                iconColor = toolbarColor,
-                barBaseColor = if (isGradient) primaryColor else surfaceColor,
+                buttonContainerColor = buttonBg,
+                buttonContentColor = buttonFg,
                 actions = actions,
+                compact = isLandscapePhone,
                 menuOnly = isMusicVideoActive,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 22.dp,
+                        end = 22.dp,
+                        top = 4.dp,
+                        bottom = if (isLandscapePhone) 8.dp else 12.dp
+                    )
             )
         }
     }
@@ -308,141 +327,55 @@ private fun ClassicControlsColumn(
 }
 
 @Composable
-private fun ClassicBottomToolbar(
+private fun ClassicActionButtonsRow(
     isFavorite: Boolean,
-    iconColor: Color,
-    barBaseColor: Color,
+    buttonContainerColor: Color,
+    buttonContentColor: Color,
     actions: PlayerActions,
+    compact: Boolean,
     menuOnly: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val view = LocalView.current
-    val uiEffect = LocalUiEffect.current
+    val buttonSize = if (compact) 40.dp else 46.dp
+    val iconSize = if (compact) 20.dp else 22.dp
 
-    val toolbarContent: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier
-                .then(if (uiEffect.isEnabled && menuOnly) Modifier else Modifier.fillMaxWidth())
-                .height(if (uiEffect.isEnabled) 48.dp else 56.dp)
-                .padding(horizontal = if (uiEffect.isEnabled) 6.dp else 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (menuOnly) Arrangement.End else Arrangement.SpaceBetween
-        ) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (menuOnly) Arrangement.End else Arrangement.SpaceBetween
+    ) {
         if (!menuOnly) {
-            IconButton(
-                onClick = {
-                    view.performHapticFeedback()
-                    actions.onQuickAction(NowPlayingAction.SoundSettings)
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_volume_up_24dp),
-                    contentDescription = stringResource(R.string.sound_settings),
-                    tint = iconColor,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            if (!menuOnly) {
-                IconButton(
-                    onClick = {
-                        view.performHapticFeedback()
-                        actions.onToggleFavorite()
+            PlayerActionCircleButton(
+                iconRes = if (isFavorite) {
+                    R.drawable.ic_favorite_24dp
+                } else {
+                    R.drawable.ic_favorite_outline_24dp
+                },
+                contentDescription = stringResource(
+                    if (isFavorite) {
+                        R.string.action_remove_from_favorites
+                    } else {
+                        R.string.action_add_to_favorites
                     }
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (isFavorite) R.drawable.ic_favorite_24dp else R.drawable.ic_favorite_outline_24dp
-                        ),
-                        contentDescription = stringResource(R.string.action_add_to_favorites),
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        view.performHapticFeedback()
-                        actions.onQuickAction(NowPlayingAction.SleepTimer)
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_timer_24dp),
-                        contentDescription = stringResource(R.string.action_sleep_timer),
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        view.performHapticFeedback()
-                        actions.onOpenEqualizer()
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_equalizer_24dp),
-                        contentDescription = stringResource(R.string.equalizer_label),
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        view.performHapticFeedback()
-                        actions.onQuickAction(NowPlayingAction.StyleSettings)
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_settings_applications_24dp),
-                        contentDescription = stringResource(R.string.now_playing_screen_title),
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = {
-                    view.performHapticFeedback()
-                    actions.onOpenOverflowMenu()
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more_vert_24dp),
-                    contentDescription = stringResource(R.string.menu_label),
-                    tint = iconColor,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-    }
-    }
-
-    if (uiEffect.isEnabled) {
-        Box(
-            modifier = modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-            contentAlignment = if (menuOnly) Alignment.CenterEnd else Alignment.Center
-        ) {
-            UiEffectSurface(
-                shape = CircleShape,
-                baseColor = barBaseColor,
-                accentColor = iconColor,
-                cornerRadiusHintDp = 24.dp,
+                ),
+                containerColor = buttonContainerColor,
+                contentColor = buttonContentColor,
+                onClick = actions.onToggleFavorite,
+                buttonSize = buttonSize,
+                iconSize = iconSize,
                 useBackdrop = true
-            ) {
-                toolbarContent()
-            }
+            )
         }
-    } else {
-        Box(modifier = modifier) {
-            toolbarContent()
-        }
+
+        PlayerActionCircleButton(
+            iconRes = R.drawable.ic_more_vert_24dp,
+            contentDescription = stringResource(R.string.menu_label),
+            containerColor = buttonContainerColor,
+            contentColor = buttonContentColor,
+            onClick = actions.onOpenOverflowMenu,
+            buttonSize = buttonSize,
+            iconSize = iconSize,
+            useBackdrop = true
+        )
     }
 }

@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,8 +32,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +45,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResult
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
 
@@ -369,6 +378,186 @@ fun MusicBrainzRecordingSelectionDialog(
                         )
                     }
                     HorizontalDivider(color = primaryColor.copy(alpha = 0.14f))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = primaryColor)
+            ) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+fun DiscogsApiSearchDialog(
+    initialQuery: String,
+    surfaceColor: Color,
+    primaryColor: Color,
+    onSearch: (query: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = surfaceColor,
+        titleContentColor = primaryColor,
+        textContentColor = primaryColor,
+        title = {
+            Text(
+                text = stringResource(R.string.discogs_search_title),
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.discogs_search_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = primaryColor.copy(alpha = 0.85f)
+                )
+
+                TagEditorTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = stringResource(R.string.search_label),
+                    primaryColor = primaryColor,
+                    trailingIcon = if (query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_close_24dp),
+                                    contentDescription = null,
+                                    tint = primaryColor
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    }
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSearch(query) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = primaryColor,
+                    contentColor = surfaceColor
+                )
+            ) {
+                Text(stringResource(R.string.search_label))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = primaryColor)
+            ) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+fun DiscogsReleaseSelectionDialog(
+    results: List<DiscogsSearchResult>?,
+    surfaceColor: Color,
+    primaryColor: Color,
+    onSelect: (DiscogsSearchResult) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = surfaceColor,
+        titleContentColor = primaryColor,
+        textContentColor = primaryColor,
+        title = {
+            Text(
+                text = stringResource(R.string.discogs_search_title),
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            if (results == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = primaryColor)
+                }
+            } else if (results.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.discogs_no_results),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = primaryColor.copy(alpha = 0.85f),
+                    modifier = Modifier.padding(16.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                ) {
+                    items(results, key = { it.id }) { result ->
+                        val subtitle = listOfNotNull(
+                            result.year.takeIf { it.isNotBlank() },
+                            result.format.joinToString(", ").takeIf { it.isNotBlank() },
+                            result.label.joinToString(", ").takeIf { it.isNotBlank() },
+                            result.country.takeIf { it.isNotBlank() }
+                        ).joinToString(" • ")
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(result) }
+                                .padding(vertical = 10.dp, horizontal = 4.dp)
+                        ) {
+                            if (result.coverImage.isNotBlank()) {
+                                AsyncImage(
+                                    model = result.coverImage,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = result.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = primaryColor,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (subtitle.isNotBlank()) {
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = primaryColor.copy(alpha = 0.7f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = primaryColor.copy(alpha = 0.14f))
+                    }
                 }
             }
         },

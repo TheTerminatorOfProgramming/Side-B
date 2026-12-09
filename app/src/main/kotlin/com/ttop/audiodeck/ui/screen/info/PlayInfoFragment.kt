@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -254,6 +255,9 @@ private fun PlayInfoContent(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Top
         )
     ) { innerPadding ->
+        val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
+        val effectiveBottomPadding = if (buttonsOnTop) bottomClearance + 16.dp else bottomClearance + 88.dp
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -261,9 +265,11 @@ private fun PlayInfoContent(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = bottomClearance + 88.dp)
+                contentPadding = PaddingValues(bottom = effectiveBottomPadding)
             ) {
             item(key = "header") {
+                val topPadding = if (buttonsOnTop) 88.dp else 16.dp
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -274,7 +280,7 @@ private fun PlayInfoContent(
                         placeholderIcon = placeholderIcon,
                         contentDescription = null,
                         modifier = Modifier
-                            .padding(top = 16.dp)
+                            .padding(top = topPadding)
                             .size(184.dp)
                             .clip(CircleShape)
                     )
@@ -365,7 +371,7 @@ private fun PlayInfoContent(
             }
             }
 
-            com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls(
+            DetailFloatingBottomControls(
                 isEmbedded = false,
                 selectedCount = 0,
                 allSelected = false,
@@ -375,8 +381,7 @@ private fun PlayInfoContent(
                 onNavigateUp = onNavigateUp,
                 onClearSelection = {},
                 onToggleSelectAll = {},
-                onSelectionOverflowClick = {},
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onSelectionOverflowClick = {}
             )
         }
     }

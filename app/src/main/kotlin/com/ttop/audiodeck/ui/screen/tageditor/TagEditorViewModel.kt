@@ -153,6 +153,16 @@ class TagEditorViewModel(
         emit(mapRecordingToTags(details ?: recording))
     }
 
+    fun searchDiscogsReleases(query: String) = liveData(Dispatchers.IO) {
+        val result = repository.discogsSearchReleases(query)
+        emit(result?.results ?: emptyList())
+    }
+
+    fun getDiscogsReleaseDetails(releaseId: Long) = liveData(Dispatchers.IO) {
+        val result = repository.discogsReleaseDetails(releaseId)
+        emit(result)
+    }
+
     private suspend fun mapRecordingToTags(recording: MusicBrainzRecording) = withContext(Dispatchers.Default) {
         val title = recording.title
         val artist = recording.artistCredit.joinToString("; ") { it.name }

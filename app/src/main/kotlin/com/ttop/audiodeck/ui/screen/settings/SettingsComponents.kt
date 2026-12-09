@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +58,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -720,7 +722,10 @@ fun SettingsCategoryRailItem(
                 role = Role.Tab
                 selected = isSelected
             }
-            .clickable {
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = colors.highlight)
+            ) {
                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                 onClick()
             }
@@ -890,37 +895,44 @@ fun SettingsSingleChoiceBottomSheet(
                 bottomEnd = bottomCorner
             )
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                if (choice.dialogTitle.isNotEmpty()) {
-                    Text(
-                        text = choice.dialogTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.primary
-                    )
-                }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                BottomSheetDefaults.DragHandle(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = colors.primary
+                )
 
-                LazyColumn(
-                    state = rememberLazyListState(selectedIndex),
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 300.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    itemsIndexed(choice.options) { _, option ->
-                        DialogListItemWithRadio(
-                            color = colors.primary,
-                            title = option.label,
-                            isSelected = option.value == choice.selectedValue,
-                            onClick = {
-                                onSelect(option.value)
-                            }
+                    if (choice.dialogTitle.isNotEmpty()) {
+                        Text(
+                            text = choice.dialogTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primary
                         )
+                    }
+
+                    LazyColumn(
+                        state = rememberLazyListState(selectedIndex),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        itemsIndexed(choice.options) { _, option ->
+                            DialogListItemWithRadio(
+                                color = colors.primary,
+                                title = option.label,
+                                isSelected = option.value == choice.selectedValue,
+                                onClick = {
+                                    onSelect(option.value)
+                                }
+                            )
+                        }
                     }
                 }
             }

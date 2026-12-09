@@ -43,16 +43,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -170,7 +167,12 @@ data class PlayerUiState(
     val alwaysShowLyrics: Boolean,
     val isCasting: Boolean,
     val hasSideQueue: Boolean,
+    val isExperimentalEnabled: Boolean = false,
+    val isLimitedExperience: Boolean = false,
+    val isMusicVideoEnabled: Boolean = isExperimentalEnabled,
+    val showTriviaButton: Boolean = true,
     val showMusicVideo: Boolean = false,
+    val autoPlayMusicVideo: Boolean = true,
     val musicVideoState: MusicVideoUiState = MusicVideoUiState()
 )
 
@@ -188,6 +190,7 @@ data class PlayerActions(
     val onToggleFavorite: () -> Unit,
     val onToggleLyrics: () -> Unit,
     val onOpenQueue: () -> Unit,
+    val onOpenTrivia: () -> Unit = {},
     val onOpenOverflowMenu: () -> Unit,
     val onOpenExtraInfoDialog: () -> Unit,
     val onCollapsePanel: () -> Unit,
@@ -195,13 +198,18 @@ data class PlayerActions(
     val onOpenEqualizer: () -> Unit,
     val onOpenLyricsEditor: () -> Unit,
     val onOpenTagEditor: () -> Unit,
+    val onSetShowMusicVideo: (Boolean) -> Unit = {},
     val onMusicVideoPlaying: () -> Unit = {},
+    val onMusicVideoBuffering: () -> Unit = {},
+    val onMusicVideoPaused: () -> Unit = {},
+    val onMusicVideoProgress: (positionMs: Long, durationMs: Long) -> Unit = { _, _ -> },
     val onMusicVideoError: (Int) -> Unit = {},
     val onMusicVideoSelectCandidate: (MusicVideoCandidate) -> Unit = {},
     val onMusicVideoTryNext: () -> Unit = {},
     val onMusicVideoRefresh: () -> Unit = {},
     val onMusicVideoSaveApiKey: (String) -> Unit = {},
     val onMusicVideoSwitchToInnerTube: () -> Unit = {},
+    val onMusicVideoLoadCaptions: (videoId: String) -> Unit = {},
     val onMusicVideoClose: () -> Unit = {}
 )
 
@@ -736,7 +744,6 @@ fun ComposeAlbumCoverPager(
             val videoSlotModifier = if (fullBleed) {
                 Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             } else {
                 Modifier
@@ -745,16 +752,21 @@ fun ComposeAlbumCoverPager(
             }
             InlineMusicVideoSlot(
                 videoState = state.musicVideoState,
-                isPaused = !state.isPanelExpanded || state.isPlaying,
+                isPaused = false,
+                autoPlay = state.autoPlayMusicVideo,
                 surfaceColor = state.colorScheme.surface,
                 primaryColor = state.colorScheme.primary,
                 onPlayerPlaying = actions.onMusicVideoPlaying,
+                onPlayerBuffering = actions.onMusicVideoBuffering,
+                onPlayerPaused = actions.onMusicVideoPaused,
+                onPlayerProgress = actions.onMusicVideoProgress,
                 onPlayerError = actions.onMusicVideoError,
                 onSelectCandidate = actions.onMusicVideoSelectCandidate,
                 onTryNextCandidate = actions.onMusicVideoTryNext,
                 onRefresh = actions.onMusicVideoRefresh,
                 onSaveApiKey = actions.onMusicVideoSaveApiKey,
                 onSwitchToInnerTube = actions.onMusicVideoSwitchToInnerTube,
+                onLoadCaptions = actions.onMusicVideoLoadCaptions,
                 onCloseVideo = actions.onMusicVideoClose,
                 modifier = videoSlotModifier
             )
@@ -768,6 +780,7 @@ fun ComposeAlbumCoverPager(
         ) {
             CoverLyricsScreen(
                 lyricsViewModel = lyricsViewModel,
+                isLimitedExperience = state.isLimitedExperience,
                 onEditorClick = actions.onOpenLyricsEditor,
                 onTagClick = actions.onOpenTagEditor,
                 onToggleLyrics = {
@@ -1422,4 +1435,206 @@ fun PlayerExtraInfoText(
             )
             .then(if (enableMarquee) Modifier.basicMarquee() else Modifier)
     )
+}
+
+/**
+ * Top action bar positioned above the album artwork. Displays the centered Song / Video
+ * [PlayerMediaModeSelector] when experimental features are enabled, alongside a matching
+ * circular Song Trivia button on the trailing edge.
+ */
+@Composable
+fun PlayerTopActionBar(
+    showMediaModeSelector: Boolean,
+    showMusicVideo: Boolean,
+    onSelectMusicVideo: (Boolean) -> Unit,
+    onOpenTrivia: () -> Unit,
+    containerColor: Color,
+    activeContainerColor: Color,
+    activeContentColor: Color,
+    inactiveContentColor: Color,
+    modifier: Modifier = Modifier,
+    border: BorderStroke? = null,
+    showTriviaButton: Boolean = true,
+    triviaContainerColor: Color = containerColor,
+    triviaContentColor: Color = activeContainerColor,
+    triviaFilled: Boolean = false
+) {
+    if (!showMediaModeSelector && !showTriviaButton) return
+
+    val view = LocalView.current
+    val resolvedBorder = border ?: BorderStroke(1.dp, activeContainerColor.copy(alpha = 0.25f))
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        if (showMediaModeSelector) {
+            PlayerMediaModeSelector(
+                showMusicVideo = showMusicVideo,
+                onSelectMusicVideo = onSelectMusicVideo,
+                containerColor = containerColor,
+                activeContainerColor = activeContainerColor,
+                activeContentColor = activeContentColor,
+                inactiveContentColor = inactiveContentColor,
+                border = resolvedBorder,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+
+        if (showTriviaButton) {
+            if (triviaFilled) {
+                PlayerActionCircleButton(
+                    iconRes = R.drawable.ic_lightbulb_24dp,
+                    contentDescription = stringResource(R.string.action_song_trivia),
+                    containerColor = triviaContainerColor,
+                    contentColor = triviaContentColor,
+                    onClick = onOpenTrivia,
+                    buttonSize = 36.dp,
+                    iconSize = 18.dp,
+                    useBackdrop = true,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
+            } else {
+                UiEffectSurface(
+                    shape = CircleShape,
+                    baseColor = triviaContainerColor,
+                    accentColor = activeContainerColor,
+                    defaultBorder = resolvedBorder,
+                    shadowElevation = 2.dp,
+                    cornerRadiusHintDp = 18.dp,
+                    useBackdrop = true,
+                    onClick = {
+                        view.performHapticFeedback()
+                        onOpenTrivia()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(36.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_lightbulb_24dp),
+                            contentDescription = stringResource(R.string.action_song_trivia),
+                            tint = triviaContentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Compact pill segmented selector positioned above the album artwork allowing the user to switch
+ * between Song (album art) and Music Video modes when experimental features are enabled.
+ */
+@Composable
+fun PlayerMediaModeSelector(
+    showMusicVideo: Boolean,
+    onSelectMusicVideo: (Boolean) -> Unit,
+    containerColor: Color,
+    activeContainerColor: Color,
+    activeContentColor: Color,
+    inactiveContentColor: Color,
+    modifier: Modifier = Modifier,
+    border: BorderStroke? = null
+) {
+    val view = LocalView.current
+
+    UiEffectSurface(
+        shape = CircleShape,
+        baseColor = containerColor,
+        accentColor = activeContainerColor,
+        defaultBorder = border ?: BorderStroke(1.dp, activeContainerColor.copy(alpha = 0.25f)),
+        shadowElevation = 2.dp,
+        cornerRadiusHintDp = 18.dp,
+        useBackdrop = true,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            MediaModeSegment(
+                label = stringResource(R.string.player_mode_song),
+                iconRes = R.drawable.ic_album_24dp,
+                selected = !showMusicVideo,
+                activeContainerColor = activeContainerColor,
+                activeContentColor = activeContentColor,
+                inactiveContentColor = inactiveContentColor,
+                onClick = {
+                    if (showMusicVideo) {
+                        view.performHapticFeedback()
+                        onSelectMusicVideo(false)
+                    }
+                }
+            )
+            MediaModeSegment(
+                label = stringResource(R.string.player_mode_video),
+                iconRes = R.drawable.ic_music_video_24dp,
+                selected = showMusicVideo,
+                activeContainerColor = activeContainerColor,
+                activeContentColor = activeContentColor,
+                inactiveContentColor = inactiveContentColor,
+                onClick = {
+                    if (!showMusicVideo) {
+                        view.performHapticFeedback()
+                        onSelectMusicVideo(true)
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaModeSegment(
+    label: String,
+    @DrawableRes iconRes: Int,
+    selected: Boolean,
+    activeContainerColor: Color,
+    activeContentColor: Color,
+    inactiveContentColor: Color,
+    onClick: () -> Unit
+) {
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) activeContainerColor else Color.Transparent,
+        animationSpec = tween(200),
+        label = "media_mode_bg"
+    )
+    val fgColor by animateColorAsState(
+        targetValue = if (selected) activeContentColor else inactiveContentColor,
+        animationSpec = tween(200),
+        label = "media_mode_fg"
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(bgColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = fgColor,
+            modifier = Modifier.size(15.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = fgColor,
+            maxLines = 1
+        )
+    }
 }

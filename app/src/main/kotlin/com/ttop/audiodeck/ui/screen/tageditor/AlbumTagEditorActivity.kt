@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.tageditor
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResult
+import com.ttop.audiodeck.extensions.openUrl
+import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
@@ -58,6 +63,9 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
     private var trackTotal by mutableStateOf("")
     private var discNumber by mutableStateOf("")
     private var discTotal by mutableStateOf("")
+
+    private var showDiscogsSearch by mutableStateOf(false)
+    private var discogsSearchResults by mutableStateOf<List<DiscogsSearchResult>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -184,6 +192,94 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
                 loadImageFromUrl(url)
             } else {
                 showToast(R.string.could_not_download_album_cover)
+            }
+        }
+    }
+
+    override val hasDiscogsAction: Boolean = true
+
+    override fun onDiscogsAction() {
+        val query = listOfNotNull(
+            albumArtist.takeIf { it.isNotBlank() },
+            album.takeIf { it.isNotBlank() }
+        ).joinToString(" ")
+        val searchQuery = query.ifBlank { album.ifBlank { "album" } }
+        val url = "https://www.discogs.com/search/?q=${Uri.encode(searchQuery)}&type=release"
+        openUrl(url, forceExternal = true)
+    }
+
+    override fun onDiscogsApiAction() {
+        if (Preferences.discogsApiKey.isBlank()) {
+            DiscogsTokenDialogFragment().show(supportFragmentManager, DiscogsTokenDialogFragment.TAG)
+        } else {
+            showDiscogsSearch = true
+        }
+    }
+
+    @Composable
+    override fun ExtraDialogs(surfaceColor: Color, primaryColor: Color) {
+        if (showDiscogsSearch) {
+            val initialQuery = listOfNotNull(
+                albumArtist.takeIf { it.isNotBlank() },
+                album.takeIf { it.isNotBlank() }
+            ).joinToString(" ")
+            DiscogsApiSearchDialog(
+                initialQuery = initialQuery.ifBlank { album },
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSearch = { searchQuery ->
+                    showDiscogsSearch = false
+                    searchDiscogsApi(searchQuery)
+                },
+                onDismiss = { showDiscogsSearch = false }
+            )
+        }
+
+        val results = discogsSearchResults
+        if (results != null) {
+            DiscogsReleaseSelectionDialog(
+                results = results,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSelect = { release ->
+                    discogsSearchResults = null
+                    fetchDiscogsReleaseDetails(release)
+                },
+                onDismiss = { discogsSearchResults = null }
+            )
+        }
+    }
+
+    private fun searchDiscogsApi(query: String) {
+        discogsSearchResults = null
+        viewModel.searchDiscogsReleases(query).observe(this) { results ->
+            discogsSearchResults = results ?: emptyList()
+        }
+    }
+
+    private fun fetchDiscogsReleaseDetails(release: DiscogsSearchResult) {
+        viewModel.getDiscogsReleaseDetails(release.id).observe(this) { details ->
+            if (details != null) {
+                if (details.title.isNotBlank()) album = details.title
+                val artists = details.artists.map { it.name }.filter { it.isNotBlank() }
+                if (artists.isNotEmpty()) albumArtist = artists.joinToString("; ")
+                if (details.year > 0) year = details.year.toString()
+                val genresList = (details.genres + details.styles).distinct().filter { it.isNotBlank() }
+                if (genresList.isNotEmpty()) genre = genresList.take(5).joinToString("; ")
+                val labelName = details.labels.firstOrNull()?.name.orEmpty()
+                if (labelName.isNotBlank()) publisher = labelName
+                if (details.tracklist.isNotEmpty()) trackTotal = details.tracklist.size.toString()
+
+                val coverUrl = details.images.firstOrNull()?.uri?.ifBlank { null } ?: release.coverImage.ifBlank { null }
+                if (!coverUrl.isNullOrEmpty()) {
+                    loadImageFromUrl(coverUrl)
+                }
+            } else {
+                if (release.title.isNotBlank()) album = release.title
+                if (release.year.isNotBlank()) year = release.year
+                if (release.genre.isNotEmpty()) genre = release.genre.joinToString("; ")
+                if (release.label.isNotEmpty()) publisher = release.label.firstOrNull().orEmpty()
+                if (release.coverImage.isNotBlank()) loadImageFromUrl(release.coverImage)
             }
         }
     }

@@ -95,6 +95,7 @@ import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.WaveformProgressIndicator
@@ -107,6 +108,7 @@ import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
@@ -175,7 +177,11 @@ open class MiniPlayerFragment : Fragment(),
                         ),
                         bottomCornerRadiusPx = bottomCornerRadiusPxState,
                         onBodyClick = {
-                            if (playerViewModel.queue.isEmpty()) {
+                            if (MusicVideoPlaybackBridge.isActive) {
+                                MusicVideoPlaybackBridge.dispatchCommand(
+                                    MusicVideoPlaybackBridge.Command.TogglePlayPause
+                                )
+                            } else if (playerViewModel.queue.isEmpty()) {
                                 libraryViewModel.allSongs().observe(viewLifecycleOwner) { songs ->
                                     playerViewModel.openAndShuffleQueue(songs)
                                 }
@@ -315,6 +321,10 @@ open class MiniPlayerFragment : Fragment(),
             BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> checkRounded()
             MINI_PLAYER_ALBUM_COLORS -> {
                 useAlbumColorsState = Preferences.miniPlayerAlbumColors
+            }
+            EXPERIENCE_MODE -> {
+                useAlbumColorsState = Preferences.miniPlayerAlbumColors
+                nowPlayingScreenState = Preferences.nowPlayingScreen
             }
             NOW_PLAYING_SCREEN,
             NOW_PLAYING_SCREEN_FOLDABLE,

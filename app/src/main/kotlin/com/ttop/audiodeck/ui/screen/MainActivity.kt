@@ -60,6 +60,9 @@ import com.ttop.audiodeck.ui.component.KeyboardShortcutHandler
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
+import com.ttop.audiodeck.ui.screen.notice.AppNoticeCheckResult
+import com.ttop.audiodeck.ui.screen.notice.AppNoticeDialog
+import com.ttop.audiodeck.ui.screen.notice.AppNoticeViewModel
 import com.ttop.audiodeck.ui.screen.update.UpdateDialog
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
@@ -74,6 +77,7 @@ import kotlin.time.Duration.Companion.seconds
 class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     private val updateViewModel: UpdateViewModel by viewModel()
+    private val appNoticeViewModel: AppNoticeViewModel by viewModel()
     private val mediaEventBus: MediaEventBus by inject()
     private val repository: Repository by inject()
 
@@ -99,6 +103,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         }
 
         prepareUpdateViewModel()
+        prepareAppNoticeViewModel()
 
         requestedOrientation = when(Preferences.rotationLock) {
             "disabled" -> {
@@ -194,18 +199,12 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         val navInflater = navController.navInflater
         val navGraph = navInflater.inflate(R.navigation.graph_main)
 
-        val categoryInfo: CategoryInfo = Preferences.libraryCategories.first { it.visible }
-        if (categoryInfo.visible) {
-            val lastPage = Preferences.lastPage
-            if (!navGraph.isValidCategory(lastPage)) {
-                Preferences.lastPage = categoryInfo.category.id
-                navGraph.setStartDestination(categoryInfo.category.id)
-            } else {
-                navGraph.setStartDestination(
-                    categoryInfo.category.id
-                )
-            }
-        }
+        val startDestinationId = resolveStartDestinationId(
+            categories = Preferences.libraryCategories,
+            startupPage = Preferences.startupPage,
+            isValidDestination = { id -> navGraph.isValidCategory(id) }
+        )
+        navGraph.setStartDestination(startDestinationId)
 
         navController.graph = navGraph
         navigationView.setupWithNavController(navController)
@@ -242,7 +241,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_years,
                 R.id.nav_search,
                 R.id.nav_settings -> {
-                    setBottomNavVisibility(visible = true, animate = true)
+                    setBottomNavVisibility(visible = true, animate = !isThemeFadePending)
                 }
 
                 R.id.nav_lyrics_editor,
@@ -285,6 +284,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeExpandPlayerExtra(intent)
+        if (pendingExpandFromIntent && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            pendingExpandFromIntent = false
+            expandPlayerIfQueueReady()
+        }
         handlePlaybackIntent(intent, false)
     }
 
@@ -386,15 +389,18 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 } else false
             }
             KeyboardAction.OpenEqualizer -> {
+                if (Preferences.isLimitedExperience) return false
                 collapsePanel()
                 navController?.navigate(R.id.nav_equalizer)
                 true
             }
             KeyboardAction.OpenDashboard -> {
+                if (Preferences.isLimitedExperience) return false
                 startActivity(Intent(this, DashboardActivity::class.java))
                 true
             }
             KeyboardAction.ToggleAbLoop -> {
+                if (Preferences.isLimitedExperience) return false
                 val loop = playerViewModel.toggleAbLoopPoint()
                 when {
                     loop.isActive -> showToast(
@@ -424,7 +430,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             ACTION_OPEN_SCREEN -> {
                 val navController = whichFragment<NavHostFragment>(R.id.fragment_container).navController
                 when (intent.getStringExtra(EXTRA_SCREEN)) {
-                    SCREEN_EQUALIZER -> navController.navigate(R.id.nav_equalizer)
+                    SCREEN_EQUALIZER -> if (!Preferences.isLimitedExperience) {
+                        navController.navigate(R.id.nav_equalizer)
+                    }
                     SCREEN_SLEEP_TIMER -> navController.navigate(R.id.nav_sleep_timer)
                     SCREEN_HOME -> collapsePanel()
                 }
@@ -472,8 +480,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 setIntent(Intent())
             }
             AppShortcutsManager.ACTION_DASHBOARD -> {
-                ShortcutManagerCompat.reportShortcutUsed(this, AppShortcutsManager.SHORTCUT_ID_DASHBOARD)
-                startActivity(Intent(this, DashboardActivity::class.java))
+                if (!Preferences.isLimitedExperience) {
+                    ShortcutManagerCompat.reportShortcutUsed(this, AppShortcutsManager.SHORTCUT_ID_DASHBOARD)
+                    startActivity(Intent(this, DashboardActivity::class.java))
+                }
                 setIntent(Intent())
             }
             AppShortcutsManager.ACTION_PLAYLIST -> {
@@ -590,6 +600,40 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         }
     }
 
+    private fun prepareAppNoticeViewModel() {
+        appNoticeViewModel.run {
+            noticeEventObservable.observe(this@MainActivity) { event ->
+                event.getContentIfNotConsumed()?.let { result ->
+                    when (result.state) {
+                        AppNoticeCheckResult.State.Completed -> {
+                            if (result.notices.isNotEmpty()) {
+                                val existingDialog = supportFragmentManager.findFragmentByTag(AppNoticeDialog.TAG)
+                                if (existingDialog == null && !supportFragmentManager.isStateSaved) {
+                                    AppNoticeDialog().show(supportFragmentManager, AppNoticeDialog.TAG)
+                                }
+                            } else if (result.wasFromUser) {
+                                showToast(R.string.app_notices_none)
+                            }
+                        }
+                        AppNoticeCheckResult.State.Failed -> {
+                            if (result.wasFromUser) {
+                                showToast(R.string.app_notices_failed)
+                            }
+                        }
+                        else -> {}
+                    }
+                }
+            }
+            noticeEvent?.peekContent().let { noticeState ->
+                if (noticeState == null || noticeState.state == AppNoticeCheckResult.State.Idle) {
+                    if (NetworkFeature.isOnline()) {
+                        checkForNotices(fromUser = false)
+                    }
+                }
+            }
+        }
+    }
+
     companion object {
 
         const val ACTION_OPEN_SCREEN = "com.ttop.audiodeck.action.OPEN_SCREEN"
@@ -611,5 +655,24 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             "com.ttop.audiodeck.appshortcuts.id.top_tracks",
             "com.ttop.audiodeck.appshortcuts.id.shuffle_all",
         )
+    }
+}
+
+internal fun resolveStartDestinationId(
+    categories: List<CategoryInfo>,
+    startupPage: String,
+    isValidDestination: (Int) -> Boolean
+): Int {
+    val fallback = categories.firstOrNull { it.visible }?.category?.id
+        ?: CategoryInfo.Category.Songs.id
+    val chosenCategory = categories.firstOrNull {
+        it.category.name.equals(startupPage, ignoreCase = true)
+    }?.category ?: CategoryInfo.Category.entries.firstOrNull {
+        it.name.equals(startupPage, ignoreCase = true)
+    }
+    return if (chosenCategory != null && isValidDestination(chosenCategory.id)) {
+        chosenCategory.id
+    } else {
+        fallback
     }
 }

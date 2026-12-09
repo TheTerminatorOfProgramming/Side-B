@@ -139,8 +139,9 @@ fun ArtistDetailScreen(
         selectedSongIds = emptySet()
     }
 
+    val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
     val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
-    val effectiveBottomPadding = bottomClearance + 88.dp
+    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
 
     val displayName = remember(artist) { artist.displayName() }
     val subtitle = remember(artist, context) { artist.artistInfo(context) }
@@ -348,8 +349,7 @@ fun ArtistDetailScreen(
                         onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
                     }
                 },
-                onOverflowClick = onOverflowClick,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onOverflowClick = onOverflowClick
             )
         }
         }

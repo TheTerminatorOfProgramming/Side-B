@@ -30,13 +30,30 @@ import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
@@ -48,8 +65,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -78,6 +93,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsMode
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
@@ -376,186 +393,385 @@ fun LyricsEditorScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val editorTextFieldColors = lyricsEditorTextFieldColors(playerColorScheme)
 
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
+    val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
+    val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
+
+    var showLyricsMenuBottomSheet by remember { mutableStateOf(false) }
+
     Scaffold(
-        containerColor = playerColorScheme.surface,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarColors(
-                    containerColor = playerColorScheme.surface,
-                    scrolledContainerColor = playerColorScheme.primary,
-                    navigationIconContentColor = playerColorScheme.primary,
-                    titleContentColor = playerColorScheme.primary,
-                    actionIconContentColor = playerColorScheme.primary,
-                    subtitleContentColor = playerColorScheme.primary
-                ),
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_back_24dp),
-                            contentDescription = stringResource(R.string.back_action)
+        containerColor = playerColorScheme.surface
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = effectiveTopPadding)
+            ) {
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                        ) {
+                            LyricsEditorHeader(
+                                song = song,
+                                playerColorScheme = playerColorScheme,
+                                isLoading = uiState.isLoading
+                            )
+
+                            LyricsSourceSelector(
+                                enabled = !uiState.isLoading,
+                                selectedSource = selectedSource,
+                                onSourceSelected = { selectedSource = it },
+                                playerColorScheme = playerColorScheme,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            LyricsFileNotice(
+                                isFileSource = isFileSource,
+                                playerColorScheme = playerColorScheme,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        OutlinedTextField(
+                            state = textFieldState,
+                            readOnly = isFileSource,
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.write_lyrics_here),
+                                    color = playerColorScheme.primary
+                                )
+                            },
+                            colors = editorTextFieldColors,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .focusRequester(focusRequester)
                         )
                     }
-                },
-                actions = {
-                    if (isLandscape) {
-                        TopAppBarMenu(
-                            showItemIcons = true,
-                            items = listOf(
-                                MenuItem.Button.Action(
-                                    text = stringResource(R.string.action_save),
-                                    icon = painterResource(R.drawable.ic_save_24dp),
-                                    enabled = !uiState.isLoading && !isFileSource,
-                                    onClick = { saveContent() }
-                                ),
-                                MenuItem.Button.Action(
-                                    text = stringResource(R.string.download_lyrics),
-                                    icon = painterResource(R.drawable.ic_download_24dp),
-                                    enabled = !uiState.isLoading && !isFileSource,
-                                    onClick = { downloadLyrics() }
-                                ),
-                                MenuItem.Button.DropDown(
-                                    text = stringResource(R.string.search_lyrics),
-                                    icon = painterResource(R.drawable.ic_search_24dp),
-                                    onClick = { showLyricsSearchDialog = true }
-                                ),
-                                MenuItem.Button.DropDown(
-                                    text = stringResource(android.R.string.paste),
-                                    icon = painterResource(R.drawable.ic_content_paste_24dp),
-                                    onClick = { pasteFromClipboard() }
-                                ),
-                                MenuItem.Button.DropDown(
-                                    text = stringResource(R.string.select_all_title),
-                                    icon = painterResource(R.drawable.ic_select_all_24dp),
-                                    onClick = { selectAllText() }
-                                ),
-                                MenuItem.Button.DropDown(
-                                    text = stringResource(R.string.undo_changes),
-                                    icon = painterResource(R.drawable.ic_restart_alt_24dp),
-                                    dangerous = true,
-                                    onClick = { undoChanges() }
+                } else {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 8.dp, bottom = effectiveBottomPadding)
+                    ) {
+                        LyricsEditorHeader(
+                            song = song,
+                            isLoading = uiState.isLoading,
+                            playerColorScheme = playerColorScheme,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        LyricsSourceSelector(
+                            enabled = !uiState.isLoading,
+                            selectedSource = selectedSource,
+                            onSourceSelected = { selectedSource = it },
+                            playerColorScheme = playerColorScheme,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        OutlinedTextField(
+                            state = textFieldState,
+                            readOnly = isFileSource,
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.write_lyrics_here),
+                                    color = playerColorScheme.primary
                                 )
-                            ),
-                            surfaceColor = playerColorScheme.surface,
-                            primaryColor = playerColorScheme.primary
+                            },
+                            colors = editorTextFieldColors,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .focusRequester(focusRequester)
+                        )
+
+                        LyricsFileNotice(
+                            isFileSource = isFileSource,
+                            playerColorScheme = playerColorScheme,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
                         )
                     }
                 }
-            )
-        },
-        bottomBar = {
-            if (!isLandscape) {
-                LyricsEditorBottomBar(
-                    playerColorScheme = playerColorScheme,
-                    enabled = !uiState.isLoading && !isFileSource,
-                    onSearchClick = { showLyricsSearchDialog = true },
-                    onDownloadClick = { downloadLyrics() },
-                    onSelectAllClick = { selectAllText() },
-                    onPasteClick = { pasteFromClipboard() },
-                    onUndoChangesClick = { undoChanges() },
-                    onSaveClick = { saveContent() }
-                )
             }
+
+            DetailFloatingBottomControls(
+                isEmbedded = false,
+                selectedCount = 0,
+                allSelected = false,
+                surfaceColor = playerColorScheme.surface,
+                primaryColor = playerColorScheme.primary,
+                bottomClearance = 0.dp,
+                onNavigateUp = onBackClick,
+                onClearSelection = {},
+                onToggleSelectAll = {},
+                onSelectionOverflowClick = {},
+                onOverflowClick = { showLyricsMenuBottomSheet = true },
+                overflowIconRes = R.drawable.ic_more_vert_24dp
+            )
         }
-    ) { paddingValues ->
-        if (isLandscape) {
-            Row(
+    }
+
+    if (showLyricsMenuBottomSheet) {
+        LyricsEditorMenuBottomSheet(
+            enabled = !uiState.isLoading && !isFileSource,
+            surfaceColor = playerColorScheme.surface,
+            primaryColor = playerColorScheme.primary,
+            onSaveClick = { saveContent() },
+            onDownloadClick = { downloadLyrics() },
+            onSearchClick = { showLyricsSearchDialog = true },
+            onPasteClick = { pasteFromClipboard() },
+            onSelectAllClick = { selectAllText() },
+            onUndoChangesClick = { undoChanges() },
+            onDismiss = { showLyricsMenuBottomSheet = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LyricsEditorMenuBottomSheet(
+    enabled: Boolean,
+    surfaceColor: Color,
+    primaryColor: Color,
+    onSaveClick: () -> Unit,
+    onDownloadClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onPasteClick: () -> Unit,
+    onSelectAllClick: () -> Unit,
+    onUndoChangesClick: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val bottomCorner = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color.Transparent,
+        dragHandle = null,
+        tonalElevation = 0.dp
+    ) {
+        ApplyDialogWindowUiEffect()
+
+        UiEffectSurface(
+            modifier = Modifier.fillMaxWidth(),
+            baseColor = surfaceColor,
+            accentColor = primaryColor,
+            defaultBorder = BorderStroke(4.dp, primaryColor),
+            cornerRadiusHintDp = 28.dp,
+            isBottomSheet = true,
+            shape = RoundedCornerShape(
+                topStart = 28.dp,
+                topEnd = 28.dp,
+                bottomStart = bottomCorner,
+                bottomEnd = bottomCorner
+            )
+        ) {
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp)
             ) {
+                BottomSheetDefaults.DragHandle(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = primaryColor
+                )
+
+                Text(
+                    text = stringResource(R.string.menu_label),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = primaryColor,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 12.dp)
+                )
+
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    LyricsEditorHeader(
-                        song = song,
-                        playerColorScheme = playerColorScheme,
-                        isLoading = uiState.isLoading
-                    )
+                    // Save
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(enabled = enabled) {
+                                onSaveClick()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_save_24dp),
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(R.string.action_save),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primaryColor
+                        )
+                    }
 
-                    LyricsSourceSelector(
-                        enabled = !uiState.isLoading,
-                        selectedSource = selectedSource,
-                        onSourceSelected = { selectedSource = it },
-                        playerColorScheme = playerColorScheme,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    // Download Lyrics
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(enabled = enabled) {
+                                onDownloadClick()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_download_24dp),
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(R.string.download_lyrics),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primaryColor
+                        )
+                    }
 
-                    LyricsFileNotice(
-                        isFileSource = isFileSource,
-                        playerColorScheme = playerColorScheme,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    // Search Lyrics
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onSearchClick()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_search_24dp),
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(R.string.search_lyrics),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primaryColor
+                        )
+                    }
+
+                    // Paste
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onPasteClick()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_content_paste_24dp),
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(android.R.string.paste),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primaryColor
+                        )
+                    }
+
+                    // Select All
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onSelectAllClick()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_select_all_24dp),
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(R.string.select_all_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primaryColor
+                        )
+                    }
+
+                    // Undo Changes
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onUndoChangesClick()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_restart_alt_24dp),
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(R.string.undo_changes),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = primaryColor
+                        )
+                    }
                 }
-
-                OutlinedTextField(
-                    state = textFieldState,
-                    readOnly = isFileSource,
-                    placeholder = {
-                        Text(
-                            stringResource(R.string.write_lyrics_here),
-                            color = playerColorScheme.primary
-                        )
-                    },
-                    colors = editorTextFieldColors,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .focusRequester(focusRequester)
-                )
-            }
-        } else {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(top = 8.dp, bottom = 16.dp)
-            ) {
-                LyricsEditorHeader(
-                    song = song,
-                    isLoading = uiState.isLoading,
-                    playerColorScheme = playerColorScheme,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-
-                LyricsSourceSelector(
-                    enabled = !uiState.isLoading,
-                    selectedSource = selectedSource,
-                    onSourceSelected = { selectedSource = it },
-                    playerColorScheme = playerColorScheme,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-
-                OutlinedTextField(
-                    state = textFieldState,
-                    readOnly = isFileSource,
-                    placeholder = {
-                        Text(
-                            stringResource(R.string.write_lyrics_here),
-                            color = playerColorScheme.primary
-                        )
-                    },
-                    colors = editorTextFieldColors,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .focusRequester(focusRequester)
-                )
-
-                LyricsFileNotice(
-                    isFileSource = isFileSource,
-                    playerColorScheme = playerColorScheme,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                )
             }
         }
     }

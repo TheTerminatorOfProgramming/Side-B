@@ -33,6 +33,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -115,6 +116,15 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
                 2 -> deleteImage()
             }
         }
+    }
+
+    override val hasDiscogsAction: Boolean = true
+
+    override fun onDiscogsAction() {
+        val query = albumArtist.ifBlank { artistName.orEmpty() }
+        val searchQuery = query.ifBlank { "artist" }
+        val url = "https://www.discogs.com/search/?q=${Uri.encode(searchQuery)}&type=artist"
+        openUrl(url, forceExternal = true)
     }
 
     override fun downloadOnlineImage() {}

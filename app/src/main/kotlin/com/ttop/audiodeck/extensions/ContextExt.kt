@@ -79,18 +79,19 @@ fun Fragment.intRes(id: Int) = resources.getInteger(id)
 
 fun Context.dip(id: Int) = resources.getDimensionPixelSize(id)
 
-fun Context.openUrl(url: String) =
-    if (Preferences.useAppBrowser) {
+fun Context.openUrl(url: String, forceExternal: Boolean = false) =
+    if (Preferences.useAppBrowser && !forceExternal && !url.contains("discogs.com", ignoreCase = true)) {
         val customTabsIntent = CustomTabsIntent.Builder()
             .setShowTitle(true) // Shows the website title in the toolbar
             .setInstantAppsEnabled(true)
             .build()
 
         customTabsIntent.launchUrl(this, url.toUri())
-    }else {
+    } else {
         tryStartActivity(
             intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
         ) {
             if (it is ActivityNotFoundException) {
                 showToast("No browser installed.")

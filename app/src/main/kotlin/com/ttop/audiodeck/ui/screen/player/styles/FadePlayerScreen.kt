@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -67,6 +68,7 @@ import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
+import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
@@ -115,37 +117,74 @@ fun FadePlayerScreen(
             .background(surfaceColor)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                ComposeAlbumCoverPager(
-                    state = state,
-                    actions = actions,
-                    lyricsViewModel = lyricsViewModel,
-                    fullBleed = true,
-                    modifier = Modifier.fillMaxSize()
-                )
+            if (isMusicVideoActive) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    PlayerTopActionBar(
+                        showMediaModeSelector = state.isMusicVideoEnabled,
+                        showMusicVideo = state.showMusicVideo,
+                        onSelectMusicVideo = actions.onSetShowMusicVideo,
+                        onOpenTrivia = actions.onOpenTrivia,
+                        containerColor = surfaceColor.copy(alpha = 0.90f),
+                        activeContainerColor = primaryColor,
+                        activeContentColor = surfaceColor,
+                        inactiveContentColor = primaryColor.copy(alpha = 0.80f),
+                        showTriviaButton = state.showTriviaButton,
+                        modifier = Modifier
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .windowInsetsPadding(WindowInsets.displayCutout)
+                            .padding(top = 10.dp, bottom = 4.dp)
+                    )
 
-                if (!state.isLyricsVisible && !state.showMusicVideo) {
                     Box(
                         modifier = Modifier
+                            .weight(1f)
                             .fillMaxWidth()
-                            .fillMaxHeight(0.46f)
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    0.0f to Color.Transparent,
-                                    0.45f to surfaceColor.copy(alpha = 0.45f),
-                                    0.80f to surfaceColor.copy(alpha = 0.88f),
-                                    1.0f to surfaceColor
-                                )
-                            )
-                    )
+                    ) {
+                        ComposeAlbumCoverPager(
+                            state = state,
+                            actions = actions,
+                            lyricsViewModel = lyricsViewModel,
+                            fullBleed = true,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    ComposeAlbumCoverPager(
+                        state = state,
+                        actions = actions,
+                        lyricsViewModel = lyricsViewModel,
+                        fullBleed = true,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
-                if (!isMusicVideoActive) {
+                    if (!state.isLyricsVisible) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(0.46f)
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.0f to Color.Transparent,
+                                        0.45f to surfaceColor.copy(alpha = 0.45f),
+                                        0.80f to surfaceColor.copy(alpha = 0.88f),
+                                        1.0f to surfaceColor
+                                    )
+                                )
+                        )
+                    }
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -158,6 +197,26 @@ fun FadePlayerScreen(
                                 )
                             )
                     )
+
+                    if (!state.isLyricsVisible) {
+                        PlayerTopActionBar(
+                            showMediaModeSelector = state.isMusicVideoEnabled,
+                            showMusicVideo = state.showMusicVideo,
+                            onSelectMusicVideo = actions.onSetShowMusicVideo,
+                            onOpenTrivia = actions.onOpenTrivia,
+                            containerColor = surfaceColor.copy(alpha = 0.86f),
+                            activeContainerColor = primaryColor,
+                            activeContentColor = surfaceColor,
+                            inactiveContentColor = primaryColor.copy(alpha = 0.80f),
+                            border = BorderStroke(1.2.dp, primaryColor.copy(alpha = 0.35f)),
+                            showTriviaButton = state.showTriviaButton,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .windowInsetsPadding(WindowInsets.displayCutout)
+                                .padding(top = 10.dp)
+                        )
+                    }
                 }
             }
 

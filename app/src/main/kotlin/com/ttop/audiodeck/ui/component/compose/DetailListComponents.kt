@@ -20,6 +20,7 @@ package com.ttop.audiodeck.ui.component.compose
 import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.MenuRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
@@ -28,6 +29,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,6 +46,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -92,6 +95,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
@@ -258,7 +262,7 @@ fun rememberDetailBottomClearance(
 }
 
 @Composable
-fun DetailFloatingBottomControls(
+fun BoxScope.DetailFloatingBottomControls(
     isEmbedded: Boolean,
     selectedCount: Int,
     allSelected: Boolean,
@@ -270,18 +274,24 @@ fun DetailFloatingBottomControls(
     onToggleSelectAll: () -> Unit,
     onSelectionOverflowClick: () -> Unit,
     onOverflowClick: (() -> Unit)? = null,
+    @DrawableRes overflowIconRes: Int = R.drawable.ic_more_vert_24dp,
+    onTop: Boolean = Preferences.bottomButtonsOnTop,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val inSelectionMode = selectedCount > 0
+    val alignTop = onTop && !inSelectionMode
 
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .align(if (alignTop) Alignment.TopCenter else Alignment.BottomCenter)
+            .then(modifier)
             .fillMaxWidth()
             .padding(
                 start = 16.dp,
                 end = 16.dp,
-                bottom = bottomClearance + 16.dp
+                top = if (alignTop) 16.dp else 0.dp,
+                bottom = if (alignTop) 0.dp else bottomClearance + 16.dp
             )
     ) {
         if (inSelectionMode) {
@@ -370,7 +380,7 @@ fun DetailFloatingBottomControls(
                     },
                     primaryColor = primaryColor,
                     surfaceColor = surfaceColor,
-                    modifier = Modifier.align(Alignment.BottomStart)
+                    modifier = Modifier.align(if (onTop) Alignment.TopStart else Alignment.BottomStart)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_back_24dp),
@@ -387,10 +397,10 @@ fun DetailFloatingBottomControls(
                     },
                     primaryColor = primaryColor,
                     surfaceColor = surfaceColor,
-                    modifier = Modifier.align(Alignment.BottomEnd)
+                    modifier = Modifier.align(if (onTop) Alignment.TopEnd else Alignment.BottomEnd)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_more_vert_24dp),
+                        painter = painterResource(overflowIconRes),
                         contentDescription = stringResource(R.string.menu_label)
                     )
                 }
@@ -411,11 +421,14 @@ fun DetailListHeader(
     onShuffleAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
+    val topPadding = if (buttonsOnTop) 88.dp else 4.dp
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(top = 4.dp, bottom = 14.dp)
+            .padding(top = topPadding, bottom = 14.dp)
     ) {
         if (title.isNotBlank()) {
             Text(
@@ -525,6 +538,7 @@ fun DetailSongListScreen(
     val haptic = LocalHapticFeedback.current
     val surfaceColor = Color(context.surfaceColor())
     val primaryColor = Color(context.primaryColor())
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
     val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
 
     val listState = rememberLazyListState()
@@ -542,6 +556,9 @@ fun DetailSongListScreen(
         selectedSongIds = emptySet()
     }
 
+    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
+    val snackbarBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 80.dp else bottomClearance + 16.dp
+
     Scaffold(
         containerColor = surfaceColor,
         contentWindowInsets = if (isEmbedded) {
@@ -552,7 +569,7 @@ fun DetailSongListScreen(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = bottomClearance + 80.dp)
+                modifier = Modifier.padding(bottom = snackbarBottomPadding)
             )
         }
     ) { innerPadding ->
@@ -565,7 +582,7 @@ fun DetailSongListScreen(
         ) {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(top = 8.dp, bottom = bottomClearance + 88.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = effectiveBottomPadding),
                 modifier = Modifier
                     .fillMaxSize()
                     .uiEffectBackdropSource(backdropState)
@@ -666,8 +683,7 @@ fun DetailSongListScreen(
                         onSelectionMenuClick(selected) { selectedSongIds = emptySet() }
                     }
                 },
-                onOverflowClick = onOverflowClick,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onOverflowClick = onOverflowClick
             )
         }
         }
@@ -820,6 +836,7 @@ fun DetailAlbumGridScreen(
     val haptic = LocalHapticFeedback.current
     val surfaceColor = Color(context.surfaceColor())
     val primaryColor = Color(context.primaryColor())
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
     val bottomClearance = rememberDetailBottomClearance(
         isEmbedded = false,
         miniPlayerBottomPadding = miniPlayerBottomPadding
@@ -839,6 +856,8 @@ fun DetailAlbumGridScreen(
     BackHandler(enabled = inSelectionMode) {
         selectedIds = emptySet()
     }
+
+    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
 
     Scaffold(
         containerColor = surfaceColor,
@@ -860,7 +879,7 @@ fun DetailAlbumGridScreen(
                     start = 12.dp,
                     end = 12.dp,
                     top = 8.dp,
-                    bottom = bottomClearance + 88.dp
+                    bottom = effectiveBottomPadding
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -955,8 +974,7 @@ fun DetailAlbumGridScreen(
                         onSelectionMenuClick(selected) { selectedIds = emptySet() }
                     }
                 },
-                onOverflowClick = onOverflowClick,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onOverflowClick = onOverflowClick
             )
         }
         }
@@ -1087,6 +1105,7 @@ fun DetailArtistGridScreen(
     val haptic = LocalHapticFeedback.current
     val surfaceColor = Color(context.surfaceColor())
     val primaryColor = Color(context.primaryColor())
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
     val bottomClearance = rememberDetailBottomClearance(
         isEmbedded = false,
         miniPlayerBottomPadding = miniPlayerBottomPadding
@@ -1106,6 +1125,8 @@ fun DetailArtistGridScreen(
     BackHandler(enabled = inSelectionMode) {
         selectedKeys = emptySet()
     }
+
+    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
 
     Scaffold(
         containerColor = surfaceColor,
@@ -1127,7 +1148,7 @@ fun DetailArtistGridScreen(
                     start = 12.dp,
                     end = 12.dp,
                     top = 8.dp,
-                    bottom = bottomClearance + 88.dp
+                    bottom = effectiveBottomPadding
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1218,8 +1239,7 @@ fun DetailArtistGridScreen(
                         onSelectionMenuClick(selected) { selectedKeys = emptySet() }
                     }
                 },
-                onOverflowClick = onOverflowClick,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onOverflowClick = onOverflowClick
             )
         }
         }

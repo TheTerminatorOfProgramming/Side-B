@@ -38,11 +38,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
@@ -60,6 +64,7 @@ import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.component.preferences.ColorPickerBottomSheet
 import com.ttop.audiodeck.ui.component.preferences.dialog.CategoriesPreferenceDialog
 import com.ttop.audiodeck.ui.component.preferences.dialog.ClearQueueActionPreferenceDialog
@@ -67,6 +72,8 @@ import com.ttop.audiodeck.ui.component.preferences.dialog.NowPlayingExtraInfoPre
 import com.ttop.audiodeck.ui.dialogs.library.LibraryFoldersDialog
 import com.ttop.audiodeck.ui.screen.backup.BackupActivity
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.screen.notice.AppNoticeCheckResult
+import com.ttop.audiodeck.ui.screen.notice.AppNoticeViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
@@ -77,19 +84,27 @@ import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
+import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
+import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
 import com.ttop.audiodeck.ui.screen.video.YouTubeApiKeyDialogFragment
+import com.ttop.audiodeck.util.DISCOGS_API_KEY
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
 import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
+import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.STARTUP_PAGE
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import kotlinx.coroutines.Dispatchers
@@ -105,12 +120,17 @@ class SettingsFragment : AbsMainActivityFragment() {
 
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
     private val updateViewModel: UpdateViewModel by activityViewModel()
+    private val appNoticeViewModel: AppNoticeViewModel by activityViewModel()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        val themeActivity = activity as? AbsThemeActivity
+        if (themeActivity?.isThemeFadePending == true) {
+            themeActivity.deferThemeFadeReveal()
+        }
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
@@ -118,8 +138,10 @@ class SettingsFragment : AbsMainActivityFragment() {
             setContent {
                 AudioDeckTheme {
                     val context = LocalContext.current
+                    val hostView = LocalView.current
                     val isTablet = LocalResources.current.isTablet
                     val isFoldable = remember { isDeviceFoldable() }
+                    var hasSignaledThemeReady by remember { mutableStateOf(false) }
 
                     var prefsRevision by remember { mutableIntStateOf(0) }
                     DisposableEffect(preferences) {
@@ -158,6 +180,10 @@ class SettingsFragment : AbsMainActivityFragment() {
                         else -> Preferences.lastUpdateSearch
                     }
 
+                    val noticeEvent by appNoticeViewModel.noticeEventObservable.observeAsState()
+                    val isCheckingAppNotices =
+                        noticeEvent?.peekContent()?.state == AppNoticeCheckResult.State.Checking
+
                     val bluetoothDevices = remember(prefsRevision) {
                         loadBondedAudioBluetoothDevices(context)
                     }
@@ -168,7 +194,8 @@ class SettingsFragment : AbsMainActivityFragment() {
                         isFoldable,
                         bluetoothDevices,
                         isSearchingForUpdate,
-                        lastUpdateSearchMillis
+                        lastUpdateSearchMillis,
+                        isCheckingAppNotices
                     ) {
                         readSettingsSnapshot(
                             context = context,
@@ -177,7 +204,8 @@ class SettingsFragment : AbsMainActivityFragment() {
                             isFoldable = isFoldable,
                             bluetoothDevices = bluetoothDevices,
                             isSearchingForUpdate = isSearchingForUpdate,
-                            lastUpdateSearchMillis = lastUpdateSearchMillis
+                            lastUpdateSearchMillis = lastUpdateSearchMillis,
+                            isCheckingAppNotices = isCheckingAppNotices
                         )
                     }
 
@@ -205,7 +233,22 @@ class SettingsFragment : AbsMainActivityFragment() {
                         hideSearchBar = snapshot.hideSearchBar,
                         rootBottomMargin = rootBottomMargin,
                         windowLayoutInfo = windowLayoutInfo,
-                        callbacks = callbacks
+                        callbacks = callbacks,
+                        modifier = Modifier.drawWithContent {
+                            drawContent()
+                            if (!hasSignaledThemeReady &&
+                                size.width > 0f &&
+                                size.height > 0f &&
+                                themeActivity?.isThemeFadePending == true
+                            ) {
+                                hasSignaledThemeReady = true
+                                hostView.postOnAnimation {
+                                    hostView.postOnAnimation {
+                                        themeActivity.notifyThemeFadeContentReady()
+                                    }
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -214,7 +257,13 @@ class SettingsFragment : AbsMainActivityFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        materialSharedAxis(view)
+        val isThemeFade = (activity as? AbsThemeActivity)?.isThemeFadePending == true
+        if (savedInstanceState == null && !isThemeFade) {
+            materialSharedAxis(view)
+        } else {
+            materialSharedAxis(view, prepareTransition = false)
+            enterTransition = null
+        }
         registerColorPickerResultListeners()
     }
 
@@ -230,15 +279,35 @@ class SettingsFragment : AbsMainActivityFragment() {
                 viewLifecycleOwner
             ) { _, bundle ->
                 val color = bundle.getInt(ColorPickerBottomSheet.RESULT_COLOR)
-                preferences.edit { putInt(key, color) }
+                val themeActivity = activity as? AbsThemeActivity
+                if (themeActivity != null) {
+                    themeActivity.recreateWithFade {
+                        preferences.edit { putInt(key, color) }
+                    }
+                } else {
+                    preferences.edit { putInt(key, color) }
+                }
             }
         }
     }
 
     private fun handleThemeSelected(themeName: String) {
-        Preferences.generalTheme = themeName
-        setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-        activity?.recreate()
+        if (Preferences.generalTheme == themeName) return
+        val themeActivity = activity as? AbsThemeActivity
+        if (themeActivity != null) {
+            themeActivity.recreateWithFade {
+                Preferences.generalTheme = themeName
+                if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
+                    setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+                }
+            }
+        } else {
+            Preferences.generalTheme = themeName
+            if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
+                setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            }
+            activity?.recreate()
+        }
     }
 
     private fun handleColorClick(key: String, title: String, currentColor: Int) {
@@ -247,15 +316,39 @@ class SettingsFragment : AbsMainActivityFragment() {
     }
 
     private fun handleSwitchChanged(key: String, checked: Boolean) {
-        preferences.edit { putBoolean(key, checked) }
         when (key) {
-            IGNORE_MEDIA_STORE, USE_FOLDER_ART -> clearImageLoaderCache()
-            ALWAYS_SHOW_LYRICS -> {
-                if (checked) {
-                    Preferences.showLyricsOnCover = true
+            USE_CUSTOM_FONT, ENABLE_EXPERIMENTAL -> {
+                val themeActivity = activity as? AbsThemeActivity
+                if (themeActivity != null) {
+                    themeActivity.recreateWithFade {
+                        preferences.edit { putBoolean(key, checked) }
+                    }
+                } else {
+                    preferences.edit { putBoolean(key, checked) }
+                    activity?.recreate()
                 }
             }
-            USE_CUSTOM_FONT, ENABLE_EXPERIMENTAL -> activity?.recreate()
+            else -> {
+                preferences.edit { putBoolean(key, checked) }
+                when (key) {
+                    IGNORE_MEDIA_STORE, USE_FOLDER_ART -> clearImageLoaderCache()
+                    ALWAYS_SHOW_LYRICS -> {
+                        if (checked) {
+                            Preferences.showLyricsOnCover = true
+                        }
+                    }
+                    ENABLE_MUSIC_VIDEO -> {
+                        if (!checked) {
+                            Preferences.showMusicVideo = false
+                            MusicVideoPlaybackBridge.updatePlayback(
+                                isActive = false,
+                                isPlaying = false,
+                                isBuffering = false
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -264,10 +357,38 @@ class SettingsFragment : AbsMainActivityFragment() {
     }
 
     private fun handleChoiceSelected(key: String, value: String) {
+        if (key == EXPERIENCE_MODE) {
+            if (Preferences.experienceMode.prefValue == value) return
+            val targetMode = AppExperienceMode.fromPrefValue(value)
+            val themeActivity = activity as? AbsThemeActivity
+            val applyChange = {
+                preferences.edit { putString(key, targetMode.prefValue) }
+                if (targetMode.isLimited) {
+                    Preferences.showMusicVideo = false
+                    MusicVideoPlaybackBridge.updatePlayback(
+                        isActive = false,
+                        isPlaying = false,
+                        isBuffering = false
+                    )
+                }
+            }
+            if (themeActivity != null) {
+                themeActivity.recreateWithFade(applyChange)
+            } else {
+                applyChange()
+                activity?.recreate()
+            }
+            return
+        }
         preferences.edit { putString(key, value) }
         when (key) {
             PREFERRED_IMAGE_SIZE -> clearImageLoaderCache()
             ROTATION_LOCK -> applyRotationLock()
+            STARTUP_PAGE -> {
+                CategoryInfo.Category.entries
+                    .firstOrNull { it.name.equals(value, ignoreCase = true) }
+                    ?.let { Preferences.ensureCategoryVisible(it) }
+            }
         }
     }
 
@@ -298,8 +419,15 @@ class SettingsFragment : AbsMainActivityFragment() {
                 YouTubeApiKeyDialogFragment()
                     .show(childFragmentManager, "YOUTUBE_API_KEY")
             }
+            DISCOGS_API_KEY -> {
+                DiscogsTokenDialogFragment()
+                    .show(childFragmentManager, DiscogsTokenDialogFragment.TAG)
+            }
             KEY_BACKUP_AND_RESTORE -> {
                 startActivity(Intent(requireContext(), BackupActivity::class.java))
+            }
+            KEY_APP_NOTICES -> {
+                appNoticeViewModel.checkForNotices(fromUser = true)
             }
             KEY_SEARCH_FOR_UPDATE -> {
                 updateViewModel.searchForUpdate(fromUser = true)

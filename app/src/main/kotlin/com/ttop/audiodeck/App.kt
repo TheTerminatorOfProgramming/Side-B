@@ -46,6 +46,7 @@ import com.ttop.audiodeck.coil.store.*
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.error.ErrorActivity
+import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -60,6 +61,9 @@ class App : Application(), SingletonImageLoader.Factory {
             androidContext(this@App)
             modules(appModules)
         }
+
+        // Never automatically resume/play an embedded music video on fresh app launch
+        Preferences.showMusicVideo = false
 
         if (BuildConfig.DEBUG) enableStrictMode()
 

@@ -34,6 +34,7 @@ import com.ttop.audiodeck.ui.screen.other.readCachedMiniPlayerPalette
 import com.ttop.audiodeck.ui.screen.other.writeCachedMiniPlayerPalette
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
+import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
@@ -93,6 +94,13 @@ object Preferences : KoinComponent {
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
 
+    var experienceMode: AppExperienceMode
+        get() = AppExperienceMode.fromPrefValue(preferences.getString(EXPERIENCE_MODE, null))
+        set(value) = preferences.edit { putString(EXPERIENCE_MODE, value.prefValue) }
+
+    val isLimitedExperience: Boolean
+        get() = experienceMode.isLimited
+
     var libraryCategories: List<CategoryInfo>
         get() = normalizeLibraryCategories(
             preferences.nullString(LIBRARY_CATEGORIES).deserialize(defaultCategories)
@@ -104,8 +112,9 @@ object Preferences : KoinComponent {
         set(enabled) {
             val updated = toggleHomeCategory(libraryCategories, enabled)
             libraryCategories = updated
-            if (!enabled && lastPage == CategoryInfo.Category.Home.id) {
-                lastPage = updated.firstOrNull { it.visible }?.category?.id ?: CategoryInfo.Category.Songs.id
+            if (!enabled && startupPage.equals(CategoryInfo.Category.Home.name, ignoreCase = true)) {
+                startupPage = updated.firstOrNull { it.visible }?.category?.name
+                    ?: CategoryInfo.Category.Songs.name
             }
         }
 
@@ -130,40 +139,70 @@ object Preferences : KoinComponent {
         return result
     }
 
+    internal fun enableCategory(
+        current: List<CategoryInfo>,
+        target: CategoryInfo.Category
+    ): List<CategoryInfo> {
+        val normalized = normalizeLibraryCategories(current)
+            .map { CategoryInfo(it.category, it.visible) }
+            .toMutableList()
+        val targetIndex = normalized.indexOfFirst { it.category == target }
+        if (targetIndex == -1 || normalized[targetIndex].visible) return normalized
+
+        normalized[targetIndex] = CategoryInfo(target, true)
+        var visibleCount = normalized.count { it.visible }
+        if (visibleCount > CategoryInfo.MAX_VISIBLE_CATEGORIES) {
+            val trimPriority = listOf(
+                CategoryInfo.Category.Folders,
+                CategoryInfo.Category.Years,
+                CategoryInfo.Category.Genres,
+                CategoryInfo.Category.Search,
+                CategoryInfo.Category.Playlists,
+                CategoryInfo.Category.Albums,
+                CategoryInfo.Category.Artists,
+                CategoryInfo.Category.Songs,
+                CategoryInfo.Category.Home
+            )
+            for (candidate in trimPriority) {
+                if (visibleCount <= CategoryInfo.MAX_VISIBLE_CATEGORIES) break
+                if (candidate == target) continue
+                val idx = normalized.indexOfFirst { it.category == candidate && it.visible }
+                if (idx != -1) {
+                    normalized[idx] = CategoryInfo(candidate, false)
+                    visibleCount--
+                }
+            }
+        }
+        return normalized
+    }
+
+    fun ensureCategoryVisible(target: CategoryInfo.Category) {
+        val current = libraryCategories
+        val updated = enableCategory(current, target)
+        val changed = current.size != updated.size ||
+            current.indices.any { i ->
+                current[i].category != updated[i].category || current[i].visible != updated[i].visible
+            }
+        if (changed) {
+            libraryCategories = updated
+        }
+    }
+
     internal fun toggleHomeCategory(
         current: List<CategoryInfo>,
         enabled: Boolean
     ): List<CategoryInfo> {
+        if (enabled) {
+            return enableCategory(current, CategoryInfo.Category.Home)
+        }
         val normalized = normalizeLibraryCategories(current)
             .map { CategoryInfo(it.category, it.visible) }
             .toMutableList()
         val homeIndex = normalized.indexOfFirst { it.category == CategoryInfo.Category.Home }
         if (homeIndex == -1) return normalized
 
-        normalized[homeIndex] = CategoryInfo(CategoryInfo.Category.Home, enabled)
-        if (enabled) {
-            var visibleCount = normalized.count { it.visible }
-            if (visibleCount > CategoryInfo.MAX_VISIBLE_CATEGORIES) {
-                val trimPriority = listOf(
-                    CategoryInfo.Category.Folders,
-                    CategoryInfo.Category.Years,
-                    CategoryInfo.Category.Genres,
-                    CategoryInfo.Category.Search,
-                    CategoryInfo.Category.Playlists,
-                    CategoryInfo.Category.Albums,
-                    CategoryInfo.Category.Artists,
-                    CategoryInfo.Category.Songs
-                )
-                for (candidate in trimPriority) {
-                    if (visibleCount <= CategoryInfo.MAX_VISIBLE_CATEGORIES) break
-                    val idx = normalized.indexOfFirst { it.category == candidate && it.visible }
-                    if (idx != -1) {
-                        normalized[idx] = CategoryInfo(candidate, false)
-                        visibleCount--
-                    }
-                }
-            }
-        } else if (normalized.count { it.visible } < 2) {
+        normalized[homeIndex] = CategoryInfo(CategoryInfo.Category.Home, false)
+        if (normalized.count { it.visible } < 2) {
             val songsIdx = normalized.indexOfFirst { it.category == CategoryInfo.Category.Songs }
             if (songsIdx != -1) {
                 normalized[songsIdx] = CategoryInfo(CategoryInfo.Category.Songs, true)
@@ -172,9 +211,14 @@ object Preferences : KoinComponent {
         return normalized
     }
 
-    var lastPage: Int
-        get() = preferences.getInt(LAST_PAGE, 0)
-        set(value) = preferences.edit { putInt(LAST_PAGE, value) }
+    var startupPage: String
+        get() = preferences.getString(STARTUP_PAGE, "").orEmpty()
+        set(value) {
+            preferences.edit { putString(STARTUP_PAGE, value) }
+            CategoryInfo.Category.entries
+                .firstOrNull { it.name.equals(value, ignoreCase = true) }
+                ?.let { ensureCategoryVisible(it) }
+        }
 
     var lockedPlaylists: Boolean
         get() = preferences.getBoolean(LOCKED_PLAYLISTS, false)
@@ -193,23 +237,25 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
 
     var nowPlayingScreen: NowPlayingScreen
-        get() = if (unifiedNps) {
-            preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
-        }else {
-            if (isTablet()) {
+        get() {
+            val stored = if (unifiedNps) {
+                preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
+            } else if (isTablet()) {
                 preferences.enumValue(NOW_PLAYING_SCREEN_FOLDABLE, NowPlayingScreen.Card)
             } else {
                 preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
             }
+            return experienceMode.resolveNowPlayingScreen(stored)
         }
         set(value) {
+            val effective = experienceMode.resolveNowPlayingScreen(value)
             if (unifiedNps) {
-                preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
-            }else {
+                preferences.edit { putString(NOW_PLAYING_SCREEN, effective.name) }
+            } else {
                 if (isTablet()) {
-                    preferences.edit { putString(NOW_PLAYING_SCREEN_FOLDABLE, value.name) }
+                    preferences.edit { putString(NOW_PLAYING_SCREEN_FOLDABLE, effective.name) }
                 } else {
-                    preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
+                    preferences.edit { putString(NOW_PLAYING_SCREEN, effective.name) }
                 }
             }
         }
@@ -223,7 +269,7 @@ object Preferences : KoinComponent {
         }
 
     var alwaysSkipToFirstVocal: Boolean
-        get() = preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
+        get() = !isLimitedExperience && preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
         set(value) = preferences.edit { putBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, value) }
 
     var showSyncedLyricsDelayControls: Boolean
@@ -287,7 +333,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(DASHBOARD_DESK_SHOW_LYRICS, value) }
 
     var autoLaunchCarMode: Boolean
-        get() = preferences.getBoolean(AUTO_LAUNCH_CAR_MODE, false)
+        get() = !isLimitedExperience && preferences.getBoolean(AUTO_LAUNCH_CAR_MODE, false)
         set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_CAR_MODE, value) }
 
     var autoLaunchCarBtDevice: String
@@ -295,7 +341,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putString(AUTO_LAUNCH_CAR_BT_DEVICE, value) }
 
     var autoLaunchDeskMode: Boolean
-        get() = preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false)
+        get() = !isLimitedExperience && preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false)
         set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_DESK_MODE, value) }
 
     var showSideQueue: Boolean
@@ -324,8 +370,12 @@ object Preferences : KoinComponent {
         get() = preferences.getString(YOUTUBE_API_KEY, "").orEmpty()
         set(value) = preferences.edit { putString(YOUTUBE_API_KEY, value.trim()) }
 
+    var enableMusicVideo: Boolean
+        get() = enableExperimentalSettings && preferences.getBoolean(ENABLE_MUSIC_VIDEO, true)
+        set(value) = preferences.edit { putBoolean(ENABLE_MUSIC_VIDEO, value) }
+
     var showMusicVideo: Boolean
-        get() = enableExperimentalSettings && preferences.getBoolean(SHOW_MUSIC_VIDEO, false)
+        get() = enableMusicVideo && preferences.getBoolean(SHOW_MUSIC_VIDEO, false)
         set(value) = preferences.edit { putBoolean(SHOW_MUSIC_VIDEO, value) }
 
     var musicVideoProvider: MusicVideoProvider
@@ -354,14 +404,17 @@ object Preferences : KoinComponent {
         val defaultScheme = nps.defaultColorScheme
         val schemeName = preferences.nullString(getNowPlayingColorSchemeKey(nps))
             ?: defaultScheme.name
-        if (nps.supportedColorSchemes.any { it.name == schemeName }) {
-            return schemeName.toEnum<PlayerColorSchemeMode>() ?: defaultScheme
+        val stored = if (nps.supportedColorSchemes.any { it.name == schemeName }) {
+            schemeName.toEnum<PlayerColorSchemeMode>() ?: defaultScheme
+        } else {
+            defaultScheme
         }
-        return defaultScheme
+        return experienceMode.resolvePlayerColorScheme(stored)
     }
 
     fun setNowPlayingColorSchemeMode(nps: NowPlayingScreen, schemeMode: PlayerColorSchemeMode) {
-        val schemeName = schemeMode.name
+        val effective = experienceMode.resolvePlayerColorScheme(schemeMode)
+        val schemeName = effective.name
         if (nps.supportedColorSchemes.any { it.name == schemeName }) {
             preferences.edit {
                 putString(getNowPlayingColorSchemeKey(nps), schemeName)
@@ -400,7 +453,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO)
+        get() = !isLimitedExperience && preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO)
 
     var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -563,7 +616,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(HIGHLIGHT_SELECTED_ITEM, value) }
 
     var miniPlayerAlbumColors: Boolean
-        get() = preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
+        get() = !isLimitedExperience && preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
         set(value) = preferences.edit { putBoolean(MINI_PLAYER_ALBUM_COLORS, value) }
 
     fun getCachedMiniPlayerPalette(songId: Long): PaletteColor? =
@@ -574,8 +627,16 @@ object Preferences : KoinComponent {
     }
 
     var enableExperimentalSettings: Boolean
-        get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
+        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
+
+    var enableSongTrivia: Boolean
+        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_SONG_TRIVIA, true)
+        set(value) = preferences.edit { putBoolean(ENABLE_SONG_TRIVIA, value) }
+
+    var showTriviaButton: Boolean
+        get() = enableSongTrivia && preferences.getBoolean(SHOW_TRIVIA_BUTTON, true)
+        set(value) = preferences.edit { putBoolean(SHOW_TRIVIA_BUTTON, value) }
 
     var uiEffect: UiEffect
         get() = if (enableExperimentalSettings) {
@@ -590,7 +651,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putInt(PANEL_STATE, value) }
 
     val isCustomFont: Boolean
-        get() = preferences.getBoolean(USE_CUSTOM_FONT, false)
+        get() = !isLimitedExperience && preferences.getBoolean(USE_CUSTOM_FONT, false)
 
     val ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
@@ -623,6 +684,26 @@ object Preferences : KoinComponent {
     var lastUpdateId: Long
         get() = preferences.getLong(LAST_UPDATE_ID, -1)
         set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
+
+    var lastAppNoticeCheck: Long
+        get() = preferences.getLong(LAST_APP_NOTICE_CHECK, -1L)
+        set(value) = preferences.edit { putLong(LAST_APP_NOTICE_CHECK, value) }
+
+    var dismissedAppNotices: Set<String>
+        get() = preferences.getStringSet(DISMISSED_APP_NOTICES, emptySet())?.toSet().orEmpty()
+        set(value) = preferences.edit { putStringSet(DISMISSED_APP_NOTICES, value.toSet()) }
+
+    fun markAppNoticesDismissed(keys: Collection<String>) {
+        if (keys.isEmpty()) return
+        val updated = LinkedHashSet(dismissedAppNotices)
+        updated.addAll(keys)
+        val trimmed = if (updated.size > 100) {
+            updated.toList().takeLast(100).toSet()
+        } else {
+            updated
+        }
+        dismissedAppNotices = trimmed
+    }
 
     var navRailExpanded: Boolean
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
@@ -667,6 +748,18 @@ object Preferences : KoinComponent {
             }
         }
         set(value) = preferences.edit { putBoolean(NAVIGATION_RAIL_GRAVITY, value) }
+
+    var bottomButtonsOnTop: Boolean
+        get() = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false)
+        set(value) = preferences.edit { putBoolean(BOTTOM_BUTTONS_ON_TOP, value) }
+
+    var discogsApiEnabled: Boolean
+        get() = preferences.getBoolean(DISCOGS_API_ENABLED, false)
+        set(value) = preferences.edit { putBoolean(DISCOGS_API_ENABLED, value) }
+
+    var discogsApiKey: String
+        get() = preferences.getString(DISCOGS_API_KEY, "").orEmpty()
+        set(value) = preferences.edit { putString(DISCOGS_API_KEY, value.trim()) }
 
     var customColorPrimary: Int
         get() = preferences.getInt(CUSTOM_PRIMARY, "#DC143C".toColorInt())
@@ -761,7 +854,6 @@ interface UpdateSearchMode {
 }
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
-const val LAST_PAGE = "last_page"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
@@ -797,9 +889,12 @@ const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val YOUTUBE_API_KEY = "youtube_api_key"
+const val ENABLE_MUSIC_VIDEO = "enable_music_video"
 const val SHOW_MUSIC_VIDEO = "show_music_video"
 const val MUSIC_VIDEO_PROVIDER = "music_video_provider"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
+const val ENABLE_SONG_TRIVIA = "enable_song_trivia"
+const val SHOW_TRIVIA_BUTTON = "show_trivia_button"
 const val UI_EFFECT = "ui_effect"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
@@ -809,6 +904,8 @@ const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
 const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
+const val LAST_APP_NOTICE_CHECK = "last_app_notice_check"
+const val DISMISSED_APP_NOTICES = "dismissed_app_notices"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"
@@ -850,12 +947,17 @@ const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"
 const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
 const val ROUND_ALBUM_COVER = "round_album_cover"
 const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
+const val BOTTOM_BUTTONS_ON_TOP = "bottom_buttons_on_top"
+const val DISCOGS_API_ENABLED = "discogs_api_enabled"
+const val DISCOGS_API_KEY = "discogs_api_key"
 const val SPLIT_MULTI_ARTISTS = "split_multi_artists"
 const val ARTIST_SEPARATORS = "artist_separators"
 const val ARTIST_SPLIT_WHITELIST = "artist_split_whitelist"
 const val RECENT_SEARCHES = "recent_searches"
 const val COMPACT_SEARCH_LAYOUT = "compact_search_layout"
 const val HIGHLIGHT_SELECTED_ITEM = "highlight_selected_item"
+const val STARTUP_PAGE = "startup_page"
+const val EXPERIENCE_MODE = "experience_mode"
 private const val MAX_RECENT_SEARCHES = 10
 
 val DEFAULT_ARTIST_SEPARATORS: Set<String> = setOf(";", "/", ",", "&", "feat", "x", "+", "with")

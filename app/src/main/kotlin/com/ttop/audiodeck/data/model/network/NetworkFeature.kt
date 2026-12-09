@@ -37,6 +37,9 @@ sealed class NetworkFeature(
 
     sealed class Images(preferenceKey: String, isOnByDefault: Boolean) :
         NetworkFeature(preferenceKey, isOnByDefault) {
+        override val isAvailableForCurrentPolicy: Boolean
+            get() = !Preferences.isLimitedExperience
+
         object Artists : Images(ALLOW_ONLINE_ARTIST_IMAGES_KEY, true)
         object Albums : Images(ALLOW_ONLINE_ALBUM_COVERS_KEY, false)
     }
@@ -45,10 +48,7 @@ sealed class NetworkFeature(
         NetworkFeature(preferenceKey, isOnByDefault) {
         object LRCLib : Lyrics(LRCLIB_ENABLED_KEY, false)
         object BetterLyrics : Lyrics(BETTERLYRICS_ENABLED_KEY, false)
-        object Lyrically : Lyrics(LYRICALLY_ENABLED_KEY, false) {
-            override val isAvailableForCurrentPolicy: Boolean
-                get() = true
-        }
+        object Lyrically : Lyrics(LYRICALLY_ENABLED_KEY, false)
     }
 
     sealed class Lastfm(preferenceKey: String, isOnByDefault: Boolean) :
@@ -57,11 +57,14 @@ sealed class NetworkFeature(
         object NowPlaying : Lastfm(LASTFM_NOW_PLAYING_ENABLED_KEY, false)
 
         override val isAvailableForCurrentPolicy: Boolean
-            get() = boolResource(R.bool.enable_lastfm_integration)
+            get() = !Preferences.isLimitedExperience && boolResource(R.bool.enable_lastfm_integration)
     }
 
     sealed class ListenBrainz(preferenceKey: String, isOnByDefault: Boolean) :
         NetworkFeature(preferenceKey, isOnByDefault) {
+        override val isAvailableForCurrentPolicy: Boolean
+            get() = !Preferences.isLimitedExperience
+
         object Scrobbling : ListenBrainz(LISTENBRAINZ_SCROBBLING_ENABLED_KEY, false)
         object NowPlaying : ListenBrainz(LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false)
     }

@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.unit.Velocity
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.DeviceInfo
@@ -84,12 +85,12 @@ import com.ttop.audiodeck.extensions.keepScreenOn
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
-import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.core.palette.PaletteProcessor
+import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
 import com.ttop.audiodeck.ui.component.base.goToAlbum
@@ -117,12 +118,17 @@ import com.ttop.audiodeck.ui.screen.player.styles.DockPlayerScreen
 import com.ttop.audiodeck.ui.screen.player.styles.FadePlayerScreen
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
+import com.ttop.audiodeck.ui.screen.trivia.SongTriviaBottomSheet
+import com.ttop.audiodeck.ui.screen.trivia.SongTriviaViewModel
 import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
+import com.ttop.audiodeck.util.ENABLE_SONG_TRIVIA
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
@@ -133,6 +139,7 @@ import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
 import com.ttop.audiodeck.util.SHOW_MUSIC_VIDEO
+import com.ttop.audiodeck.util.SHOW_TRIVIA_BUTTON
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.oem.SystemMediaControlResolver
 import kotlinx.coroutines.Dispatchers
@@ -158,6 +165,7 @@ class NowPlayingPlayerFragment : Fragment(),
     private val libraryViewModel: LibraryViewModel by activityViewModel()
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
     private val musicVideoViewModel: MusicVideoViewModel by viewModel()
+    private val songTriviaViewModel: SongTriviaViewModel by viewModel()
     private val mediaEventBus: MediaEventBus by inject()
     private val lyricsRepository: LyricsRepository by inject()
 
@@ -183,10 +191,47 @@ class NowPlayingPlayerFragment : Fragment(),
     private var lyricsOverAlbumArtState by mutableStateOf(Preferences.lyricsOverAlbumArt)
     private var lyricsGestureDoubleTapState by mutableStateOf(Preferences.lyricsGestureDoubleTap)
     private var alwaysShowLyricsState by mutableStateOf(Preferences.alwaysShowLyrics)
-    private var showMusicVideoState by mutableStateOf(Preferences.showMusicVideo)
+    private var isExperimentalEnabledState by mutableStateOf(Preferences.enableExperimentalSettings)
+    private var isLimitedExperienceState by mutableStateOf(Preferences.isLimitedExperience)
+    private var enableMusicVideoState by mutableStateOf(Preferences.enableMusicVideo)
+    private var enableSongTriviaState by mutableStateOf(Preferences.enableSongTrivia)
+    private var showTriviaButtonState by mutableStateOf(Preferences.showTriviaButton)
+    private var showMusicVideoState by mutableStateOf(false)
+    private var autoPlayMusicVideoState by mutableStateOf(false)
     private var musicVideoProviderState by mutableStateOf(Preferences.musicVideoProvider)
     private var isFavoriteState by mutableStateOf(false)
     private var liveExtraInfoState by mutableStateOf<String?>(null)
+    private var showTriviaSheetState by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            val restoredShow = savedInstanceState.getBoolean(STATE_SHOW_MUSIC_VIDEO, false) &&
+                Preferences.enableMusicVideo
+            showMusicVideoState = restoredShow
+            autoPlayMusicVideoState = restoredShow &&
+                savedInstanceState.getBoolean(STATE_AUTO_PLAY_MUSIC_VIDEO, false)
+            Preferences.showMusicVideo = restoredShow
+        } else if (MusicVideoPlaybackBridge.isActive && Preferences.enableMusicVideo) {
+            showMusicVideoState = true
+            autoPlayMusicVideoState = MusicVideoPlaybackBridge.isPlaying
+            Preferences.showMusicVideo = true
+        } else {
+            // Do not automatically resume or play music videos on a fresh app launch
+            Preferences.showMusicVideo = false
+            showMusicVideoState = false
+            autoPlayMusicVideoState = false
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHOW_MUSIC_VIDEO, showMusicVideoState)
+        outState.putBoolean(
+            STATE_AUTO_PLAY_MUSIC_VIDEO,
+            showMusicVideoState && (MusicVideoPlaybackBridge.isPlaying || autoPlayMusicVideoState)
+        )
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -203,7 +248,9 @@ class NowPlayingPlayerFragment : Fragment(),
                     val context = LocalContext.current
                     val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
                     val position by playerViewModel.positionFlow.collectAsStateWithLifecycle()
-                    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
+                    val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle(
+                        minActiveState = Lifecycle.State.CREATED
+                    )
                     val nextSong by playerViewModel.nextSongFlow.collectAsStateWithLifecycle()
                     val vmExtraInfo by playerViewModel.extraInfoFlow.collectAsStateWithLifecycle()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
@@ -215,7 +262,10 @@ class NowPlayingPlayerFragment : Fragment(),
                     val waveformState by playerViewModel.waveformStateFlow.collectAsStateWithLifecycle()
                     val rawColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle()
                     val deviceInfo by playerViewModel.deviceInfoFlow.collectAsStateWithLifecycle()
-                    val musicVideoState by musicVideoViewModel.uiState.collectAsStateWithLifecycle()
+                    val musicVideoState by musicVideoViewModel.uiState.collectAsStateWithLifecycle(
+                        minActiveState = Lifecycle.State.CREATED
+                    )
+                    val triviaState by songTriviaViewModel.uiState.collectAsStateWithLifecycle()
 
                     val effectiveColorScheme = remember(rawColorScheme, context) {
                         if (rawColorScheme == PlayerColorScheme.Unspecified) {
@@ -236,10 +286,9 @@ class NowPlayingPlayerFragment : Fragment(),
                     LaunchedEffect(
                         showMusicVideoState,
                         musicVideoProviderState,
-                        currentSong.id,
-                        isPanelExpandedState
+                        currentSong.id
                     ) {
-                        if (showMusicVideoState && isPanelExpandedState && currentSong != Song.emptySong) {
+                        if (showMusicVideoState && currentSong != Song.emptySong) {
                             musicVideoViewModel.loadForSongIfNeeded(
                                 songId = currentSong.id,
                                 songTitle = currentSong.title,
@@ -282,7 +331,12 @@ class NowPlayingPlayerFragment : Fragment(),
                         alwaysShowLyrics = alwaysShowLyricsState,
                         isCasting = deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE,
                         hasSideQueue = hasSideQueue,
+                        isExperimentalEnabled = isExperimentalEnabledState,
+                        isLimitedExperience = isLimitedExperienceState,
+                        isMusicVideoEnabled = enableMusicVideoState,
+                        showTriviaButton = enableSongTriviaState && showTriviaButtonState,
                         showMusicVideo = showMusicVideoState,
+                        autoPlayMusicVideo = autoPlayMusicVideoState,
                         musicVideoState = musicVideoState
                     )
 
@@ -300,6 +354,14 @@ class NowPlayingPlayerFragment : Fragment(),
                             onToggleFavorite = { playerViewModel.toggleFavorite() },
                             onToggleLyrics = { toggleCoverLyrics() },
                             onOpenQueue = { onQuickActionEvent(NowPlayingAction.OpenPlayQueue) },
+                            onOpenTrivia = {
+                                if (!enableSongTriviaState) return@PlayerActions
+                                val song = playerViewModel.currentSong
+                                if (song != Song.emptySong) {
+                                    songTriviaViewModel.loadForSong(song)
+                                    showTriviaSheetState = true
+                                }
+                            },
                             onOpenOverflowMenu = { showOverflowMenu() },
                             onOpenExtraInfoDialog = { openExtraInfoDialog() },
                             onCollapsePanel = {
@@ -309,13 +371,66 @@ class NowPlayingPlayerFragment : Fragment(),
                             onOpenEqualizer = { openEqualizer() },
                             onOpenLyricsEditor = { openLyricsEditor() },
                             onOpenTagEditor = { onQuickActionEvent(NowPlayingAction.TagEditor) },
+                            onSetShowMusicVideo = { show -> setMusicVideoVisible(show) },
                             onMusicVideoPlaying = {
-                                if (playerViewModel.isPlaying) {
-                                    playerViewModel.pause()
-                                }
+                                autoPlayMusicVideoState = true
+                                val video = musicVideoViewModel.uiState.value.selectedVideo
+                                val song = playerViewModel.currentSong
+                                MusicVideoPlaybackBridge.updatePlayback(
+                                    isActive = true,
+                                    isPlaying = true,
+                                    isBuffering = false,
+                                    title = video?.title?.ifBlank { song.title } ?: song.title,
+                                    artist = video?.channelTitle?.ifBlank { song.displayArtistName() }
+                                        ?: song.displayArtistName(),
+                                    videoId = video?.videoId.orEmpty()
+                                )
                                 musicVideoViewModel.onEmbedPlayerPlaying()
                             },
+                            onMusicVideoBuffering = {
+                                val video = musicVideoViewModel.uiState.value.selectedVideo
+                                val song = playerViewModel.currentSong
+                                if (showMusicVideoState) {
+                                    MusicVideoPlaybackBridge.updatePlayback(
+                                        isActive = true,
+                                        isPlaying = true,
+                                        isBuffering = true,
+                                        title = video?.title?.ifBlank { song.title } ?: song.title,
+                                        artist = video?.channelTitle?.ifBlank { song.displayArtistName() }
+                                            ?: song.displayArtistName(),
+                                        videoId = video?.videoId.orEmpty()
+                                    )
+                                }
+                            },
+                            onMusicVideoPaused = {
+                                autoPlayMusicVideoState = false
+                                val video = musicVideoViewModel.uiState.value.selectedVideo
+                                val song = playerViewModel.currentSong
+                                if (showMusicVideoState) {
+                                    MusicVideoPlaybackBridge.updatePlayback(
+                                        isActive = true,
+                                        isPlaying = false,
+                                        isBuffering = false,
+                                        title = video?.title?.ifBlank { song.title } ?: song.title,
+                                        artist = video?.channelTitle?.ifBlank { song.displayArtistName() }
+                                            ?: song.displayArtistName(),
+                                        videoId = video?.videoId.orEmpty()
+                                    )
+                                }
+                            },
+                            onMusicVideoProgress = { positionMs, durationMs ->
+                                if (showMusicVideoState) {
+                                    MusicVideoPlaybackBridge.updateProgress(positionMs, durationMs)
+                                }
+                            },
                             onMusicVideoError = { code ->
+                                if (showMusicVideoState) {
+                                    MusicVideoPlaybackBridge.updatePlayback(
+                                        isActive = true,
+                                        isPlaying = false,
+                                        isBuffering = false
+                                    )
+                                }
                                 musicVideoViewModel.onEmbedPlayerError(code)
                             },
                             onMusicVideoSelectCandidate = { candidate ->
@@ -334,12 +449,10 @@ class NowPlayingPlayerFragment : Fragment(),
                                 musicVideoViewModel.switchToInnerTubeAndRetry()
                                 musicVideoProviderState = Preferences.musicVideoProvider
                             },
-                            onMusicVideoClose = {
-                                Preferences.showMusicVideo = false
-                                showMusicVideoState = false
-                                isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
-                                updateKeepScreenOn()
-                            }
+                            onMusicVideoLoadCaptions = { videoId ->
+                                musicVideoViewModel.loadCaptionsForVideo(videoId)
+                            },
+                            onMusicVideoClose = { setMusicVideoVisible(false) }
                         )
                     }
 
@@ -439,6 +552,15 @@ class NowPlayingPlayerFragment : Fragment(),
                                 lyricsViewModel = lyricsViewModel
                             )
                         }
+
+                        if (showTriviaSheetState) {
+                            SongTriviaBottomSheet(
+                                state = triviaState,
+                                playerColorScheme = effectiveColorScheme,
+                                onNextFact = { songTriviaViewModel.nextFact() },
+                                onDismiss = { showTriviaSheetState = false }
+                            )
+                        }
                     }
                 }
             }
@@ -527,6 +649,25 @@ class NowPlayingPlayerFragment : Fragment(),
         if (key == null) return
         val activeScreen = Preferences.nowPlayingScreen
         when {
+            key == EXPERIENCE_MODE -> {
+                syncSettingsFromPreferences()
+                if (!showMusicVideoState) {
+                    autoPlayMusicVideoState = false
+                    MusicVideoPlaybackBridge.updatePlayback(
+                        isActive = false,
+                        isPlaying = false,
+                        isBuffering = false
+                    )
+                }
+                if (!enableSongTriviaState) {
+                    showTriviaSheetState = false
+                }
+                isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
+                updateColorSchemeForSong(playerViewModel.currentSong)
+                prefetchAdjacentPalettes()
+                updateKeepScreenOn()
+            }
+
             key == NOW_PLAYING_SCREEN ||
                 key == NOW_PLAYING_SCREEN_FOLDABLE ||
                 key == UNIFIED_NPS -> {
@@ -578,10 +719,28 @@ class NowPlayingPlayerFragment : Fragment(),
                 lyricsGestureDoubleTapState = Preferences.lyricsGestureDoubleTap
             }
 
-            key == SHOW_MUSIC_VIDEO || key == ENABLE_EXPERIMENTAL -> {
+            key == SHOW_MUSIC_VIDEO || key == ENABLE_MUSIC_VIDEO || key == ENABLE_EXPERIMENTAL -> {
+                isExperimentalEnabledState = Preferences.enableExperimentalSettings
+                enableMusicVideoState = Preferences.enableMusicVideo
                 showMusicVideoState = Preferences.showMusicVideo
+                if (!showMusicVideoState) {
+                    autoPlayMusicVideoState = false
+                    MusicVideoPlaybackBridge.updatePlayback(
+                        isActive = false,
+                        isPlaying = false,
+                        isBuffering = false
+                    )
+                }
                 isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
                 updateKeepScreenOn()
+            }
+
+            key == ENABLE_SONG_TRIVIA || key == SHOW_TRIVIA_BUTTON -> {
+                enableSongTriviaState = Preferences.enableSongTrivia
+                showTriviaButtonState = Preferences.showTriviaButton
+                if (!enableSongTriviaState) {
+                    showTriviaSheetState = false
+                }
             }
 
             key == MUSIC_VIDEO_PROVIDER -> {
@@ -601,6 +760,11 @@ class NowPlayingPlayerFragment : Fragment(),
         lyricsOverAlbumArtState = Preferences.lyricsOverAlbumArt
         lyricsGestureDoubleTapState = Preferences.lyricsGestureDoubleTap
         alwaysShowLyricsState = Preferences.alwaysShowLyrics
+        isExperimentalEnabledState = Preferences.enableExperimentalSettings
+        isLimitedExperienceState = Preferences.isLimitedExperience
+        enableMusicVideoState = Preferences.enableMusicVideo
+        enableSongTriviaState = Preferences.enableSongTrivia
+        showTriviaButtonState = Preferences.showTriviaButton
         showMusicVideoState = Preferences.showMusicVideo
         musicVideoProviderState = Preferences.musicVideoProvider
     }
@@ -725,11 +889,7 @@ class NowPlayingPlayerFragment : Fragment(),
     private fun formatNextSongInfo(nextSong: Song): String {
         if (!isAdded) return ""
         return if (nextSong != Song.emptySong) {
-            if (!nextSong.isArtistNameUnknown()) {
-                getString(R.string.next_song_x_by_artist_x, nextSong.title, nextSong.displayArtistName())
-            } else {
-                getString(R.string.next_song_x, nextSong.title)
-            }
+            nextSong.title
         } else {
             getString(R.string.list_end)
         }
@@ -756,11 +916,7 @@ class NowPlayingPlayerFragment : Fragment(),
             }
 
             NowPlayingScreen.Classic -> {
-                menu.removeItem(R.id.action_sleep_timer)
-                menu.removeItem(R.id.action_equalizer)
-                menu.removeItem(R.id.action_style)
                 menu.removeItem(R.id.action_favorite)
-                menu.removeItem(R.id.action_sound_settings)
             }
 
             NowPlayingScreen.Fade -> {
@@ -797,9 +953,9 @@ class NowPlayingPlayerFragment : Fragment(),
             hasSynced && !Preferences.alwaysSkipToFirstVocal
         menu.findItem(R.id.action_lyrics_over_album_art)?.isChecked =
             Preferences.lyricsOverAlbumArt
-        menu.findItem(R.id.action_music_video)?.apply {
-            isVisible = Preferences.enableExperimentalSettings
-            isChecked = Preferences.showMusicVideo
+        menu.findItem(R.id.action_show_trivia_button)?.apply {
+            isVisible = Preferences.enableSongTrivia
+            isChecked = Preferences.showTriviaButton
         }
 
         val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
@@ -826,6 +982,20 @@ class NowPlayingPlayerFragment : Fragment(),
                     else -> R.string.action_ab_loop_set_a
                 }
             )
+        }
+
+        if (Preferences.isLimitedExperience) {
+            menu.removeItem(R.id.action_dashboard)
+            menu.removeItem(R.id.action_style)
+            menu.removeItem(R.id.action_equalizer)
+            menu.removeItem(R.id.action_sound_settings)
+            menu.removeItem(R.id.action_skip_to_first_vocal)
+            menu.removeItem(R.id.action_lyrics_over_album_art)
+            menu.removeItem(R.id.action_show_trivia_button)
+            menu.removeItem(R.id.action_queue_position)
+            menu.removeItem(R.id.action_ab_loop)
+            menu.removeItem(R.id.action_tag_editor)
+            menu.removeItem(R.id.action_web_search)
         }
     }
 
@@ -861,11 +1031,6 @@ class NowPlayingPlayerFragment : Fragment(),
 
             R.id.action_dashboard -> {
                 onQuickActionEvent(NowPlayingAction.Dashboard)
-                true
-            }
-
-            R.id.action_music_video -> {
-                onQuickActionEvent(NowPlayingAction.MusicVideo)
                 true
             }
 
@@ -959,6 +1124,14 @@ class NowPlayingPlayerFragment : Fragment(),
                 true
             }
 
+            R.id.action_show_trivia_button -> {
+                view?.performHapticFeedback()
+                val newValue = !Preferences.showTriviaButton
+                Preferences.showTriviaButton = newValue
+                menuItem.isChecked = newValue
+                true
+            }
+
             R.id.action_side_queue_on_top -> {
                 Preferences.sideQueuePosition = SideQueuePosition.Top
                 menuItem.isChecked = true
@@ -988,6 +1161,7 @@ class NowPlayingPlayerFragment : Fragment(),
     }
 
     private fun openEqualizer() {
+        if (Preferences.isLimitedExperience) return
         if (currentFragment(R.id.fragment_container) is EqualizerFragment) {
             (activity as? MainActivity)?.collapsePanel()
         } else {
@@ -1003,6 +1177,7 @@ class NowPlayingPlayerFragment : Fragment(),
     }
 
     private fun openLyricsEditor() {
+        if (Preferences.isLimitedExperience) return
         goToDestination(
             activity = requireActivity(),
             destinationId = R.id.nav_lyrics_editor,
@@ -1013,11 +1188,13 @@ class NowPlayingPlayerFragment : Fragment(),
     }
 
     private fun openExtraInfoDialog() {
+        if (Preferences.isLimitedExperience) return
         NowPlayingExtraInfoPreferenceDialog()
             .show(requireActivity().supportFragmentManager, "NowPlayingExtraInfoDialog")
     }
 
     private fun skipToFirstVocal() {
+        if (Preferences.isLimitedExperience) return
         lifecycleScope.launch(Dispatchers.IO) {
             val song = playerViewModel.currentSong
             if (song == Song.emptySong) return@launch
@@ -1080,6 +1257,7 @@ class NowPlayingPlayerFragment : Fragment(),
             }
 
             NowPlayingAction.WebSearch -> {
+                if (Preferences.isLimitedExperience) return
                 findActivityNavController(R.id.fragment_container)
                     .navigate(R.id.nav_web_search, songDetailArgs(currentSong))
             }
@@ -1093,6 +1271,7 @@ class NowPlayingPlayerFragment : Fragment(),
             }
 
             NowPlayingAction.TagEditor -> {
+                if (Preferences.isLimitedExperience) return
                 val tagEditorIntent = Intent(requireContext(), SongTagEditorActivity::class.java)
                 tagEditorIntent.putExtra(AbsTagEditorActivity.EXTRA_TARGET, EditTarget.song(currentSong))
                 startActivity(tagEditorIntent)
@@ -1104,6 +1283,7 @@ class NowPlayingPlayerFragment : Fragment(),
             }
 
             NowPlayingAction.SoundSettings -> {
+                if (Preferences.isLimitedExperience) return
                 findActivityNavController(R.id.fragment_container)
                     .navigate(R.id.nav_sound_settings)
             }
@@ -1117,35 +1297,64 @@ class NowPlayingPlayerFragment : Fragment(),
             }
 
             NowPlayingAction.StyleSettings -> {
+                if (Preferences.isLimitedExperience) return
                 view?.performHapticFeedback()
                 NowPlayingScreenPreferenceDialog()
                     .show(requireActivity().supportFragmentManager, "NowPlayingScreenDialog")
             }
 
             NowPlayingAction.Dashboard -> {
+                if (Preferences.isLimitedExperience) return
                 view?.performHapticFeedback()
                 startActivity(Intent(requireContext(), DashboardActivity::class.java))
             }
 
             NowPlayingAction.MusicVideo -> {
-                if (!Preferences.enableExperimentalSettings) return
-                view?.performHapticFeedback()
-                val newValue = !Preferences.showMusicVideo
-                Preferences.showMusicVideo = newValue
-                showMusicVideoState = newValue
-                if (newValue) {
-                    if (isLyricsVisibleState) {
-                        Preferences.showLyricsOnCover = false
-                        isLyricsVisibleState = false
-                    }
-                    if (playerViewModel.isPlaying) {
-                        playerViewModel.pause()
-                    }
-                } else {
-                    isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
-                }
-                updateKeepScreenOn()
+                if (Preferences.isLimitedExperience) return
+                setMusicVideoVisible(!Preferences.showMusicVideo)
             }
         }
+    }
+
+    private fun setMusicVideoVisible(show: Boolean) {
+        if (show && !Preferences.enableMusicVideo) return
+        if (show == showMusicVideoState) return
+        view?.performHapticFeedback()
+        Preferences.showMusicVideo = show
+        showMusicVideoState = show
+        autoPlayMusicVideoState = show
+        if (show) {
+            if (isLyricsVisibleState) {
+                Preferences.showLyricsOnCover = false
+                isLyricsVisibleState = false
+            }
+            val song = playerViewModel.currentSong
+            if (song != Song.emptySong) {
+                val mvState = musicVideoViewModel.uiState.value
+                val video = mvState.selectedVideo.takeIf { mvState.songId == song.id }
+                MusicVideoPlaybackBridge.updatePlayback(
+                    isActive = true,
+                    isPlaying = true,
+                    isBuffering = true,
+                    title = video?.title?.ifBlank { song.title } ?: song.title,
+                    artist = video?.channelTitle?.ifBlank { song.displayArtistName() }
+                        ?: song.displayArtistName(),
+                    videoId = video?.videoId.orEmpty()
+                )
+            }
+        } else {
+            MusicVideoPlaybackBridge.updatePlayback(
+                isActive = false,
+                isPlaying = false,
+                isBuffering = false
+            )
+            isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
+        }
+        updateKeepScreenOn()
+    }
+
+    companion object {
+        private const val STATE_SHOW_MUSIC_VIDEO = "state_show_music_video"
+        private const val STATE_AUTO_PLAY_MUSIC_VIDEO = "state_auto_play_music_video"
     }
 }

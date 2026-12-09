@@ -31,11 +31,21 @@ object WhatsNewChangelog {
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
             versionName = "3.2.0",
-            subtitle = "Full Jetpack Compose redesign, new player styles, 4-way queue docking, and experimental UI effects & music videos",
+            subtitle = "Full Jetpack Compose redesign, Discogs API tag auto-fill, top/bottom floating controls, Limited & Full experience modes, new player styles, 4-way queue docking, and experimental UI effects, song trivia & music videos",
             items = listOf(
                 ChangelogItem(
                     title = "Full Jetpack Compose Redesign & New Player Styles",
                     description = "Rebuilt Now Playing, Miniplayer, Library tabs, Search, and Detail screens in Jetpack Compose with new Bento, Dock, and Fade styles alongside Card and Classic, plus unified portrait and landscape layouts.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Limited & Full Experience Modes",
+                    description = "Choose between Limited Experience—a streamlined Classic player with App Theme colors, viewable lyrics, and essential settings—and Full Experience during onboarding or anytime in Settings → Advanced.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Tag Editors & Lyrics Editor Floating Controls",
+                    description = "Converted Tag Editors and Lyrics Editor to use floating action controls and unified bottom sheet menus with a centered header, combining Save, MusicBrainz, Discogs, and Lyrics actions.",
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
@@ -45,8 +55,14 @@ object WhatsNewChangelog {
                     isExperimental = true,
                 ),
                 ChangelogItem(
-                    title = "In-App Music Videos",
-                    description = "Watch matching YouTube music videos directly inside the Now Playing screen from the player menu, with match switching, video caching, and source options in Experimental settings.",
+                    title = "In-App Music Videos & Captions",
+                    description = "Watch matching YouTube music videos directly inside the Now Playing screen using the top Song / Video switcher, complete with toggleable YouTube captions, miniplayer & notification playback controls, match switching, and an Experimental toggle to enable or disable music videos.",
+                    category = ChangeCategory.NEW,
+                    isExperimental = true,
+                ),
+                ChangelogItem(
+                    title = "Song Trivia",
+                    description = "Discover track background stories, liner notes, and fun facts from Wikipedia, Last.fm, and MusicBrainz via the Now Playing trivia button, with toggles in the player menu and Experimental settings.",
                     category = ChangeCategory.NEW,
                     isExperimental = true,
                 ),
@@ -55,6 +71,16 @@ object WhatsNewChangelog {
                     description = "Smoothly fade between consecutive tracks with a configurable 1–10 second duration in Experimental settings.",
                     category = ChangeCategory.NEW,
                     isExperimental = true,
+                ),
+                ChangelogItem(
+                    title = "Startup Tab Selection",
+                    description = "Choose which library tab (including Home) opens on app launch in Settings → Library, replacing Remember Last Tab and automatically enabling the selected tab in Library Categories.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Live App Notices & Issue Updates",
+                    description = "Receive important service updates, known-issue alerts, and workaround notices directly inside AudioDeck without waiting for a new app release, or check anytime in Settings → Help & Updates → App Notices & Status.",
+                    category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
                     title = "One-Handed Bottom Controls & Unified Menus",
@@ -82,6 +108,16 @@ object WhatsNewChangelog {
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
+                    title = "Refined Classic Player Layout",
+                    description = "Removed the Classic bottom toolbar, moved Sleep Timer, Equalizer, Player Style, and Sound Settings into the overflow menu, and styled the circular Favorite, Menu, and Trivia buttons to match Classic player controls.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Smooth Theme Crossfade & Sheet Polish",
+                    description = "Switching App Themes or Experience Mode now crossfades smoothly into the new theme without visual flashing, and single-choice settings bottom sheets include drag handles.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
                     title = "Instant Palette Colors & Cover Swiping",
                     description = "Prefetched track palettes update Vibrant Color and Vibrant Gradient text and controls immediately, album cover swipes change tracks right on release, and Miniplayer action buttons are larger and easier to tap.",
                     category = ChangeCategory.IMPROVED,
@@ -97,9 +133,19 @@ object WhatsNewChangelog {
                     category = ChangeCategory.IMPROVED,
                 ),
                 ChangelogItem(
-                    title = "Player Theme, Layout & URI Fixes",
-                    description = "Fixed App Theme color scheme cache invalidation, saved Queue Position selection state, vertical centering of the alphabet index bar, cover lyrics overlay alignment, and external audio file URI playback handling.",
+                    title = "Player Theme, Captions, Layout & URI Fixes",
+                    description = "Fixed YouTube closed captions display when enabled, App Theme color scheme cache invalidation, saved Queue Position selection state, vertical centering of the alphabet index bar, cover lyrics overlay alignment, and external audio file URI playback handling.",
                     category = ChangeCategory.FIXED,
+                ),
+                ChangelogItem(
+                    title = "Discogs API Integration & Tag Auto-Fill",
+                    description = "Search release metadata and high-resolution cover art directly from Discogs API across Album, Song, and Artist tag editors, with 1-tap auto-fill for album title, artist, year, genre, label, track count, and cover artwork.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Move Bottom Buttons to Top Preference",
+                    description = "Option in Settings → Library and Onboarding to position detail screen floating navigation and menu buttons at the top or bottom of the screen.",
+                    category = ChangeCategory.NEW,
                 ),
             ),
         ),

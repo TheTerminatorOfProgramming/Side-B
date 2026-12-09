@@ -160,8 +160,9 @@ fun PlaylistDetailScreen(
         selectedSongIds = emptySet()
     }
 
+    val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
     val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
-    val effectiveBottomPadding = bottomClearance + 88.dp
+    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
 
     val title = playlist.playlistEntity.playlistName
     val description = playlist.playlistEntity.description
@@ -395,8 +396,7 @@ fun PlaylistDetailScreen(
                         onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
                     }
                 },
-                onOverflowClick = onOverflowClick,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onOverflowClick = onOverflowClick
             )
         }
         }

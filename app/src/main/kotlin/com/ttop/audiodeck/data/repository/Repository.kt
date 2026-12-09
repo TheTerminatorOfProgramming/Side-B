@@ -38,6 +38,8 @@ import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerArtist
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsReleaseDetails
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResponse
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
@@ -153,6 +155,8 @@ interface Repository {
     suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
     suspend fun musicBrainzRecording(title: String, artist: String): MusicBrainzSearchResponse?
     suspend fun musicBrainzRecordingDetails(id: String): MusicBrainzRecording?
+    suspend fun discogsSearchReleases(query: String): DiscogsSearchResponse?
+    suspend fun discogsReleaseDetails(id: Long): DiscogsReleaseDetails?
     suspend fun artistInfo(name: String, lang: String?, cache: String?): LastFmArtist?
     suspend fun albumInfo(artist: String, album: String, lang: String?): LastFmAlbum?
 }
@@ -530,6 +534,12 @@ class RealRepository(
 
     override suspend fun musicBrainzRecordingDetails(id: String) =
         networkRepository.musicBrainzRecordingDetails(id)
+
+    override suspend fun discogsSearchReleases(query: String) =
+        networkRepository.discogsSearchReleases(query)
+
+    override suspend fun discogsReleaseDetails(id: Long) =
+        networkRepository.discogsReleaseDetails(id)
 
     override suspend fun artistInfo(name: String, lang: String?, cache: String?) =
         networkRepository.artistInfo(name, lang, cache)

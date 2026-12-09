@@ -27,10 +27,47 @@ class AdvancedForwardingPlayer(
     }
 
     override fun play() {
-        if (!isPlaying && Preferences.enablePauseFade) {
+        if ((!isPlaying || fadeManager?.isFadingOut == true) && Preferences.enablePauseFade) {
             fadeManager?.prepareFadeInBeforePlay()
         }
         super.play()
+    }
+
+    override fun setPlayWhenReady(playWhenReady: Boolean) {
+        if (playWhenReady) {
+            if ((!this.playWhenReady || fadeManager?.isFadingOut == true) && Preferences.enablePauseFade) {
+                fadeManager?.prepareFadeInBeforePlay()
+            }
+            super.setPlayWhenReady(true)
+        } else {
+            if (isPlaying && Preferences.enablePauseFade) {
+                fadeManager?.fadeAndPause {
+                    super.setPlayWhenReady(false)
+                } ?: super.setPlayWhenReady(false)
+            } else {
+                super.setPlayWhenReady(false)
+            }
+        }
+    }
+
+    override fun seekTo(positionMs: Long) {
+        fadeManager?.onSeekRequested()
+        super.seekTo(positionMs)
+    }
+
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+        fadeManager?.onSeekRequested()
+        super.seekTo(mediaItemIndex, positionMs)
+    }
+
+    override fun seekBack() {
+        fadeManager?.onSeekRequested()
+        super.seekBack()
+    }
+
+    override fun seekForward() {
+        fadeManager?.onSeekRequested()
+        super.seekForward()
     }
 
     private val listeners = mutableListOf<Player.Listener>()
