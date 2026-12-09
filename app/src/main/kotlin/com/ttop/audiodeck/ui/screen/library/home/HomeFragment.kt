@@ -36,13 +36,18 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.data.model.ContentType
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.detailArgs
+import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
@@ -70,6 +75,16 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                 AudioDeckTheme {
                     val isTablet = LocalResources.current.isTablet
                     val refreshKey = refreshTrigger.intValue
+                    val preferences = remember {
+                        PreferenceManager.getDefaultSharedPreferences(requireContext().applicationContext)
+                    }
+                    val experienceModeRaw by preferences.observeKeyAsState(
+                        EXPERIENCE_MODE,
+                        AppExperienceMode.Full.prefValue
+                    )
+                    val isLimitedExperience = remember(experienceModeRaw) {
+                        AppExperienceMode.fromPrefValue(experienceModeRaw).isLimited
+                    }
 
                     val allSongs by libraryViewModel.getSongs().observeAsState()
                     val historySongs by remember {
@@ -160,8 +175,11 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                         onSearchClick = {
                             findNavController().navigate(R.id.nav_search)
                         },
+                        showEqualizer = !isLimitedExperience,
                         onEqualizerClick = {
-                            findNavController().navigate(R.id.nav_equalizer)
+                            if (!Preferences.isLimitedExperience) {
+                                findNavController().navigate(R.id.nav_equalizer)
+                            }
                         },
                         onScanLibrary = {
                             libraryViewModel.scanAllPaths(requireContext())

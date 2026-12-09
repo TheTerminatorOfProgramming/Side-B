@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -152,7 +153,11 @@ class PlaybackService :
 
     /** Ignore the transient unset duration a resumed player reports. */
     private val activePlayer: Player
-        get() = if (::castPlayer.isInitialized) castPlayer else player
+        get() = when {
+            ::sessionPlayer.isInitialized -> sessionPlayer
+            ::castPlayer.isInitialized -> castPlayer
+            else -> player
+        }
     private val isCasting: Boolean
         get() = ::castPlayer.isInitialized && castPlayer.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
 
@@ -177,6 +182,7 @@ class PlaybackService :
     private lateinit var localCastMediaServer: LocalCastMediaServer
     private lateinit var castMediaItemConverter: LocalCastMediaItemConverter
     private lateinit var castPlayer: CastPlayer
+    private lateinit var sessionPlayer: MusicVideoSessionPlayer
     private var sleepTimerShakeDetector: SleepTimerShakeDetector? = null
     private var mediaSession: MediaLibrarySession? = null
 
@@ -189,12 +195,22 @@ class PlaybackService :
     private var prefetchGainJob: Job? = null
     private var crossfadeManager: CrossfadeManager? = null
     private var fadeManager: FadeManager? = null
+    private var musicVideoWakeLock: PowerManager.WakeLock? = null
+    private var lastMusicVideoState: MusicVideoPlaybackState = MusicVideoPlaybackState()
 
     private var headsetClickCount = 0
     private val headsetClickRunnable = Runnable {
         if (!::player.isInitialized) return@Runnable
         val count = headsetClickCount
         headsetClickCount = 0
+        if (MusicVideoPlaybackBridge.isActive) {
+            when (count) {
+                1 -> MusicVideoPlaybackBridge.dispatchCommand(MusicVideoPlaybackBridge.Command.TogglePlayPause)
+                2 -> player.seekToNext()
+                3 -> player.seekToPrevious()
+            }
+            return@Runnable
+        }
         when (count) {
             1 -> if (player.isPlaying) player.pause() else resumePlayback()
             2 -> player.seekToNext()
@@ -396,8 +412,9 @@ class PlaybackService :
             .setRemotePlayer(remoteCastPlayer)
             .build()
         castPlayer.addListener(this)
+        sessionPlayer = MusicVideoSessionPlayer(castPlayer)
 
-        mediaSession = MediaLibrarySession.Builder(this, castPlayer, this)
+        mediaSession = MediaLibrarySession.Builder(this, sessionPlayer, this)
             .setId(packageName)
             .setSessionActivity(createSessionActivityIntent())
             .setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this@PlaybackService)))
@@ -502,10 +519,25 @@ class PlaybackService :
         dashboardAutoLauncher.register()
         prepareEqualizerAndSoundSettings()
         widgets.start()
+
+        serviceScope.launch {
+            MusicVideoPlaybackBridge.state.collect { videoState ->
+                onMusicVideoStateChanged(videoState)
+            }
+        }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.clear()
+            releaseMusicVideoWakeLock()
+        }
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        releaseMusicVideoWakeLock()
         persistentStorage.saveState(savePlaylist = true, immediate = true)
         widgets.stop()
 
@@ -525,6 +557,10 @@ class PlaybackService :
         mediaSession?.release()
         if (::castPlayer.isInitialized) {
             castPlayer.removeListener(this)
+        }
+        if (::sessionPlayer.isInitialized) {
+            sessionPlayer.release()
+        } else if (::castPlayer.isInitialized) {
             castPlayer.release()
         } else {
             player.release()
@@ -914,6 +950,14 @@ class PlaybackService :
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying && MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.dispatchCommand(MusicVideoPlaybackBridge.Command.Pause)
+            MusicVideoPlaybackBridge.updatePlayback(
+                isActive = false,
+                isPlaying = false,
+                isBuffering = false
+            )
+        }
         if (!isPlaying) {
             val currentDurationMs = activePlayer.mediaMetadata.durationMs ?: 0
             if (currentDurationMs > 0) {
@@ -947,7 +991,9 @@ class PlaybackService :
         }
         requestQuickSettingsTileUpdate()
 
-        if (!(Preferences.enableExperimentalSettings && Preferences.enableCrossfade)) {
+        if (!(Preferences.enableExperimentalSettings && Preferences.enableCrossfade) &&
+            fadeManager?.isFading != true
+        ) {
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
 
@@ -1259,7 +1305,11 @@ class PlaybackService :
     private fun createSessionActivityIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_EXPAND_PLAYER, true)
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
         return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -1314,10 +1364,13 @@ class PlaybackService :
     }
 
     private fun cancelSleepTimerFadeOut() {
+        val hadAnimator = fadeOutAnimator != null
         fadeOutAnimator?.cancel()
         fadeOutAnimator = null
 
-        restorePlayerVolume()
+        if (hadAnimator && fadeManager?.isFading != true) {
+            restorePlayerVolume()
+        }
     }
 
     private fun restorePlayerVolume() {
@@ -1393,6 +1446,58 @@ class PlaybackService :
         } else {
             eqStateHandler.postDelayed(500) {
                 equalizerManager.setSessionIsActive(false)
+            }
+        }
+    }
+
+    private fun onMusicVideoStateChanged(state: MusicVideoPlaybackState) {
+        val previous = lastMusicVideoState
+        lastMusicVideoState = state
+        if (::sessionPlayer.isInitialized) {
+            sessionPlayer.updateMusicVideoState(state)
+        }
+        val statusChanged = previous.isActive != state.isActive ||
+            previous.isPlaying != state.isPlaying ||
+            previous.videoId != state.videoId
+        if (!statusChanged) return
+
+        if (state.isActive) {
+            if (::castPlayer.isInitialized && castPlayer.playWhenReady) {
+                castPlayer.pause()
+            }
+            if (state.isPlaying) {
+                acquireMusicVideoWakeLock()
+            } else {
+                releaseMusicVideoWakeLock()
+            }
+        } else {
+            releaseMusicVideoWakeLock()
+        }
+        widgets.refresh()
+        requestQuickSettingsTileUpdate()
+    }
+
+    private fun acquireMusicVideoWakeLock() {
+        val current = musicVideoWakeLock
+        if (current != null && current.isHeld) return
+        val pm = getSystemService<PowerManager>() ?: return
+        val wakeLock = current ?: pm.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "AudioDeck:MusicVideoWakeLock"
+        ).apply {
+            setReferenceCounted(false)
+            musicVideoWakeLock = this
+        }
+        runCatching {
+            // Re-acquired on each playback transition; 6h safety ceiling avoids permanent leaks.
+            wakeLock.acquire(6 * 60 * 60 * 1000L)
+        }
+    }
+
+    private fun releaseMusicVideoWakeLock() {
+        musicVideoWakeLock?.let { wl ->
+            runCatching {
+                if (wl.isHeld) wl.release()
             }
         }
     }

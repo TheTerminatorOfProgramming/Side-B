@@ -38,10 +38,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -64,11 +68,11 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,16 +109,14 @@ import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
-import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithCheckBox
 import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.EmptyViewColors
 import com.ttop.audiodeck.ui.component.compose.EmptyViewDefaults
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.ui.component.compose.menu.MenuColors
-import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
-import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -310,155 +312,174 @@ class BackupActivity : AbsThemeActivity() {
             )
         }
 
-        CollapsibleAppBarScaffold(
-            onBackClick = onBack,
-            title = stringResource(R.string.backup_restore_title),
-            colors =  TopAppBarColors(
-                containerColor = Color(context.surfaceColor()),
-                scrolledContainerColor = Color(context.surfaceColor()),
-                navigationIconContentColor = Color(context.primaryColor()),
-                titleContentColor  = Color(context.primaryColor()),
-                actionIconContentColor= Color(context.primaryColor()),
-                subtitleContentColor= Color(context.primaryColor()),
-            ),
-            actions = {
-                TopAppBarMenu(
-                    showItemIcons = true,
-                    items = listOf(
-                        MenuItem.Button.DropDown(
-                            icon = painterResource(R.drawable.ic_folder_24dp),
-                            text = stringResource(R.string.select_backup_folder),
-                            onClick = { folderPickerLauncher.launch(null) }
-                        )
-                    ),
-                    colors = MenuColors(
-                        containerColor = Color(LocalContext.current.primaryColor()),
-                        actionContainerColor = Color(LocalContext.current.surfaceColor()),
-                        actionContentColor = Color(LocalContext.current.primaryColor()),
-                        overflowContainerColor = Color(LocalContext.current.surfaceColor()),
-                        overflowIconColor = Color(LocalContext.current.primaryColor()),
-                    ),
-                    surfaceColor = Color(LocalContext.current.surfaceColor()),
-                    primaryColor = Color(LocalContext.current.primaryColor())
-                )
-            }
-        ) { paddingValues ->
-            Column(
+        val buttonsOnTop = Preferences.bottomButtonsOnTop
+        val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
+        val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
+
+        Scaffold(
+            containerColor = Color(context.surfaceColor()),
+            contentWindowInsets = WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+            )
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
+                    .padding(innerPadding)
                     .background(Color(context.surfaceColor()))
             ) {
-                HeaderButtonGroup(
-                    onCreateBackup = { showCreateBackupDialog = true },
-                    onImportBackup = { openBackupFile() },
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = effectiveTopPadding)
+                ) {
+                    Text(
+                        text = stringResource(R.string.backup_restore_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(context.primaryColor()),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                    )
 
-                when (val currentState = state) {
-                    is BackupsState.Loading -> {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            CircularWavyProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    HeaderButtonGroup(
+                        onCreateBackup = { showCreateBackupDialog = true },
+                        onImportBackup = { openBackupFile() },
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    when (val currentState = state) {
+                        is BackupsState.Loading -> {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                CircularWavyProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                            }
                         }
-                    }
 
-                    is BackupsState.NoFolderSelected -> {
-                        EmptyView(
-                            icon = painterResource(R.drawable.ic_folder_off_24dp),
-                            title = stringResource(R.string.no_backup_folder_selected),
-                            button = {
-                                Button(
-                                    onClick = { folderPickerLauncher.launch(null) },
-                                    colors = ButtonColors(
-                                        containerColor = Color(LocalContext.current.primaryColor()),
-                                        contentColor = Color(LocalContext.current.surfaceColor()),
-                                        disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                                        disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-                                    )
-                                ) {
-                                    Text(text = stringResource(R.string.select_backup_folder))
-                                }
-                            },
-                            colors = EmptyViewColors(
-                                iconColor = Color(LocalContext.current.surfaceColor()),
-                                iconContainerColor = Color(LocalContext.current.primaryColor()),
-                                titleColor =  Color(LocalContext.current.primaryColor()),
-                                textColor = Color(LocalContext.current.primaryColor())
-                            ),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-
-                    is BackupsState.Success -> {
-                        if (currentState.backups.isEmpty()) {
+                        is BackupsState.NoFolderSelected -> {
                             EmptyView(
                                 icon = painterResource(R.drawable.ic_folder_off_24dp),
-                                title = stringResource(R.string.no_backups_found),
-                                colors = EmptyViewColors(
-                                    iconColor = Color(context.surfaceColor()),
-                                    iconContainerColor = Color(context.primaryColor()),
-                                    titleColor = Color(context.primaryColor()),
-                                    textColor = Color(context.primaryColor())
-                                ),
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            LazyColumn(
-                                contentPadding = PaddingValues(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                item {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp)
-                                            .padding(bottom = 8.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.backup_recent_list),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = Color(LocalContext.current.primaryColor()),
-                                            modifier = Modifier.weight(1f)
+                                title = stringResource(R.string.no_backup_folder_selected),
+                                button = {
+                                    Button(
+                                        onClick = { folderPickerLauncher.launch(null) },
+                                        colors = ButtonColors(
+                                            containerColor = Color(LocalContext.current.primaryColor()),
+                                            contentColor = Color(LocalContext.current.surfaceColor()),
+                                            disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
+                                            disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
                                         )
-                                        if (currentState.isInBackupOperation) {
-                                            CircularProgressIndicator(
-                                                strokeWidth = 2.dp,
-                                                modifier = Modifier.size(20.dp)
+                                    ) {
+                                        Text(text = stringResource(R.string.select_backup_folder))
+                                    }
+                                },
+                                colors = EmptyViewColors(
+                                    iconColor = Color(LocalContext.current.surfaceColor()),
+                                    iconContainerColor = Color(LocalContext.current.primaryColor()),
+                                    titleColor = Color(LocalContext.current.primaryColor()),
+                                    textColor = Color(LocalContext.current.primaryColor())
+                                ),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = effectiveBottomPadding)
+                            )
+                        }
+
+                        is BackupsState.Success -> {
+                            if (currentState.backups.isEmpty()) {
+                                EmptyView(
+                                    icon = painterResource(R.drawable.ic_folder_off_24dp),
+                                    title = stringResource(R.string.no_backups_found),
+                                    colors = EmptyViewColors(
+                                        iconColor = Color(context.surfaceColor()),
+                                        iconContainerColor = Color(context.primaryColor()),
+                                        titleColor = Color(context.primaryColor()),
+                                        textColor = Color(context.primaryColor())
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(bottom = effectiveBottomPadding)
+                                )
+                            } else {
+                                LazyColumn(
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 8.dp,
+                                        bottom = effectiveBottomPadding
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    item {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                                .padding(bottom = 8.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.backup_recent_list),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = Color(LocalContext.current.primaryColor()),
+                                                modifier = Modifier.weight(1f)
                                             )
+                                            if (currentState.isInBackupOperation) {
+                                                CircularProgressIndicator(
+                                                    strokeWidth = 2.dp,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
                                         }
                                     }
-                                }
-                                itemsIndexed(
-                                    items = currentState.backups,
-                                    key = { _, item -> item.uri.toString() }
-                                ) { index, backup ->
-                                    BackupItem(
-                                        onClick = { viewModel.loadBackupInfo(backup.uri) },
-                                        onShareClick = { viewModel.shareBackup(backup) },
-                                        onDeleteClick = { backupToDelete = backup },
-                                        backup = backup,
-                                        shapes = ListItemDefaults.segmentedShapes(index, currentState.backups.size)
-                                    )
+                                    itemsIndexed(
+                                        items = currentState.backups,
+                                        key = { _, item -> item.uri.toString() }
+                                    ) { index, backup ->
+                                        BackupItem(
+                                            onClick = { viewModel.loadBackupInfo(backup.uri) },
+                                            onShareClick = { viewModel.shareBackup(backup) },
+                                            onDeleteClick = { backupToDelete = backup },
+                                            backup = backup,
+                                            shapes = ListItemDefaults.segmentedShapes(index, currentState.backups.size)
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    is BackupsState.Error -> {
-                        EmptyView(
-                            icon = painterResource(R.drawable.ic_error_24dp),
-                            title = currentState.message
-                                ?: stringResource(R.string.an_unexpected_error_occurred),
-                            colors = EmptyViewDefaults.defaultColors(
-                                iconColor = MaterialTheme.colorScheme.error,
-                                iconContainerColor = MaterialTheme.colorScheme.errorContainer
-                            ),
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        is BackupsState.Error -> {
+                            EmptyView(
+                                icon = painterResource(R.drawable.ic_error_24dp),
+                                title = currentState.message
+                                    ?: stringResource(R.string.an_unexpected_error_occurred),
+                                colors = EmptyViewDefaults.defaultColors(
+                                    iconColor = MaterialTheme.colorScheme.error,
+                                    iconContainerColor = MaterialTheme.colorScheme.errorContainer
+                                ),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = effectiveBottomPadding)
+                            )
+                        }
                     }
                 }
+
+                DetailFloatingBottomControls(
+                    isEmbedded = false,
+                    selectedCount = 0,
+                    allSelected = false,
+                    surfaceColor = Color(context.surfaceColor()),
+                    primaryColor = Color(context.primaryColor()),
+                    bottomClearance = 0.dp,
+                    onNavigateUp = onBack,
+                    onClearSelection = {},
+                    onToggleSelectAll = {},
+                    onSelectionOverflowClick = {},
+                    onOverflowClick = { folderPickerLauncher.launch(null) },
+                    overflowIconRes = R.drawable.ic_folder_24dp
+                )
             }
         }
     }

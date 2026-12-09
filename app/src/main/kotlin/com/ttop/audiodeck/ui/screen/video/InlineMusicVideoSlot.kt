@@ -19,15 +19,21 @@ package com.ttop.audiodeck.ui.screen.video
 
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +47,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -61,15 +68,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -83,15 +97,24 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
+import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsService
+import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsStatus
+import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsTrack
 import com.ttop.audiodeck.data.remote.youtube.YouTubeVideoMatcher
 import com.ttop.audiodeck.data.remote.youtube.model.MusicVideoCandidate
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToLong
+import kotlin.time.Duration.Companion.milliseconds
 import android.graphics.Color as AndroidColor
 
 private const val YOUTUBE_API_CONSOLE_URL =
@@ -108,6 +131,9 @@ fun InlineMusicVideoSlot(
     surfaceColor: Color,
     primaryColor: Color,
     onPlayerPlaying: () -> Unit,
+    onPlayerBuffering: () -> Unit = {},
+    onPlayerPaused: () -> Unit = {},
+    onPlayerProgress: (positionMs: Long, durationMs: Long) -> Unit = { _, _ -> },
     onPlayerError: (Int) -> Unit,
     onSelectCandidate: (MusicVideoCandidate) -> Unit,
     onTryNextCandidate: () -> Unit,
@@ -115,7 +141,9 @@ fun InlineMusicVideoSlot(
     onSaveApiKey: (String) -> Unit,
     onSwitchToInnerTube: () -> Unit,
     onCloseVideo: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    autoPlay: Boolean = true,
+    onLoadCaptions: (videoId: String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -123,6 +151,7 @@ fun InlineMusicVideoSlot(
 
     var showMatchesDialog by rememberSaveable { mutableStateOf(false) }
     var showApiKeyDialog by rememberSaveable { mutableStateOf(false) }
+    var captionsEnabled by rememberSaveable { mutableStateOf(false) }
 
     var fullscreenContainer by remember { mutableStateOf<FrameLayout?>(null) }
     var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
@@ -262,6 +291,12 @@ fun InlineMusicVideoSlot(
                 val activeIndex = videoState.candidates.indexOfFirst { it.videoId == activeVideo.videoId }
                 val hasNextMatch = activeIndex >= 0 && activeIndex + 1 < videoState.candidates.size
 
+                LaunchedEffect(captionsEnabled, activeVideo.videoId) {
+                    if (captionsEnabled) {
+                        onLoadCaptions(activeVideo.videoId)
+                    }
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -277,12 +312,26 @@ fun InlineMusicVideoSlot(
                         YouTubeIFramePlayer(
                             videoId = activeVideo.videoId,
                             isPaused = isPaused,
+                            autoPlay = autoPlay,
                             onPlayerPlaying = onPlayerPlaying,
+                            onPlayerBuffering = onPlayerBuffering,
+                            onPlayerPaused = onPlayerPaused,
+                            onPlayerProgress = onPlayerProgress,
                             onPlayerError = onPlayerError,
                             onEnterFullscreen = { customView, cb -> enterFullscreen(customView, cb) },
                             onExitFullscreen = { exitFullscreen() },
                             modifier = Modifier.fillMaxSize()
                         )
+
+                        if (captionsEnabled && videoState.embedErrorCode == null) {
+                            MusicVideoCaptionOverlay(
+                                videoId = activeVideo.videoId,
+                                captionsTrack = videoState.captionsTrack,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
+                        }
 
                         if (videoState.embedErrorCode != null) {
                             Surface(
@@ -352,6 +401,27 @@ fun InlineMusicVideoSlot(
                             }
                         }
                     }
+
+                    // Interactive tap-and-drag seekbar and captions toggle for the embedded music video
+                    MusicVideoSeekBar(
+                        videoId = activeVideo.videoId,
+                        fallbackDurationMs = activeVideo.durationMs
+                            ?.takeIf { it > 0L }
+                            ?: videoState.songDurationMs.coerceAtLeast(0L),
+                        surfaceColor = surfaceColor,
+                        primaryColor = primaryColor,
+                        captionsEnabled = captionsEnabled,
+                        onToggleCaptions = { captionsEnabled = !captionsEnabled },
+                        onSeekTo = { targetMs, effectiveDurationMs ->
+                            if (targetMs == 0L) {
+                                MusicVideoPlaybackBridge.clearResumePosition(activeVideo.videoId)
+                            }
+                            MusicVideoPlaybackBridge.updateProgress(targetMs, effectiveDurationMs)
+                            MusicVideoPlaybackBridge.dispatchCommand(
+                                MusicVideoPlaybackBridge.Command.SeekTo(targetMs)
+                            )
+                        }
+                    )
 
                     // Slim control bar below the video inside the cover slot
                     Row(
@@ -869,4 +939,365 @@ private fun InlineApiKeyDialog(
             }
         }
     )
+}
+
+private const val VIDEO_SEEK_SETTLE_TOLERANCE_MS = 2_000L
+private const val VIDEO_SEEK_SETTLE_TIMEOUT_MS = 1_800L
+private const val VIDEO_SEEK_TICK_MS = 250L
+
+internal fun computeMusicVideoSeekTargetMs(
+    touchX: Float,
+    trackWidth: Float,
+    durationMs: Long
+): Long {
+    if (trackWidth <= 0f || durationMs <= 0L) return 0L
+    val fraction = (touchX / trackWidth).coerceIn(0f, 1f)
+    return (fraction.toDouble() * durationMs.toDouble()).roundToLong().coerceIn(0L, durationMs)
+}
+
+@Composable
+private fun MusicVideoSeekBar(
+    videoId: String,
+    fallbackDurationMs: Long,
+    surfaceColor: Color,
+    primaryColor: Color,
+    captionsEnabled: Boolean,
+    onToggleCaptions: () -> Unit,
+    onSeekTo: (targetMs: Long, effectiveDurationMs: Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val view = LocalView.current
+    val bridgeState by MusicVideoPlaybackBridge.state.collectAsStateWithLifecycle()
+
+    val matchesVideo = bridgeState.videoId.isBlank() || bridgeState.videoId == videoId
+    val effectiveDurationMs = (if (matchesVideo) bridgeState.durationMs else 0L)
+        .takeIf { it > 0L }
+        ?: fallbackDurationMs.coerceAtLeast(0L)
+    val reportedPositionMs = if (matchesVideo) {
+        bridgeState.positionMs.coerceAtLeast(0L)
+    } else {
+        MusicVideoPlaybackBridge.getResumePositionMs(videoId)
+    }
+
+    var isDragging by remember(videoId) { mutableStateOf(false) }
+    var dragPositionMs by remember(videoId) { mutableLongStateOf(0L) }
+    var pendingSeekTargetMs by remember(videoId) { mutableStateOf<Long?>(null) }
+    var pendingSeekSetAtMs by remember(videoId) { mutableLongStateOf(0L) }
+
+    var anchorPositionMs by remember(videoId) { mutableLongStateOf(reportedPositionMs) }
+    var anchorRealtimeMs by remember(videoId) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    var livePositionMs by remember(videoId) { mutableLongStateOf(reportedPositionMs) }
+
+    LaunchedEffect(reportedPositionMs, videoId) {
+        anchorPositionMs = reportedPositionMs
+        anchorRealtimeMs = SystemClock.elapsedRealtime()
+        livePositionMs = reportedPositionMs
+
+        val pending = pendingSeekTargetMs
+        if (pending != null) {
+            val elapsed = SystemClock.elapsedRealtime() - pendingSeekSetAtMs
+            if (abs(reportedPositionMs - pending) <= VIDEO_SEEK_SETTLE_TOLERANCE_MS ||
+                elapsed >= VIDEO_SEEK_SETTLE_TIMEOUT_MS
+            ) {
+                pendingSeekTargetMs = null
+            }
+        }
+    }
+
+    val isActivelyPlaying = matchesVideo && bridgeState.isActive && bridgeState.isPlaying && !bridgeState.isBuffering
+    LaunchedEffect(isActivelyPlaying, isDragging, pendingSeekTargetMs, effectiveDurationMs, videoId) {
+        if (!isActivelyPlaying || isDragging || effectiveDurationMs <= 0L) return@LaunchedEffect
+        while (true) {
+            delay(VIDEO_SEEK_TICK_MS.milliseconds)
+            val now = SystemClock.elapsedRealtime()
+            val pending = pendingSeekTargetMs
+            if (pending != null && now - pendingSeekSetAtMs >= VIDEO_SEEK_SETTLE_TIMEOUT_MS) {
+                pendingSeekTargetMs = null
+            }
+            val elapsed = (now - anchorRealtimeMs).coerceAtLeast(0L)
+            livePositionMs = (anchorPositionMs + elapsed).coerceIn(0L, effectiveDurationMs)
+        }
+    }
+
+    val displayedPositionMs = when {
+        isDragging -> dragPositionMs
+        pendingSeekTargetMs != null -> pendingSeekTargetMs!!
+        else -> livePositionMs
+    }.let { pos ->
+        if (effectiveDurationMs > 0L) pos.coerceIn(0L, effectiveDurationMs) else pos.coerceAtLeast(0L)
+    }
+
+    val progressFraction = if (effectiveDurationMs > 0L) {
+        (displayedPositionMs.toFloat() / effectiveDurationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    val thumbRadius by animateDpAsState(
+        targetValue = if (isDragging) 7.dp else 5.dp,
+        animationSpec = tween(durationMillis = 120),
+        label = "musicVideoSeekThumbRadius"
+    )
+
+    val latestDurationMs by rememberUpdatedState(effectiveDurationMs)
+    val latestOnSeekTo by rememberUpdatedState(onSeekTo)
+
+    val isVideoPlaying = matchesVideo && bridgeState.isActive && bridgeState.isPlaying
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(surfaceColor.copy(alpha = 0.94f))
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        IconButton(
+            onClick = {
+                view.performHapticFeedback()
+                MusicVideoPlaybackBridge.dispatchCommand(
+                    MusicVideoPlaybackBridge.Command.TogglePlayPause
+                )
+            },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (isVideoPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
+                ),
+                contentDescription = stringResource(
+                    if (isVideoPlaying) R.string.action_pause else R.string.action_play
+                ),
+                tint = primaryColor,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        Text(
+            text = displayedPositionMs.durationStr(),
+            style = MaterialTheme.typography.labelSmall,
+            color = primaryColor.copy(alpha = 0.85f),
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 36.dp)
+        )
+
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .height(28.dp)
+                .pointerInput(videoId) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val duration = latestDurationMs
+                        val width = size.width.toFloat()
+                        if (duration <= 0L || width <= 0f) return@awaitEachGesture
+
+                        down.consume()
+                        isDragging = true
+                        pendingSeekTargetMs = null
+                        dragPositionMs = computeMusicVideoSeekTargetMs(down.position.x, width, duration)
+                        view.performHapticFeedback()
+
+                        val pointerId = down.id
+                        var completedNormally = false
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == pointerId }
+                                if (change == null || !change.pressed) {
+                                    break
+                                }
+                                val currentWidth = size.width.toFloat()
+                                if (currentWidth > 0f) {
+                                    dragPositionMs = computeMusicVideoSeekTargetMs(
+                                        change.position.x,
+                                        currentWidth,
+                                        latestDurationMs
+                                    )
+                                }
+                                change.consume()
+                            }
+
+                            completedNormally = true
+                            val targetMs = dragPositionMs
+                            val finalDuration = latestDurationMs
+                            anchorPositionMs = targetMs
+                            anchorRealtimeMs = SystemClock.elapsedRealtime()
+                            livePositionMs = targetMs
+                            pendingSeekTargetMs = targetMs
+                            pendingSeekSetAtMs = SystemClock.elapsedRealtime()
+                            isDragging = false
+                            view.performHapticFeedback()
+                            latestOnSeekTo(targetMs, finalDuration)
+                        } finally {
+                            if (!completedNormally) {
+                                isDragging = false
+                            }
+                        }
+                    }
+                }
+        ) {
+            val trackHeight = 4.dp.toPx()
+            val trackTop = (size.height - trackHeight) / 2f
+            val trackCorner = CornerRadius(trackHeight / 2f, trackHeight / 2f)
+            val fillWidth = (size.width * progressFraction).coerceIn(0f, size.width)
+
+            drawRoundRect(
+                color = primaryColor.copy(alpha = 0.28f),
+                topLeft = Offset(0f, trackTop),
+                size = Size(size.width, trackHeight),
+                cornerRadius = trackCorner
+            )
+
+            if (fillWidth > 0f) {
+                drawRoundRect(
+                    color = primaryColor,
+                    topLeft = Offset(0f, trackTop),
+                    size = Size(fillWidth, trackHeight),
+                    cornerRadius = trackCorner
+                )
+            }
+
+            if (effectiveDurationMs > 0L) {
+                val radiusPx = thumbRadius.toPx()
+                val thumbX = fillWidth.coerceIn(radiusPx, (size.width - radiusPx).coerceAtLeast(radiusPx))
+                drawCircle(
+                    color = primaryColor,
+                    radius = radiusPx,
+                    center = Offset(thumbX, size.height / 2f)
+                )
+            }
+        }
+
+        Text(
+            text = effectiveDurationMs.durationStr(),
+            style = MaterialTheme.typography.labelSmall,
+            color = primaryColor.copy(alpha = 0.85f),
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 36.dp)
+        )
+
+        IconButton(
+            onClick = {
+                view.performHapticFeedback()
+                onToggleCaptions()
+            },
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    if (captionsEnabled) primaryColor.copy(alpha = 0.18f) else Color.Transparent
+                )
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (captionsEnabled) {
+                        R.drawable.ic_closed_caption_24dp
+                    } else {
+                        R.drawable.ic_closed_caption_outline_24dp
+                    }
+                ),
+                contentDescription = stringResource(
+                    if (captionsEnabled) {
+                        R.string.music_video_captions_off
+                    } else {
+                        R.string.music_video_captions_on
+                    }
+                ),
+                tint = if (captionsEnabled) primaryColor else primaryColor.copy(alpha = 0.72f),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MusicVideoCaptionOverlay(
+    videoId: String,
+    captionsTrack: YouTubeCaptionsTrack,
+    modifier: Modifier = Modifier
+) {
+    val bridgeState by MusicVideoPlaybackBridge.state.collectAsStateWithLifecycle()
+    val matchesTrack = captionsTrack.videoId == videoId
+    val status = if (matchesTrack) captionsTrack.status else YouTubeCaptionsStatus.LOADING
+
+    val matchesVideo = bridgeState.videoId.isBlank() || bridgeState.videoId == videoId
+    val reportedPositionMs = if (matchesVideo) {
+        bridgeState.positionMs.coerceAtLeast(0L)
+    } else {
+        MusicVideoPlaybackBridge.getResumePositionMs(videoId)
+    }
+    val effectiveDurationMs = if (matchesVideo) bridgeState.durationMs.coerceAtLeast(0L) else 0L
+
+    var anchorPositionMs by remember(videoId) { mutableLongStateOf(reportedPositionMs) }
+    var anchorRealtimeMs by remember(videoId) { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    var livePositionMs by remember(videoId) { mutableLongStateOf(reportedPositionMs) }
+
+    LaunchedEffect(reportedPositionMs, videoId) {
+        anchorPositionMs = reportedPositionMs
+        anchorRealtimeMs = SystemClock.elapsedRealtime()
+        livePositionMs = reportedPositionMs
+    }
+
+    val isActivelyPlaying = matchesVideo && bridgeState.isActive && bridgeState.isPlaying && !bridgeState.isBuffering
+    LaunchedEffect(isActivelyPlaying, status, videoId) {
+        if (!isActivelyPlaying || status != YouTubeCaptionsStatus.AVAILABLE) return@LaunchedEffect
+        while (true) {
+            delay(200.milliseconds)
+            val elapsed = (SystemClock.elapsedRealtime() - anchorRealtimeMs).coerceAtLeast(0L)
+            val next = anchorPositionMs + elapsed
+            livePositionMs = if (effectiveDurationMs > 0L) {
+                next.coerceIn(0L, effectiveDurationMs)
+            } else {
+                next.coerceAtLeast(0L)
+            }
+        }
+    }
+
+    var showUnavailableNotice by remember(videoId, status) {
+        mutableStateOf(status == YouTubeCaptionsStatus.UNAVAILABLE)
+    }
+    LaunchedEffect(videoId, status) {
+        if (status == YouTubeCaptionsStatus.UNAVAILABLE) {
+            showUnavailableNotice = true
+            delay(3_000.milliseconds)
+            showUnavailableNotice = false
+        } else {
+            showUnavailableNotice = false
+        }
+    }
+
+    val overlayText = when (status) {
+        YouTubeCaptionsStatus.LOADING -> stringResource(R.string.music_video_captions_loading)
+        YouTubeCaptionsStatus.AVAILABLE -> YouTubeCaptionsService.findActiveCaptionText(
+            cues = captionsTrack.cues,
+            positionMs = livePositionMs
+        )
+        YouTubeCaptionsStatus.UNAVAILABLE -> if (showUnavailableNotice) {
+            stringResource(R.string.music_video_captions_unavailable)
+        } else {
+            ""
+        }
+        YouTubeCaptionsStatus.IDLE -> ""
+    }
+
+    if (overlayText.isNotEmpty()) {
+        Surface(
+            color = Color.Black.copy(alpha = 0.78f),
+            shape = RoundedCornerShape(6.dp),
+            modifier = modifier
+        ) {
+            Text(
+                text = overlayText,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            )
+        }
+    }
 }

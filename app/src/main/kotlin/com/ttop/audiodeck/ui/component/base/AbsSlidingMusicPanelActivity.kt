@@ -121,6 +121,7 @@ import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NAVIGATION_RAIL_GRAVITY
@@ -923,12 +924,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     private fun setMiniPlayerAlphaProgress(progress: Float) {
         if (progress < 0) return
-        val alpha = 1 - progress
-        miniPlayerFragment?.view?.alpha = 1 - (progress / 0.2F)
+        val alpha = (1f - progress).coerceIn(0f, 1f)
+        miniPlayerFragment?.view?.alpha = (1f - (progress / 0.2F)).coerceIn(0f, 1f)
         miniPlayerFragment?.view?.isGone = alpha == 0f
         binding.navigationView.translationY = progress * 500
         binding.navigationView.alpha = alpha
-        val playerAlpha = (progress - 0.2F) / 0.2F
+        val playerAlpha = ((progress - 0.2F) / 0.2F).coerceIn(0f, 1f)
         val container = binding.playerAndQueueContainer
         if (container != null) {
             container.alpha = playerAlpha
@@ -1028,7 +1029,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             CUSTOM_PRIMARY,
             CUSTOM_SURFACE,
             CUSTOM_HIGHLIGHT,
-            NAVIGATION_RAIL_GRAVITY -> recreate()
+            NAVIGATION_RAIL_GRAVITY -> recreateWithFade()
 
             MINI_PLAYER_ALBUM_COLORS -> {
                 updateSlidingPanelBackground()
@@ -1043,6 +1044,25 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 when (val nav = navigationView) {
                     is TintedBottomNavigationView -> nav.applyUiEffect(effect)
                     is TintedNavigationRailView -> nav.applyUiEffect(effect)
+                }
+            }
+
+            EXPERIENCE_MODE -> {
+                binding.root.post {
+                    if (!isFinishing && !isDestroyed) {
+                        chooseFragmentForTheme()
+                        updateSlidingPanelHeight()
+                        updateSlidingPanelBackground()
+                        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+                        if (!isHiddenByDestination) {
+                            hideBottomSheet(shouldHideBottomSheet())
+                        }
+                        val effect = Preferences.uiEffect
+                        when (val nav = navigationView) {
+                            is TintedBottomNavigationView -> nav.applyUiEffect(effect)
+                            is TintedNavigationRailView -> nav.applyUiEffect(effect)
+                        }
+                    }
                 }
             }
         }

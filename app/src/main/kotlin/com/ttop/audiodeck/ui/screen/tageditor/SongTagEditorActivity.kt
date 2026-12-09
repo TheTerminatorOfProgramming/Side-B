@@ -17,10 +17,8 @@
 
 package com.ttop.audiodeck.ui.screen.tageditor
 
+import android.net.Uri
 import android.os.Bundle
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +31,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResult
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
+import com.ttop.audiodeck.extensions.openUrl
+import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.extensions.resources.getResized
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
@@ -73,6 +75,9 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
     private var showMusicBrainzSearch by mutableStateOf(false)
     private var musicBrainzRecordings by mutableStateOf<List<MusicBrainzRecording>?>(null)
 
+    private var showDiscogsSearch by mutableStateOf(false)
+    private var discogsSearchResults by mutableStateOf<List<DiscogsSearchResult>?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         viewModel.artworkResult.observe(this) { picture ->
@@ -100,17 +105,29 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
         viewModel.loadContent()
     }
 
-    @Composable
-    override fun RowScope.TopBarActions(primaryColor: Color) {
-        IconButton(
-            onClick = { showMusicBrainzSearch = true },
-            enabled = !isSaving
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_auto_awesome_24dp),
-                contentDescription = stringResource(R.string.action_auto_fill_from_musicbrainz),
-                tint = primaryColor
-            )
+    override val hasMusicBrainzAction: Boolean = true
+
+    override fun onMusicBrainzAction() {
+        showMusicBrainzSearch = true
+    }
+
+    override val hasDiscogsAction: Boolean = true
+
+    override fun onDiscogsAction() {
+        val query = listOfNotNull(
+            songTitle.takeIf { it.isNotBlank() },
+            artist.takeIf { it.isNotBlank() }
+        ).joinToString(" ")
+        val searchQuery = query.ifBlank { "song" }
+        val url = "https://www.discogs.com/search/?q=${Uri.encode(searchQuery)}&type=release"
+        openUrl(url, forceExternal = true)
+    }
+
+    override fun onDiscogsApiAction() {
+        if (Preferences.discogsApiKey.isBlank()) {
+            DiscogsTokenDialogFragment().show(supportFragmentManager, DiscogsTokenDialogFragment.TAG)
+        } else {
+            showDiscogsSearch = true
         }
     }
 
@@ -300,6 +317,67 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
                 },
                 onDismiss = { musicBrainzRecordings = null }
             )
+        }
+
+        if (showDiscogsSearch) {
+            val initialQuery = listOfNotNull(
+                songTitle.takeIf { it.isNotBlank() },
+                artist.takeIf { it.isNotBlank() }
+            ).joinToString(" ")
+            DiscogsApiSearchDialog(
+                initialQuery = initialQuery.ifBlank { songTitle },
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSearch = { searchQuery ->
+                    showDiscogsSearch = false
+                    searchDiscogsApi(searchQuery)
+                },
+                onDismiss = { showDiscogsSearch = false }
+            )
+        }
+
+        val discogsResults = discogsSearchResults
+        if (discogsResults != null) {
+            DiscogsReleaseSelectionDialog(
+                results = discogsResults,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSelect = { release ->
+                    discogsSearchResults = null
+                    fetchDiscogsReleaseDetails(release)
+                },
+                onDismiss = { discogsSearchResults = null }
+            )
+        }
+    }
+
+    private fun searchDiscogsApi(query: String) {
+        discogsSearchResults = null
+        viewModel.searchDiscogsReleases(query).observe(this) { results ->
+            discogsSearchResults = results ?: emptyList()
+        }
+    }
+
+    private fun fetchDiscogsReleaseDetails(release: DiscogsSearchResult) {
+        viewModel.getDiscogsReleaseDetails(release.id).observe(this) { details ->
+            if (details != null) {
+                val artists = details.artists.map { it.name }.filter { it.isNotBlank() }
+                if (artists.isNotEmpty()) artist = artists.joinToString("; ")
+                if (details.title.isNotBlank()) album = details.title
+                if (details.year > 0) year = details.year.toString()
+                val genresList = (details.genres + details.styles).distinct().filter { it.isNotBlank() }
+                if (genresList.isNotEmpty()) genre = genresList.take(5).joinToString("; ")
+
+                val coverUrl = details.images.firstOrNull()?.uri?.ifBlank { null } ?: release.coverImage.ifBlank { null }
+                if (!coverUrl.isNullOrEmpty()) {
+                    loadImageFromUrl(coverUrl)
+                }
+            } else {
+                if (release.title.isNotBlank()) album = release.title
+                if (release.year.isNotBlank()) year = release.year
+                if (release.genre.isNotEmpty()) genre = release.genre.joinToString("; ")
+                if (release.coverImage.isNotBlank()) loadImageFromUrl(release.coverImage)
+            }
         }
     }
 

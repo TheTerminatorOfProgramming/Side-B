@@ -67,6 +67,7 @@ import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
+import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerVibrantGradientBackground
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
@@ -113,8 +114,25 @@ fun BentoPlayerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.systemBars)
-                .windowInsetsPadding(WindowInsets.displayCutout)
+                .windowInsetsPadding(WindowInsets.displayCutout),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            if (!state.isLyricsVisible) {
+                PlayerTopActionBar(
+                    showMediaModeSelector = state.isMusicVideoEnabled,
+                    showMusicVideo = state.showMusicVideo,
+                    onSelectMusicVideo = actions.onSetShowMusicVideo,
+                    onOpenTrivia = actions.onOpenTrivia,
+                    containerColor = tileSurfaceBase,
+                    activeContainerColor = accentColor,
+                    activeContentColor = onAccentColor,
+                    inactiveContentColor = accentColor.copy(alpha = 0.78f),
+                    border = tileBorder,
+                    showTriviaButton = state.showTriviaButton,
+                    modifier = Modifier.padding(top = if (isCompact) 4.dp else 8.dp, bottom = 2.dp)
+                )
+            }
+
             Box(
                 modifier = Modifier
                     .weight(1f)

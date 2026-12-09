@@ -62,7 +62,7 @@ object AppShortcutsManager {
                 .setIntent(
                     Intent(appContext, MainActivity::class.java).apply {
                         action = ACTION_RESUME
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     }
                 )
                 .setRank(0)
@@ -76,7 +76,7 @@ object AppShortcutsManager {
                 .setIntent(
                     Intent(appContext, MainActivity::class.java).apply {
                         action = ACTION_DASHBOARD
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     }
                 )
                 .setRank(1)
@@ -101,7 +101,7 @@ object AppShortcutsManager {
                         Intent(appContext, MainActivity::class.java).apply {
                             action = ACTION_PLAYLIST
                             putExtra(EXTRA_PLAYLIST_ID, topPlaylist.playlistEntity.playListId)
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }
                     )
                     .setRank(2)
@@ -114,7 +114,7 @@ object AppShortcutsManager {
                     .setIntent(
                         Intent(appContext, MainActivity::class.java).apply {
                             action = "com.ttop.audiodeck.shortcut.FAVORITES"
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }
                     )
                     .setRank(2)

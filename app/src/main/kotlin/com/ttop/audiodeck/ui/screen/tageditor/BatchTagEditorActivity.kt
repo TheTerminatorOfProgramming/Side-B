@@ -32,6 +32,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -57,7 +58,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
+import com.ttop.audiodeck.util.Preferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -263,33 +265,11 @@ private fun BatchTagEditorScreen(
 
     val hasAnySelectedChange = enabledFields.values.any { it } || (updateArtwork && selectedArtwork != null)
 
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
+    val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
+    val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.batch_tag_editor_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = stringResource(R.string.batch_tag_editor_subtitle, songCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !isSaving) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_back_24dp),
-                            contentDescription = null
-                        )
-                    }
-                }
-            )
-        },
         bottomBar = {
             Surface(
                 tonalElevation = 3.dp,
@@ -359,13 +339,32 @@ private fun BatchTagEditorScreen(
             }
         }
     ) { innerPadding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(innerPadding)
         ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = effectiveTopPadding),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "title_header") {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        Text(
+                            text = stringResource(R.string.batch_tag_editor_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.batch_tag_editor_subtitle, songCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             // Optional Cover Art replacement card
             item(key = "artwork_card") {
                 Surface(
@@ -455,5 +454,19 @@ private fun BatchTagEditorScreen(
                 }
             }
         }
+
+        DetailFloatingBottomControls(
+            isEmbedded = false,
+            selectedCount = 0,
+            allSelected = false,
+            surfaceColor = MaterialTheme.colorScheme.surface,
+            primaryColor = MaterialTheme.colorScheme.primary,
+            bottomClearance = 0.dp,
+            onNavigateUp = { if (!isSaving) onBack() },
+            onClearSelection = {},
+            onToggleSelectAll = {},
+            onSelectionOverflowClick = {}
+        )
     }
+}
 }

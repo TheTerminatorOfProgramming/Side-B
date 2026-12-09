@@ -22,6 +22,10 @@ class WhatsNewChangelogTest {
             experimentalTitles.any { it.contains("Music Video", ignoreCase = true) }
         )
         assertTrue(
+            "Expected Song Trivia entry to be marked experimental",
+            experimentalTitles.any { it.contains("Song Trivia", ignoreCase = true) }
+        )
+        assertTrue(
             "Expected Crossfade entry to be marked experimental",
             experimentalTitles.any { it.contains("Crossfade", ignoreCase = true) }
         )

@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,7 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerNextSongPill
+import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerTransportRow
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
@@ -89,7 +91,26 @@ fun CardPlayerScreen(
             .background(surfaceColor)
     ) {
         if (isMusicVideoActive) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                PlayerTopActionBar(
+                    showMediaModeSelector = state.isMusicVideoEnabled,
+                    showMusicVideo = state.showMusicVideo,
+                    onSelectMusicVideo = actions.onSetShowMusicVideo,
+                    onOpenTrivia = actions.onOpenTrivia,
+                    containerColor = surfaceColor.copy(alpha = 0.90f),
+                    activeContainerColor = primaryColor,
+                    activeContentColor = surfaceColor,
+                    inactiveContentColor = primaryColor.copy(alpha = 0.80f),
+                    showTriviaButton = state.showTriviaButton,
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .windowInsetsPadding(WindowInsets.displayCutout)
+                        .padding(top = 10.dp, bottom = 4.dp)
+                )
+
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -149,6 +170,26 @@ fun CardPlayerScreen(
                     .fillMaxSize()
                     .uiEffectBackdropSource(backdropState)
             )
+
+            if (!state.isLyricsVisible) {
+                PlayerTopActionBar(
+                    showMediaModeSelector = state.isMusicVideoEnabled,
+                    showMusicVideo = state.showMusicVideo,
+                    onSelectMusicVideo = actions.onSetShowMusicVideo,
+                    onOpenTrivia = actions.onOpenTrivia,
+                    containerColor = surfaceColor.copy(alpha = 0.88f),
+                    activeContainerColor = primaryColor,
+                    activeContentColor = surfaceColor,
+                    inactiveContentColor = primaryColor.copy(alpha = 0.80f),
+                    border = BorderStroke(1.2.dp, primaryColor.copy(alpha = 0.35f)),
+                    showTriviaButton = state.showTriviaButton,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .windowInsetsPadding(WindowInsets.displayCutout)
+                        .padding(top = 10.dp)
+                )
+            }
 
             UiEffectSurface(
                 shape = RoundedCornerShape(28.dp),
@@ -285,13 +326,13 @@ fun CardPlayerScreen(
 
                 Spacer(Modifier.height(10.dp))
 
-                    PlayerNextSongPill(
-                        label = state.nextSongLabel,
-                        containerColor = primaryColor,
-                        contentColor = surfaceColor,
-                        enableMarquee = marquee,
-                        onClick = actions.onOpenQueue
-                    )
+                PlayerNextSongPill(
+                    label = state.nextSongLabel,
+                    containerColor = primaryColor,
+                    contentColor = surfaceColor,
+                    enableMarquee = marquee,
+                    onClick = actions.onOpenQueue
+                )
                 }
             }
             }

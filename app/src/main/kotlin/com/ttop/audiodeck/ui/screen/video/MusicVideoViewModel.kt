@@ -22,6 +22,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
+import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsService
+import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsStatus
+import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsTrack
 import com.ttop.audiodeck.data.remote.youtube.model.MusicVideoCandidate
 import com.ttop.audiodeck.data.remote.youtube.model.YouTubeSearchException
 import com.ttop.audiodeck.data.repository.MusicVideoRepository
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 enum class MusicVideoErrorType {
     MISSING_API_KEY,
@@ -57,15 +61,18 @@ data class MusicVideoUiState(
     val errorType: MusicVideoErrorType? = null,
     val errorDetail: String? = null,
     val embedErrorCode: Int? = null,
+    val captionsTrack: YouTubeCaptionsTrack = YouTubeCaptionsTrack(),
     val hasCustomApiKey: Boolean = false,
     val hasBuiltInApiKey: Boolean = false
 )
 
 class MusicVideoViewModel(
-    private val repository: MusicVideoRepository
+    private val repository: MusicVideoRepository,
+    private val captionsService: YouTubeCaptionsService
 ) : ViewModel() {
 
     private var loadJob: Job? = null
+    private var captionsJob: Job? = null
     private var lastRequestedSongId: Long = -1L
     private var lastRequestedProvider: MusicVideoProvider? = null
 
@@ -84,7 +91,7 @@ class MusicVideoViewModel(
         songArtist: String,
         songDurationMs: Long
     ) {
-        if (!Preferences.enableExperimentalSettings) return
+        if (!Preferences.enableMusicVideo) return
         if (songId <= 0L || songTitle.isBlank()) return
         val provider = repository.resolveActiveProvider()
         val sameRequest = songId == lastRequestedSongId &&
@@ -109,7 +116,7 @@ class MusicVideoViewModel(
         songDurationMs: Long,
         forceRefresh: Boolean = false
     ) {
-        if (!Preferences.enableExperimentalSettings) return
+        if (!Preferences.enableMusicVideo) return
         val provider = repository.resolveActiveProvider()
         lastRequestedSongId = songId
         lastRequestedProvider = provider
@@ -248,6 +255,52 @@ class MusicVideoViewModel(
         if (!BuildConfig.ENABLE_INNERTUBE) return
         Preferences.musicVideoProvider = MusicVideoProvider.InnerTube
         refresh()
+    }
+
+    fun loadCaptionsForVideo(
+        videoId: String,
+        preferredLanguage: String = Locale.getDefault().toLanguageTag()
+    ) {
+        val cleanId = videoId.trim()
+        if (cleanId.isBlank()) return
+        val existing = _uiState.value.captionsTrack
+        if (existing.videoId == cleanId &&
+            (existing.status == YouTubeCaptionsStatus.LOADING ||
+                existing.status == YouTubeCaptionsStatus.AVAILABLE ||
+                existing.status == YouTubeCaptionsStatus.UNAVAILABLE)
+        ) {
+            return
+        }
+
+        captionsJob?.cancel()
+        _uiState.update {
+            it.copy(
+                captionsTrack = YouTubeCaptionsTrack(
+                    videoId = cleanId,
+                    status = YouTubeCaptionsStatus.LOADING
+                )
+            )
+        }
+
+        captionsJob = viewModelScope.launch {
+            val loaded = try {
+                captionsService.fetchCaptions(cleanId, preferredLanguage)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                YouTubeCaptionsTrack(
+                    videoId = cleanId,
+                    status = YouTubeCaptionsStatus.UNAVAILABLE
+                )
+            }
+            _uiState.update { state ->
+                if (state.selectedVideo?.videoId == cleanId) {
+                    state.copy(captionsTrack = loaded)
+                } else {
+                    state
+                }
+            }
+        }
     }
 
     fun refresh() {

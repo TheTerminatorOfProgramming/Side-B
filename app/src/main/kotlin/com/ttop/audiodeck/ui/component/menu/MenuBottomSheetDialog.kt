@@ -74,6 +74,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.Preferences
 import androidx.core.view.get
 
 data class MenuOptionItem(
@@ -120,6 +121,10 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         }
         val rootMenu = popupMenu.menu
         onPrepareMenuListener?.invoke(rootMenu)
+        if (Preferences.isLimitedExperience) {
+            rootMenu.removeItem(R.id.action_tag_editor)
+            rootMenu.removeItem(R.id.action_web_search)
+        }
 
         val rootItems = extractItems(rootMenu)
 
@@ -406,7 +411,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.media_route_menu_item -> androidx.media3.cast.R.drawable.media_route_button_disconnected
             R.id.action_favorite -> R.drawable.ic_favorite_outline_24dp
             R.id.action_dashboard -> R.drawable.ic_dashboard_24dp
-            R.id.action_music_video -> R.drawable.ic_music_video_24dp
             R.id.action_sleep_timer -> R.drawable.ic_timer_24dp
             R.id.action_style -> R.drawable.ic_settings_applications_24dp
             R.id.action_equalizer -> R.drawable.ic_equalizer_24dp

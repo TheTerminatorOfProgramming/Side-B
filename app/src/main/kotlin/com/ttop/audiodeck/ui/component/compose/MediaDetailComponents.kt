@@ -159,11 +159,14 @@ fun MediaDetailHeroHeader(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
+    val topPadding = if (buttonsOnTop) 88.dp else 16.dp
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(start = 24.dp, end = 24.dp, top = topPadding, bottom = 16.dp)
     ) {
         MediaImage(
             model = imageModel,

@@ -16,6 +16,9 @@ import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerArtist
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack
+import com.ttop.audiodeck.data.remote.discogs.DiscogsService
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsReleaseDetails
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResponse
 import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
@@ -58,6 +61,8 @@ interface NetworkRepository {
     suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
     suspend fun musicBrainzRecording(title: String, artist: String): MusicBrainzSearchResponse?
     suspend fun musicBrainzRecordingDetails(id: String): MusicBrainzRecording?
+    suspend fun discogsSearchReleases(query: String): DiscogsSearchResponse?
+    suspend fun discogsReleaseDetails(id: Long): DiscogsReleaseDetails?
 }
 
 class NetworkRepositoryImpl(
@@ -66,7 +71,8 @@ class NetworkRepositoryImpl(
     private val lastFmService: LastFmService,
     private val listenBrainzService: ListenBrainzService,
     private val deezerService: DeezerService,
-    private val musicBrainzService: MusicBrainzService
+    private val musicBrainzService: MusicBrainzService,
+    private val discogsService: DiscogsService
 ) : NetworkRepository {
 
     private val lastFmLoginStateFlow = MutableStateFlow<LoginState>(LoginState.Empty)
@@ -201,6 +207,24 @@ class NetworkRepositoryImpl(
             musicBrainzService.getRecordingDetails(id)
         } catch (e: Exception) {
             Log.e(TAG, "MusicBrainz: recording details couldn't be retrieved!", e)
+            null
+        }
+    }
+
+    override suspend fun discogsSearchReleases(query: String): DiscogsSearchResponse? {
+        return try {
+            discogsService.searchReleases(query)
+        } catch (e: Exception) {
+            Log.e(TAG, "Discogs: release search failed", e)
+            null
+        }
+    }
+
+    override suspend fun discogsReleaseDetails(id: Long): DiscogsReleaseDetails? {
+        return try {
+            discogsService.getReleaseDetails(id)
+        } catch (e: Exception) {
+            Log.e(TAG, "Discogs: release details failed", e)
             null
         }
     }

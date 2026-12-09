@@ -49,7 +49,9 @@ fun GlanceModifier.openApp(): GlanceModifier = clickable(openAppAction(LocalCont
 private fun openAppAction(context: Context): Action {
     val intent = Intent(context, MainActivity::class.java).apply {
         putExtra(MainActivity.EXTRA_EXPAND_PLAYER, true)
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
     return actionStartActivityIntent(intent)
 }

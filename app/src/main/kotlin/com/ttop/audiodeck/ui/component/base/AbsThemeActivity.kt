@@ -17,14 +17,28 @@
 
 package com.ttop.audiodeck.ui.component.base
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.graphics.Bitmap
 import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewGroupCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.drawToBitmap
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
 import com.ttop.audiodeck.R
@@ -41,6 +55,15 @@ import com.ttop.audiodeck.util.Preferences
 abstract class AbsThemeActivity : AppCompatActivity() {
 
     private var windowInsetsController: WindowInsetsControllerCompat? = null
+    private var isRecreatingWithFade = false
+    private var oldFreezeOverlay: ImageView? = null
+    private var themeFadeOverlay: ImageView? = null
+    private var isThemeFadeDeferred = false
+    private var isThemeFadeAnimating = false
+    private var themeFadeFallbackRunnable: Runnable? = null
+
+    val isThemeFadePending: Boolean
+        get() = themeFadeOverlay != null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         updateTheme()
@@ -50,6 +73,208 @@ abstract class AbsThemeActivity : AppCompatActivity() {
         window.isNavigationBarContrastEnforced = false
         window.decorView.isForceDarkAllowed = false
         ViewGroupCompat.installCompatInsetsDispatch(window.decorView)
+        installPendingThemeFadeOverlay()
+    }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        themeFadeOverlay?.bringToFront()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val overlay = themeFadeOverlay ?: return
+        overlay.bringToFront()
+        if (!isThemeFadeDeferred && !isThemeFadeAnimating) {
+            val decorGroup = window?.decorView as? ViewGroup ?: return
+            decorGroup.postOnAnimation {
+                decorGroup.postOnAnimation {
+                    if (!isThemeFadeDeferred) {
+                        startThemeFadeOut()
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Captures a GPU-composited snapshot of the current screen, freezes the old activity window
+     * immediately so preference updates never flash half-recomposed UI before recreation, and
+     * smoothly fades the snapshot out once the newly themed activity has drawn its first frame.
+     */
+    fun recreateWithFade(beforeRecreate: () -> Unit = {}) {
+        if (isRecreatingWithFade || isFinishing || isDestroyed) return
+        isRecreatingWithFade = true
+
+        val currentWindow = window
+        val decorGroup = currentWindow?.decorView as? ViewGroup
+        if (decorGroup == null || !decorGroup.isLaidOut || decorGroup.width <= 0 || decorGroup.height <= 0) {
+            beforeRecreate()
+            recreate()
+            return
+        }
+
+        captureDecorSnapshot(currentWindow, decorGroup) { snapshot ->
+            if (isFinishing || isDestroyed) {
+                isRecreatingWithFade = false
+                return@captureDecorSnapshot
+            }
+            if (snapshot != null) {
+                attachOldFreezeOverlay(decorGroup, snapshot)
+                pendingThemeFadeBitmap = snapshot
+            }
+            beforeRecreate()
+            recreate()
+        }
+    }
+
+    /**
+     * Called by a recreated screen (such as a Compose fragment) to hold the opaque theme-fade
+     * snapshot until its first themed frame has finished composing and drawing.
+     */
+    fun deferThemeFadeReveal() {
+        if (themeFadeOverlay != null && !isThemeFadeAnimating) {
+            isThemeFadeDeferred = true
+        }
+    }
+
+    /**
+     * Signals that the newly themed content has been drawn and is ready to be revealed by fading
+     * out the snapshot overlay.
+     */
+    fun notifyThemeFadeContentReady() {
+        if (themeFadeOverlay != null && !isThemeFadeAnimating) {
+            startThemeFadeOut()
+        }
+    }
+
+    private fun captureDecorSnapshot(
+        window: Window,
+        decorGroup: ViewGroup,
+        onCaptured: (Bitmap?) -> Unit
+    ) {
+        val width = decorGroup.width
+        val height = decorGroup.height
+        val bitmap = runCatching {
+            createBitmap(width, height)
+        }.getOrNull()
+        if (bitmap == null) {
+            onCaptured(null)
+            return
+        }
+
+        val requested = runCatching {
+            PixelCopy.request(
+                window,
+                bitmap,
+                { result ->
+                    if (result == PixelCopy.SUCCESS) {
+                        onCaptured(bitmap)
+                    } else {
+                        val fallback = runCatching {
+                            decorGroup.drawToBitmap(Bitmap.Config.ARGB_8888)
+                        }.getOrNull()
+                        onCaptured(fallback)
+                    }
+                },
+                Handler(Looper.getMainLooper())
+            )
+        }.isSuccess
+
+        if (!requested) {
+            val fallback = runCatching {
+                decorGroup.drawToBitmap(Bitmap.Config.ARGB_8888)
+            }.getOrNull()
+            onCaptured(fallback)
+        }
+    }
+
+    private fun attachOldFreezeOverlay(decorGroup: ViewGroup, snapshot: Bitmap) {
+        oldFreezeOverlay?.let { existing ->
+            (existing.parent as? ViewGroup)?.removeView(existing)
+            existing.setImageDrawable(null)
+        }
+        val freezeOverlay = createSnapshotOverlayView(snapshot)
+        decorGroup.addView(freezeOverlay)
+        freezeOverlay.bringToFront()
+        oldFreezeOverlay = freezeOverlay
+    }
+
+    private fun installPendingThemeFadeOverlay() {
+        val snapshot = pendingThemeFadeBitmap ?: return
+        pendingThemeFadeBitmap = null
+        if (snapshot.isRecycled) return
+
+        val decorGroup = window?.decorView as? ViewGroup ?: return
+        val overlay = createSnapshotOverlayView(snapshot)
+        decorGroup.addView(overlay)
+        overlay.bringToFront()
+        themeFadeOverlay = overlay
+        isThemeFadeDeferred = false
+        isThemeFadeAnimating = false
+
+        val fallback = Runnable { startThemeFadeOut() }
+        themeFadeFallbackRunnable = fallback
+        decorGroup.postDelayed(fallback, THEME_FADE_READY_TIMEOUT_MS)
+    }
+
+    private fun createSnapshotOverlayView(snapshot: Bitmap): ImageView {
+        return ImageView(this).apply {
+            setImageBitmap(snapshot)
+            scaleType = ImageView.ScaleType.FIT_XY
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            alpha = 1f
+            isClickable = true
+            isFocusable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            elevation = Float.MAX_VALUE
+        }
+    }
+
+    private fun startThemeFadeOut() {
+        val overlay = themeFadeOverlay ?: return
+        if (isThemeFadeAnimating) return
+        isThemeFadeAnimating = true
+
+        val decorGroup = window?.decorView as? ViewGroup
+        themeFadeFallbackRunnable?.let { decorGroup?.removeCallbacks(it) }
+        themeFadeFallbackRunnable = null
+
+        overlay.bringToFront()
+        overlay.isClickable = false
+        overlay.isFocusable = false
+        overlay.animate()
+            .alpha(0f)
+            .setDuration(THEME_FADE_DURATION_MS)
+            .setInterpolator(FastOutSlowInInterpolator())
+            .setListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    clearThemeFadeOverlay()
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    clearThemeFadeOverlay()
+                }
+            })
+            .start()
+    }
+
+    private fun clearThemeFadeOverlay() {
+        val decorGroup = window?.decorView as? ViewGroup
+        themeFadeFallbackRunnable?.let { decorGroup?.removeCallbacks(it) }
+        themeFadeFallbackRunnable = null
+
+        themeFadeOverlay?.let { overlay ->
+            overlay.animate().setListener(null)
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+            overlay.setImageDrawable(null)
+        }
+        themeFadeOverlay = null
+        isThemeFadeDeferred = false
+        isThemeFadeAnimating = false
     }
 
     private fun updateTheme() {
@@ -81,6 +306,20 @@ abstract class AbsThemeActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        clearThemeFadeOverlay()
+        oldFreezeOverlay?.let { overlay ->
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+            overlay.setImageDrawable(null)
+        }
+        oldFreezeOverlay = null
         windowInsetsController = null
+    }
+
+    companion object {
+        private const val THEME_FADE_DURATION_MS = 320L
+        private const val THEME_FADE_READY_TIMEOUT_MS = 1000L
+
+        @Volatile
+        private var pendingThemeFadeBitmap: Bitmap? = null
     }
 }

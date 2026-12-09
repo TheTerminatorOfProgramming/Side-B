@@ -182,7 +182,9 @@ internal fun EqualizerDialogHost(
     availableSpecificDevices: List<KnownAudioDevice>,
     connectedDeviceKey: String?,
     playerColorScheme: PlayerColorScheme,
-    onImportProfiles: (Boolean) -> Unit
+    onImportProfiles: (Boolean) -> Unit,
+    hasSystemEqualizer: Boolean = false,
+    onOpenSystemEqualizer: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -478,12 +480,21 @@ internal fun EqualizerDialogHost(
                         )
                     )
                 }
+                if (hasSystemEqualizer && !eqState.isDisabledByReason) {
+                    add(
+                        EqualizerMenuAction(
+                            title = stringResource(R.string.action_external_eq),
+                            iconRes = R.drawable.ic_equalizer_24dp,
+                            enabled = true,
+                            onClick = onOpenSystemEqualizer
+                        )
+                    )
+                }
                 add(
                     EqualizerMenuAction(
                         title = stringResource(R.string.reset_equalizer),
                         iconRes = R.drawable.ic_restart_alt_24dp,
                         enabled = eqState.isUsable,
-                        isDangerous = true,
                         onClick = { onDialogChange(EqualizerDialog.ResetEqualizer) }
                     )
                 )
@@ -1344,15 +1355,10 @@ private fun EqualizerMenuBottomSheet(
                         key = { it.title },
                         contentType = { "eq_menu_action" }
                     ) { action ->
-                        val baseColor = if (action.isDangerous) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            playerColorScheme.primary
-                        }
+                        val baseColor = playerColorScheme.primary
                         val containerColor = when {
                             action.isChecked && action.enabled -> playerColorScheme.primary
                             action.isChecked -> playerColorScheme.primary.copy(alpha = 0.38f)
-                            action.isDangerous -> baseColor.copy(alpha = 0.14f)
                             else -> playerColorScheme.primary.copy(alpha = 0.12f)
                         }
                         val iconTint = when {

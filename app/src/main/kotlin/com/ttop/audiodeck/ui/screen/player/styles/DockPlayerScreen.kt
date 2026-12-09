@@ -68,6 +68,7 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerNextSongPill
+import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
@@ -130,22 +131,45 @@ fun DockPlayerScreen(
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .windowInsetsPadding(WindowInsets.displayCutout),
-                contentAlignment = Alignment.Center
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                ComposeAlbumCoverPager(
-                    state = state,
-                    actions = actions,
-                    lyricsViewModel = lyricsViewModel,
-                    artworkShape = artworkShape,
-                    artworkPadding = if (isCompact) 8.dp else 18.dp,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (!state.isLyricsVisible) {
+                    PlayerTopActionBar(
+                        showMediaModeSelector = state.isMusicVideoEnabled,
+                        showMusicVideo = state.showMusicVideo,
+                        onSelectMusicVideo = actions.onSetShowMusicVideo,
+                        onOpenTrivia = actions.onOpenTrivia,
+                        containerColor = trayColor.copy(alpha = 0.88f),
+                        activeContainerColor = trayContentColor,
+                        activeContentColor = trayColor,
+                        inactiveContentColor = trayContentColor.copy(alpha = 0.78f),
+                        border = trayBorder,
+                        showTriviaButton = state.showTriviaButton,
+                        modifier = Modifier.padding(top = if (isCompact) 4.dp else 8.dp, bottom = 2.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ComposeAlbumCoverPager(
+                        state = state,
+                        actions = actions,
+                        lyricsViewModel = lyricsViewModel,
+                        artworkShape = artworkShape,
+                        artworkPadding = if (isCompact) 8.dp else 18.dp,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
 
             if (isMusicVideoActive) {

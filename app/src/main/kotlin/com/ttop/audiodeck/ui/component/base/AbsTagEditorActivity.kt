@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,6 +29,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -43,6 +47,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,9 +57,18 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
+import com.ttop.audiodeck.util.Preferences
 import androidx.core.content.IntentCompat
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
@@ -101,6 +115,15 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         GenreTypes.getInstanceOf().idToValueMap.values.sortedByName { it }
     }
 
+    open val hasMusicBrainzAction: Boolean = false
+    open fun onMusicBrainzAction() {}
+
+    open val hasDiscogsAction: Boolean = false
+    open fun onDiscogsAction() {}
+
+    open val hasDiscogsApiAction: Boolean get() = Preferences.discogsApiEnabled
+    open fun onDiscogsApiAction() {}
+
     protected fun getEditTarget() =
         IntentCompat.getParcelableExtra(intent, EXTRA_TARGET, EditTarget::class.java) ?: EditTarget.Empty
 
@@ -127,128 +150,115 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun TagEditorScreen() {
         val surfaceColor = Color(surfaceColor())
         val primaryColor = Color(primaryColor())
+        val buttonsOnTop = Preferences.bottomButtonsOnTop
+        val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
+        val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
+
+        var showMenuBottomSheet by remember { mutableStateOf(false) }
 
         Scaffold(
             containerColor = surfaceColor,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = title?.toString().orEmpty().ifEmpty {
-                                stringResource(R.string.action_tag_editor)
-                            },
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { onBackPressedDispatcher.onBackPressed() },
-                            enabled = !isSaving
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_back_24dp),
-                                contentDescription = null
-                            )
-                        }
-                    },
-                    actions = {
-                        TopBarActions(primaryColor = primaryColor)
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = surfaceColor,
-                        navigationIconContentColor = primaryColor,
-                        titleContentColor = primaryColor,
-                        actionIconContentColor = primaryColor
-                    )
-                )
-            },
-            floatingActionButton = {
-                FloatingActionButton(
-                    onClick = { if (!isSaving) save() },
-                    containerColor = primaryColor,
-                    contentColor = surfaceColor
-                ) {
-                    if (isSaving) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.5.dp,
-                            color = surfaceColor,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_save_24dp),
-                            contentDescription = stringResource(R.string.action_save)
-                        )
-                    }
-                }
-            }
+            contentWindowInsets = WindowInsets.safeDrawing
         ) { innerPadding ->
-            BoxWithConstraints(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                val isWideLayout = maxWidth >= 600.dp
-                if (isWideLayout) {
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        Box(
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = effectiveTopPadding)
+                ) {
+                    val isWideLayout = maxWidth >= 600.dp
+                    if (isWideLayout) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                TagEditorArtwork(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                                    .imePadding()
+                                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = effectiveBottomPadding),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                EditorFields(primaryColor = primaryColor)
+                            }
+                        }
+                    } else {
+                        Column(
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .imePadding()
+                                .padding(bottom = effectiveBottomPadding)
                         ) {
                             TagEditorArtwork(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .padding(start = 48.dp, top = 8.dp, end = 48.dp, bottom = 24.dp)
                                     .aspectRatio(1f)
                             )
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                                .imePadding()
-                                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            EditorFields(primaryColor = primaryColor)
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .imePadding()
-                            .padding(bottom = 96.dp)
-                    ) {
-                        TagEditorArtwork(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 48.dp, top = 24.dp, end = 48.dp, bottom = 24.dp)
-                                .aspectRatio(1f)
-                        )
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            EditorFields(primaryColor = primaryColor)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                EditorFields(primaryColor = primaryColor)
+                            }
                         }
                     }
                 }
+
+                DetailFloatingBottomControls(
+                    isEmbedded = false,
+                    selectedCount = 0,
+                    allSelected = false,
+                    surfaceColor = surfaceColor,
+                    primaryColor = primaryColor,
+                    bottomClearance = 0.dp,
+                    onNavigateUp = { if (!isSaving) onBackPressedDispatcher.onBackPressed() },
+                    onClearSelection = {},
+                    onToggleSelectAll = {},
+                    onSelectionOverflowClick = {},
+                    onOverflowClick = { showMenuBottomSheet = true },
+                    overflowIconRes = R.drawable.ic_more_vert_24dp
+                )
             }
+        }
+
+        if (showMenuBottomSheet) {
+            TagEditorMenuBottomSheet(
+                hasMusicBrainzAction = hasMusicBrainzAction,
+                hasDiscogsAction = hasDiscogsAction,
+                hasDiscogsApiAction = hasDiscogsApiAction,
+                isSaving = isSaving,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                onSaveClick = { if (!isSaving) save() },
+                onMusicBrainzClick = { onMusicBrainzAction() },
+                onDiscogsClick = { onDiscogsAction() },
+                onDiscogsApiClick = { onDiscogsApiAction() },
+                onDismiss = { showMenuBottomSheet = false }
+            )
         }
 
         if (showGenreSelector) {
@@ -265,6 +275,187 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         }
 
         ExtraDialogs(surfaceColor = surfaceColor, primaryColor = primaryColor)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun TagEditorMenuBottomSheet(
+        hasMusicBrainzAction: Boolean,
+        hasDiscogsAction: Boolean,
+        hasDiscogsApiAction: Boolean,
+        isSaving: Boolean,
+        surfaceColor: Color,
+        primaryColor: Color,
+        onSaveClick: () -> Unit,
+        onMusicBrainzClick: () -> Unit,
+        onDiscogsClick: () -> Unit,
+        onDiscogsApiClick: () -> Unit,
+        onDismiss: () -> Unit
+    ) {
+        val context = LocalContext.current
+        val bottomCorner = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            containerColor = Color.Transparent,
+            dragHandle = null,
+            tonalElevation = 0.dp
+        ) {
+            ApplyDialogWindowUiEffect()
+
+            UiEffectSurface(
+                modifier = Modifier.fillMaxWidth(),
+                baseColor = surfaceColor,
+                accentColor = primaryColor,
+                defaultBorder = BorderStroke(4.dp, primaryColor),
+                cornerRadiusHintDp = 28.dp,
+                isBottomSheet = true,
+                shape = RoundedCornerShape(
+                    topStart = 28.dp,
+                    topEnd = 28.dp,
+                    bottomStart = bottomCorner,
+                    bottomEnd = bottomCorner
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 24.dp)
+                ) {
+                    BottomSheetDefaults.DragHandle(
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        color = primaryColor
+                    )
+
+                    Text(
+                        text = stringResource(R.string.menu_label),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(bottom = 12.dp)
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(enabled = !isSaving) {
+                                    onSaveClick()
+                                    onDismiss()
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_save_24dp),
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Text(
+                                text = stringResource(R.string.action_save),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = primaryColor
+                            )
+                        }
+
+                        if (hasMusicBrainzAction) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(enabled = !isSaving) {
+                                        onMusicBrainzClick()
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_auto_awesome_24dp),
+                                    contentDescription = null,
+                                    tint = primaryColor,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = stringResource(R.string.action_auto_fill_from_musicbrainz),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primaryColor
+                                )
+                            }
+                        }
+
+                        if (hasDiscogsApiAction) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(enabled = !isSaving) {
+                                        onDiscogsApiClick()
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_auto_awesome_24dp),
+                                    contentDescription = null,
+                                    tint = primaryColor,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = stringResource(R.string.action_auto_fill_from_discogs),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primaryColor
+                                )
+                            }
+                        }
+
+                        if (hasDiscogsAction) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        onDiscogsClick()
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_open_in_new_24dp),
+                                    contentDescription = null,
+                                    tint = primaryColor,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = stringResource(R.string.search_discogs),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primaryColor
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Composable

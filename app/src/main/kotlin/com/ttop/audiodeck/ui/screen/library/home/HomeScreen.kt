@@ -129,6 +129,7 @@ fun HomeScreen(
     onSongMenuClick: (songs: List<Song>, index: Int, song: Song) -> Unit,
     onShuffleAll: () -> Unit,
     onSearchClick: () -> Unit,
+    showEqualizer: Boolean = true,
     onEqualizerClick: () -> Unit,
     onScanLibrary: () -> Unit
 ) {
@@ -294,6 +295,7 @@ fun HomeScreen(
                         greeting = stringResource(greetingRes),
                         primaryColor = primaryColor,
                         canShuffle = !allSongs.isNullOrEmpty(),
+                        showEqualizer = showEqualizer,
                         onShuffleAll = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onShuffleAll()
@@ -498,6 +500,7 @@ private fun HomeHeaderRow(
     greeting: String,
     primaryColor: Color,
     canShuffle: Boolean,
+    showEqualizer: Boolean = true,
     onShuffleAll: () -> Unit,
     onSearchClick: () -> Unit,
     onEqualizerClick: () -> Unit
@@ -535,12 +538,14 @@ private fun HomeHeaderRow(
                 )
             }
         }
-        IconButton(onClick = onEqualizerClick) {
-            Icon(
-                painter = painterResource(R.drawable.ic_equalizer_24dp),
-                contentDescription = stringResource(R.string.equalizer_label),
-                tint = primaryColor
-            )
+        if (showEqualizer) {
+            IconButton(onClick = onEqualizerClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_equalizer_24dp),
+                    contentDescription = stringResource(R.string.equalizer_label),
+                    tint = primaryColor
+                )
+            }
         }
         IconButton(onClick = onSearchClick) {
             Icon(

@@ -329,22 +329,6 @@ fun LibraryTabScaffold(
         }
     }
 
-    val fabBottomMargin = if (isTablet) {
-        if (hasQueue) {
-            dimensionResource(R.dimen.menu_fab_queue_not_empty_tab)
-        } else {
-            dimensionResource(R.dimen.menu_fab_queue_empty_tab)
-        }
-    } else {
-        if (hasQueue) {
-            dimensionResource(R.dimen.menu_fab_queue_not_empty)
-        } else {
-            dimensionResource(R.dimen.menu_fab_queue_empty)
-        }
-    }
-
-    val fabEndMargin = dimensionResource(R.dimen.fab_margin_top_left_right)
-
     val indexItems = remember(sectionLabels, isYearIndexBar) {
         computeAlphabetIndexItems(sectionLabels, isYearIndexBar)
     }
@@ -374,7 +358,6 @@ fun LibraryTabScaffold(
         itemStyle == LibraryItemStyle.PlaylistGrid
 
     val outerPadding = if (isGridStyle) 4.dp else 0.dp
-    val showFab = selectedCount == 0
     val backdropState = rememberUiEffectBackdropState()
 
     Row(
@@ -405,22 +388,6 @@ fun LibraryTabScaffold(
                     .fillMaxSize()
                     .uiEffectBackdropSource(backdropState)
             ) {
-                AnimatedVisibility(
-                    visible = selectedCount > 0,
-                    enter = slideInVertically { -it } + fadeIn(),
-                    exit = slideOutVertically { -it } + fadeOut()
-                ) {
-                    LibrarySelectionTopBar(
-                        title = selectionTitle,
-                        allSelected = allSelected,
-                        primaryColor = primaryColor,
-                        surfaceColor = surfaceColor,
-                        onClearSelection = onClearSelection,
-                        onToggleSelectAll = onToggleSelectAll,
-                        onOverflowClick = onSelectionMenuClick
-                    )
-                }
-
                 Row(
                     modifier = Modifier
                         .weight(1f)
@@ -440,7 +407,7 @@ fun LibraryTabScaffold(
                                 start = outerPadding,
                                 end = outerPadding,
                                 top = outerPadding,
-                                bottom = outerPadding + 72.dp
+                                bottom = outerPadding + if (selectedCount > 0) listBottomMargin + 88.dp else 72.dp
                             ),
                             modifier = Modifier.fillMaxSize(),
                             content = content
@@ -486,28 +453,20 @@ fun LibraryTabScaffold(
                 }
             }
 
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showFab,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = fabBottomMargin, end = fabEndMargin)
-            ) {
-                UiEffectFloatingButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        onMenuFabClick()
-                    },
-                    primaryColor = primaryColor,
-                    surfaceColor = surfaceColor
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_more_vert_24dp),
-                        contentDescription = stringResource(R.string.menu_label)
-                    )
-                }
-            }
+            DetailFloatingBottomControls(
+                isEmbedded = true,
+                selectedCount = selectedCount,
+                allSelected = allSelected,
+                surfaceColor = surfaceColor,
+                primaryColor = primaryColor,
+                bottomClearance = listBottomMargin,
+                onNavigateUp = {},
+                onClearSelection = onClearSelection,
+                onToggleSelectAll = onToggleSelectAll,
+                onSelectionOverflowClick = onSelectionMenuClick,
+                onOverflowClick = onMenuFabClick,
+                onTop = false
+            )
         }
         }
 

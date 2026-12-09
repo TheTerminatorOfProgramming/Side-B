@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -101,6 +102,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -112,6 +117,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getNearbyDevicesPermissions
@@ -125,11 +131,16 @@ import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
+import androidx.fragment.app.FragmentActivity
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
+import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
 import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewChangelog
 import com.ttop.audiodeck.ui.screen.whatsnew.whatsNewChangelogItems
-import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.BOTTOM_BUTTONS_ON_TOP
+import com.ttop.audiodeck.util.DISCOGS_API_ENABLED
+import com.ttop.audiodeck.util.DISCOGS_API_KEY
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
@@ -144,6 +155,7 @@ enum class OnboardStep {
     WELCOME,
     WHATS_NEW,
     PERMISSIONS,
+    EXPERIENCE,
     CONTROLS,
     CONFIGURATION
 }
@@ -165,6 +177,7 @@ internal fun resolveOnboardSteps(
         if (!hasAllRequiredPermissions) {
             add(OnboardStep.PERMISSIONS)
         }
+        add(OnboardStep.EXPERIENCE)
         add(OnboardStep.CONTROLS)
     }
 }
@@ -278,6 +291,19 @@ fun OnboardScreen(
 
                     OnboardStep.PERMISSIONS -> {
                         PermissionsStepContent(
+                            canGoBack = canGoBack,
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goNext()
+                            },
+                            onBackClick = { goBack() }
+                        )
+                    }
+
+                    OnboardStep.EXPERIENCE -> {
+                        ExperienceStepContent(
                             canGoBack = canGoBack,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
@@ -671,15 +697,291 @@ private data class GuideSection(
 )
 
 @Composable
+private fun ExperienceStepContent(
+    canGoBack: Boolean,
+    onNextClick: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val selectedModeRaw by preferences.observeKeyAsState(
+        EXPERIENCE_MODE,
+        AppExperienceMode.Full.prefValue
+    )
+    val selectedMode = remember(selectedModeRaw) {
+        AppExperienceMode.fromPrefValue(selectedModeRaw)
+    }
+
+    val selectMode: (AppExperienceMode) -> Unit = { mode ->
+        if (selectedMode != mode) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+            preferences.edit { putString(EXPERIENCE_MODE, mode.prefValue) }
+        }
+    }
+
+    OnboardSurface(
+        onBackClick = onBackClick,
+        onContinueClick = onNextClick,
+        canGoBack = canGoBack,
+        title = stringResource(R.string.onboard_experience_title),
+        description = stringResource(R.string.onboard_experience_description),
+        modifier = modifier
+    ) {
+        item(key = "experience_limited") {
+            ExperienceOptionCard(
+                title = stringResource(R.string.experience_mode_limited_title),
+                badge = stringResource(R.string.experience_mode_limited_badge),
+                summary = stringResource(R.string.experience_mode_limited_summary),
+                bullets = listOf(
+                    stringResource(R.string.experience_mode_limited_bullet_1),
+                    stringResource(R.string.experience_mode_limited_bullet_2),
+                    stringResource(R.string.experience_mode_limited_bullet_3)
+                ),
+                iconRes = R.drawable.ic_music_note_24dp,
+                isSelected = selectedMode == AppExperienceMode.Limited,
+                onClick = { selectMode(AppExperienceMode.Limited) }
+            )
+        }
+
+        item(key = "experience_spacer") {
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        item(key = "experience_full") {
+            ExperienceOptionCard(
+                title = stringResource(R.string.experience_mode_full_title),
+                badge = stringResource(R.string.experience_mode_full_badge),
+                summary = stringResource(R.string.experience_mode_full_summary),
+                bullets = listOf(
+                    stringResource(R.string.experience_mode_full_bullet_1),
+                    stringResource(R.string.experience_mode_full_bullet_2),
+                    stringResource(R.string.experience_mode_full_bullet_3)
+                ),
+                iconRes = R.drawable.ic_auto_awesome_24dp,
+                isSelected = selectedMode == AppExperienceMode.Full,
+                onClick = { selectMode(AppExperienceMode.Full) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExperienceOptionCard(
+    title: String,
+    badge: String,
+    summary: String,
+    bullets: List<String>,
+    @DrawableRes iconRes: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val badgeBg = contentColor.copy(alpha = 0.16f)
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                role = Role.RadioButton
+                selected = isSelected
+            }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = badgeBg,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = contentColor
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = badgeBg
+                    ) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = if (isSelected) contentColor else Color.Transparent,
+                    border = BorderStroke(2.dp, contentColor),
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    if (isSelected) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check_24dp),
+                                contentDescription = null,
+                                tint = containerColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentColor
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                bullets.forEach { bullet ->
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "•",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = contentColor
+                        )
+                        Text(
+                            text = bullet,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = contentColor.copy(alpha = 0.9f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ControlsStepContent(
     canGoBack: Boolean,
     onNextClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val experienceModeRaw by preferences.observeKeyAsState(
+        EXPERIENCE_MODE,
+        AppExperienceMode.Full.prefValue
+    )
+    val isLimitedExperience = remember(experienceModeRaw) {
+        AppExperienceMode.fromPrefValue(experienceModeRaw).isLimited
+    }
     val isLargeScreen = isTablet() || isDeviceFoldable()
-    val sections = remember(isLargeScreen) {
-        buildList {
+    val sections = remember(isLargeScreen, isLimitedExperience) {
+        if (isLimitedExperience) {
+            listOf(
+                GuideSection(
+                    headerRes = R.string.guide_section_playback,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_miniplayer_title,
+                            R.string.guide_item_miniplayer_desc,
+                            R.drawable.ic_music_note_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_queue_title,
+                            R.string.guide_item_queue_desc,
+                            R.drawable.ic_queue_music_24dp
+                        ),
+                        GuideItem(
+                            R.string.waveform_seekbar_title,
+                            R.string.guide_item_waveform_seekbar_desc,
+                            R.drawable.ic_squiggly_seekbar_24dp
+                        ),
+                        GuideItem(
+                            R.string.pause_fade_title,
+                            R.string.pause_fade_summary,
+                            R.drawable.ic_play_circle_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_lyrics_gesture_title,
+                            R.string.guide_item_lyrics_gesture_desc,
+                            R.drawable.ic_lyrics_outline_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_sleep_timer_title,
+                            R.string.guide_item_sleep_timer_desc,
+                            R.drawable.ic_bedtime_24dp
+                        )
+                    )
+                ),
+                GuideSection(
+                    headerRes = R.string.guide_section_library,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_home_screen_title,
+                            R.string.guide_item_home_screen_desc,
+                            R.drawable.ic_home_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_search_title,
+                            R.string.guide_item_search_desc,
+                            R.drawable.ic_search_24dp
+                        )
+                    )
+                ),
+                GuideSection(
+                    headerRes = R.string.guide_section_system,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_app_notices_title,
+                            R.string.guide_item_app_notices_desc,
+                            R.drawable.ic_notifications_24dp
+                        )
+                    )
+                )
+            )
+        } else buildList {
             add(
                 GuideSection(
                     headerRes = R.string.guide_section_playback,
@@ -762,6 +1064,16 @@ private fun ControlsStepContent(
                             R.drawable.ic_edit_24dp
                         ),
                         GuideItem(
+                            R.string.enable_discogs_api_title,
+                            R.string.enable_discogs_api_summary,
+                            R.drawable.ic_library_add_24dp
+                        ),
+                        GuideItem(
+                            R.string.bottom_buttons_on_top_title,
+                            R.string.bottom_buttons_on_top_summary,
+                            R.drawable.ic_dock_top_24dp
+                        ),
+                        GuideItem(
                             R.string.guide_item_multi_artist_title,
                             R.string.guide_item_multi_artist_desc,
                             R.drawable.ic_artist_24dp
@@ -816,6 +1128,11 @@ private fun ControlsStepContent(
                             R.drawable.ic_music_video_24dp
                         ),
                         GuideItem(
+                            R.string.guide_item_song_trivia_title,
+                            R.string.guide_item_song_trivia_desc,
+                            R.drawable.ic_lightbulb_24dp
+                        ),
+                        GuideItem(
                             R.string.crossfade_title,
                             R.string.guide_item_crossfade_desc,
                             R.drawable.ic_instant_mix_24dp
@@ -856,6 +1173,11 @@ private fun ControlsStepContent(
                             R.string.guide_item_appfunctions_title,
                             R.string.guide_item_appfunctions_desc,
                             R.drawable.ic_library_music_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_app_notices_title,
+                            R.string.guide_item_app_notices_desc,
+                            R.drawable.ic_notifications_24dp
                         ),
                     )
                 )
@@ -1015,9 +1337,19 @@ private fun ConfigurationStepContent(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
+    val experienceModeRaw by preferences.observeKeyAsState(
+        EXPERIENCE_MODE,
+        AppExperienceMode.Full.prefValue
+    )
+    val isLimitedExperience = remember(experienceModeRaw) {
+        AppExperienceMode.fromPrefValue(experienceModeRaw).isLimited
+    }
     val useCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
-    val enableExperimental by preferences.observeKeyAsState(ENABLE_EXPERIMENTAL, false)
+    val discogsApiEnabled by preferences.observeKeyAsState(DISCOGS_API_ENABLED, false)
+    val discogsApiKey by preferences.observeKeyAsState(DISCOGS_API_KEY, "")
+    val isDiscogsAuthorized = remember(discogsApiKey) { discogsApiKey.isNotBlank() }
+    val bottomButtonsOnTop by preferences.observeKeyAsState(BOTTOM_BUTTONS_ON_TOP, false)
     val libraryCategoriesRaw by preferences.observeKeyAsState(LIBRARY_CATEGORIES, "")
     val homeScreenEnabled = remember(libraryCategoriesRaw) { Preferences.isHomeScreenEnabled }
     val initialBackupDirectory = remember(preferences) {
@@ -1119,46 +1451,50 @@ private fun ConfigurationStepContent(
                             .padding(bottom = 8.dp)
                     )
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
-                )
+                shapes = ListItemDefaults.segmentedShapes(0, if (isLimitedExperience) 1 else 2).let {
+                    it.copy(
+                        shape = it.shape,
+                        selectedShape = it.shape,
+                        pressedShape = it.shape,
+                        focusedShape = it.shape,
+                        hoveredShape = it.shape,
+                        draggedShape = it.shape
+                    )
+                }
             )
         }
 
-        item { Spacer(modifier = Modifier.height(8.dp)) }
+        if (!isLimitedExperience) {
+            item { Spacer(modifier = Modifier.height(8.dp)) }
 
-        item {
-            OnboardPreference(
-                title = stringResource(R.string.custom_font_title),
-                summary = stringResource(R.string.custom_font_summary),
-                checked = useCustomFont,
-                onCheckedChange = { newValue ->
-                    if (newValue) {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOn
-                        )
-                    } else {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOff
-                        )
-                    }
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.custom_font_title),
+                    summary = stringResource(R.string.custom_font_summary),
+                    checked = useCustomFont,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
 
-                    preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) }
-                },
-                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
+                        preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) }
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
+                        shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
+                    )
                 )
-            )
+            }
         }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
@@ -1183,13 +1519,44 @@ private fun ConfigurationStepContent(
 
                     Preferences.isHomeScreenEnabled = newValue
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 1).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 1).shape
+                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
+                )
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.bottom_buttons_on_top_title),
+                summary = stringResource(R.string.bottom_buttons_on_top_summary),
+                checked = bottomButtonsOnTop,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    } else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(BOTTOM_BUTTONS_ON_TOP, newValue) }
+                },
+                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
+                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
                 )
             )
         }
@@ -1215,46 +1582,87 @@ private fun ConfigurationStepContent(
 
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) }
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
-                )
+                shapes = ListItemDefaults.segmentedShapes(0, 1).let {
+                    it.copy(
+                        shape = it.shape,
+                        selectedShape = it.shape,
+                        pressedShape = it.shape,
+                        focusedShape = it.shape,
+                        hoveredShape = it.shape,
+                        draggedShape = it.shape
+                    )
+                }
             )
         }
 
-        item { Spacer(modifier = Modifier.height(8.dp)) }
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+
+        sectionHeader(R.string.network_title)
 
         item {
             OnboardPreference(
-                title = stringResource(R.string.enable_experimental_title),
-                summary = stringResource(R.string.enable_experimental_summary),
-                checked = enableExperimental,
+                title = stringResource(R.string.enable_discogs_api_title),
+                summary = if (discogsApiEnabled) {
+                    if (isDiscogsAuthorized) {
+                        stringResource(R.string.discogs_api_key_summary_configured)
+                    } else {
+                        stringResource(R.string.discogs_api_key_summary_unset)
+                    }
+                } else {
+                    stringResource(R.string.enable_discogs_api_summary)
+                },
+                checked = discogsApiEnabled,
                 onCheckedChange = { newValue ->
                     if (newValue) {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOn
-                        )
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
                     } else {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.ToggleOff
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOff)
+                    }
+                    preferences.edit { putBoolean(DISCOGS_API_ENABLED, newValue) }
+                },
+                shapes = ListItemDefaults.segmentedShapes(0, if (discogsApiEnabled) 2 else 1).let {
+                    it.copy(
+                        shape = it.shape,
+                        selectedShape = it.shape,
+                        pressedShape = it.shape,
+                        focusedShape = it.shape,
+                        hoveredShape = it.shape,
+                        draggedShape = it.shape
+                    )
+                }
+            )
+        }
+
+        if (discogsApiEnabled) {
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+
+            item {
+                val activity = LocalActivity.current as? FragmentActivity
+                OnboardPreference(
+                    title = stringResource(R.string.discogs_api_key_title),
+                    summary = if (isDiscogsAuthorized) {
+                        stringResource(R.string.discogs_api_key_summary_configured)
+                    } else {
+                        stringResource(R.string.discogs_api_key_summary_unset)
+                    },
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        activity?.supportFragmentManager?.let { fm ->
+                            DiscogsTokenDialogFragment().show(fm, DiscogsTokenDialogFragment.TAG)
+                        }
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(1, 2).let {
+                        it.copy(
+                            shape = it.shape,
+                            selectedShape = it.shape,
+                            pressedShape = it.shape,
+                            focusedShape = it.shape,
+                            hoveredShape = it.shape,
+                            draggedShape = it.shape
                         )
                     }
-
-                    preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, newValue) }
-                },
-                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
                 )
-            )
+            }
         }
 
         if (showBackupRestoreSection) {

@@ -6,19 +6,26 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
@@ -40,9 +49,10 @@ import com.ttop.audiodeck.core.appwidgets.config.WidgetSetting
 import com.ttop.audiodeck.core.appwidgets.config.WidgetValue
 import com.ttop.audiodeck.core.appwidgets.widgetsByReceiver
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
-import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.launch
 import kotlin.collections.get
 
@@ -68,24 +78,59 @@ class WidgetSettingsActivity : AbsThemeActivity() {
 
         setContent {
             AudioDeckTheme {
-                CollapsibleAppBarScaffold(
-                    title = info.loadLabel(packageManager),
-                    colors =  TopAppBarColors(
-                        containerColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-                        scrolledContainerColor = if (isSystemInDarkTheme()) Color.Black else Color.White,
-                        navigationIconContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-                        titleContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-                        actionIconContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black,
-                        subtitleContentColor = if (isSystemInDarkTheme()) Color.White else Color.Black
-                    ),
-                    onBackClick = { finish() }
-                ) { padding ->
-                    WidgetSettingsList(
-                        settings = widget.settings,
-                        stored = stored,
-                        onChanged = { config -> apply(widget, appWidgetId, config) },
-                        modifier = Modifier.padding(padding)
+                val buttonsOnTop = Preferences.bottomButtonsOnTop
+                val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
+                val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
+                val textColor = if (isSystemInDarkTheme()) Color.White else Color.Black
+                val surfaceColor = if (isSystemInDarkTheme()) Color.Black else Color.White
+
+                Scaffold(
+                    containerColor = surfaceColor,
+                    contentWindowInsets = WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Top
                     )
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = effectiveTopPadding)
+                        ) {
+                            Text(
+                                text = info.loadLabel(packageManager),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = textColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                            )
+
+                            WidgetSettingsList(
+                                settings = widget.settings,
+                                stored = stored,
+                                onChanged = { config -> apply(widget, appWidgetId, config) },
+                                modifier = Modifier.padding(bottom = effectiveBottomPadding)
+                            )
+                        }
+
+                        DetailFloatingBottomControls(
+                            isEmbedded = false,
+                            selectedCount = 0,
+                            allSelected = false,
+                            surfaceColor = surfaceColor,
+                            primaryColor = textColor,
+                            bottomClearance = 0.dp,
+                            onNavigateUp = { finish() },
+                            onClearSelection = {},
+                            onToggleSelectAll = {},
+                            onSelectionOverflowClick = {}
+                        )
+                    }
                 }
             }
         }

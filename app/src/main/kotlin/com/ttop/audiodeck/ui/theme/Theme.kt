@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.observeKeyAsState
@@ -22,6 +23,7 @@ import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
@@ -56,6 +58,10 @@ fun AudioDeckTheme(
 ) {
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(App.appContext) }
     val generalTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
+    val experienceModeRaw by preferences.observeKeyAsState(EXPERIENCE_MODE, AppExperienceMode.Full.prefValue)
+    val isLimitedExperience = remember(experienceModeRaw) {
+        AppExperienceMode.fromPrefValue(experienceModeRaw).isLimited
+    }
     val isCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val customPrimaryRaw by preferences.observeKeyAsState(CUSTOM_PRIMARY, Preferences.customColorPrimary)
     val customSurfaceRaw by preferences.observeKeyAsState(CUSTOM_SURFACE, Preferences.customColorSurface)
@@ -63,8 +69,8 @@ fun AudioDeckTheme(
     val enableExperimental by preferences.observeKeyAsState(ENABLE_EXPERIMENTAL, false)
     val uiEffectRaw by preferences.observeKeyAsState(UI_EFFECT, UiEffect.None.prefValue)
 
-    val activeUiEffect = remember(enableExperimental, uiEffectRaw) {
-        if (enableExperimental) UiEffect.fromPrefValue(uiEffectRaw) else UiEffect.None
+    val activeUiEffect = remember(isLimitedExperience, enableExperimental, uiEffectRaw) {
+        if (!isLimitedExperience && enableExperimental) UiEffect.fromPrefValue(uiEffectRaw) else UiEffect.None
     }
 
     val customColorScheme = remember(customPrimaryRaw, customSurfaceRaw, customHighlightRaw) {
@@ -103,7 +109,7 @@ fun AudioDeckTheme(
 
     CompositionLocalProvider(LocalUiEffect provides activeUiEffect) {
         MaterialTheme(
-            typography = if (isCustomFont) customTypography else defaultTypography,
+            typography = if (!isLimitedExperience && isCustomFont) customTypography else defaultTypography,
             colorScheme = when (generalTheme) {
                 GeneralTheme.MD3 -> {
                     if (isSystemInDarkTheme()) {

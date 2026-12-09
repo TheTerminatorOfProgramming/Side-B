@@ -12,22 +12,29 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ShareCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,11 +57,16 @@ import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.MIME_TYPE_PLAIN_TEXT
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.toChooser
-import com.ttop.audiodeck.ui.component.compose.CollapsibleAppBarScaffold
+import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
 import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.EmptyViewDefaults
+import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
+import com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance
+import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
+import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.util.Preferences
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -329,63 +343,39 @@ fun EqualizerScreen(
         availableSpecificDevices = availableSpecificDevices,
         connectedDeviceKey = currentAudioDevice.specificDeviceKey,
         playerColorScheme = playerColorScheme,
-        onImportProfiles = ::importProfiles
-    )
-
-    CollapsibleAppBarScaffold(
-        title = stringResource(R.string.equalizer_label),
-        actions = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!eqState.isDisabledByReason && hasSystemEqualizer) {
-                    FilledIconButton(
-                        onClick = {
-                            val intent = eqViewModel.createSystemEqualizerIntent()
-                            if (intent == null) {
-                                context.showToast(R.string.no_audio_ID)
-                            } else {
-                                try {
-                                    systemEqualizerLauncher.launch(intent)
-                                } catch (_: ActivityNotFoundException) {
-                                    context.showToast(R.string.no_equalizer)
-                                }
-                            }
-                        },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = playerColorScheme.surface,
-                            contentColor = playerColorScheme.primary
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_equalizer_24dp),
-                            contentDescription = stringResource(R.string.action_external_eq)
-                        )
-                    }
-                }
-                FilledIconButton(
-                    onClick = { activeDialog = EqualizerDialog.MenuBottomSheet },
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = playerColorScheme.surface,
-                        contentColor = playerColorScheme.primary
-                    )
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_more_vert_24dp),
-                        contentDescription = stringResource(R.string.action_more)
-                    )
+        onImportProfiles = ::importProfiles,
+        hasSystemEqualizer = hasSystemEqualizer,
+        onOpenSystemEqualizer = {
+            val intent = eqViewModel.createSystemEqualizerIntent()
+            if (intent == null) {
+                context.showToast(R.string.no_audio_ID)
+            } else {
+                try {
+                    systemEqualizerLauncher.launch(intent)
+                } catch (_: ActivityNotFoundException) {
+                    context.showToast(R.string.no_equalizer)
                 }
             }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        miniPlayerMargin = 0,
-        colors = TopAppBarColors(
-            containerColor = playerColorScheme.surface,
-            scrolledContainerColor = playerColorScheme.surface,
-            navigationIconContentColor = playerColorScheme.primary,
-            titleContentColor = playerColorScheme.primary,
-            actionIconContentColor = playerColorScheme.primary,
-            subtitleContentColor = playerColorScheme.primary,
+        }
+    )
+
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
+    val bottomClearance = rememberDetailBottomClearance(isEmbedded = false)
+    val effectiveBottomPadding = if (buttonsOnTop) bottomClearance + 16.dp else bottomClearance + 88.dp
+    val effectiveTopPadding = if (buttonsOnTop) 88.dp else 12.dp
+
+    Scaffold(
+        containerColor = playerColorScheme.surface,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Horizontal + WindowInsetsSides.Top
         ),
-        onBackClick = onBackClick
+        snackbarHost = {
+            val snackbarBottomPadding = if (buttonsOnTop) bottomClearance + 16.dp else bottomClearance + 80.dp
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = snackbarBottomPadding)
+            )
+        }
     ) { contentPadding ->
         val currentDeviceKey = currentAudioDevice.specificDeviceKey
         val boundProfile = remember(currentDeviceKey, equalizerSettings.profiles) {
@@ -543,144 +533,206 @@ fun EqualizerScreen(
             )
         }
 
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(playerColorScheme.surface)
-                .padding(contentPadding)
-        ) {
-            if (eqState.isDisabledByReason) {
-                eqState.disableReason?.let {
-                    EmptyView(
-                        icon = painterResource(R.drawable.ic_equalizer_24dp),
-                        title = stringResource(it.titleRes),
-                        colors = EmptyViewDefaults.defaultColors(
-                            iconColor = playerColorScheme.surface,
-                            iconContainerColor = playerColorScheme.primary,
-                            titleColor = playerColorScheme.primary,
-                            textColor = playerColorScheme.primary
-                        ),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            } else if (maxWidth >= 720.dp) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+        val backdropState = rememberUiEffectBackdropState()
+        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(playerColorScheme.surface)
+                    .padding(contentPadding)
+            ) {
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 24.dp)
+                        .uiEffectBackdropSource(backdropState)
                 ) {
-                    LazyColumn(
-                        contentPadding = PaddingValues(vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    ) {
-                        item(key = "enable_switch", contentType = "switch_card") {
-                            enableSwitchCard()
-                        }
-                        if (eqState.supported) {
-                            item(key = "eq_profile", contentType = "profile_card") {
-                                eqProfileCard()
+                    if (eqState.isDisabledByReason) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.equalizer_label),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = playerColorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            eqState.disableReason?.let {
+                                EmptyView(
+                                    icon = painterResource(R.drawable.ic_equalizer_24dp),
+                                    title = stringResource(it.titleRes),
+                                    colors = EmptyViewDefaults.defaultColors(
+                                        iconColor = playerColorScheme.surface,
+                                        iconContainerColor = playerColorScheme.primary,
+                                        titleColor = playerColorScheme.primary,
+                                        textColor = playerColorScheme.primary
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                )
                             }
-                            item(key = "graphic_eq", contentType = "graphic_eq_card") {
-                                graphicEqCard()
-                            }
                         }
-                    }
+                    } else if (maxWidth >= 720.dp) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = 24.dp,
+                                        end = 24.dp,
+                                        top = effectiveTopPadding,
+                                        bottom = 16.dp
+                                    )
+                            ) {
+                                enableSwitchCard()
+                            }
 
-                    LazyColumn(
-                        contentPadding = PaddingValues(vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    ) {
-                        if (currentDeviceKey != null) {
-                            item(key = "device_profile", contentType = "device_profile_card") {
-                                deviceProfileCard()
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(horizontal = 24.dp)
+                            ) {
+                                LazyColumn(
+                                    contentPadding = PaddingValues(
+                                        bottom = effectiveBottomPadding
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    if (eqState.supported) {
+                                        item(key = "eq_profile", contentType = "profile_card") {
+                                            eqProfileCard()
+                                        }
+                                        item(key = "graphic_eq", contentType = "graphic_eq_card") {
+                                            graphicEqCard()
+                                        }
+                                    }
+                                }
+
+                                LazyColumn(
+                                    contentPadding = PaddingValues(
+                                        bottom = effectiveBottomPadding
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                ) {
+                                    if (currentDeviceKey != null) {
+                                        item(key = "device_profile", contentType = "device_profile_card") {
+                                            deviceProfileCard()
+                                        }
+                                    }
+                                    if (eqState.supported) {
+                                        if (virtualizer.supported) {
+                                            item(key = "virtualizer", contentType = "effect_slider_card") {
+                                                virtualizerCard()
+                                            }
+                                        }
+                                        if (bassBoost.supported) {
+                                            item(key = "bass_boost", contentType = "effect_slider_card") {
+                                                bassBoostCard()
+                                            }
+                                        }
+                                        if (loudnessGain.supported) {
+                                            item(key = "loudness", contentType = "effect_slider_card") {
+                                                loudnessCard()
+                                            }
+                                        }
+                                        if (eqState.proMode) {
+                                            item(key = "compressor", contentType = "dynamics_card") {
+                                                compressorCard()
+                                            }
+                                            item(key = "limiter", contentType = "dynamics_card") {
+                                                limiterCard()
+                                            }
+                                        }
+                                    }
+                                    item(key = "replay_gain", contentType = "replay_gain_card") {
+                                        replayGainCard()
+                                    }
+                                }
                             }
                         }
-                        if (eqState.supported) {
-                            if (virtualizer.supported) {
-                                item(key = "virtualizer", contentType = "effect_slider_card") {
-                                    virtualizerCard()
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = effectiveTopPadding,
+                                bottom = effectiveBottomPadding
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            item(key = "enable_switch", contentType = "switch_card") {
+                                enableSwitchCard()
+                            }
+                            if (currentDeviceKey != null) {
+                                item(key = "device_profile", contentType = "device_profile_card") {
+                                    deviceProfileCard()
                                 }
                             }
-                            if (bassBoost.supported) {
-                                item(key = "bass_boost", contentType = "effect_slider_card") {
-                                    bassBoostCard()
+                            if (eqState.supported) {
+                                item(key = "eq_profile", contentType = "profile_card") {
+                                    eqProfileCard()
+                                }
+                                item(key = "graphic_eq", contentType = "graphic_eq_card") {
+                                    graphicEqCard()
+                                }
+                                if (virtualizer.supported) {
+                                    item(key = "virtualizer", contentType = "effect_slider_card") {
+                                        virtualizerCard()
+                                    }
+                                }
+                                if (bassBoost.supported) {
+                                    item(key = "bass_boost", contentType = "effect_slider_card") {
+                                        bassBoostCard()
+                                    }
+                                }
+                                if (loudnessGain.supported) {
+                                    item(key = "loudness", contentType = "effect_slider_card") {
+                                        loudnessCard()
+                                    }
+                                }
+                                if (eqState.proMode) {
+                                    item(key = "compressor", contentType = "dynamics_card") {
+                                        compressorCard()
+                                    }
+                                    item(key = "limiter", contentType = "dynamics_card") {
+                                        limiterCard()
+                                    }
                                 }
                             }
-                            if (loudnessGain.supported) {
-                                item(key = "loudness", contentType = "effect_slider_card") {
-                                    loudnessCard()
-                                }
+                            item(key = "replay_gain", contentType = "replay_gain_card") {
+                                replayGainCard()
                             }
-                            if (eqState.proMode) {
-                                item(key = "compressor", contentType = "dynamics_card") {
-                                    compressorCard()
-                                }
-                                item(key = "limiter", contentType = "dynamics_card") {
-                                    limiterCard()
-                                }
-                            }
-                        }
-                        item(key = "replay_gain", contentType = "replay_gain_card") {
-                            replayGainCard()
                         }
                     }
                 }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    item(key = "enable_switch", contentType = "switch_card") {
-                        enableSwitchCard()
-                    }
-                    if (currentDeviceKey != null) {
-                        item(key = "device_profile", contentType = "device_profile_card") {
-                            deviceProfileCard()
-                        }
-                    }
-                    if (eqState.supported) {
-                        item(key = "eq_profile", contentType = "profile_card") {
-                            eqProfileCard()
-                        }
-                        item(key = "graphic_eq", contentType = "graphic_eq_card") {
-                            graphicEqCard()
-                        }
-                        if (virtualizer.supported) {
-                            item(key = "virtualizer", contentType = "effect_slider_card") {
-                                virtualizerCard()
-                            }
-                        }
-                        if (bassBoost.supported) {
-                            item(key = "bass_boost", contentType = "effect_slider_card") {
-                                bassBoostCard()
-                            }
-                        }
-                        if (loudnessGain.supported) {
-                            item(key = "loudness", contentType = "effect_slider_card") {
-                                loudnessCard()
-                            }
-                        }
-                        if (eqState.proMode) {
-                            item(key = "compressor", contentType = "dynamics_card") {
-                                compressorCard()
-                            }
-                            item(key = "limiter", contentType = "dynamics_card") {
-                                limiterCard()
-                            }
-                        }
-                    }
-                    item(key = "replay_gain", contentType = "replay_gain_card") {
-                        replayGainCard()
-                    }
-                }
+
+                DetailFloatingBottomControls(
+                    isEmbedded = false,
+                    selectedCount = 0,
+                    allSelected = false,
+                    surfaceColor = playerColorScheme.surface,
+                    primaryColor = playerColorScheme.primary,
+                    bottomClearance = bottomClearance,
+                    onNavigateUp = onBackClick,
+                    onClearSelection = {},
+                    onToggleSelectAll = {},
+                    onSelectionOverflowClick = {},
+                    onOverflowClick = { activeDialog = EqualizerDialog.MenuBottomSheet }
+                )
             }
         }
     }

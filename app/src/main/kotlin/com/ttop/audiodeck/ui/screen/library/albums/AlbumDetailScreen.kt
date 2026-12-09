@@ -130,8 +130,9 @@ fun AlbumDetailScreen(
         selectedSongIds = emptySet()
     }
 
+    val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
     val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
-    val effectiveBottomPadding = bottomClearance + 88.dp
+    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
 
     val albumArtistName = if (!album.albumArtistName.isNullOrEmpty()) {
         album.albumArtistName
@@ -343,8 +344,7 @@ fun AlbumDetailScreen(
                         onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
                     }
                 },
-                onOverflowClick = onOverflowClick,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onOverflowClick = onOverflowClick
             )
         }
         }

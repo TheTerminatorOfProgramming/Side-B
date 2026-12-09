@@ -56,6 +56,7 @@ class CrossfadeManager(
     var isCrossfading = false
         private set
     private var lastCrossfadedFromIndex = -1
+    private var isInternalCrossfadeSeek = false
 
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -68,8 +69,17 @@ class CrossfadeManager(
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            // Reset crossfade tracker on track seeks or rewinds
+            // Reset crossfade tracker and abort any active crossfade on manual seeks
             lastCrossfadedFromIndex = -1
+            if (!isInternalCrossfadeSeek &&
+                isCrossfading &&
+                (reason == Player.DISCONTINUITY_REASON_SEEK ||
+                    reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT)
+            ) {
+                isCrossfading = false
+                crossfadeJob?.cancel()
+                crossfadeJob = null
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -174,7 +184,12 @@ class CrossfadeManager(
                 if (!isCrossfading) return@launch
 
                 // Now that secondary is smoothly playing Track A, switch primaryPlayer to the INCOMING track (Track B)
-                primaryPlayer.seekTo(nextIndex, 0L)
+                isInternalCrossfadeSeek = true
+                try {
+                    primaryPlayer.seekTo(nextIndex, 0L)
+                } finally {
+                    isInternalCrossfadeSeek = false
+                }
                 primaryPlayer.volume = 0f
                 primaryPlayer.play()
 
