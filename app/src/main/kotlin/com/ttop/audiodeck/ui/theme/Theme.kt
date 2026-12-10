@@ -10,7 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
@@ -19,6 +23,8 @@ import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.resources.isColorLight
+import com.ttop.audiodeck.extensions.resources.resolveHighlightColor
+import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
@@ -52,6 +58,12 @@ private val md3LightScheme = lightColorScheme(
     surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_50)),
 )
 
+private tailrec fun android.content.Context.findFragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is android.content.ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
+}
+
 @Composable
 fun AudioDeckTheme(
     content: @Composable () -> Unit
@@ -76,7 +88,12 @@ fun AudioDeckTheme(
     val customColorScheme = remember(customPrimaryRaw, customSurfaceRaw, customHighlightRaw) {
         val primaryInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customPrimaryRaw)
         val surfaceInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customSurfaceRaw)
-        val highlightInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customHighlightRaw)
+        val rawHighlightInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customHighlightRaw)
+        val highlightInt = resolveHighlightColor(
+            surfaceColor = surfaceInt,
+            candidateColor = rawHighlightInt,
+            primaryTextColor = primaryInt
+        )
 
         val primary = Color(primaryInt)
         val surface = Color(surfaceInt)
@@ -107,6 +124,62 @@ fun AudioDeckTheme(
         }
     }
 
+    val context = LocalContext.current
+    val playerViewModel: PlayerViewModel? = remember(context) {
+        context.findFragmentActivity()?.let { activity ->
+            runCatching {
+                ViewModelProvider(activity)[PlayerViewModel::class.java]
+            }.getOrNull()
+        }
+    }
+
+    val albumArtPaletteState = playerViewModel?.miniPlayerPaletteFlow?.collectAsStateWithLifecycle()
+    val albumArtPalette = albumArtPaletteState?.value ?: Preferences.lastCachedPalette
+
+    val darkFallback = isSystemInDarkTheme()
+    val albumArtColorScheme = remember(albumArtPalette, darkFallback) {
+        if (albumArtPalette != null) {
+            val surfaceInt = albumArtPalette.backgroundColor
+            val primaryInt = albumArtPalette.primaryTextColor
+            val highlightInt = resolveHighlightColor(
+                surfaceColor = albumArtPalette.backgroundColor,
+                candidateColor = albumArtPalette.primaryColor,
+                primaryTextColor = albumArtPalette.primaryTextColor,
+                secondaryTextColor = albumArtPalette.secondaryTextColor
+            )
+
+            val primary = Color(primaryInt)
+            val surface = Color(surfaceInt)
+            val highlight = Color(highlightInt)
+
+            if (surfaceInt.isColorLight) {
+                lightColorScheme(
+                    primary = primary,
+                    onPrimary = surface,
+                    surface = surface,
+                    onSurface = primary,
+                    background = surface,
+                    onBackground = primary,
+                    secondaryContainer = highlight,
+                    onSecondaryContainer = primary
+                )
+            } else {
+                darkColorScheme(
+                    primary = primary,
+                    onPrimary = surface,
+                    surface = surface,
+                    onSurface = primary,
+                    background = surface,
+                    onBackground = primary,
+                    secondaryContainer = highlight,
+                    onSecondaryContainer = primary
+                )
+            }
+        } else {
+            if (darkFallback) darkScheme else lightScheme
+        }
+    }
+
     CompositionLocalProvider(LocalUiEffect provides activeUiEffect) {
         MaterialTheme(
             typography = if (!isLimitedExperience && isCustomFont) customTypography else defaultTypography,
@@ -119,6 +192,7 @@ fun AudioDeckTheme(
                     }
                 }
                 GeneralTheme.CUSTOM -> customColorScheme
+                GeneralTheme.ALBUM_ART -> albumArtColorScheme
                 else -> {
                     if (isSystemInDarkTheme()) {
                         darkScheme

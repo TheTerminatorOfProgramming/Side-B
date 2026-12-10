@@ -60,6 +60,27 @@ class TintedBottomNavigationView @JvmOverloads constructor(
         }
     }
 
+    fun updateColors() {
+        val iconColor = context.colorControlHighlight()
+        val iconColor1 = context.primaryColor()
+
+        val states = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf(-android.R.attr.state_checked)
+        )
+
+        val colors = intArrayOf(
+            iconColor1,
+            iconColor1
+        )
+
+        val colorStateList = ColorStateList(states, colors)
+
+        setItemColors(iconColor, iconColor1)
+        itemTextColor = colorStateList
+        applyUiEffect(Preferences.uiEffect)
+    }
+
     fun applyUiEffect(effect: UiEffect) {
         val surface = context.surfaceColor()
         val primary = context.primaryColor()

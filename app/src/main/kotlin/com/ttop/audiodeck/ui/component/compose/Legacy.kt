@@ -67,11 +67,11 @@ fun BottomSheetDialogSurface(
     columnGap: Dp = 30.dp,
     dragHandle: @Composable ColumnScope.() -> Unit = {
         BottomSheetDefaults.DragHandle(
-                Modifier.align(Alignment.CenterHorizontally),
+            Modifier.align(Alignment.CenterHorizontally),
             color = if (isFromPlayer) {
                 playerColorScheme.primary
             } else {
-                Color(LocalContext.current.primaryColor())
+                MaterialTheme.colorScheme.primary
             }
         )
     },
@@ -102,8 +102,8 @@ fun BottomSheetDialogSurface(
 
     val resolvedBottomCorner = bottomCornerRadiusOverride
         ?: if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
-    val sheetSurfaceColor = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor())
-    val sheetPrimaryColor = if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())
+    val sheetSurfaceColor = if (isFromPlayer) playerColorScheme.surface else MaterialTheme.colorScheme.surface
+    val sheetPrimaryColor = if (isFromPlayer) playerColorScheme.primary else MaterialTheme.colorScheme.primary
 
     UiEffectSurface(
         modifier = modifier.fillMaxWidth(),
@@ -211,7 +211,7 @@ fun ShuffleBottomSheetDialogSurface(
     dragHandle: @Composable ColumnScope.() -> Unit = {
         BottomSheetDefaults.DragHandle(
             Modifier.align(Alignment.CenterHorizontally),
-            color = Color(LocalContext.current.primaryColor())
+            color = MaterialTheme.colorScheme.primary
         )
     },
     title: @Composable (ColumnScope.() -> Unit)? = null,

@@ -458,6 +458,8 @@
     <string name="search_discogs">Search Discogs</string>
     <string name="enable_discogs_api_title">Enable Discogs API</string>
     <string name="enable_discogs_api_summary">Search releases and auto-fill tags using your Discogs personal access token</string>
+    <string name="theme_album_art">Album Art</string>
+    <string name="theme_album_art_summary">Dynamically extract primary, surface, and highlight colors from the current track\'s album art</string>
     <string name="discogs_api_key_title">Discogs Authorization</string>
     <string name="discogs_api_key_summary_configured">Authorized with Discogs</string>
     <string name="discogs_api_key_summary_unset">Not authorized (tap to generate token)</string>

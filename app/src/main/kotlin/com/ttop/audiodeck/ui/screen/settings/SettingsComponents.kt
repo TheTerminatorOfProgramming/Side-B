@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -61,6 +62,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ripple
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -193,66 +195,75 @@ fun SettingsThemeSelectorRow(
 ) {
     val haptic = LocalHapticFeedback.current
     val options = listOf(
-        GeneralTheme.MD3 to stringResource(R.string.follow_system_md3),
-        GeneralTheme.AUTO to stringResource(R.string.follow_system),
-        GeneralTheme.CUSTOM to stringResource(R.string.custom_theme)
+        Triple(GeneralTheme.MD3, stringResource(R.string.follow_system_md3), R.drawable.ic_color_lens_24dp),
+        Triple(GeneralTheme.AUTO, stringResource(R.string.follow_system), R.drawable.ic_settings_applications_24dp),
+        Triple(GeneralTheme.CUSTOM, stringResource(R.string.custom_theme), R.drawable.ic_format_color_fill_24dp),
+        Triple(GeneralTheme.ALBUM_ART, stringResource(R.string.theme_album_art), R.drawable.ic_album_24dp)
     )
-    val outerRadius = 8.dp
-    val shape = RoundedCornerShape(outerRadius)
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .clip(shape)
-                .border(1.dp, colors.primary, shape),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            options.forEachIndexed { index, (themeValue, label) ->
-                val isSelected = selectedTheme == themeValue ||
-                    (selectedTheme !in listOf(GeneralTheme.MD3, GeneralTheme.AUTO, GeneralTheme.CUSTOM) &&
-                        themeValue == GeneralTheme.MD3)
+        val rows = options.chunked(2)
+        rows.forEach { rowOptions ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowOptions.forEach { (themeValue, label, iconRes) ->
+                    val isSelected = selectedTheme == themeValue ||
+                        (selectedTheme !in listOf(GeneralTheme.MD3, GeneralTheme.AUTO, GeneralTheme.CUSTOM, GeneralTheme.ALBUM_ART) &&
+                            themeValue == GeneralTheme.MD3)
 
-                if (index > 0) {
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(colors.primary)
-                    )
-                }
+                    val containerColor = if (isSelected) colors.primary else colors.surface
+                    val contentColor = if (isSelected) colors.surface else colors.primary
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .background(if (isSelected) colors.primary else colors.surface)
-                        .semantics {
-                            role = Role.RadioButton
-                            selected = isSelected
-                        }
-                        .clickable {
+                    Surface(
+                        onClick = {
                             if (!isSelected) {
                                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 onThemeSelected(themeValue)
                             }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = containerColor,
+                        contentColor = contentColor,
+                        border = BorderStroke(1.5.dp, colors.primary),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp)
+                            .semantics {
+                                role = Role.RadioButton
+                                selected = isSelected
+                            }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (isSelected) colors.surface else colors.primary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    }
                 }
             }
         }

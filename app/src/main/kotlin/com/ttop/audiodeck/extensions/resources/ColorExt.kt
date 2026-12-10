@@ -88,6 +88,36 @@ fun Context.primaryColor() = resolveColor(androidx.appcompat.R.attr.colorPrimary
 fun Context.colorControlHighlight() = resolveColor(androidx.appcompat.R.attr.colorControlHighlight)
 
 @ColorInt
+fun resolveHighlightColor(
+    surfaceColor: Int,
+    candidateColor: Int,
+    primaryTextColor: Int,
+    secondaryTextColor: Int = primaryTextColor
+): Int {
+    val surfaceOpaque = surfaceColor or 0xFF000000.toInt()
+    fun contrast(c: Int): Double =
+        ColorUtils.calculateContrast(c or 0xFF000000.toInt(), surfaceOpaque)
+
+    if (candidateColor != 0 && contrast(candidateColor) >= 2.5) {
+        return candidateColor or 0xFF000000.toInt()
+    }
+
+    if (contrast(primaryTextColor) >= 2.5) {
+        return primaryTextColor or 0xFF000000.toInt()
+    }
+
+    if (contrast(secondaryTextColor) >= 2.5) {
+        return secondaryTextColor or 0xFF000000.toInt()
+    }
+
+    return if (surfaceOpaque.isColorLight) {
+        ColorUtils.blendARGB(primaryTextColor or 0xFF000000.toInt(), android.graphics.Color.BLACK, 0.45f)
+    } else {
+        ColorUtils.blendARGB(primaryTextColor or 0xFF000000.toInt(), android.graphics.Color.WHITE, 0.45f)
+    }
+}
+
+@ColorInt
 fun Fragment.textColorPrimary() = requireContext().textColorPrimary()
 
 @ColorInt
