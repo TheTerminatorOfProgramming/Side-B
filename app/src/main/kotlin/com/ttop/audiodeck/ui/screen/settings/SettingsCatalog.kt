@@ -71,7 +71,6 @@ import com.ttop.audiodeck.util.MUSIC_VIDEO_PROVIDER
 import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
-import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.NAVIGATION_RAIL_GRAVITY
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
@@ -248,7 +247,6 @@ data class SettingsSnapshot(
     val bottomSheetCornerRadiusFoldable: Int,
     val openPlayerOnLaunch: Boolean,
     val unifiedNps: Boolean,
-    val miniPlayerAlbumColors: Boolean,
     val enableScrollingText: Boolean,
     val displayExtraInfo: Boolean,
     val enablePauseFade: Boolean,
@@ -364,7 +362,6 @@ fun readSettingsSnapshot(
         bottomSheetCornerRadiusFoldable = preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0),
         openPlayerOnLaunch = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false),
         unifiedNps = preferences.getBoolean(UNIFIED_NPS, false),
-        miniPlayerAlbumColors = preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false),
         enableScrollingText = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false),
         displayExtraInfo = preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO),
         enablePauseFade = preferences.getBoolean(ENABLE_PAUSE_FADE, BuildConfig.ENABLE_PAUSE_FADE),
@@ -687,15 +684,6 @@ fun buildSettingsCategories(
                                     )
                                 )
                             }
-                            add(
-                                SettingsItem.Switch(
-                                    key = MINI_PLAYER_ALBUM_COLORS,
-                                    iconRes = R.drawable.ic_album_filled_24dp,
-                                    title = context.getString(R.string.mini_player_album_colors_title),
-                                    summary = context.getString(R.string.mini_player_album_colors_summary),
-                                    checked = snapshot.miniPlayerAlbumColors
-                                )
-                            )
                             add(
                                 SettingsItem.Switch(
                                     key = ENABLE_SCROLLING_TEXT,
