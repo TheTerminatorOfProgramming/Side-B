@@ -589,9 +589,7 @@ fun ComposeAlphabetIndexBar(
 
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val inactiveColor = remember(context) {
-        Color(context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight))
-    }
+    val inactiveColor = Color(context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight))
     val normalSize = if (isTablet) 20f else 15f
     val selectedSize = if (isTablet) 25f else 20f
 

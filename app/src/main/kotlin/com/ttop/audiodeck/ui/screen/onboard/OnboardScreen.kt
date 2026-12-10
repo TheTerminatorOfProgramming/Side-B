@@ -1101,6 +1101,11 @@ private fun ControlsStepContent(
                             R.drawable.ic_palette_24dp
                         ),
                         GuideItem(
+                            R.string.theme_album_art,
+                            R.string.theme_album_art_summary,
+                            R.drawable.ic_album_24dp
+                        ),
+                        GuideItem(
                             R.string.guide_item_device_eq_title,
                             R.string.guide_item_device_eq_desc,
                             R.drawable.ic_equalizer_24dp
@@ -1426,13 +1431,15 @@ private fun ConfigurationStepContent(
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
-                            GeneralTheme.CUSTOM
+                            GeneralTheme.CUSTOM,
+                            GeneralTheme.ALBUM_ART
                         ),
                         buttonStateResolver = { selectedTheme == it },
                         buttonTextResolver = { theme ->
                             when (theme) {
                                 GeneralTheme.MD3 -> stringResource(R.string.follow_system_md3)
                                 GeneralTheme.CUSTOM -> stringResource(R.string.custom_theme)
+                                GeneralTheme.ALBUM_ART -> stringResource(R.string.theme_album_art)
                                 else -> stringResource(R.string.follow_system)
                             }
                         },

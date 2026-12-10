@@ -101,7 +101,9 @@ import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewActivity
 import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.data.model.QueueSong
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
 import com.ttop.audiodeck.ui.screen.other.RailSwipeListener
 import com.ttop.audiodeck.ui.screen.other.resolveMiniPlayerSurfaceColor
@@ -266,6 +268,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     ?: PlayerColorScheme.themeColorScheme(this@AbsSlidingMusicPanelActivity)
                 paletteColor = resolvedScheme.surfaceColor
                 onPaletteColorChanged()
+                updateNavigationViewColors()
                 binding.playerAndQueueContainer?.setBackgroundColor(resolvedScheme.surfaceColor)
                 binding.playerContainer.setBackgroundColor(resolvedScheme.surfaceColor)
                 binding.sideQueueContainer?.setBackgroundColor(resolvedScheme.surfaceColor)
@@ -275,6 +278,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.miniPlayerPaletteFlow.collect { palette ->
+                if (Preferences.generalTheme == GeneralTheme.ALBUM_ART) {
+                    CustomThemeColorOverlay.applyTo(this@AbsSlidingMusicPanelActivity, palette)
+                    updateNavigationViewColors()
+                }
                 updateSlidingPanelBackground(palette)
             }
         }
@@ -935,6 +942,13 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             container.alpha = playerAlpha
         } else {
             binding.playerContainer.alpha = playerAlpha
+        }
+    }
+
+    private fun updateNavigationViewColors() {
+        when (val nav = navigationView) {
+            is TintedBottomNavigationView -> nav.updateColors()
+            is TintedNavigationRailView -> nav.updateColors()
         }
     }
 

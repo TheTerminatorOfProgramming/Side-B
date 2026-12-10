@@ -143,9 +143,19 @@ object WhatsNewChangelog {
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
+                    title = "Album Art Theme",
+                    description = "New theme choice in Settings and Onboarding that dynamically extracts Surface background, Primary foreground, and a 3rd Highlight accent color from the active track's album art, with automatic contrast safety and Auto theme fallback.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
                     title = "Move Bottom Buttons to Top Preference",
                     description = "Option in Settings → Library and Onboarding to position detail screen floating navigation and menu buttons at the top or bottom of the screen.",
                     category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Unique Settings Icons & Split-Screen Web Search",
+                    description = "Assigned distinct vector icons across all 88 settings items and configured external browser links to open side-by-side in split-screen mode on supported devices.",
+                    category = ChangeCategory.IMPROVED,
                 ),
             ),
         ),

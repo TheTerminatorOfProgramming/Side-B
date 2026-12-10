@@ -279,7 +279,7 @@ abstract class AbsThemeActivity : AppCompatActivity() {
 
     private fun updateTheme() {
         val appTheme = createAppTheme()
-        if (Preferences.generalTheme == GeneralTheme.CUSTOM) {
+        if (Preferences.generalTheme == GeneralTheme.CUSTOM || Preferences.generalTheme == GeneralTheme.ALBUM_ART) {
             CustomThemeColorOverlay.applyTo(this)
         }
         setTheme(appTheme.themeRes)

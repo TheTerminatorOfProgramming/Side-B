@@ -31,6 +31,7 @@ import com.ttop.audiodeck.core.model.Cutoff
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.ui.screen.other.readCachedMiniPlayerPalette
+import com.ttop.audiodeck.ui.screen.other.readLatestCachedMiniPlayerPalette
 import com.ttop.audiodeck.ui.screen.other.writeCachedMiniPlayerPalette
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
@@ -622,6 +623,9 @@ object Preferences : KoinComponent {
     fun getCachedMiniPlayerPalette(songId: Long): PaletteColor? =
         readCachedMiniPlayerPalette(preferences, songId)
 
+    val lastCachedPalette: PaletteColor?
+        get() = readLatestCachedMiniPlayerPalette(preferences)
+
     fun saveCachedMiniPlayerPalette(songId: Long, palette: PaletteColor?) {
         writeCachedMiniPlayerPalette(preferences, songId, palette)
     }
@@ -810,6 +814,7 @@ interface GeneralTheme {
         const val AUTO = "auto"
         const val MD3 = "md3"
         const val CUSTOM = "custom"
+        const val ALBUM_ART = "album_art"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
@@ -940,6 +945,7 @@ const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
 const val MINI_PLAYER_CACHE_SONG_ID = "mini_player_cache_song_id"
 const val MINI_PLAYER_CACHE_BG_COLOR = "mini_player_cache_bg_color"
 const val MINI_PLAYER_CACHE_PRIMARY_COLOR = "mini_player_cache_primary_color"
+const val MINI_PLAYER_CACHE_HIGHLIGHT_COLOR = "mini_player_cache_highlight_color"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
 const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"

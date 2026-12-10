@@ -40,10 +40,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -54,19 +54,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.data.remote.discogs.DiscogsRequestToken
-import com.ttop.audiodeck.data.remote.discogs.DiscogsService
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
 class DiscogsTokenDialogFragment : BottomSheetDialogFragment() {
 
@@ -81,9 +75,20 @@ class DiscogsTokenDialogFragment : BottomSheetDialogFragment() {
                 AudioDeckTheme {
                     val context = LocalContext.current
                     val view = LocalView.current
-                    val primaryColor = Color(context.primaryColor())
-                    val surfaceColor = Color(context.surfaceColor())
-                    val scheme = remember { com.ttop.audiodeck.core.model.player.PlayerColorScheme.themeColorScheme(context) }
+                    val primaryColor = MaterialTheme.colorScheme.primary
+                    val surfaceColor = MaterialTheme.colorScheme.surface
+                    val scheme = remember(primaryColor, surfaceColor) {
+                        PlayerColorScheme(
+                            mode = PlayerColorScheme.Mode.AppTheme,
+                            appThemeToken = PlayerColorScheme.AppThemeToken.None,
+                            blurToken = PlayerColorScheme.BlurToken.None,
+                            shadowToken = PlayerColorScheme.ShadowToken.None,
+                            surfaceColor = surfaceColor.toArgb(),
+                            primaryColor = primaryColor.toArgb(),
+                            toolbarColor = primaryColor.toArgb(),
+                            playButtonColor = surfaceColor.toArgb()
+                        )
+                    }
 
                     var tokenText by remember { mutableStateOf(Preferences.discogsApiKey) }
 

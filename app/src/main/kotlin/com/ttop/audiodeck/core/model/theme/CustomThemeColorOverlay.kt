@@ -12,6 +12,10 @@ import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.extensions.isNightMode
+import com.ttop.audiodeck.extensions.resources.resolveHighlightColor
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
@@ -78,10 +82,41 @@ object CustomThemeColorOverlay {
      * Applies the user's current custom Primary, Surface, and Highlight colors to [context]'s
      * [Resources] table so `Theme.AudioDeck.Custom` and all style attributes resolve them natively.
      */
-    fun applyTo(context: Context): Boolean {
+    fun applyTo(context: Context, palette: PaletteColor? = null): Boolean {
+        if (Preferences.generalTheme == GeneralTheme.ALBUM_ART) {
+            val activePalette = palette ?: Preferences.lastCachedPalette
+            val isDark = context.isNightMode
+            val fallbackSurface = if (isDark) ContextCompat.getColor(context, android.R.color.black) else ContextCompat.getColor(context, android.R.color.white)
+            val fallbackPrimary = if (isDark) ContextCompat.getColor(context, android.R.color.white) else ContextCompat.getColor(context, android.R.color.black)
+
+            val primary = activePalette?.primaryTextColor ?: fallbackPrimary
+            val surface = activePalette?.backgroundColor ?: fallbackSurface
+            val highlight = if (activePalette != null) {
+                resolveHighlightColor(
+                    surfaceColor = activePalette.backgroundColor,
+                    candidateColor = activePalette.primaryColor,
+                    primaryTextColor = activePalette.primaryTextColor,
+                    secondaryTextColor = activePalette.secondaryTextColor
+                )
+            } else {
+                fallbackPrimary
+            }
+
+            return applyColors(
+                context = context,
+                primaryColor = primary,
+                surfaceColor = surface,
+                highlightColor = highlight
+            )
+        }
         val primary = resolveStoredColor(context, Preferences.customColorPrimary)
         val surface = resolveStoredColor(context, Preferences.customColorSurface)
-        val highlight = resolveStoredColor(context, Preferences.customColorHighlight)
+        val rawHighlight = resolveStoredColor(context, Preferences.customColorHighlight)
+        val highlight = resolveHighlightColor(
+            surfaceColor = surface,
+            candidateColor = rawHighlight,
+            primaryTextColor = primary
+        )
         return applyColors(
             context = context,
             primaryColor = primary,
