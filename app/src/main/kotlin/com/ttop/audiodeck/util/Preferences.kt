@@ -372,7 +372,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putString(YOUTUBE_API_KEY, value.trim()) }
 
     var enableMusicVideo: Boolean
-        get() = enableExperimentalSettings && preferences.getBoolean(ENABLE_MUSIC_VIDEO, true)
+        get() = enableExperimentalSettings && preferences.getBoolean(ENABLE_MUSIC_VIDEO, false)
         set(value) = preferences.edit { putBoolean(ENABLE_MUSIC_VIDEO, value) }
 
     var showMusicVideo: Boolean
@@ -635,7 +635,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
 
     var enableSongTrivia: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_SONG_TRIVIA, true)
+        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_SONG_TRIVIA, false)
         set(value) = preferences.edit { putBoolean(ENABLE_SONG_TRIVIA, value) }
 
     var showTriviaButton: Boolean

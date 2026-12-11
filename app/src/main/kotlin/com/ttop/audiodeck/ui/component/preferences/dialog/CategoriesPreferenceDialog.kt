@@ -88,9 +88,9 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                         ) {
                             Text(
                                 text = getString(R.string.library_categories_title),
-                                color = Color(context.primaryColor()),
-                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge,
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                             )
 
@@ -135,7 +135,7 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_drag_vertical_24dp),
                                                     contentDescription = stringResource(R.string.reorder_action),
-                                                    tint = Color(context.primaryColor()),
+                                                    tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.draggableHandle(
                                                         onDragStarted = {
                                                             view.performHapticFeedback()
@@ -144,7 +144,7 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                                                 )
                                                 Text(
                                                     text = stringResource(category.category.titleRes),
-                                                    color = Color(context.primaryColor()),
+                                                    color = MaterialTheme.colorScheme.primary,
                                                     style = MaterialTheme.typography.bodyLarge
                                                 )
                                             }
@@ -153,19 +153,19 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                                                 Checkbox(
                                                     checked = category.visible,
                                                     colors = CheckboxColors(
-                                                        checkedCheckmarkColor = Color(context.surfaceColor()),
+                                                        checkedCheckmarkColor = MaterialTheme.colorScheme.surface,
                                                         uncheckedCheckmarkColor = Color.Transparent,
-                                                        disabledCheckmarkColor = Color(context.surfaceColor()).copy(0.5f),
-                                                        checkedBoxColor = Color(context.primaryColor()),
+                                                        disabledCheckmarkColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                                                        checkedBoxColor = MaterialTheme.colorScheme.primary,
                                                         uncheckedBoxColor = Color.Transparent,
-                                                        disabledCheckedBoxColor = Color(context.surfaceColor()).copy(0.5f),
+                                                        disabledCheckedBoxColor = MaterialTheme.colorScheme.surface.copy(0.5f),
                                                         disabledUncheckedBoxColor = Color.Transparent,
-                                                        disabledIndeterminateBoxColor = Color(context.primaryColor()),
-                                                        checkedBorderColor = Color(context.primaryColor()),
-                                                        uncheckedBorderColor = Color(context.primaryColor()),
-                                                        disabledBorderColor = Color(context.primaryColor()),
-                                                        disabledUncheckedBorderColor = Color(context.primaryColor()),
-                                                        disabledIndeterminateBorderColor = Color(context.primaryColor()),
+                                                        disabledIndeterminateBoxColor = MaterialTheme.colorScheme.primary,
+                                                        checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                                        uncheckedBorderColor = MaterialTheme.colorScheme.primary,
+                                                        disabledBorderColor = MaterialTheme.colorScheme.primary,
+                                                        disabledUncheckedBorderColor = MaterialTheme.colorScheme.primary,
+                                                        disabledIndeterminateBorderColor = MaterialTheme.colorScheme.primary,
                                                     ),
                                                     onCheckedChange = { checked ->
                                                         if (checked && categories.count { it.visible } >= CategoryInfo.MAX_VISIBLE_CATEGORIES) {
@@ -191,17 +191,24 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 TextButton(onClick = {
-                                    categories = Preferences.defaultCategories
+                                    categories = if (!Preferences.isHomeScreenEnabled) {
+                                        Preferences.toggleHomeCategory(Preferences.defaultCategories, false)
+                                    } else {
+                                        Preferences.defaultCategories
+                                    }
                                 }) {
-                                    Text(text = getString(R.string.reset_action),
-                                        color = Color(context.surfaceColor()))
+                                    Text(
+                                        text = getString(R.string.reset_action),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                 }
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick = { dismiss() }) {
                                         Text(
                                             text = stringResource(android.R.string.cancel),
-                                            color = Color(context.primaryColor()))
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
                                     }
                                     Button(
                                         onClick = {
@@ -211,15 +218,17 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                                             dismiss()
                                         },
                                         colors = ButtonColors(
-                                            containerColor = Color(context.primaryColor()),
-                                            contentColor = Color(context.surfaceColor()),
-                                            disabledContainerColor = Color(context.primaryColor()),
-                                            disabledContentColor = Color(context.surfaceColor()),
-                                        )) {
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.surface,
+                                            disabledContainerColor = MaterialTheme.colorScheme.primary,
+                                            disabledContentColor = MaterialTheme.colorScheme.surface,
+                                        )
+                                    ) {
                                         Text(
                                             text = stringResource(android.R.string.ok),
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(context.surfaceColor()))
+                                            color = MaterialTheme.colorScheme.surface
+                                        )
                                     }
                                 }
                             }

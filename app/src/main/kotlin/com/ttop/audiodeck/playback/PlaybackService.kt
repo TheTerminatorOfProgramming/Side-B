@@ -245,6 +245,11 @@ class PlaybackService :
             playerCommand == Player.COMMAND_PREPARE
         val isStartCommand = playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
             (playerCommand == Player.COMMAND_PLAY_PAUSE && !player.isPlaying)
+
+        if (!Preferences.showMusicVideo && MusicVideoPlaybackBridge.isActive && isStartCommand) {
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+        }
+
         if (!sourceArbiter.handleCommand(src, isPlaybackCommand, isStartCommand)) {
             notifyRejected(controller)
             return SessionResult.RESULT_ERROR_PERMISSION_DENIED
@@ -520,6 +525,10 @@ class PlaybackService :
         prepareEqualizerAndSoundSettings()
         widgets.start()
 
+        if (!Preferences.showMusicVideo && MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+        }
+
         serviceScope.launch {
             MusicVideoPlaybackBridge.state.collect { videoState ->
                 onMusicVideoStateChanged(videoState)
@@ -529,15 +538,18 @@ class PlaybackService :
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (MusicVideoPlaybackBridge.isActive) {
-            MusicVideoPlaybackBridge.clear()
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
             releaseMusicVideoWakeLock()
         }
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        if (MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+        }
         releaseMusicVideoWakeLock()
+        super.onDestroy()
         persistentStorage.saveState(savePlaylist = true, immediate = true)
         widgets.stop()
 

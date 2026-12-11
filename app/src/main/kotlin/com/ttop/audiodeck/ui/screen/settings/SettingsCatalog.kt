@@ -398,7 +398,7 @@ fun readSettingsSnapshot(
         lastfmNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LASTFM_NOW_PLAYING_ENABLED_KEY, false),
         listenBrainzScrobblingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY, false),
         listenBrainzNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false),
-        enableMusicVideo = preferences.getBoolean(ENABLE_MUSIC_VIDEO, true),
+        enableMusicVideo = preferences.getBoolean(ENABLE_MUSIC_VIDEO, false),
         musicVideoProvider = if (BuildConfig.ENABLE_INNERTUBE) {
             MusicVideoProvider.fromPrefValue(
                 preferences.getString(MUSIC_VIDEO_PROVIDER, null),
@@ -417,7 +417,7 @@ fun readSettingsSnapshot(
         compactSearchLayout = preferences.getBoolean(COMPACT_SEARCH_LAYOUT, false),
         useCustomFont = preferences.getBoolean(USE_CUSTOM_FONT, false),
         enableExperimental = preferences.getBoolean(ENABLE_EXPERIMENTAL, false),
-        enableSongTrivia = preferences.getBoolean(ENABLE_SONG_TRIVIA, true),
+        enableSongTrivia = preferences.getBoolean(ENABLE_SONG_TRIVIA, false),
         uiEffect = UiEffect.fromPrefValue(preferences.getString(UI_EFFECT, UiEffect.None.prefValue)).prefValue,
         enableCrossfade = preferences.getBoolean(ENABLE_CROSSFADE, false),
         crossfadeDurationSeconds = crossfadeSeconds,

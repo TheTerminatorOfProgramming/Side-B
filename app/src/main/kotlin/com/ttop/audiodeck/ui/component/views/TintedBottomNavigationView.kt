@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.ui.component.views
 
+import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -10,6 +11,8 @@ import android.util.AttributeSet
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.resources.colorControlHighlight
@@ -106,12 +109,31 @@ class TintedBottomNavigationView @JvmOverloads constructor(
     }
 }
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+internal fun getStatusBarHeightPx(context: Context): Int {
+    val activity = context.findActivity()
+    if (activity != null) {
+        val windowInsets = ViewCompat.getRootWindowInsets(activity.window.decorView)
+        val topInset = windowInsets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        if (topInset > 0) return topInset
+    }
+    @Suppress("DiscouragedApi", "InternalInsetResource")
+    val resId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+    return if (resId > 0) runCatching { context.resources.getDimensionPixelSize(resId) }.getOrDefault(0) else 0
+}
+
 internal fun createNavBarEffectDrawable(
     context: Context,
     effect: UiEffect,
     surface: Int,
     primary: Int,
-    isRail: Boolean
+    isRail: Boolean,
+    statusBarTopPx: Int = 0
 ): Drawable {
     val isLight = surface.isColorLight
     val hairlinePx = (context.resources.displayMetrics.density * 1.25f).toInt().coerceAtLeast(1)
@@ -186,10 +208,17 @@ internal fun createNavBarEffectDrawable(
     val baseDrawable = GradientDrawable(orientation, gradientColors)
     val edgeDrawable = hairlineColor.toDrawable()
 
+    val topInsetPx = if (isRail) {
+        if (statusBarTopPx > 0) statusBarTopPx else getStatusBarHeightPx(context)
+    } else 0
+
     return LayerDrawable(arrayOf(baseDrawable, edgeDrawable)).apply {
         if (isRail) {
+            setLayerGravity(0, android.view.Gravity.FILL)
+            setLayerInset(0, 0, topInsetPx, 0, 0)
             setLayerGravity(1, android.view.Gravity.END or android.view.Gravity.FILL_VERTICAL)
             setLayerWidth(1, hairlinePx)
+            setLayerInset(1, 0, topInsetPx, 0, 0)
         } else {
             setLayerGravity(1, android.view.Gravity.TOP or android.view.Gravity.FILL_HORIZONTAL)
             setLayerHeight(1, hairlinePx)

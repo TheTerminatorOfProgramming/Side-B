@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +54,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -390,9 +392,10 @@ private fun WelcomeStepContent(
     val isLandscape = LocalConfiguration.current.isLandscape
 
     val startButton: @Composable () -> Unit = {
-        ContinueButton(
+        OnboardNavButton(
             onClick = onNextClick,
-            text = stringResource(R.string.get_started),
+            iconRes = R.drawable.ic_arrow_forward_24dp,
+            contentDescription = stringResource(R.string.get_started),
             modifier = Modifier.graphicsLayer {
                 alpha = (progress() * 2f - 0.8f).coerceIn(0f, 1f)
                 val offset = (1f - progress()) * 60f
@@ -424,7 +427,12 @@ private fun WelcomeStepContent(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             WelcomeAppContent(progress = progress, modifier = Modifier.weight(1f))
-            startButton()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                startButton()
+            }
         }
     }
 }
@@ -1853,27 +1861,45 @@ private fun OnboardSurface(
     secondaryAction: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit
 ) {
+    val context = LocalContext.current
+    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val buttonsOnTop by preferences.observeKeyAsState(BOTTOM_BUTTONS_ON_TOP, false)
     val isLandscape = LocalConfiguration.current.isLandscape
 
     val body: LazyListScope.() -> Unit = {
-        if (!isLandscape) {
-            if (canGoBack) {
-                item { BackButton(onBackClick) }
-            }
-            item { Spacer(modifier = Modifier.height(12.dp)) }
-        }
         item { OnboardHeader(title, description) }
         item { Spacer(modifier = Modifier.height(24.dp)) }
         content()
     }
     val actions: @Composable () -> Unit = {
-        secondaryAction()
-        Spacer(modifier = Modifier.height(16.dp))
-        ContinueButton(
-            onClick = onContinueClick,
-            text = stringResource(R.string.continue_action),
-            enabled = canGoForward
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box {
+                if (canGoBack) {
+                    OnboardNavButton(
+                        onClick = onBackClick,
+                        iconRes = R.drawable.ic_back_24dp,
+                        contentDescription = stringResource(R.string.back_action)
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                secondaryAction()
+                OnboardNavButton(
+                    onClick = onContinueClick,
+                    iconRes = R.drawable.ic_arrow_forward_24dp,
+                    contentDescription = stringResource(R.string.continue_action),
+                    enabled = canGoForward
+                )
+            }
+        }
     }
 
     if (isLandscape) {
@@ -1885,9 +1911,6 @@ private fun OnboardSurface(
                 .safeDrawingPadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            if (canGoBack) {
-                BackButton(onBackClick)
-            }
             LazyColumn(
                 contentPadding = PaddingValues(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -1897,8 +1920,8 @@ private fun OnboardSurface(
                 content = body
             )
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = if (buttonsOnTop) Arrangement.Top else Arrangement.Bottom,
                 modifier = Modifier.width(IntrinsicSize.Max)
             ) {
                 actions()
@@ -1909,9 +1932,12 @@ private fun OnboardSurface(
         val safeDrawingPadding = WindowInsets.safeDrawing.asPaddingValues(density)
 
         var buttonHeightInPx by remember { mutableIntStateOf(0) }
-        val listPaddingBottom = with(density) { buttonHeightInPx.toDp() } + 32.dp
-        val listPadding = remember(safeDrawingPadding, listPaddingBottom) {
-            safeDrawingPadding + PaddingValues(top = 16.dp, bottom = listPaddingBottom)
+        val buttonHeightDp = with(density) { buttonHeightInPx.toDp() }
+        val listPadding = remember(safeDrawingPadding, buttonsOnTop, buttonHeightDp) {
+            val navPad = if (buttonHeightDp > 0.dp) buttonHeightDp + 16.dp else 72.dp
+            val topPad = if (buttonsOnTop) navPad else 16.dp
+            val bottomPad = if (buttonsOnTop) 32.dp else navPad
+            safeDrawingPadding + PaddingValues(top = topPad, bottom = bottomPad)
         }
 
         Box(
@@ -1925,19 +1951,15 @@ private fun OnboardSurface(
                 modifier = Modifier.fillMaxWidth(),
                 content = body
             )
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .safeDrawingPadding()
-                    .padding(bottom = 16.dp)
+                    .padding(vertical = 8.dp)
                     .onGloballyPositioned {
-                        if (buttonHeightInPx == 0) {
-                            buttonHeightInPx = it.size.height
-                        }
+                        buttonHeightInPx = it.size.height
                     }
-                    .align(Alignment.BottomCenter)
+                    .align(if (buttonsOnTop) Alignment.TopCenter else Alignment.BottomCenter)
             ) {
                 actions()
             }
@@ -1946,70 +1968,37 @@ private fun OnboardSurface(
 }
 
 @Composable
-private fun ContinueButton(
+private fun OnboardNavButton(
     onClick: () -> Unit,
-    text: String,
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    if (LocalConfiguration.current.isLandscape) {
-        FilledIconButton(
-            onClick = onClick,
-            colors = IconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
-            ),
-            enabled = enabled,
-            modifier = modifier.size(IconButtonDefaults.largeContainerSize())
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+        modifier = modifier
+            .size(56.dp)
+            .semantics {
+                role = Role.Button
+            }
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_arrow_forward_24dp),
-                contentDescription = text,
-                modifier = Modifier.size(IconButtonDefaults.largeIconSize)
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                modifier = Modifier.size(24.dp)
             )
         }
-    } else {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            colors = ButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
-            ),
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(50),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-        ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_forward_24dp),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BackButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            painter = painterResource(R.drawable.ic_back_24dp),
-            tint = MaterialTheme.colorScheme.primary,
-            contentDescription = stringResource(R.string.back_action)
-        )
     }
 }
 

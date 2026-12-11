@@ -138,6 +138,11 @@ object WhatsNewChangelog {
                     category = ChangeCategory.FIXED,
                 ),
                 ChangelogItem(
+                    title = "Background Music Video & Audio Recovery Fixes",
+                    description = "Resolved media session state retention when stopping background music videos, ensuring ExoPlayer audio playback and volume resume with full sound without requiring an app restart.",
+                    category = ChangeCategory.FIXED,
+                ),
+                ChangelogItem(
                     title = "Discogs API Integration & Tag Auto-Fill",
                     description = "Search release metadata and high-resolution cover art directly from Discogs API across Album, Song, and Artist tag editors, with 1-tap auto-fill for album title, artist, year, genre, label, track count, and cover artwork.",
                     category = ChangeCategory.NEW,

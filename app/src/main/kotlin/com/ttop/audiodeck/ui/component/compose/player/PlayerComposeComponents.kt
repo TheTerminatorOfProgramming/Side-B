@@ -752,7 +752,7 @@ fun ComposeAlbumCoverPager(
             }
             InlineMusicVideoSlot(
                 videoState = state.musicVideoState,
-                isPaused = false,
+                isPaused = !state.isPlaying && !state.autoPlayMusicVideo,
                 autoPlay = state.autoPlayMusicVideo,
                 surfaceColor = state.colorScheme.surface,
                 primaryColor = state.colorScheme.primary,

@@ -25,6 +25,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.ttop.audiodeck.util.Preferences
 import kotlin.math.abs
 
 /**
@@ -77,7 +78,7 @@ class MusicVideoSessionPlayer(
     override fun getState(): State {
         val base = super.getState()
         val current = videoState
-        if (!current.isActive) {
+        if (!current.isActive || !Preferences.showMusicVideo) {
             return base
         }
 
@@ -130,7 +131,11 @@ class MusicVideoSessionPlayer(
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-        if (!videoState.isActive) {
+        if (!videoState.isActive || !Preferences.showMusicVideo) {
+            if (videoState.isActive) {
+                videoState = MusicVideoPlaybackState()
+                MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+            }
             return super.handleSetPlayWhenReady(playWhenReady)
         }
         val now = SystemClock.elapsedRealtime()
@@ -157,7 +162,7 @@ class MusicVideoSessionPlayer(
     }
 
     override fun handlePrepare(): ListenableFuture<*> {
-        if (videoState.isActive) {
+        if (videoState.isActive && Preferences.showMusicVideo) {
             return Futures.immediateVoidFuture()
         }
         return super.handlePrepare()
@@ -168,7 +173,7 @@ class MusicVideoSessionPlayer(
         positionMs: Long,
         seekCommand: @Player.Command Int
     ): ListenableFuture<*> {
-        if (!videoState.isActive) {
+        if (!videoState.isActive || !Preferences.showMusicVideo) {
             return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
         }
 

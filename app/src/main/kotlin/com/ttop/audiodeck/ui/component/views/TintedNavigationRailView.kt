@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.util.AttributeSet
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.navigationrail.NavigationRailView
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.resources.colorControlHighlight
@@ -13,6 +15,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setItemColors
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.Preferences
+import dev.chrisbanes.insetter.applyInsetter
 
 class TintedNavigationRailView @JvmOverloads constructor(
     context: Context,
@@ -20,10 +23,26 @@ class TintedNavigationRailView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : NavigationRailView(context, attrs, defStyleAttr) {
 
+    private var statusBarTopPx: Int = 0
+
     init {
         if (!isInEditMode) {
             elevation = 0f
             outlineProvider = null
+            applyInsetter {
+                type(statusBars = true, navigationBars = true) {
+                    padding(top = true, bottom = true)
+                    margin(horizontal = true)
+                }
+            }
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+                if (statusBarTopPx != top) {
+                    statusBarTopPx = top
+                    applyUiEffect(Preferences.uiEffect)
+                }
+                insets
+            }
             menuGravity = if (Preferences.navigationRailGravity) android.view.Gravity.TOP else android.view.Gravity.CENTER
             val iconColor = context.colorControlHighlight()
             val iconColor1 = context.primaryColor()
@@ -86,7 +105,8 @@ class TintedNavigationRailView @JvmOverloads constructor(
             effect = effect,
             surface = surface,
             primary = primary,
-            isRail = true
+            isRail = true,
+            statusBarTopPx = statusBarTopPx
         )
     }
 

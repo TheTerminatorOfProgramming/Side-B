@@ -1320,10 +1320,16 @@ class NowPlayingPlayerFragment : Fragment(),
         if (show && !Preferences.enableMusicVideo) return
         if (show == showMusicVideoState) return
         view?.performHapticFeedback()
+
+        val isVideoPlaying = MusicVideoPlaybackBridge.isPlaying
+        val isAudioPlaying = playerViewModel.isPlaying
+
         Preferences.showMusicVideo = show
         showMusicVideoState = show
-        autoPlayMusicVideoState = show
+
         if (show) {
+            val shouldPlay = isAudioPlaying || isVideoPlaying || autoPlayMusicVideoState
+            autoPlayMusicVideoState = shouldPlay
             if (isLyricsVisibleState) {
                 Preferences.showLyricsOnCover = false
                 isLyricsVisibleState = false
@@ -1334,8 +1340,8 @@ class NowPlayingPlayerFragment : Fragment(),
                 val video = mvState.selectedVideo.takeIf { mvState.songId == song.id }
                 MusicVideoPlaybackBridge.updatePlayback(
                     isActive = true,
-                    isPlaying = true,
-                    isBuffering = true,
+                    isPlaying = shouldPlay,
+                    isBuffering = shouldPlay,
                     title = video?.title?.ifBlank { song.title } ?: song.title,
                     artist = video?.channelTitle?.ifBlank { song.displayArtistName() }
                         ?: song.displayArtistName(),
@@ -1343,11 +1349,17 @@ class NowPlayingPlayerFragment : Fragment(),
                 )
             }
         } else {
+            autoPlayMusicVideoState = isVideoPlaying
             MusicVideoPlaybackBridge.updatePlayback(
                 isActive = false,
-                isPlaying = false,
+                isPlaying = isVideoPlaying,
                 isBuffering = false
             )
+            if (isVideoPlaying && !isAudioPlaying) {
+                playerViewModel.play()
+            } else if (!isVideoPlaying && isAudioPlaying) {
+                playerViewModel.pause()
+            }
             isLyricsVisibleState = isPanelExpandedState && shouldShowLyrics()
         }
         updateKeepScreenOn()
