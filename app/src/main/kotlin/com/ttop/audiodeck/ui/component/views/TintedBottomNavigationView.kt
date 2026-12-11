@@ -215,7 +215,6 @@ internal fun createNavBarEffectDrawable(
     return LayerDrawable(arrayOf(baseDrawable, edgeDrawable)).apply {
         if (isRail) {
             setLayerGravity(0, android.view.Gravity.FILL)
-            setLayerInset(0, 0, topInsetPx, 0, 0)
             setLayerGravity(1, android.view.Gravity.END or android.view.Gravity.FILL_VERTICAL)
             setLayerWidth(1, hairlinePx)
             setLayerInset(1, 0, topInsetPx, 0, 0)

@@ -30,8 +30,8 @@ class TintedNavigationRailView @JvmOverloads constructor(
             elevation = 0f
             outlineProvider = null
             applyInsetter {
-                type(statusBars = true, navigationBars = true) {
-                    padding(top = true, bottom = true)
+                type(navigationBars = true) {
+                    padding(bottom = true)
                     margin(horizontal = true)
                 }
             }
@@ -39,6 +39,9 @@ class TintedNavigationRailView @JvmOverloads constructor(
                 val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
                 if (statusBarTopPx != top) {
                     statusBarTopPx = top
+                    if (Preferences.navigationRailGravity) {
+                        setPadding(paddingLeft, top, paddingRight, paddingBottom)
+                    }
                     applyUiEffect(Preferences.uiEffect)
                 }
                 insets
