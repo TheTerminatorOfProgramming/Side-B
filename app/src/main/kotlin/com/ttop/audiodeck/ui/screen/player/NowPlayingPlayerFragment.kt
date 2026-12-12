@@ -81,6 +81,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
 import com.ttop.audiodeck.data.repository.LyricsRepository
 import com.ttop.audiodeck.extensions.currentFragment
+import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.keepScreenOn
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -123,6 +124,7 @@ import com.ttop.audiodeck.ui.screen.trivia.SongTriviaViewModel
 import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
+import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
@@ -196,6 +198,7 @@ class NowPlayingPlayerFragment : Fragment(),
     private var enableMusicVideoState by mutableStateOf(Preferences.enableMusicVideo)
     private var enableSongTriviaState by mutableStateOf(Preferences.enableSongTrivia)
     private var showTriviaButtonState by mutableStateOf(Preferences.showTriviaButton)
+    private var alwaysShowQueueLargeScreenState by mutableStateOf(Preferences.alwaysShowQueueLargeScreen)
     private var showMusicVideoState by mutableStateOf(false)
     private var autoPlayMusicVideoState by mutableStateOf(false)
     private var musicVideoProviderState by mutableStateOf(Preferences.musicVideoProvider)
@@ -331,6 +334,7 @@ class NowPlayingPlayerFragment : Fragment(),
                         alwaysShowLyrics = alwaysShowLyricsState,
                         isCasting = deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE,
                         hasSideQueue = hasSideQueue,
+                        hideQueueButton = alwaysShowQueueLargeScreenState && (context.isTablet() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE || resources.configuration.smallestScreenWidthDp >= 600),
                         isExperimentalEnabled = isExperimentalEnabledState,
                         isLimitedExperience = isLimitedExperienceState,
                         isMusicVideoEnabled = enableMusicVideoState,
@@ -743,6 +747,10 @@ class NowPlayingPlayerFragment : Fragment(),
                 }
             }
 
+            key == ALWAYS_SHOW_QUEUE_LARGE_SCREEN -> {
+                alwaysShowQueueLargeScreenState = Preferences.alwaysShowQueueLargeScreen
+            }
+
             key == MUSIC_VIDEO_PROVIDER -> {
                 musicVideoProviderState = Preferences.musicVideoProvider
             }
@@ -765,6 +773,7 @@ class NowPlayingPlayerFragment : Fragment(),
         enableMusicVideoState = Preferences.enableMusicVideo
         enableSongTriviaState = Preferences.enableSongTrivia
         showTriviaButtonState = Preferences.showTriviaButton
+        alwaysShowQueueLargeScreenState = Preferences.alwaysShowQueueLargeScreen
         showMusicVideoState = Preferences.showMusicVideo
         musicVideoProviderState = Preferences.musicVideoProvider
     }
@@ -959,6 +968,13 @@ class NowPlayingPlayerFragment : Fragment(),
         }
 
         val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+        menu.findItem(R.id.action_queue_settings)?.apply {
+            isVisible = hasSideQueue
+        }
+        menu.findItem(R.id.action_always_show_queue)?.apply {
+            isVisible = hasSideQueue
+            isChecked = Preferences.alwaysShowQueueLargeScreen
+        }
         menu.findItem(R.id.action_queue_position)?.apply {
             isVisible = hasSideQueue
             val selectedItemId = when (Preferences.sideQueuePosition) {
@@ -992,6 +1008,7 @@ class NowPlayingPlayerFragment : Fragment(),
             menu.removeItem(R.id.action_skip_to_first_vocal)
             menu.removeItem(R.id.action_lyrics_over_album_art)
             menu.removeItem(R.id.action_show_trivia_button)
+            menu.removeItem(R.id.action_queue_settings)
             menu.removeItem(R.id.action_queue_position)
             menu.removeItem(R.id.action_ab_loop)
             menu.removeItem(R.id.action_tag_editor)
@@ -1129,6 +1146,15 @@ class NowPlayingPlayerFragment : Fragment(),
                 val newValue = !Preferences.showTriviaButton
                 Preferences.showTriviaButton = newValue
                 menuItem.isChecked = newValue
+                true
+            }
+
+            R.id.action_always_show_queue -> {
+                view?.performHapticFeedback()
+                val newValue = !Preferences.alwaysShowQueueLargeScreen
+                Preferences.alwaysShowQueueLargeScreen = newValue
+                menuItem.isChecked = newValue
+                (activity as? AbsSlidingMusicPanelActivity)?.updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
                 true
             }
 

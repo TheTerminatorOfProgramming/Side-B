@@ -167,6 +167,7 @@ data class PlayerUiState(
     val alwaysShowLyrics: Boolean,
     val isCasting: Boolean,
     val hasSideQueue: Boolean,
+    val hideQueueButton: Boolean = false,
     val isExperimentalEnabled: Boolean = false,
     val isLimitedExperience: Boolean = false,
     val isMusicVideoEnabled: Boolean = isExperimentalEnabled,

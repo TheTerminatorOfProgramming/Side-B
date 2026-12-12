@@ -489,18 +489,22 @@ private fun DockControlTray(
                     )
                 }
 
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PlayerNextSongPill(
-                        label = state.nextSongLabel,
-                        containerColor = trayContentColor.copy(alpha = 0.14f),
-                        contentColor = trayContentColor,
-                        enableMarquee = marquee,
-                        onClick = actions.onOpenQueue,
-                        effectBaseColor = trayPillBase
-                    )
+                if (!state.hideQueueButton) {
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PlayerNextSongPill(
+                            label = state.nextSongLabel,
+                            containerColor = trayContentColor.copy(alpha = 0.14f),
+                            contentColor = trayContentColor,
+                            enableMarquee = marquee,
+                            onClick = actions.onOpenQueue,
+                            effectBaseColor = trayPillBase
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
 
                 IconButton(

@@ -119,6 +119,7 @@ import androidx.constraintlayout.widget.ConstraintSet
 import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
 import com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
+import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
@@ -134,6 +135,7 @@ import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
 import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
 import com.ttop.audiodeck.util.SIDE_QUEUE_POSITION
+import com.ttop.audiodeck.util.SHOW_SIDE_QUEUE
 import com.ttop.audiodeck.util.UI_EFFECT
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_FOLDER_ART
@@ -526,12 +528,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
     }
 
-    private fun updateSideQueueVisibility(hasQueue: Boolean) {
+    fun updateSideQueueVisibility(hasQueue: Boolean = playerViewModel.queue.isNotEmpty()) {
         val container = binding.playerAndQueueContainer ?: return
         val sideQueue = binding.sideQueueContainer ?: return
         val divider = binding.sideQueueDivider
 
-        val show = Preferences.showSideQueue && hasQueue
+        val show = Preferences.alwaysShowQueueLargeScreen || (Preferences.showSideQueue && hasQueue)
         val position = Preferences.sideQueuePosition
         sideQueuePositionState = position
 
@@ -989,6 +991,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             UNIFIED_NPS,
             SIDE_QUEUE_ON_LEFT,
             SIDE_QUEUE_POSITION,
+            SHOW_SIDE_QUEUE,
+            ALWAYS_SHOW_QUEUE_LARGE_SCREEN,
             ROUND_ALBUM_COVER -> {
                 binding.root.post {
                     if (!isFinishing && !isDestroyed) {

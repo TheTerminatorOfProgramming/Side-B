@@ -349,6 +349,10 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(SHOW_SIDE_QUEUE, true)
         set(value) = preferences.edit { putBoolean(SHOW_SIDE_QUEUE, value) }
 
+    var alwaysShowQueueLargeScreen: Boolean
+        get() = preferences.getBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, false)
+        set(value) = preferences.edit { putBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, value) }
+
     var sideQueuePosition: SideQueuePosition
         get() {
             return preferences.nullString(SIDE_QUEUE_POSITION)?.toEnum<SideQueuePosition>()
@@ -954,6 +958,7 @@ const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
 const val ROUND_ALBUM_COVER = "round_album_cover"
 const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
 const val BOTTOM_BUTTONS_ON_TOP = "bottom_buttons_on_top"
+const val ALWAYS_SHOW_QUEUE_LARGE_SCREEN = "always_show_queue_large_screen"
 const val DISCOGS_API_ENABLED = "discogs_api_enabled"
 const val DISCOGS_API_KEY = "discogs_api_key"
 const val SPLIT_MULTI_ARTISTS = "split_multi_artists"

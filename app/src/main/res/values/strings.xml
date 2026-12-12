@@ -455,6 +455,9 @@
     <string name="navigation_rail_gravity_summary">Align navigation rail menu items to the top</string>
     <string name="bottom_buttons_on_top_title">Move Bottom Buttons to Top</string>
     <string name="bottom_buttons_on_top_summary">Position detail screen navigation and menu buttons at the top</string>
+    <string name="menu_queue_settings">Queue Settings</string>
+    <string name="action_always_show_queue">Always Show Queue</string>
+    <string name="always_show_queue_summary">Always display the playing queue on tablets, foldables, and landscape screens</string>
     <string name="search_discogs">Search Discogs</string>
     <string name="enable_discogs_api_title">Enable Discogs API</string>
     <string name="enable_discogs_api_summary">Search releases and auto-fill tags using your Discogs personal access token</string>

@@ -486,44 +486,46 @@ private fun FadeBottomDeck(
                 }
             }
 
-            UiEffectSurface(
-                shape = CircleShape,
-                baseColor = capsuleBase,
-                accentColor = contentColor,
-                defaultBorder = capsuleBorder,
-                cornerRadiusHintDp = bottomBarHeight / 2f,
-                onClick = {
-                    view.performHapticFeedback()
-                    actions.onOpenQueue()
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(bottomBarHeight)
-            ) {
-                Row(
+            if (!state.hideQueueButton) {
+                UiEffectSurface(
+                    shape = CircleShape,
+                    baseColor = capsuleBase,
+                    accentColor = contentColor,
+                    defaultBorder = capsuleBorder,
+                    cornerRadiusHintDp = bottomBarHeight / 2f,
+                    onClick = {
+                        view.performHapticFeedback()
+                        actions.onOpenQueue()
+                    },
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
+                        .weight(1f)
+                        .height(bottomBarHeight)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_queue_music_24dp),
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(if (compact) 17.dp else 19.dp)
-                    )
-                    Text(
-                        text = state.nextSongLabel,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = if (compact) 12.sp else 13.sp
-                        ),
-                        fontWeight = FontWeight.Medium,
-                        color = contentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (marquee) Modifier.basicMarquee() else Modifier
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_queue_music_24dp),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(if (compact) 17.dp else 19.dp)
+                        )
+                        Text(
+                            text = state.nextSongLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = if (compact) 12.sp else 13.sp
+                            ),
+                            fontWeight = FontWeight.Medium,
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = if (marquee) Modifier.basicMarquee() else Modifier
+                        )
+                    }
                 }
             }
 

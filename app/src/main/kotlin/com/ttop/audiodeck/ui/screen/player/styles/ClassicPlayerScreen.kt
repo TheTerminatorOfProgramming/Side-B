@@ -286,16 +286,18 @@ private fun ClassicControlsColumn(
                 .padding(horizontal = 12.dp)
         )
 
-        Spacer(Modifier.height(spacing))
+        if (!state.hideQueueButton) {
+            Spacer(Modifier.height(spacing))
 
-        PlayerNextSongPill(
-            label = state.nextSongLabel,
-            containerColor = pillBg,
-            contentColor = pillFg,
-            enableMarquee = marquee,
-            onClick = actions.onOpenQueue,
-            useBackdrop = true
-        )
+            PlayerNextSongPill(
+                label = state.nextSongLabel,
+                containerColor = pillBg,
+                contentColor = pillFg,
+                enableMarquee = marquee,
+                onClick = actions.onOpenQueue,
+                useBackdrop = true
+            )
+        }
 
         if (state.isExtraInfoEnabled && !state.extraInfo.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))

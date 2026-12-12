@@ -46,6 +46,7 @@ import com.ttop.audiodeck.util.CROSSFADE_DURATION
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
+import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.DISCOGS_API_ENABLED
 import com.ttop.audiodeck.util.DISCOGS_API_KEY
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
@@ -247,6 +248,7 @@ data class SettingsSnapshot(
     val bottomSheetCornerRadiusFoldable: Int,
     val openPlayerOnLaunch: Boolean,
     val unifiedNps: Boolean,
+    val alwaysShowQueueLargeScreen: Boolean = false,
     val enableScrollingText: Boolean,
     val displayExtraInfo: Boolean,
     val enablePauseFade: Boolean,
@@ -362,6 +364,7 @@ fun readSettingsSnapshot(
         bottomSheetCornerRadiusFoldable = preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0),
         openPlayerOnLaunch = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false),
         unifiedNps = preferences.getBoolean(UNIFIED_NPS, false),
+        alwaysShowQueueLargeScreen = preferences.getBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, false),
         enableScrollingText = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false),
         displayExtraInfo = preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO),
         enablePauseFade = preferences.getBoolean(ENABLE_PAUSE_FADE, BuildConfig.ENABLE_PAUSE_FADE),
@@ -684,6 +687,15 @@ fun buildSettingsCategories(
                                     )
                                 )
                             }
+                            add(
+                                SettingsItem.Switch(
+                                    key = ALWAYS_SHOW_QUEUE_LARGE_SCREEN,
+                                    iconRes = R.drawable.ic_queue_music_24dp,
+                                    title = context.getString(R.string.action_always_show_queue),
+                                    summary = context.getString(R.string.always_show_queue_summary),
+                                    checked = snapshot.alwaysShowQueueLargeScreen
+                                )
+                            )
                             add(
                                 SettingsItem.Switch(
                                     key = ENABLE_SCROLLING_TEXT,

@@ -324,15 +324,17 @@ fun CardPlayerScreen(
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                if (!state.hideQueueButton) {
+                    Spacer(Modifier.height(10.dp))
 
-                PlayerNextSongPill(
-                    label = state.nextSongLabel,
-                    containerColor = primaryColor,
-                    contentColor = surfaceColor,
-                    enableMarquee = marquee,
-                    onClick = actions.onOpenQueue
-                )
+                    PlayerNextSongPill(
+                        label = state.nextSongLabel,
+                        containerColor = primaryColor,
+                        contentColor = surfaceColor,
+                        enableMarquee = marquee,
+                        onClick = actions.onOpenQueue
+                    )
+                }
                 }
             }
             }
