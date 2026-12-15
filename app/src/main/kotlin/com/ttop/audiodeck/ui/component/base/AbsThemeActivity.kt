@@ -67,12 +67,22 @@ abstract class AbsThemeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         updateTheme()
-        enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT))
+        val initialSurfaceLight = surfaceColor().isColorLight
+        val systemBarStyle = if (initialSurfaceLight) {
+            SystemBarStyle.light(TRANSPARENT, TRANSPARENT)
+        } else {
+            SystemBarStyle.dark(TRANSPARENT)
+        }
+        enableEdgeToEdge(
+            statusBarStyle = systemBarStyle,
+            navigationBarStyle = systemBarStyle
+        )
         super.onCreate(savedInstanceState)
         windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
         window.isNavigationBarContrastEnforced = false
         window.decorView.isForceDarkAllowed = false
         ViewGroupCompat.installCompatInsetsDispatch(window.decorView)
+        applyAppThemeSystemBars()
         installPendingThemeFadeOverlay()
     }
 
@@ -296,12 +306,29 @@ abstract class AbsThemeActivity : AppCompatActivity() {
         }
     }
 
+    protected open fun shouldApplyAppThemeToSystemBars(): Boolean = true
+
+    fun applyAppThemeSystemBars(surfaceColorInt: Int = surfaceColor()) {
+        if (!shouldApplyAppThemeToSystemBars()) return
+        val isLight = surfaceColorInt.isColorLight
+        setLightStatusBar(isLight)
+        setLightNavigationBar(isLight)
+    }
+
     fun setLightStatusBar(lightStatusBar: Boolean = surfaceColor().isColorLight) {
-        windowInsetsController?.isAppearanceLightStatusBars = lightStatusBar
+        val controller = windowInsetsController
+            ?: WindowCompat.getInsetsController(window, window.decorView).also {
+                windowInsetsController = it
+            }
+        controller.isAppearanceLightStatusBars = lightStatusBar
     }
 
     fun setLightNavigationBar(lightNavigationBar: Boolean = surfaceColor().isColorLight) {
-        windowInsetsController?.isAppearanceLightNavigationBars = lightNavigationBar
+        val controller = windowInsetsController
+            ?: WindowCompat.getInsetsController(window, window.decorView).also {
+                windowInsetsController = it
+            }
+        controller.isAppearanceLightNavigationBars = lightNavigationBar
     }
 
     override fun onDestroy() {

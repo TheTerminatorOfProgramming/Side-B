@@ -17,6 +17,8 @@
 
 package com.ttop.audiodeck.ui.screen.player.styles
 
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,31 +32,42 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
+import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActionCircleButton
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
-import com.ttop.audiodeck.ui.component.compose.player.PlayerNextSongPill
 import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerTransportRow
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
@@ -63,10 +76,12 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
+import com.ttop.audiodeck.ui.theme.LocalUiEffect
 
 /**
- * Balanced classic AudioDeck player with framed artwork, centered playback controls, and circular
- * Favorite and Menu buttons below the controls. Adapts cleanly to portrait and landscape/tablet layouts.
+ * Balanced classic AudioDeck player with framed artwork, centered playback controls, and a full
+ * bottom action bar pairing Favorite and Menu buttons with the Up Next / Queue capsule (or quick
+ * actions when the side queue is pinned). Adapts cleanly to portrait and landscape/tablet layouts.
  */
 @Composable
 fun ClassicPlayerScreen(
@@ -146,7 +161,7 @@ fun ClassicPlayerScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -161,7 +176,7 @@ fun ClassicPlayerScreen(
                             actions = actions,
                             lyricsViewModel = lyricsViewModel,
                             artworkShape = artworkShape,
-                            artworkPadding = 12.dp,
+                            artworkPadding = 6.dp,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -172,8 +187,6 @@ fun ClassicPlayerScreen(
                         headingColor = headingColor,
                         buttonBg = buttonBg,
                         buttonFg = buttonFg,
-                        pillBg = pillBg,
-                        pillFg = pillFg,
                         compact = true,
                         modifier = Modifier
                             .weight(1f)
@@ -192,7 +205,7 @@ fun ClassicPlayerScreen(
                         actions = actions,
                         lyricsViewModel = lyricsViewModel,
                         artworkShape = artworkShape,
-                        artworkPadding = 16.dp,
+                        artworkPadding = 8.dp,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -203,8 +216,6 @@ fun ClassicPlayerScreen(
                     headingColor = headingColor,
                     buttonBg = buttonBg,
                     buttonFg = buttonFg,
-                    pillBg = pillBg,
-                    pillFg = pillFg,
                     compact = false,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -213,17 +224,19 @@ fun ClassicPlayerScreen(
             }
 
             ClassicActionButtonsRow(
-                isFavorite = state.isFavorite,
+                state = state,
                 buttonContainerColor = buttonBg,
                 buttonContentColor = buttonFg,
+                pillContainerColor = pillBg,
+                pillContentColor = pillFg,
                 actions = actions,
                 compact = isLandscapePhone,
                 menuOnly = isMusicVideoActive,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = 22.dp,
-                        end = 22.dp,
+                        start = 20.dp,
+                        end = 20.dp,
                         top = 4.dp,
                         bottom = if (isLandscapePhone) 8.dp else 12.dp
                     )
@@ -240,16 +253,14 @@ private fun ClassicControlsColumn(
     headingColor: Color,
     buttonBg: Color,
     buttonFg: Color,
-    pillBg: Color,
-    pillFg: Color,
     compact: Boolean,
     modifier: Modifier = Modifier
 ) {
     val marquee = state.enableScrollingText && state.isPanelExpanded
-    val spacing = if (compact) 8.dp else 12.dp
+    val spacing = if (compact) 8.dp else 10.dp
 
     Column(
-        modifier = modifier.padding(top = 4.dp, bottom = if (compact) 4.dp else 12.dp),
+        modifier = modifier.padding(top = 2.dp, bottom = if (compact) 4.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -258,7 +269,7 @@ private fun ClassicControlsColumn(
             onSeekTo = actions.onSeekTo,
             accentColor = state.colorScheme.primary,
             timeColor = headingColor,
-            waveformHeight = if (compact) 44.dp else 54.dp
+            waveformHeight = if (compact) 44.dp else 52.dp
         )
 
         Spacer(Modifier.height(spacing))
@@ -286,19 +297,6 @@ private fun ClassicControlsColumn(
                 .padding(horizontal = 12.dp)
         )
 
-        if (!state.hideQueueButton) {
-            Spacer(Modifier.height(spacing))
-
-            PlayerNextSongPill(
-                label = state.nextSongLabel,
-                containerColor = pillBg,
-                contentColor = pillFg,
-                enableMarquee = marquee,
-                onClick = actions.onOpenQueue,
-                useBackdrop = true
-            )
-        }
-
         if (state.isExtraInfoEnabled && !state.extraInfo.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))
             PlayerExtraInfoText(
@@ -313,7 +311,7 @@ private fun ClassicControlsColumn(
             )
         }
 
-        Spacer(Modifier.height(if (compact) 10.dp else 18.dp))
+        Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
 
         PlayerTransportRow(
             state = state,
@@ -330,31 +328,39 @@ private fun ClassicControlsColumn(
 
 @Composable
 private fun ClassicActionButtonsRow(
-    isFavorite: Boolean,
+    state: PlayerUiState,
     buttonContainerColor: Color,
     buttonContentColor: Color,
+    pillContainerColor: Color,
+    pillContentColor: Color,
     actions: PlayerActions,
     compact: Boolean,
-    menuOnly: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    menuOnly: Boolean = false
 ) {
     val buttonSize = if (compact) 40.dp else 46.dp
     val iconSize = if (compact) 20.dp else 22.dp
+    val marquee = state.enableScrollingText && state.isPanelExpanded
+    val showQueueCapsule = !menuOnly && !state.hideQueueButton
 
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (menuOnly) Arrangement.End else Arrangement.SpaceBetween
+        horizontalArrangement = when {
+            menuOnly -> Arrangement.End
+            showQueueCapsule -> Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
+            else -> Arrangement.SpaceBetween
+        }
     ) {
         if (!menuOnly) {
             PlayerActionCircleButton(
-                iconRes = if (isFavorite) {
+                iconRes = if (state.isFavorite) {
                     R.drawable.ic_favorite_24dp
                 } else {
                     R.drawable.ic_favorite_outline_24dp
                 },
                 contentDescription = stringResource(
-                    if (isFavorite) {
+                    if (state.isFavorite) {
                         R.string.action_remove_from_favorites
                     } else {
                         R.string.action_add_to_favorites
@@ -367,6 +373,42 @@ private fun ClassicActionButtonsRow(
                 iconSize = iconSize,
                 useBackdrop = true
             )
+
+            if (showQueueCapsule) {
+                ClassicQueueCapsule(
+                    label = state.nextSongLabel,
+                    containerColor = pillContainerColor,
+                    contentColor = pillContentColor,
+                    enableMarquee = marquee,
+                    compact = compact,
+                    onClick = actions.onOpenQueue,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(buttonSize)
+                )
+            } else {
+                PlayerActionCircleButton(
+                    iconRes = R.drawable.ic_lyrics_outline_24dp,
+                    contentDescription = stringResource(R.string.action_show_lyrics),
+                    containerColor = buttonContainerColor,
+                    contentColor = buttonContentColor,
+                    onClick = actions.onToggleLyrics,
+                    buttonSize = buttonSize,
+                    iconSize = iconSize,
+                    useBackdrop = true
+                )
+
+                PlayerActionCircleButton(
+                    iconRes = R.drawable.ic_volume_up_24dp,
+                    contentDescription = stringResource(R.string.sound_settings),
+                    containerColor = buttonContainerColor,
+                    contentColor = buttonContentColor,
+                    onClick = { actions.onQuickAction(NowPlayingAction.SoundSettings) },
+                    buttonSize = buttonSize,
+                    iconSize = iconSize,
+                    useBackdrop = true
+                )
+            }
         }
 
         PlayerActionCircleButton(
@@ -379,5 +421,78 @@ private fun ClassicActionButtonsRow(
             iconSize = iconSize,
             useBackdrop = true
         )
+    }
+}
+
+@Composable
+private fun ClassicQueueCapsule(
+    label: String,
+    containerColor: Color,
+    contentColor: Color,
+    enableMarquee: Boolean,
+    compact: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val view = LocalView.current
+    val uiEffect = LocalUiEffect.current
+    val capsuleContent: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_queue_music_24dp),
+                contentDescription = stringResource(R.string.playing_queue_label),
+                tint = contentColor,
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = if (compact) 12.sp else 13.sp
+                ),
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = !enableMarquee,
+                overflow = if (enableMarquee) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = if (enableMarquee) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
+            )
+        }
+    }
+
+    if (!uiEffect.isEnabled) {
+        Surface(
+            shape = CircleShape,
+            color = containerColor,
+            modifier = modifier
+                .clip(CircleShape)
+                .clickable {
+                    view.performHapticFeedback()
+                    onClick()
+                }
+        ) {
+            capsuleContent()
+        }
+    } else {
+        UiEffectSurface(
+            shape = CircleShape,
+            baseColor = containerColor,
+            accentColor = containerColor,
+            cornerRadiusHintDp = if (compact) 20.dp else 23.dp,
+            useBackdrop = true,
+            isAccentFilled = true,
+            onClick = {
+                view.performHapticFeedback()
+                onClick()
+            },
+            modifier = modifier
+        ) {
+            capsuleContent()
+        }
     }
 }

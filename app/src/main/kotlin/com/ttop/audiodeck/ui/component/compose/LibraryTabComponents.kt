@@ -18,6 +18,8 @@
 package com.ttop.audiodeck.ui.component.compose
 
 import android.util.LruCache
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -38,6 +40,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -66,6 +69,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -96,6 +100,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -249,9 +254,19 @@ internal fun resolveIsGridMode(
     isMasterDetailActive: Boolean,
     forceListMode: Boolean = false
 ): Boolean {
-    if (forceListMode) return false
+    if (forceListMode || effectiveGridSize <= 1) return false
     return effectiveGridSize > maxGridSizeForList || isMasterDetailActive
 }
+
+internal fun shouldPlaceIndexBarAtScreenEnd(
+    isTablet: Boolean,
+    isMasterDetailActive: Boolean
+): Boolean = isTablet && isMasterDetailActive
+
+internal fun shouldShowMasterDetailEmptyState(
+    selectedDetailKey: String?,
+    hasAttachedDetailView: Boolean
+): Boolean = selectedDetailKey == null || !hasAttachedDetailView
 
 internal fun resolveLibraryItemStyle(
     isGridMode: Boolean,
@@ -268,9 +283,25 @@ internal fun resolveLibraryItemStyle(
     !isGridMode -> LibraryItemStyle.ListRow
     isPlaylistGrid -> LibraryItemStyle.PlaylistGrid
     else -> when (viewType) {
+        GridViewType.List -> LibraryItemStyle.ListRow
         GridViewType.Normal -> LibraryItemStyle.GridNormal
         GridViewType.Card -> LibraryItemStyle.GridCard
         GridViewType.ColoredCard -> LibraryItemStyle.GridColoredCard
+    }
+}
+
+internal fun resolveEffectiveListColumns(
+    gridColumns: Int,
+    itemStyle: LibraryItemStyle,
+    maxGridSizeForList: Int,
+    isMasterDetailActive: Boolean
+): Int {
+    val safeColumns = gridColumns.coerceAtLeast(1)
+    if (itemStyle != LibraryItemStyle.ListRow) return safeColumns
+    return if (isMasterDetailActive) {
+        1
+    } else {
+        safeColumns.coerceAtMost(maxGridSizeForList.coerceAtLeast(1))
     }
 }
 
@@ -333,6 +364,22 @@ fun LibraryTabScaffold(
         computeAlphabetIndexItems(sectionLabels, isYearIndexBar)
     }
     val showIndexBar = hasObservedData && itemCount > 0 && indexItems.size > 1
+    val placeIndexBarAtScreenEnd = shouldPlaceIndexBarAtScreenEnd(
+        isTablet = isTablet,
+        isMasterDetailActive = isMasterDetailActive
+    )
+    val onIndexSelected: (String, Int) -> Unit = { section, _ ->
+        val targetIndex = findFirstIndexForSection(
+            rawLabels = sectionLabels,
+            targetSection = section,
+            isYearIndexBar = isYearIndexBar
+        )
+        if (targetIndex >= 0) {
+            coroutineScope.launch {
+                gridState.scrollToItem(targetIndex)
+            }
+        }
+    }
 
     val selectedIndexLabel by remember(sectionLabels, isYearIndexBar) {
         derivedStateOf {
@@ -358,6 +405,7 @@ fun LibraryTabScaffold(
         itemStyle == LibraryItemStyle.PlaylistGrid
 
     val outerPadding = if (isGridStyle) 4.dp else 0.dp
+    val totalBottomClearance = navBarBottomDp + listBottomMargin
     val backdropState = rememberUiEffectBackdropState()
 
     Row(
@@ -367,8 +415,7 @@ fun LibraryTabScaffold(
             .padding(
                 start = leftPaddingDp,
                 end = rightPaddingDp,
-                top = statusBarTopDp,
-                bottom = navBarBottomDp
+                top = statusBarTopDp
             )
     ) {
         CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
@@ -391,8 +438,7 @@ fun LibraryTabScaffold(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
-                        .padding(bottom = listBottomMargin),
+                        .fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -400,14 +446,27 @@ fun LibraryTabScaffold(
                             .weight(1f)
                             .fillMaxHeight()
                     ) {
+                        val gridStartPadding = if (isTablet) {
+                            when (itemStyle) {
+                                LibraryItemStyle.GridNormal,
+                                LibraryItemStyle.GridCard,
+                                LibraryItemStyle.GridColoredCard,
+                                LibraryItemStyle.PlaylistGrid -> 12.dp
+                                LibraryItemStyle.ListRow -> 7.dp
+                                LibraryItemStyle.FolderMasterDetailRow -> 8.dp
+                                LibraryItemStyle.FolderRow -> 0.dp
+                            }
+                        } else {
+                            outerPadding
+                        }
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(gridColumns.coerceAtLeast(1)),
                             state = gridState,
                             contentPadding = PaddingValues(
-                                start = outerPadding,
+                                start = gridStartPadding,
                                 end = outerPadding,
                                 top = outerPadding,
-                                bottom = outerPadding + if (selectedCount > 0) listBottomMargin + 88.dp else 72.dp
+                                bottom = outerPadding + totalBottomClearance + if (selectedCount > 0) 88.dp else 72.dp
                             ),
                             modifier = Modifier.fillMaxSize(),
                             content = content
@@ -422,32 +481,26 @@ fun LibraryTabScaffold(
                                 modifier = Modifier
                                     .align(Alignment.Center)
                                     .padding(horizontal = 20.dp)
+                                    .padding(bottom = totalBottomClearance)
                             )
                         }
                     }
 
-                    if (showIndexBar) {
+                    if (showIndexBar && !placeIndexBarAtScreenEnd) {
                         ComposeAlphabetIndexBar(
                             items = indexItems,
                             selectedLabel = selectedIndexLabel,
                             isTablet = isTablet,
                             primaryColor = primaryColor,
-                            onIndexSelected = { section, _ ->
-                                val targetIndex = findFirstIndexForSection(
-                                    rawLabels = sectionLabels,
-                                    targetSection = section,
-                                    isYearIndexBar = isYearIndexBar
-                                )
-                                if (targetIndex >= 0) {
-                                    coroutineScope.launch {
-                                        gridState.scrollToItem(targetIndex)
-                                    }
-                                }
-                            },
+                            onIndexSelected = onIndexSelected,
                             modifier = Modifier
-                                .padding(end = if (isTablet) 4.dp else 5.dp)
+                                .padding(
+                                    top = 8.dp,
+                                    end = if (isTablet) 4.dp else 5.dp,
+                                    bottom = totalBottomClearance + 80.dp
+                                )
                                 .width(40.dp)
-                                .heightIn(max = if (isTablet) 550.dp else 500.dp)
+                                .fillMaxHeight()
                         )
                     }
                 }
@@ -459,7 +512,7 @@ fun LibraryTabScaffold(
                 allSelected = allSelected,
                 surfaceColor = surfaceColor,
                 primaryColor = primaryColor,
-                bottomClearance = listBottomMargin,
+                bottomClearance = totalBottomClearance,
                 onNavigateUp = {},
                 onClearSelection = onClearSelection,
                 onToggleSelectAll = onToggleSelectAll,
@@ -478,31 +531,51 @@ fun LibraryTabScaffold(
                     .background(primaryColor.copy(alpha = 0.5f))
             )
 
+            var hasAttachedDetailView by remember { mutableStateOf(false) }
+            val emptyDetailText = masterDetailEmptyText.ifBlank {
+                stringResource(R.string.master_detail_select_item)
+            }
+
             Box(
                 modifier = Modifier
                     .weight(0.55f)
                     .fillMaxHeight()
-                    .padding(bottom = listBottomMargin)
             ) {
                 AndroidView(
                     factory = { ctx ->
                         FragmentContainerView(ctx).apply {
                             id = R.id.detail_fragment_container
+                            setOnHierarchyChangeListener(
+                                object : ViewGroup.OnHierarchyChangeListener {
+                                    override fun onChildViewAdded(parent: View?, child: View?) {
+                                        hasAttachedDetailView = childCount > 0
+                                    }
+
+                                    override fun onChildViewRemoved(parent: View?, child: View?) {
+                                        hasAttachedDetailView = childCount > 0
+                                    }
+                                }
+                            )
+                            hasAttachedDetailView = childCount > 0
                             onDetailContainerAttached(this)
                         }
+                    },
+                    update = { container ->
+                        hasAttachedDetailView = container.childCount > 0
                     },
                     modifier = Modifier.fillMaxSize()
                 )
 
-                if (selectedDetailKey == null && masterDetailEmptyText.isNotEmpty()) {
+                if (shouldShowMasterDetailEmptyState(selectedDetailKey, hasAttachedDetailView)) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
+                            .padding(24.dp)
+                            .padding(bottom = totalBottomClearance),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = masterDetailEmptyText,
+                            text = emptyDetailText,
                             style = MaterialTheme.typography.titleMedium,
                             color = primaryColor.copy(alpha = 0.65f),
                             textAlign = TextAlign.Center
@@ -510,6 +583,24 @@ fun LibraryTabScaffold(
                     }
                 }
             }
+        }
+
+        if (showIndexBar && placeIndexBarAtScreenEnd) {
+            ComposeAlphabetIndexBar(
+                items = indexItems,
+                selectedLabel = selectedIndexLabel,
+                isTablet = isTablet,
+                primaryColor = primaryColor,
+                onIndexSelected = onIndexSelected,
+                modifier = Modifier
+                    .padding(
+                        top = 8.dp,
+                        end = 4.dp,
+                        bottom = totalBottomClearance + 8.dp
+                    )
+                    .width(40.dp)
+                    .fillMaxHeight()
+            )
         }
     }
 }
@@ -575,6 +666,33 @@ private fun LibrarySelectionTopBar(
     }
 }
 
+internal data class AlphabetIndexBarMetrics(
+    val barHeightDp: Float,
+    val normalFontDp: Float,
+    val selectedFontDp: Float,
+)
+
+internal fun computeAlphabetIndexBarMetrics(
+    availableHeightDp: Float,
+    itemCount: Int,
+    isTablet: Boolean,
+): AlphabetIndexBarMetrics {
+    val safeCount = itemCount.coerceAtLeast(1)
+    val safeAvailable = availableHeightDp.coerceAtLeast(1f)
+    val preferredSlotDp = if (isTablet) 24f else 20f
+    val barHeightDp = minOf(safeAvailable, safeCount * preferredSlotDp).coerceAtLeast(1f)
+    val slotHeightDp = (barHeightDp / safeCount).coerceAtLeast(1f)
+    val maxNormalDp = if (isTablet) 18f else 14f
+    val maxSelectedDp = if (isTablet) 22f else 18f
+    val normalFontDp = minOf(maxNormalDp, slotHeightDp * 0.78f).coerceAtLeast(7f)
+    val selectedFontDp = minOf(maxSelectedDp, slotHeightDp * 0.94f).coerceAtLeast(normalFontDp)
+    return AlphabetIndexBarMetrics(
+        barHeightDp = barHeightDp,
+        normalFontDp = normalFontDp,
+        selectedFontDp = selectedFontDp,
+    )
+}
+
 @Composable
 fun ComposeAlphabetIndexBar(
     items: List<String>,
@@ -588,10 +706,12 @@ fun ComposeAlphabetIndexBar(
     if (items.isEmpty()) return
 
     val context = LocalContext.current
+    val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val inactiveColor = Color(context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight))
-    val normalSize = if (isTablet) 20f else 15f
-    val selectedSize = if (isTablet) 25f else 20f
+    val baseTextStyle = LocalTextStyle.current.copy(
+        platformStyle = PlatformTextStyle(includeFontPadding = false)
+    )
 
     var draggedIndex by remember { mutableStateOf(-1) }
     val currentOnIndexSelected by rememberUpdatedState(onIndexSelected)
@@ -603,58 +723,78 @@ fun ComposeAlphabetIndexBar(
         items.indexOf(selectedLabel)
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .pointerInput(items) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val heightPx = size.height.toFloat().coerceAtLeast(1f)
-                    val singleHeight = heightPx / items.size
-
-                    fun dispatchForY(y: Float) {
-                        val idx = (y / singleHeight).toInt().coerceIn(0, items.lastIndex)
-                        if (draggedIndex != idx) {
-                            draggedIndex = idx
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            currentOnIndexSelected(items[idx], idx)
-                        }
-                    }
-
-                    currentOnTouchChange(true)
-                    dispatchForY(down.position.y)
-
-                    do {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id }
-                            ?: event.changes.firstOrNull()
-                        if (change != null && change.pressed) {
-                            change.consume()
-                            dispatchForY(change.position.y)
-                        }
-                    } while (event.changes.any { it.pressed })
-
-                    draggedIndex = -1
-                    currentOnTouchChange(false)
-                }
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+    BoxWithConstraints(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
     ) {
-        items.forEachIndexed { index, text ->
-            val isSelected = index == activeIndex
-            val baseSp = if (isSelected) selectedSize else normalSize
-            val scaledSp = if (text.length > 2) baseSp * 0.7f else baseSp
-            Text(
-                text = text,
-                color = if (isSelected) primaryColor else inactiveColor,
-                fontSize = scaledSp.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center,
-                lineHeight = scaledSp.sp
-            )
+        val metrics = computeAlphabetIndexBarMetrics(
+            availableHeightDp = maxHeight.value,
+            itemCount = items.size,
+            isTablet = isTablet
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(metrics.barHeightDp.dp)
+                .pointerInput(items) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val heightPx = size.height.toFloat().coerceAtLeast(1f)
+                        val singleHeight = heightPx / items.size
+
+                        fun dispatchForY(y: Float) {
+                            val idx = (y / singleHeight).toInt().coerceIn(0, items.lastIndex)
+                            if (draggedIndex != idx) {
+                                draggedIndex = idx
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                currentOnIndexSelected(items[idx], idx)
+                            }
+                        }
+
+                        currentOnTouchChange(true)
+                        dispatchForY(down.position.y)
+
+                        do {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                                ?: event.changes.firstOrNull()
+                            if (change != null && change.pressed) {
+                                change.consume()
+                                dispatchForY(change.position.y)
+                            }
+                        } while (event.changes.any { it.pressed })
+
+                        draggedIndex = -1
+                        currentOnTouchChange(false)
+                    }
+                },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            items.forEachIndexed { index, text ->
+                val isSelected = index == activeIndex
+                val baseDp = if (isSelected) metrics.selectedFontDp else metrics.normalFontDp
+                val scaledDp = if (text.length > 2) baseDp * 0.7f else baseDp
+                val fontSp = with(density) { scaledDp.dp.toSp() }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = text,
+                        style = baseTextStyle,
+                        color = if (isSelected) primaryColor else inactiveColor,
+                        fontSize = fontSp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                        lineHeight = fontSp
+                    )
+                }
+            }
         }
     }
 }
@@ -935,7 +1075,7 @@ fun LibraryMediaItem(
             val targetBgColor = if (isColored && palette != null) {
                 Color(palette.backgroundColor)
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+                surfaceColor
             }
             val targetTitleColor = if (isColored && palette != null) {
                 Color(palette.primaryTextColor)

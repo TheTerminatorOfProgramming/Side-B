@@ -102,6 +102,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -145,6 +146,7 @@ import com.ttop.audiodeck.util.DISCOGS_API_KEY
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
@@ -1362,7 +1364,9 @@ private fun ConfigurationStepContent(
     val discogsApiEnabled by preferences.observeKeyAsState(DISCOGS_API_ENABLED, false)
     val discogsApiKey by preferences.observeKeyAsState(DISCOGS_API_KEY, "")
     val isDiscogsAuthorized = remember(discogsApiKey) { discogsApiKey.isNotBlank() }
+    val isLargeDevice = LocalResources.current.isTablet
     val bottomButtonsOnTop by preferences.observeKeyAsState(BOTTOM_BUTTONS_ON_TOP, false)
+    val hideNavLabels by preferences.observeKeyAsState(HIDE_NAV_LABELS, false)
     val libraryCategoriesRaw by preferences.observeKeyAsState(LIBRARY_CATEGORIES, "")
     val homeScreenEnabled = remember(libraryCategoriesRaw) { Preferences.isHomeScreenEnabled }
     val initialBackupDirectory = remember(preferences) {
@@ -1516,7 +1520,10 @@ private fun ConfigurationStepContent(
 
         sectionHeader(R.string.library_title)
 
+        val libraryToggleCount = if (isLargeDevice) 2 else 3
+
         item {
+            val shape = ListItemDefaults.segmentedShapes(0, libraryToggleCount).shape
             OnboardPreference(
                 title = stringResource(R.string.onboard_home_screen_title),
                 summary = stringResource(R.string.onboard_home_screen_summary),
@@ -1534,20 +1541,56 @@ private fun ConfigurationStepContent(
 
                     Preferences.isHomeScreenEnabled = newValue
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
+                shapes = ListItemDefaults.segmentedShapes(0, libraryToggleCount).copy(
+                    shape = shape,
+                    selectedShape = shape,
+                    pressedShape = shape,
+                    focusedShape = shape,
+                    hoveredShape = shape,
+                    draggedShape = shape
                 )
             )
+        }
+
+        if (!isLargeDevice) {
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+
+            item {
+                val shape = ListItemDefaults.segmentedShapes(1, libraryToggleCount).shape
+                OnboardPreference(
+                    title = stringResource(R.string.hide_nav_labels_title),
+                    summary = stringResource(R.string.hide_nav_labels_summary),
+                    checked = hideNavLabels,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(HIDE_NAV_LABELS, newValue) }
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(1, libraryToggleCount).copy(
+                        shape = shape,
+                        selectedShape = shape,
+                        pressedShape = shape,
+                        focusedShape = shape,
+                        hoveredShape = shape,
+                        draggedShape = shape
+                    )
+                )
+            }
         }
 
         item { Spacer(modifier = Modifier.height(8.dp)) }
 
         item {
+            val bottomButtonsIndex = libraryToggleCount - 1
+            val shape = ListItemDefaults.segmentedShapes(bottomButtonsIndex, libraryToggleCount).shape
             OnboardPreference(
                 title = stringResource(R.string.bottom_buttons_on_top_title),
                 summary = stringResource(R.string.bottom_buttons_on_top_summary),
@@ -1565,13 +1608,13 @@ private fun ConfigurationStepContent(
 
                     preferences.edit { putBoolean(BOTTOM_BUTTONS_ON_TOP, newValue) }
                 },
-                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
+                shapes = ListItemDefaults.segmentedShapes(bottomButtonsIndex, libraryToggleCount).copy(
+                    shape = shape,
+                    selectedShape = shape,
+                    pressedShape = shape,
+                    focusedShape = shape,
+                    hoveredShape = shape,
+                    draggedShape = shape
                 )
             )
         }

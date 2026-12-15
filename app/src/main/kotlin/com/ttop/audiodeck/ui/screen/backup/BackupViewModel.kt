@@ -74,6 +74,20 @@ class BackupViewModel(
     private val _deleteBackupEvent = Channel<Boolean>(Channel.BUFFERED)
     val deleteBackupEvent = _deleteBackupEvent.receiveAsFlow()
 
+    private val _backupToDelete = MutableStateFlow<BackupFile?>(null)
+    val backupToDelete = _backupToDelete.asStateFlow()
+
+    private val _backupToRestore = MutableStateFlow<BackupFileWithMetadata?>(null)
+    val backupToRestore = _backupToRestore.asStateFlow()
+
+    fun setBackupToDelete(backup: BackupFile?) {
+        _backupToDelete.value = backup
+    }
+
+    fun setBackupToRestore(backup: BackupFileWithMetadata?) {
+        _backupToRestore.value = backup
+    }
+
     private val _backupDirectory = MutableStateFlow(getBackupDirectory())
     val backupDirectory = _backupDirectory.asStateFlow()
 

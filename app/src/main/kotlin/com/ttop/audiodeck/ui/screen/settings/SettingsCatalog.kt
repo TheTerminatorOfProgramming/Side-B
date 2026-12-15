@@ -60,6 +60,7 @@ import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
 import com.ttop.audiodeck.util.HIGHLIGHT_SELECTED_ITEM
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
@@ -73,7 +74,6 @@ import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
-import com.ttop.audiodeck.util.NAVIGATION_RAIL_GRAVITY
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.util.OPEN_PLAYER_ON_LAUNCH
 import com.ttop.audiodeck.util.PLAY_ALL_SONGS_WHEN_SEARCHING
@@ -241,6 +241,7 @@ data class SettingsSnapshot(
     val hideSearchBar: Boolean,
     val highlightSelectedItem: Boolean = true,
     val bottomButtonsOnTop: Boolean = false,
+    val hideNavLabels: Boolean = false,
     val startupPage: String = "",
     val startupPageCategories: List<CategoryInfo.Category> = emptyList(),
     val defaultStartupPage: String = "",
@@ -291,7 +292,6 @@ data class SettingsSnapshot(
     val discogsApiEnabled: Boolean,
     val discogsApiKeyConfigured: Boolean,
     val rotationLock: String,
-    val navigationRailGravity: Boolean,
     val useAppBrowser: Boolean,
     val voiceSearchDefault: Boolean,
     val compactSearchLayout: Boolean,
@@ -356,6 +356,7 @@ fun readSettingsSnapshot(
         hideSearchBar = preferences.getBoolean(HIDE_SEARCH_BAR, false),
         highlightSelectedItem = preferences.getBoolean(HIGHLIGHT_SELECTED_ITEM, true),
         bottomButtonsOnTop = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false),
+        hideNavLabels = preferences.getBoolean(HIDE_NAV_LABELS, false),
         startupPage = Preferences.startupPage,
         startupPageCategories = Preferences.libraryCategories.map { it.category },
         defaultStartupPage = Preferences.libraryCategories.firstOrNull { it.visible }?.category?.name
@@ -414,7 +415,6 @@ fun readSettingsSnapshot(
         discogsApiEnabled = preferences.getBoolean(DISCOGS_API_ENABLED, false),
         discogsApiKeyConfigured = preferences.getString(DISCOGS_API_KEY, "").orEmpty().isNotBlank(),
         rotationLock = preferences.getString(ROTATION_LOCK, "unspecified") ?: "unspecified",
-        navigationRailGravity = Preferences.navigationRailGravity,
         useAppBrowser = preferences.getBoolean(USE_APP_BROWSER, true),
         voiceSearchDefault = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false),
         compactSearchLayout = preferences.getBoolean(COMPACT_SEARCH_LAYOUT, false),
@@ -537,6 +537,17 @@ fun buildSettingsCategories(
                                     summary = context.getString(R.string.library_categories_summary)
                                 )
                             )
+                            if (!snapshot.isTablet) {
+                                add(
+                                    SettingsItem.Switch(
+                                        key = HIDE_NAV_LABELS,
+                                        iconRes = R.drawable.ic_text_fields_24dp,
+                                        title = context.getString(R.string.hide_nav_labels_title),
+                                        summary = context.getString(R.string.hide_nav_labels_summary),
+                                        checked = snapshot.hideNavLabels
+                                    )
+                                )
+                            }
                             val startupPageOptions = snapshot.startupPageCategories.map { category ->
                                 SettingsChoiceOption(
                                     label = context.getString(category.titleRes),
@@ -1214,17 +1225,6 @@ fun buildSettingsCategories(
                                         options = rotationLockOptions
                                     )
                                 )
-                                if (snapshot.isTablet) {
-                                    add(
-                                        SettingsItem.Switch(
-                                            key = NAVIGATION_RAIL_GRAVITY,
-                                            iconRes = R.drawable.ic_view_sidebar_24dp,
-                                            title = context.getString(R.string.navigation_rail_gravity_title),
-                                            summary = context.getString(R.string.navigation_rail_gravity_summary),
-                                            checked = snapshot.navigationRailGravity
-                                        )
-                                    )
-                                }
                                 add(
                                     SettingsItem.Switch(
                                         key = USE_APP_BROWSER,

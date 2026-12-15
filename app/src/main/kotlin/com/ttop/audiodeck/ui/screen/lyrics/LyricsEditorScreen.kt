@@ -48,6 +48,8 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -206,10 +208,10 @@ fun LyricsEditorScreen(
         }
     }
 
-    var showNoConnectionDialog by remember { mutableStateOf(false) }
-    var showManualSearchDialog by remember { mutableStateOf(false) }
-    var showLyricsDownloadDialog by remember { mutableStateOf(false) }
-    var showLyricsSearchDialog by remember { mutableStateOf(false) }
+    var showNoConnectionDialog by rememberSaveable { mutableStateOf(false) }
+    var showManualSearchDialog by rememberSaveable { mutableStateOf(false) }
+    var showLyricsDownloadDialog by rememberSaveable { mutableStateOf(false) }
+    var showLyricsSearchDialog by rememberSaveable { mutableStateOf(false) }
     var downloadedLyricsForSelector by rememberSaveable { mutableStateOf<RawLyrics.Remote?>(null) }
 
     ObserveAsEvent(viewModel.saveEvent) { saveResult ->
@@ -397,7 +399,7 @@ fun LyricsEditorScreen(
     val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
     val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
 
-    var showLyricsMenuBottomSheet by remember { mutableStateOf(false) }
+    var showLyricsMenuBottomSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         containerColor = playerColorScheme.surface
@@ -561,9 +563,14 @@ private fun LyricsEditorMenuBottomSheet(
 ) {
     val context = LocalContext.current
     val bottomCorner = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = Color.Transparent,
         dragHandle = null,
         tonalElevation = 0.dp

@@ -57,10 +57,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -143,11 +146,20 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
                 }
             }
 
+        if (savedInstanceState != null) {
+            showGenreSelector = savedInstanceState.getBoolean(STATE_SHOW_GENRE_SELECTOR, false)
+        }
+
         setContent {
             AudioDeckTheme {
                 TagEditorScreen()
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHOW_GENRE_SELECTOR, showGenreSelector)
     }
 
     @Composable
@@ -158,7 +170,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
         val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
 
-        var showMenuBottomSheet by remember { mutableStateOf(false) }
+        var showMenuBottomSheet by rememberSaveable { mutableStateOf(false) }
 
         Scaffold(
             containerColor = surfaceColor,
@@ -294,9 +306,14 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
     ) {
         val context = LocalContext.current
         val bottomCorner = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+        val sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+        )
 
         ModalBottomSheet(
             onDismissRequest = onDismiss,
+            sheetState = sheetState,
             containerColor = Color.Transparent,
             dragHandle = null,
             tonalElevation = 0.dp
@@ -594,5 +611,6 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
 
     companion object {
         const val EXTRA_TARGET = "extra_target"
+        private const val STATE_SHOW_GENRE_SELECTOR = "state_show_genre_selector"
     }
 }

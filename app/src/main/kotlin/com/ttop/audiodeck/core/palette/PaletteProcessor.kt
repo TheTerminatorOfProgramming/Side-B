@@ -121,12 +121,14 @@ object PaletteProcessor {
             }
 
             val foregroundColors = ensureColors(backgroundColor, foregroundColor)
+            val topEdgeColor = extractTopEdgeColor(workingBitmap, backgroundColor)
 
             PaletteColor(
                 backgroundColor = backgroundColor,
                 primaryColor = vibrantColor,
                 primaryTextColor = foregroundColors.first,
-                secondaryTextColor = foregroundColors.second
+                secondaryTextColor = foregroundColors.second,
+                topEdgeColor = topEdgeColor
             )
         } catch (t: Throwable) {
             Log.e("PaletteProcessor", "Failed to extract palette colors from bitmap", t)
@@ -141,6 +143,32 @@ object PaletteProcessor {
                 copied.recycle()
             }
         }
+    }
+
+    private fun extractTopEdgeColor(bitmap: Bitmap, fallbackColor: Int): Int {
+        val width = bitmap.width
+        val height = bitmap.height
+        val stripHeight = (height * 0.15f).toInt().coerceIn(1, height)
+        val pixels = IntArray(width * stripHeight)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, stripHeight)
+        var rSum = 0L
+        var gSum = 0L
+        var bSum = 0L
+        var count = 0
+        for (pixel in pixels) {
+            if (Color.alpha(pixel) >= 128) {
+                rSum += Color.red(pixel)
+                gSum += Color.green(pixel)
+                bSum += Color.blue(pixel)
+                count++
+            }
+        }
+        if (count == 0) return fallbackColor
+        return Color.rgb(
+            (rSum / count).toInt(),
+            (gSum / count).toInt(),
+            (bSum / count).toInt()
+        )
     }
 
     private fun findBackgroundColorAndFilter(palette: Palette): Pair<Int, FloatArray?> {

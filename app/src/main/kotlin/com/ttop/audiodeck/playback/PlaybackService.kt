@@ -142,6 +142,7 @@ class PlaybackService :
 
     private val libraryProvider = LibraryProvider(repository)
     private val songPlayCountHelper = SongPlayCountHelper()
+    private val playCountDispatcher = IO.limitedParallelism(1)
     private val mediaStoreObserver = MediaStoreObserver(uiHandler) {
         WidgetDataSource.invalidate()
         dispatchPlayQueue(player)
@@ -193,6 +194,7 @@ class PlaybackService :
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
     private var prefetchGainJob: Job? = null
+    private var skipToFirstVocalJob: Job? = null
     private var crossfadeManager: CrossfadeManager? = null
     private var fadeManager: FadeManager? = null
     private var musicVideoWakeLock: PowerManager.WakeLock? = null
@@ -1009,30 +1011,36 @@ class PlaybackService :
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
 
+        skipToFirstVocalJob?.cancel()
         if (Preferences.alwaysSkipToFirstVocal) {
+            val expectedMediaId = mediaItem?.mediaId
             val currentPos = player.currentPosition
-            serviceScope.launch(IO) {
-                val song = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
-                if (song != Song.emptySong) {
-                    val rawLyrics = lyricsRepository.fileLyrics(song)
-                        ?: lyricsRepository.embeddedLyrics(song)
-                        ?: lyricsRepository.storedLyrics(song, true)
+            if (expectedMediaId != null && currentPos < 1000L) {
+                skipToFirstVocalJob = serviceScope.launch(IO) {
+                    val song = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
+                    if (song != Song.emptySong) {
+                        val rawLyrics = lyricsRepository.fileLyrics(song)
+                            ?: lyricsRepository.embeddedLyrics(song)
+                            ?: lyricsRepository.storedLyrics(song, true)
 
-                    if (rawLyrics != null) {
-                        when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
-                            is ParsedLyrics.Synced -> {
-                                val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
-                                    ?: parsed.lyrics.lines.firstOrNull()?.start
-                                if (firstLineStart != null) {
-                                    val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
-                                    if (currentPos < 1000L) {
+                        if (rawLyrics != null) {
+                            when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
+                                is ParsedLyrics.Synced -> {
+                                    val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
+                                        ?: parsed.lyrics.lines.firstOrNull()?.start
+                                    if (firstLineStart != null) {
+                                        val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
                                         withContext(Main) {
-                                            player.seekTo(targetPos)
+                                            if (player.currentMediaItem?.mediaId == expectedMediaId &&
+                                                player.currentPosition < 1000L
+                                            ) {
+                                                player.seekTo(targetPos)
+                                            }
                                         }
                                     }
                                 }
+                                else -> {}
                             }
-                            else -> {}
                         }
                     }
                 }
@@ -1040,22 +1048,22 @@ class PlaybackService :
         }
 
         val isPlaying = player.isPlaying
+        val isCrossfading = crossfadeManager?.isCrossfading == true
         if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
 
-        serviceScope.launch(IO) {
+        serviceScope.launch(playCountDispatcher) {
             val newSong = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
-
-            val previousSong = songPlayCountHelper.song
-            val shouldBumpPlayCount = songPlayCountHelper.shouldBumpPlayCount()
-            songPlayCountHelper.notifySongChanged(newSong, isPlaying)
+            val transition = songPlayCountHelper.transitionTo(newSong, isPlaying)
+            val previousSong = transition.previousSong
+            val shouldBumpPlayCount = transition.shouldBumpPlayCount
 
             if (newSong != Song.emptySong && !newSong.resolvedFromFile) {
                 repository.upsertSongInHistory(newSong)
                 if (NetworkFeature.Lastfm.NowPlaying.isAvailable) {
-                    launch { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
+                    serviceScope.launch(IO) { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
                 }
                 if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable) {
-                    launch { repository.updateNowPlaying(ScrobblingService.ListenBrainz, newSong) }
+                    serviceScope.launch(IO) { repository.updateNowPlaying(ScrobblingService.ListenBrainz, newSong) }
                 }
             }
             if (previousSong != Song.emptySong && !previousSong.resolvedFromFile) {
@@ -1067,12 +1075,12 @@ class PlaybackService :
                         timePlayed = timestampMillis
                     )
                     if (NetworkFeature.Lastfm.Scrobbling.isAvailable) {
-                        launch { repository.scrobble(ScrobblingService.Lastfm, previousSong, timestampSeconds) }
+                        serviceScope.launch(IO) { repository.scrobble(ScrobblingService.Lastfm, previousSong, timestampSeconds) }
                     }
                     if (NetworkFeature.ListenBrainz.Scrobbling.isAvailable) {
-                        launch { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
+                        serviceScope.launch(IO) { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
                     }
-                } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && crossfadeManager?.isCrossfading != true) {
+                } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && !isCrossfading) {
                     repository.insertOrIncrementSkipCount(previousSong)
                 }
             }
@@ -1356,19 +1364,27 @@ class PlaybackService :
     private fun launchMusicFadeOut(durationMs: Long = 1000) {
         cancelSleepTimerFadeOut()
 
+        var wasCancelled = false
         fadeOutAnimator = ValueAnimator.ofFloat(player.volume, 0f).apply {
             duration = durationMs
             addUpdateListener { animation ->
-                player.volume = animation.animatedValue as Float
+                if (!wasCancelled) {
+                    player.volume = animation.animatedValue as Float
+                }
             }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationCancel(animation: Animator) {
-                    restorePlayerVolume()
+                    wasCancelled = true
                 }
 
                 override fun onAnimationEnd(animation: Animator) {
-                    player.pause()
-                    restorePlayerVolume()
+                    if (fadeOutAnimator === animation) {
+                        fadeOutAnimator = null
+                    }
+                    if (!wasCancelled) {
+                        player.pause()
+                        restorePlayerVolume()
+                    }
                 }
             })
         }
@@ -1376,11 +1392,11 @@ class PlaybackService :
     }
 
     private fun cancelSleepTimerFadeOut() {
-        val hadAnimator = fadeOutAnimator != null
-        fadeOutAnimator?.cancel()
+        val animator = fadeOutAnimator ?: return
         fadeOutAnimator = null
+        animator.cancel()
 
-        if (hadAnimator && fadeManager?.isFading != true) {
+        if (fadeManager?.isFading != true) {
             restorePlayerVolume()
         }
     }

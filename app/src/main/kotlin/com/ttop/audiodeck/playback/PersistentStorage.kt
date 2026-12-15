@@ -70,12 +70,16 @@ class PersistentStorage(
      * If restoration is already done, the listener runs immediately.
      */
     fun waitForRestoration(listener: Runnable) {
-        if (restorationState.isRestored) {
-            listener.run()
-        } else {
-            synchronized(lock) {
+        val runImmediately = synchronized(lock) {
+            if (restorationState.isRestored) {
+                true
+            } else {
                 simpleListeners.add(listener)
+                false
             }
+        }
+        if (runImmediately) {
+            listener.run()
         }
     }
 
@@ -84,8 +88,8 @@ class PersistentStorage(
      * Ignored if restoration has already completed.
      */
     fun waitForMediaItems(listener: RestorationListener) {
-        if (!restorationState.isRestored) {
-            synchronized(lock) {
+        synchronized(lock) {
+            if (!restorationState.isRestored) {
                 mediaItemsListeners.add(listener)
             }
         }
@@ -220,7 +224,9 @@ class PersistentStorage(
         } finally {
             // Always mark as restored to unblock future listeners, and release anyone already
             // waiting
-            state.store(RestorationState.Restored)
+            synchronized(lock) {
+                state.store(RestorationState.Restored)
+            }
             withContext(NonCancellable + Dispatchers.Main) { runSimpleListeners() }
         }
     }
@@ -348,16 +354,15 @@ class PersistentStorage(
         shuffleOrder: ShuffleOrder?
     ) {
         withContext(Dispatchers.Main) {
-            // Before the listeners run, otherwise would be dropped by [saveState]
-            state.store(RestorationState.Restored)
-            synchronized(lock) {
-                if (!mediaItemsListeners.contains(callback)) {
-                    callback(items, shuffleOrder)
-                }
-
-                mediaItemsListeners.forEach { it(items, null) }
-                mediaItemsListeners.clear()
+            val listenersToRun = synchronized(lock) {
+                // Before the listeners run, otherwise would be dropped by [saveState]
+                state.store(RestorationState.Restored)
+                mediaItemsListeners.toList().also { mediaItemsListeners.clear() }
             }
+            if (!listenersToRun.contains(callback)) {
+                callback(items, shuffleOrder)
+            }
+            listenersToRun.forEach { it(items, null) }
             runSimpleListeners()
         }
     }
@@ -365,6 +370,7 @@ class PersistentStorage(
     /** Runs after the queue is back in the player, so a waiter sees the restored state. */
     private fun runSimpleListeners() {
         val pending = synchronized(lock) {
+            state.store(RestorationState.Restored)
             simpleListeners.toList().also { simpleListeners.clear() }
         }
         pending.forEach { it.run() }

@@ -54,9 +54,9 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
-import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
@@ -68,13 +68,12 @@ import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 class SongListFragment : AbsLibraryTabFragment() {
 
     override val emptyMessageRes: Int = R.string.no_songs_label
+    override val showGridSizeOption: Boolean
+        get() = resources.isTablet
+    override val maxGridSize: Int
+        get() = if (resources.isTablet) MAX_TABLET_GRID_SIZE else super.maxGridSize
     override val gridSizePrefKey: String = GRID_SIZE
     override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
-    override val viewTypePrefKey: String = VIEW_TYPE
-    override val viewTypeFoldablePrefKey: String = VIEW_TYPE_FOLDABLE
-
-    override val defaultGridSize: Int
-        get() = resources.getInteger(R.integer.default_list_columns)
 
     private var sortVersion by mutableIntStateOf(0)
 
@@ -104,10 +103,7 @@ class SongListFragment : AbsLibraryTabFragment() {
                     val currentSortVersion = sortVersion
 
                     val gridColumns = currentGridSize
-                    val itemStyle = resolveLibraryItemStyle(
-                        isGridMode = isGridMode,
-                        viewType = currentViewType
-                    )
+                    val itemStyle = LibraryItemStyle.ListRow
 
                     val sortKey = remember(currentSortVersion) { SongSortMode.AllSongs.selectedKey }
                     val sectionLabels = remember(songs, sortKey) {
@@ -171,12 +167,11 @@ class SongListFragment : AbsLibraryTabFragment() {
                             }
                         },
                         onSelectionMenuClick = {
-                            showSelectionMenu(
+                            showHostSelectionMenu(
                                 menuRes = R.menu.menu_media_selection,
-                                onMenuItemSelected = { item ->
-                                    selectedSongs.onSongsMenu(this@SongListFragment, item)
-                                },
-                                onHandled = { selectedIds = emptySet() }
+                                onMenuItemSelected = { host, item ->
+                                    selectedSongs.onSongsMenu(host, item)
+                                }
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
@@ -248,22 +243,22 @@ class SongListFragment : AbsLibraryTabFragment() {
     }
 
     private fun showSongItemMenu(songs: List<Song>, position: Int, song: Song) {
-        showItemMenu(
+        showHostItemMenu(
             menuRes = R.menu.menu_item_song,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_play)?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
             },
-            onMenuItemSelected = { item ->
+            onMenuItemSelected = { host, item ->
                 if (item.itemId == R.id.action_play) {
-                    playerViewModel.openSongs(
+                    host.playerViewModel.openSongs(
                         position = position,
                         songs = songs,
                         behavior = SongClickBehavior.PlayOnlyThisSong,
-                        sourceScreen = mainActivity.getCurrentScreenId()
+                        sourceScreen = host.mainActivity.getCurrentScreenId()
                     )
                     true
                 } else {
-                    song.onSongMenu(this, item, false)
+                    song.onSongMenu(host, item, false)
                 }
             }
         )
@@ -300,8 +295,7 @@ class SongListFragment : AbsLibraryTabFragment() {
     }
 
     companion object {
-        private const val VIEW_TYPE = "songs_view_type"
-        private const val VIEW_TYPE_FOLDABLE = "songs_view_type_foldable"
+        private const val MAX_TABLET_GRID_SIZE = 3
         private const val GRID_SIZE = "songs_grid_size"
         private const val GRID_SIZE_FOLDABLE = "songs_grid_size_foldable"
     }

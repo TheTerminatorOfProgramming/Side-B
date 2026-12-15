@@ -701,20 +701,19 @@ class BackupManager(
         zipFile: ZipFile,
         zipEntry: ZipEntry,
         databaseVersion: Int
-    ): Boolean {
+    ): Boolean = withContext(IO) {
         try {
             checkDatabaseVersion(databaseVersion, minDatabaseVersion = LEGACY_DB_VERSION)
 
             val playlistName = zipEntry.getFileName().substringBeforeLast(".")
             val songs = mutableListOf<Song>()
 
-            withContext(IO) {
-                zipFile.getInputStream(zipEntry)
-            }.bufferedReader().use {
-                it.lineSequence().forEach { line ->
-                    if (line.startsWith(File.separator)) {
-                        if (File(line).exists()) {
-                            songs.add(repository.songByFilePath(line, ignoreLibrarySettings = true))
+            zipFile.getInputStream(zipEntry).bufferedReader().use { reader ->
+                reader.lineSequence().forEach { line ->
+                    if (line.startsWith(File.separator) && File(line).exists()) {
+                        val song = repository.songByFilePath(line, ignoreLibrarySettings = true)
+                        if (song != Song.emptySong) {
+                            songs.add(song)
                         }
                     }
                 }
@@ -733,10 +732,10 @@ class BackupManager(
                 }
                 repository.insertSongsInPlaylist(songEntities)
             }
-            return true
+            true
         } catch (e: Exception) {
             Log.e(TAG, "Error restoring playlist", e)
-            return false
+            false
         }
     }
 

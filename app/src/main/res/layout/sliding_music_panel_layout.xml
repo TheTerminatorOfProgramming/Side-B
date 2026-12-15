@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainContent"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -12,45 +11,37 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="?colorSurface"
-        app:defaultNavHost="true"
-        app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
+        app:defaultNavHost="true" />
 
-    <FrameLayout
-        android:id="@+id/sheet_view"
-        style="@style/BottomSheetStyle"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:behavior_hideable="false"
-        app:behavior_multipleScrollingChildrenSupported="true"
-        app:behavior_peekHeight="0dp"
-        app:enableEdgeToEdge="true"
-        app:gestureInsetBottomIgnored="true"
-        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
-
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/player_container"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/mini_player_container"
-            android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/mini_player_height" />
-
-    </FrameLayout>
-
-    <com.ttop.audiodeck.ui.component.views.TintedBottomNavigationView
-        android:id="@+id/navigationView"
-        style="@style/Widget.Material3.BottomNavigationView"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/navigation_compose_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:minHeight="@dimen/bottom_nav_height"
-        app:itemGravity="center"
-        app:itemHorizontalTranslationEnabled="false"
-        app:itemIconGravity="@integer/bottomNavViewItemIconGravity"
-        app:menu="@menu/menu_bottom_navigation"
-        tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
+        android:layout_gravity="bottom" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    <com.ttop.audiodeck.ui.component.views.ExpandablePlayerLayout
+        android:id="@+id/sheet_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <FrameLayout
+            android:id="@+id/player_morph_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/player_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/mini_player_container"
+                android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/floating_mini_player_height" />
+
+        </FrameLayout>
+
+    </com.ttop.audiodeck.ui.component.views.ExpandablePlayerLayout>
+
+</FrameLayout>

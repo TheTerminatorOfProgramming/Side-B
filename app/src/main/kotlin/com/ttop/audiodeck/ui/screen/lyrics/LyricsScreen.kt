@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -343,7 +344,7 @@ fun CoverLyricsScreen(
                             else ((uiState as? LyricsUiState.Synced)?.syncedLyrics?.offset ?: 0L)
                         )
                     }
-                    var dropdownExpanded by remember { mutableStateOf(false) }
+                    var dropdownExpanded by rememberSaveable { mutableStateOf(false) }
                     val delayOptions = remember { (-1000L..1000L step 50L).toList() }
 
                     Column(

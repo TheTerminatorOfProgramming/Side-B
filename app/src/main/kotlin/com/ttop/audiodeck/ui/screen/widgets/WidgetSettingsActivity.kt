@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,7 +155,8 @@ private fun WidgetSettingsList(
     modifier: Modifier = Modifier
 ) {
     var config by remember { mutableStateOf(stored) }
-    var choosing by remember { mutableStateOf<WidgetSetting.Choice?>(null) }
+    var choosingIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    val choosing = choosingIndex?.let { settings.getOrNull(it) as? WidgetSetting.Choice }
 
     fun change(next: WidgetConfig) {
         if (next == config) return
@@ -242,7 +244,7 @@ private fun WidgetSettingsList(
                 is WidgetSetting.Choice -> {
                     val available = setting.isAvailable(config)
                     SegmentedListItem(
-                        onClick = { choosing = setting },
+                        onClick = { choosingIndex = index },
                         shapes = shapes,
                         enabled = available,
                         colors = ListItemDefaults.segmentedColors(
@@ -288,9 +290,9 @@ private fun WidgetSettingsList(
             selected = setting.read(config),
             onSelected = { value ->
                 change(setting.write(config, value))
-                choosing = null
+                choosingIndex = null
             },
-            onDismiss = { choosing = null }
+            onDismiss = { choosingIndex = null }
         )
     }
 }

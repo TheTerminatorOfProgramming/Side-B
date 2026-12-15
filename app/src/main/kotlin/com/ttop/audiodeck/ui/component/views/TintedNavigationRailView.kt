@@ -39,14 +39,11 @@ class TintedNavigationRailView @JvmOverloads constructor(
                 val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
                 if (statusBarTopPx != top) {
                     statusBarTopPx = top
-                    if (Preferences.navigationRailGravity) {
-                        setPadding(paddingLeft, top, paddingRight, paddingBottom)
-                    }
                     applyUiEffect(Preferences.uiEffect)
                 }
                 insets
             }
-            menuGravity = if (Preferences.navigationRailGravity) android.view.Gravity.TOP else android.view.Gravity.CENTER
+            menuGravity = android.view.Gravity.CENTER
             val iconColor = context.colorControlHighlight()
             val iconColor1 = context.primaryColor()
 
@@ -71,7 +68,7 @@ class TintedNavigationRailView @JvmOverloads constructor(
     }
 
     fun updateColors() {
-        menuGravity = if (Preferences.navigationRailGravity) android.view.Gravity.TOP else android.view.Gravity.CENTER
+        menuGravity = android.view.Gravity.CENTER
         val iconColor = context.colorControlHighlight()
         val iconColor1 = context.primaryColor()
 

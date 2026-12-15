@@ -4,6 +4,7 @@ import android.os.SystemClock
 import com.ttop.audiodeck.extensions.media.asReadableDuration
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerMode
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,14 +12,21 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-class SleepTimer {
+class SleepTimer(
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+    dispatcher: CoroutineDispatcher = Dispatchers.Main
+) {
 
     private val lock = Any()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var timerJob: Job? = null
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private var alarmJob: Job? = null
+    private var countdownTickerJob: Job? = null
 
     private var nextElapsedTimeRealTime: Long = -1
     private var songsLeft: Int = 0
@@ -43,7 +51,7 @@ class SleepTimer {
     val remainingMillis: Long
         get() = synchronized(lock) {
             if (currentMode == SleepTimerMode.Time && nextElapsedTimeRealTime > 0) {
-                (nextElapsedTimeRealTime - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+                (nextElapsedTimeRealTime - clock()).coerceAtLeast(0L)
             } else {
                 0L
             }
@@ -60,6 +68,10 @@ class SleepTimer {
         synchronized(lock) {
             params = sleepParams
             currentListeners = listeners.toList()
+            alarmJob?.cancel()
+            alarmJob = null
+            countdownTickerJob?.cancel()
+            countdownTickerJob = null
             nextElapsedTimeRealTime = -1
             songsLeft = 0
             currentMode = null
@@ -83,7 +95,8 @@ class SleepTimer {
         shakeToExtend: Boolean = false
     ) {
         synchronized(lock) {
-            timerJob?.cancel()
+            alarmJob?.cancel()
+            countdownTickerJob?.cancel()
 
             this.sleepParams = SleepParams(
                 pendingQuit = allowPendingQuit,
@@ -94,11 +107,18 @@ class SleepTimer {
             this.currentMode = SleepTimerMode.Time
             this.songsLeft = 0
             this.shouldConsumePendingQuit = false
-            this.nextElapsedTimeRealTime = SystemClock.elapsedRealtime() + millisInFuture
+            val clampedMillis = millisInFuture.coerceAtLeast(0L)
+            this.nextElapsedTimeRealTime = clock() + clampedMillis
             setRunning(true)
             _shakeToExtendActive.value = shakeToExtend
+            setWaitingFor(
+                SleepTimerWaitingFor.Countdown(
+                    formattedTimeUntilFinish = clampedMillis.asReadableDuration(),
+                    remainingMillis = clampedMillis
+                )
+            )
 
-            startCountdownLoopLocked()
+            startTimeJobsLocked()
         }
     }
 
@@ -110,8 +130,10 @@ class SleepTimer {
     ) {
         val safeCount = songCount.coerceAtLeast(1)
         synchronized(lock) {
-            timerJob?.cancel()
-            timerJob = null
+            alarmJob?.cancel()
+            alarmJob = null
+            countdownTickerJob?.cancel()
+            countdownTickerJob = null
 
             this.sleepParams = SleepParams(
                 pendingQuit = false,
@@ -134,13 +156,12 @@ class SleepTimer {
             if (!isRunning.value) return false
             return when (currentMode) {
                 SleepTimerMode.Time -> {
-                    val base = maxOf(nextElapsedTimeRealTime, SystemClock.elapsedRealtime())
+                    val now = clock()
+                    val base = maxOf(nextElapsedTimeRealTime, now)
                     nextElapsedTimeRealTime = base + extraMillis
-                    val remaining = (nextElapsedTimeRealTime - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+                    val remaining = (nextElapsedTimeRealTime - now).coerceAtLeast(0)
                     setWaitingFor(SleepTimerWaitingFor.Countdown(remaining.asReadableDuration(), remaining))
-                    if (timerJob == null || timerJob?.isActive != true) {
-                        startCountdownLoopLocked()
-                    }
+                    startTimeJobsLocked()
                     true
                 }
                 SleepTimerMode.Songs -> {
@@ -186,28 +207,51 @@ class SleepTimer {
         return shouldTrigger
     }
 
-    private fun startCountdownLoopLocked() {
-        timerJob?.cancel()
-        timerJob = scope.launch {
+    private fun startTimeJobsLocked() {
+        alarmJob?.cancel()
+        alarmJob = scope.launch {
             while (true) {
                 val remaining = synchronized(lock) {
                     if (currentMode != SleepTimerMode.Time || nextElapsedTimeRealTime <= 0L) {
                         null
                     } else {
-                        nextElapsedTimeRealTime - SystemClock.elapsedRealtime()
+                        nextElapsedTimeRealTime - clock()
                     }
                 } ?: break
                 if (remaining <= 0L) {
                     onAlarm()
                     break
                 }
-                setWaitingFor(
-                    SleepTimerWaitingFor.Countdown(
-                        formattedTimeUntilFinish = remaining.asReadableDuration(),
-                        remainingMillis = remaining
-                    )
-                )
-                delay(minOf(1000L, remaining).milliseconds)
+                delay(remaining.milliseconds)
+            }
+        }
+
+        // Only run 1-second UI countdown updates while at least one observer collects waitingFor.
+        if (countdownTickerJob?.isActive != true) {
+            countdownTickerJob = scope.launch {
+                _waitingFor.subscriptionCount
+                    .map { it > 0 }
+                    .distinctUntilChanged()
+                    .collectLatest { hasObservers ->
+                        if (!hasObservers) return@collectLatest
+                        while (true) {
+                            val remaining = synchronized(lock) {
+                                if (currentMode != SleepTimerMode.Time || nextElapsedTimeRealTime <= 0L) {
+                                    null
+                                } else {
+                                    nextElapsedTimeRealTime - clock()
+                                }
+                            } ?: break
+                            if (remaining <= 0L) break
+                            setWaitingFor(
+                                SleepTimerWaitingFor.Countdown(
+                                    formattedTimeUntilFinish = remaining.asReadableDuration(),
+                                    remainingMillis = remaining
+                                )
+                            )
+                            delay(minOf(1000L, remaining).milliseconds)
+                        }
+                    }
             }
         }
     }
@@ -233,8 +277,10 @@ class SleepTimer {
             currentMode = null
             sleepParams = sleepParams.copy(pendingQuit = false, shakeToExtend = false)
             shouldConsumePendingQuit = false
-            timerJob?.cancel()
-            timerJob = null
+            alarmJob?.cancel()
+            alarmJob = null
+            countdownTickerJob?.cancel()
+            countdownTickerJob = null
             setWaitingFor(null)
             setRunning(false)
             _shakeToExtendActive.value = false

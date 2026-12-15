@@ -56,9 +56,9 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
-import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
 import com.ttop.audiodeck.ui.component.menu.onArtistMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
 import com.ttop.audiodeck.ui.dialogs.library.ArtistSeparatorsDialog
@@ -71,12 +71,7 @@ class ArtistListFragment : AbsLibraryTabFragment() {
 
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_artist
-    override val masterDetailGridSizeKey: String = "artists_grid_size_master_detail"
     override val emptyMessageRes: Int = R.string.no_artists_label
-    override val gridSizePrefKey: String = GRID_SIZE
-    override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
-    override val viewTypePrefKey: String = VIEW_TYPE
-    override val viewTypeFoldablePrefKey: String = VIEW_TYPE_FOLDABLE
 
     private var sortVersion by mutableIntStateOf(0)
 
@@ -105,21 +100,19 @@ class ArtistListFragment : AbsLibraryTabFragment() {
 
                     val masterDetailActive = isMasterDetailActive
                     val gridColumns = currentGridSize
-                    val itemStyle = resolveLibraryItemStyle(
-                        isGridMode = isGridMode,
-                        viewType = currentViewType
-                    )
+                    val itemStyle = LibraryItemStyle.ListRow
 
-                    LaunchedEffect(artistsState, masterDetailActive) {
+                    LaunchedEffect(artistsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && artistsState != null) {
-                            if (artists.isEmpty()) {
-                                clearDetailFragment()
-                            } else {
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
                                 val currentSelected = artists.firstOrNull {
-                                    artistDetailKey(it) == selectedDetailKeyState
+                                    artistDetailKey(it) == selectedKey
                                 }
                                 if (currentSelected == null) {
-                                    showArtistDetail(artists.first())
+                                    clearDetailFragment()
+                                } else {
+                                    showArtistDetail(currentSelected)
                                 }
                             }
                         }
@@ -180,12 +173,11 @@ class ArtistListFragment : AbsLibraryTabFragment() {
                             }
                         },
                         onSelectionMenuClick = {
-                            showSelectionMenu(
+                            showHostSelectionMenu(
                                 menuRes = R.menu.menu_media_selection,
-                                onMenuItemSelected = { item ->
-                                    selectedArtists.onArtistsMenu(this@ArtistListFragment, item)
-                                },
-                                onHandled = { selectedKeys = emptySet() }
+                                onMenuItemSelected = { host, item ->
+                                    selectedArtists.onArtistsMenu(host, item)
+                                }
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
@@ -233,10 +225,10 @@ class ArtistListFragment : AbsLibraryTabFragment() {
                                     }
                                 },
                                 onMenuClick = {
-                                    showItemMenu(
+                                    showHostItemMenu(
                                         menuRes = R.menu.menu_item_artist,
-                                        onMenuItemSelected = { item ->
-                                            artist.onArtistMenu(this@ArtistListFragment, item)
+                                        onMenuItemSelected = { host, item ->
+                                            artist.onArtistMenu(host, item)
                                         }
                                     )
                                 }
@@ -341,12 +333,5 @@ class ArtistListFragment : AbsLibraryTabFragment() {
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Artists)
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "artists_view_type"
-        private const val VIEW_TYPE_FOLDABLE = "artists_view_type_foldable"
-        private const val GRID_SIZE = "artists_grid_size"
-        private const val GRID_SIZE_FOLDABLE = "artists_grid_size_foldable"
     }
 }

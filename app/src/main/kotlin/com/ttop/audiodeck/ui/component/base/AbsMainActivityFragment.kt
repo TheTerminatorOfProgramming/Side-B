@@ -27,7 +27,6 @@ import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
-import androidx.core.view.isGone
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -93,7 +92,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
 
     protected fun applyWindowInsetsFromView(view: View) {
         view.applyWindowInsets(
-            left = isLandscape() && mainActivity.navigationView.isGone, right = true, bottom = true
+            left = isLandscape() && !mainActivity.isBottomNavVisible, right = true, bottom = true
         )
     }
 

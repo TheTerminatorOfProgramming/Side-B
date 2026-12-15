@@ -81,7 +81,7 @@ fun goToDestination(
 
         if (hidePlayer) {
             setBottomNavVisibility(false)
-            if (getBottomSheetBehavior().state == BottomSheetBehavior.STATE_EXPANDED) {
+            if (panelState == BottomSheetBehavior.STATE_EXPANDED) {
                 collapsePanel()
             }
         }

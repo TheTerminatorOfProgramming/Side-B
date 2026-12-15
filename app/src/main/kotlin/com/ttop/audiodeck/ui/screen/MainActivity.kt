@@ -29,9 +29,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.NavigationUI
-import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.navOptions
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.ttop.audiodeck.R
@@ -49,7 +49,6 @@ import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.data.model.ContentType
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.navigation.detailArgs
-import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.utilities.toEnum
 import com.ttop.audiodeck.core.shortcuts.AppShortcutsManager
 import com.ttop.audiodeck.extensions.media.durationStr
@@ -93,7 +92,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         }
 
         updateTabs()
-        setupNavigationController()
+        setupNavigationController(savedInstanceState)
         autoSyncFolderPlaylists()
 
         val shortcutManager = getSystemService<ShortcutManager>()
@@ -194,7 +193,46 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         return Futures.immediateFuture(sessionResult)
     }
 
-    private fun setupNavigationController() {
+    override fun onNavigationTabSelected(category: CategoryInfo.Category) {
+        navigateToCategory(category)
+    }
+
+    override fun onNavigationTabReselected(category: CategoryInfo.Category) {
+        currentFragment(R.id.fragment_container).apply {
+            if (this is IScrollHelper) {
+                scrollToTop()
+            }
+        }
+    }
+
+    fun navigateToCategory(category: CategoryInfo.Category) {
+        val navController = runCatching {
+            whichFragment<NavHostFragment>(R.id.fragment_container).navController
+        }.getOrNull() ?: return
+
+        if (navController.currentDestination?.id == category.id) {
+            onNavigationTabReselected(category)
+            return
+        }
+
+        val options = navOptions {
+            launchSingleTop = true
+            restoreState = true
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+        }
+        runCatching {
+            navController.navigate(category.id, null, options)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_SELECTED_NAV_DESTINATION, selectedNavDestinationIdState)
+    }
+
+    private fun setupNavigationController(savedInstanceState: Bundle?) {
         val navController = whichFragment<NavHostFragment>(R.id.fragment_container).navController
         val navInflater = navController.navInflater
         val navGraph = navInflater.inflate(R.navigation.graph_main)
@@ -207,55 +245,50 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         navGraph.setStartDestination(startDestinationId)
 
         navController.graph = navGraph
-        navigationView.setupWithNavController(navController)
-
-        navigationView.setOnItemSelectedListener { item ->
-            navigationView.performHapticFeedback()
-            NavigationUI.onNavDestinationSelected(item, navController)
-        }
-
-        navigationView.setOnItemReselectedListener {
-            navigationView.performHapticFeedback()
-            currentFragment(R.id.fragment_container).apply {
-                if (this is IScrollHelper) {
-                    scrollToTop()
-                }
-            }
-        }
+        selectedNavDestinationIdState = savedInstanceState?.getInt(
+            STATE_SELECTED_NAV_DESTINATION,
+            startDestinationId
+        ) ?: startDestinationId
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             if (destination.id == navGraph.startDestinationId) {
                 currentFragment(R.id.fragment_container)?.enterTransition = null
             }
             if (destination.navigatorName == "dialog") {
+                applyDestinationChrome(selectedNavDestinationIdState, animate = false)
                 return@addOnDestinationChangedListener
             }
-            when (destination.id) {
-                R.id.nav_home,
-                R.id.nav_songs,
-                R.id.nav_albums,
-                R.id.nav_artists,
-                R.id.nav_folders,
-                R.id.nav_playlists,
-                R.id.nav_genres,
-                R.id.nav_years,
-                R.id.nav_search,
-                R.id.nav_settings -> {
-                    setBottomNavVisibility(visible = true, animate = !isThemeFadePending)
-                }
+            selectedNavDestinationIdState = destination.id
+            applyDestinationChrome(destination.id, animate = !isThemeFadePending)
+        }
+    }
 
-                R.id.nav_lyrics_editor,
-                R.id.nav_play_info,
-                R.id.nav_about,
-                R.id.nav_equalizer -> {
-                    setBottomNavVisibility(visible = false, hideBottomSheet = true)
-                }
-
-                else -> setBottomNavVisibility(
-                    visible = false,
-                    animate = true
-                )
+    private fun applyDestinationChrome(destinationId: Int, animate: Boolean) {
+        when (destinationId) {
+            R.id.nav_home,
+            R.id.nav_songs,
+            R.id.nav_albums,
+            R.id.nav_artists,
+            R.id.nav_folders,
+            R.id.nav_playlists,
+            R.id.nav_genres,
+            R.id.nav_years,
+            R.id.nav_search,
+            R.id.nav_settings -> {
+                setBottomNavVisibility(visible = true, animate = animate)
             }
+
+            R.id.nav_lyrics_editor,
+            R.id.nav_play_info,
+            R.id.nav_about,
+            R.id.nav_equalizer -> {
+                setBottomNavVisibility(visible = false, hideBottomSheet = true)
+            }
+
+            else -> setBottomNavVisibility(
+                visible = false,
+                animate = animate
+            )
         }
     }
 
@@ -645,6 +678,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         const val ACTION_SHOW_CONTENT = "com.ttop.audiodeck.action.SHOW_CONTENT"
         const val EXTRA_CONTENT_TYPE = "com.ttop.audiodeck.extra.CONTENT_TYPE"
         const val EXTRA_EXPAND_PLAYER = "com.ttop.audiodeck.extra.EXPAND_PLAYER"
+        private const val STATE_SELECTED_NAV_DESTINATION = "state_selected_nav_destination"
         private const val APP_SHORTCUT_LAST_ADDED = "com.ttop.audiodeck.shortcut.LAST_ADDED"
         private const val APP_SHORTCUT_TOP_TRACKS = "com.ttop.audiodeck.shortcut.TOP_TRACKS"
         private const val APP_SHORTCUT_SHUFFLE = "com.ttop.audiodeck.shortcut.SHUFFLE"

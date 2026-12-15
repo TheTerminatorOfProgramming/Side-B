@@ -23,7 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +89,7 @@ fun TopAppBarMenu(
     overflowIcon: Painter = MenuDefaults.OverflowIcon,
     overflowDescription: String = MenuDefaults.OverflowDescription,
     colors: MenuColors = MenuDefaults.topAppBarMenuColors(),
-    state: MutableState<Boolean> = remember { mutableStateOf(false) }
+    state: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
 ) {
     val actionItems = items.filterIsInstance<MenuItem.Button.Action>().toSet()
     val dropDownItems = (items - actionItems).toSet()
@@ -160,7 +160,7 @@ fun OverflowMenu(
     icon: Painter = MenuDefaults.OverflowIcon,
     contentDescription: String? = MenuDefaults.OverflowDescription,
     colors: MenuColors = MenuDefaults.dropDownMenuColors(),
-    state: MutableState<Boolean> = remember { mutableStateOf(false) }
+    state: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
 ) {
     var expanded by state
 

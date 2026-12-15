@@ -41,10 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_PLAYLIST_IMAGE
-import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.media.asSectionName
@@ -53,10 +51,9 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
-import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
-import com.ttop.audiodeck.ui.component.compose.resolveMaxGridSize
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onPlaylistsMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
@@ -72,18 +69,7 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
 
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_playlist
-    override val masterDetailGridSizeKey: String = "playlists_grid_size_master_detail"
     override val emptyMessageRes: Int = R.string.no_device_playlists
-    override val showViewTypeOption: Boolean = false
-    override val gridSizePrefKey: String = GRID_SIZE
-    override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
-
-    override val maxGridSize: Int
-        get() = resolveMaxGridSize(
-            isMasterDetailActive = isMasterDetailActive,
-            isLandscape = resources.isLandscape,
-            defaultMaxColumns = resources.getInteger(R.integer.max_playlist_columns)
-        )
 
     private var sortVersion by mutableIntStateOf(0)
 
@@ -112,22 +98,19 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
 
                     val masterDetailActive = isMasterDetailActive
                     val gridColumns = currentGridSize
-                    val itemStyle = resolveLibraryItemStyle(
-                        isGridMode = isGridMode,
-                        viewType = GridViewType.Normal,
-                        isPlaylistGrid = true
-                    )
+                    val itemStyle = LibraryItemStyle.ListRow
 
-                    LaunchedEffect(playlistsState, masterDetailActive) {
+                    LaunchedEffect(playlistsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && playlistsState != null) {
-                            if (playlists.isEmpty()) {
-                                clearDetailFragment()
-                            } else {
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
                                 val currentSelected = playlists.firstOrNull {
-                                    playlistDetailKey(it) == selectedDetailKeyState
+                                    playlistDetailKey(it) == selectedKey
                                 }
                                 if (currentSelected == null) {
-                                    showPlaylistDetail(playlists.first())
+                                    clearDetailFragment()
+                                } else {
+                                    showPlaylistDetail(currentSelected)
                                 }
                             }
                         }
@@ -190,12 +173,11 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
                             }
                         },
                         onSelectionMenuClick = {
-                            showSelectionMenu(
+                            showHostSelectionMenu(
                                 menuRes = R.menu.menu_playlists_selection,
-                                onMenuItemSelected = { item ->
-                                    selectedPlaylists.onPlaylistsMenu(this@PlaylistListFragment, item)
-                                },
-                                onHandled = { selectedIds = emptySet() }
+                                onMenuItemSelected = { host, item ->
+                                    selectedPlaylists.onPlaylistsMenu(host, item)
+                                }
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
@@ -243,10 +225,10 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
                                     }
                                 },
                                 onMenuClick = {
-                                    showItemMenu(
+                                    showHostItemMenu(
                                         menuRes = R.menu.menu_item_playlist,
-                                        onMenuItemSelected = { item ->
-                                            playlist.onPlaylistMenu(this@PlaylistListFragment, item)
+                                        onMenuItemSelected = { host, item ->
+                                            playlist.onPlaylistMenu(host, item)
                                         }
                                     )
                                 }
@@ -281,7 +263,6 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
     }
 
     override fun onPrepareTabMenu(menu: Menu) {
-        menu.removeItem(R.id.action_view_type)
         menu.add(0, R.id.action_smart_playlists, 0, R.string.smart_playlists_title)
         menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title)
         menu.add(0, R.id.action_import_playlist, 0, R.string.action_import_playlist)
@@ -324,10 +305,5 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
     override fun onFavoriteContentChanged() {
         super.onFavoriteContentChanged()
         libraryViewModel.forceReload(ReloadType.Playlists)
-    }
-
-    companion object {
-        private const val GRID_SIZE = "playlists_grid_size"
-        private const val GRID_SIZE_FOLDABLE = "playlists_grid_size_foldable"
     }
 }

@@ -125,19 +125,6 @@ fun ErrorScreen(
                     )
                 }
 
-                FilledIconButton(
-                    onClick = onSendReport,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = primaryColor,
-                        contentColor = surfaceColor
-                    )
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share_24dp),
-                        contentDescription = stringResource(R.string.uncaught_error_send)
-                    )
-                }
-
                 Button(
                     onClick = onRestartApp,
                     modifier = Modifier.weight(1f),
@@ -150,6 +137,19 @@ fun ErrorScreen(
                         text = stringResource(R.string.uncaught_error_restart_app),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                FilledIconButton(
+                    onClick = onSendReport,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = primaryColor,
+                        contentColor = surfaceColor
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share_24dp),
+                        contentDescription = stringResource(R.string.uncaught_error_send)
                     )
                 }
             }

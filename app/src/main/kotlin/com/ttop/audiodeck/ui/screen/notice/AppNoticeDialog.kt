@@ -106,7 +106,9 @@ class AppNoticeDialog : BottomSheetDialogFragment() {
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        markNoticesReadOnce()
+        if (activity?.isChangingConfigurations != true) {
+            markNoticesReadOnce()
+        }
     }
 
     private fun markNoticesReadOnce() {

@@ -120,7 +120,7 @@ class AlbumDetailFragment : AbsMainActivityFragment() {
                     val songSortKey = remember(currentSortVersion) {
                         SongSortMode.AlbumSongs.selectedKey
                     }
-                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
                         dimensionResource(R.dimen.mini_player_height)
                     } else {
                         0.dp
@@ -159,14 +159,14 @@ class AlbumDetailFragment : AbsMainActivityFragment() {
                         onSearchClick = { goToSearch() },
                         onOverflowClick = { showAlbumOverflowMenu() },
                         onSongSortClick = {
-                            showSortOrderMenu(SongSortMode.AlbumSongs) {
-                                songSortVersion++
-                                detailViewModel.loadAlbumDetail()
+                            showSortOrderMenu(SongSortMode.AlbumSongs) { host ->
+                                host.songSortVersion++
+                                host.detailViewModel.loadAlbumDetail()
                             }
                         },
                         onMoreAlbumsSortClick = {
-                            showSortOrderMenu(AlbumSortMode.SimilarAlbums) {
-                                loadSimilarContent(getAlbum())
+                            showSortOrderMenu(AlbumSortMode.SimilarAlbums) { host ->
+                                host.loadSimilarContent(host.getAlbum())
                             }
                         },
                         onSongClick = { index, _ ->
@@ -263,15 +263,15 @@ class AlbumDetailFragment : AbsMainActivityFragment() {
         findNavController().navigate(R.id.nav_album_detail, albumDetailArgs(album.id))
     }
 
-    private fun showSortOrderMenu(sortMode: SortMode, onChanged: () -> Unit) {
-        val fragmentActivity = activity ?: return
-        MenuBottomSheetDialog.show(
-            fragmentManager = fragmentActivity.supportFragmentManager,
+    private fun showSortOrderMenu(sortMode: SortMode, onChanged: (AlbumDetailFragment) -> Unit) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = 0,
-            onPrepareMenu = { menu -> sortMode.createMenu(menu, hasSubMenu = false) },
-            onMenuItemSelected = { item ->
+            onPrepareMenu = { _, menu -> sortMode.createMenu(menu, hasSubMenu = false) },
+            onMenuItemSelected = { host, item ->
                 if (sortMode.sortItemSelected(item)) {
-                    onChanged()
+                    onChanged(host)
                     true
                 } else {
                     false
@@ -283,13 +283,13 @@ class AlbumDetailFragment : AbsMainActivityFragment() {
     private fun showAlbumOverflowMenu() {
         showDetailOverflowMenu(
             menuRes = R.menu.menu_album_detail,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked =
                     Preferences.compactAlbumSongView
                 menu.findItem(R.id.action_show_album_duration)?.isChecked =
                     Preferences.showAlbumDuration
             },
-            onMenuItemSelected = { item -> onMenuItemSelected(item) }
+            onMenuItemSelected = { host, item -> host.onMenuItemSelected(item) }
         )
     }
 

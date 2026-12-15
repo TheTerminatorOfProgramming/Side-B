@@ -136,23 +136,24 @@ internal fun AbsMainActivityFragment.showDetailSongMenu(
     index: Int,
     song: Song
 ) {
-    MenuBottomSheetDialog.show(
-        fragmentManager = requireActivity().supportFragmentManager,
+    if (!isAdded) return
+    MenuBottomSheetDialog.showForHost(
+        host = this,
         menuRes = R.menu.menu_item_song,
-        onPrepareMenu = { menu ->
+        onPrepareMenu = { _, menu ->
             menu.findItem(R.id.action_play)?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
         },
-        onMenuItemSelected = { item ->
+        onMenuItemSelected = { host, item ->
             if (item.itemId == R.id.action_play) {
-                playerViewModel.openSongs(
+                host.playerViewModel.openSongs(
                     position = index,
                     songs = songs,
                     behavior = SongClickBehavior.PlayOnlyThisSong,
-                    sourceScreen = requireActivity().getCurrentScreenId()
+                    sourceScreen = host.requireActivity().getCurrentScreenId()
                 )
                 true
             } else {
-                song.onSongMenu(this, item, false)
+                song.onSongMenu(host, item, false)
             }
         }
     )
@@ -162,14 +163,15 @@ internal fun AbsMainActivityFragment.showDetailSongsSelectionMenu(
     selectedSongs: List<Song>,
     onHandled: () -> Unit
 ) {
-    MenuBottomSheetDialog.show(
-        fragmentManager = requireActivity().supportFragmentManager,
+    if (!isAdded) return
+    MenuBottomSheetDialog.showForHost(
+        host = this,
         menuRes = R.menu.menu_media_selection,
-        onPrepareMenu = { menu ->
+        onPrepareMenu = { _, menu ->
             menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
         },
-        onMenuItemSelected = { item ->
-            val handled = selectedSongs.onSongsMenu(this, item)
+        onMenuItemSelected = { host, item ->
+            val handled = selectedSongs.onSongsMenu(host, item)
             onHandled()
             handled
         }
@@ -177,11 +179,12 @@ internal fun AbsMainActivityFragment.showDetailSongsSelectionMenu(
 }
 
 internal fun AbsMainActivityFragment.showDetailAlbumMenu(album: Album) {
-    MenuBottomSheetDialog.show(
-        fragmentManager = requireActivity().supportFragmentManager,
+    if (!isAdded) return
+    MenuBottomSheetDialog.showForHost(
+        host = this,
         menuRes = R.menu.menu_item_album,
-        onMenuItemSelected = { item ->
-            album.onAlbumMenu(this, item)
+        onMenuItemSelected = { host, item ->
+            album.onAlbumMenu(host, item)
         }
     )
 }
@@ -190,14 +193,15 @@ internal fun AbsMainActivityFragment.showDetailAlbumsSelectionMenu(
     selectedAlbums: List<Album>,
     onHandled: () -> Unit
 ) {
-    MenuBottomSheetDialog.show(
-        fragmentManager = requireActivity().supportFragmentManager,
+    if (!isAdded) return
+    MenuBottomSheetDialog.showForHost(
+        host = this,
         menuRes = R.menu.menu_media_selection,
-        onPrepareMenu = { menu ->
+        onPrepareMenu = { _, menu ->
             menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
         },
-        onMenuItemSelected = { item ->
-            val handled = selectedAlbums.onAlbumsMenu(this, item)
+        onMenuItemSelected = { host, item ->
+            val handled = selectedAlbums.onAlbumsMenu(host, item)
             onHandled()
             handled
         }
@@ -208,39 +212,41 @@ internal fun AbsMainActivityFragment.showDetailArtistsSelectionMenu(
     selectedArtists: List<Artist>,
     onHandled: () -> Unit
 ) {
-    MenuBottomSheetDialog.show(
-        fragmentManager = requireActivity().supportFragmentManager,
+    if (!isAdded) return
+    MenuBottomSheetDialog.showForHost(
+        host = this,
         menuRes = R.menu.menu_media_selection,
-        onPrepareMenu = { menu ->
+        onPrepareMenu = { _, menu ->
             menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
         },
-        onMenuItemSelected = { item ->
-            val handled = selectedArtists.onArtistsMenu(this, item)
+        onMenuItemSelected = { host, item ->
+            val handled = selectedArtists.onArtistsMenu(host, item)
             onHandled()
             handled
         }
     )
 }
 
-internal fun AbsMainActivityFragment.showDetailOverflowMenu(
+internal fun <T : AbsMainActivityFragment> T.showDetailOverflowMenu(
     @MenuRes menuRes: Int,
-    onPrepareMenu: ((Menu) -> Unit)? = null,
-    onSearchClick: (() -> Unit)? = null,
-    onMenuItemSelected: (MenuItem) -> Boolean
+    onPrepareMenu: ((T, Menu) -> Unit)? = null,
+    onSearchClick: ((T) -> Unit)? = null,
+    onMenuItemSelected: (T, MenuItem) -> Boolean
 ) {
-    MenuBottomSheetDialog.show(
-        fragmentManager = requireActivity().supportFragmentManager,
+    if (!isAdded) return
+    MenuBottomSheetDialog.showForHost(
+        host = this,
         menuRes = menuRes,
-        onPrepareMenu = { menu ->
+        onPrepareMenu = { host, menu ->
             menu.findItem(R.id.action_search)?.isVisible = onSearchClick != null
-            onPrepareMenu?.invoke(menu)
+            onPrepareMenu?.invoke(host, menu)
         },
-        onMenuItemSelected = { item ->
+        onMenuItemSelected = { host, item ->
             if (item.itemId == R.id.action_search && onSearchClick != null) {
-                onSearchClick()
+                onSearchClick(host)
                 true
             } else {
-                onMenuItemSelected(item)
+                onMenuItemSelected(host, item)
             }
         }
     )
@@ -248,19 +254,15 @@ internal fun AbsMainActivityFragment.showDetailOverflowMenu(
 
 @Composable
 fun rememberDetailBottomClearance(
-    isEmbedded: Boolean,
+    @Suppress("UNUSED_PARAMETER") isEmbedded: Boolean,
     miniPlayerBottomPadding: Dp = 0.dp
 ): Dp {
-    val navBarBottom = if (isEmbedded) {
-        0.dp
-    } else {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    }
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val animatedMiniPlayerPadding by animateDpAsState(
-        targetValue = if (isEmbedded) 0.dp else miniPlayerBottomPadding,
+        targetValue = miniPlayerBottomPadding,
         label = "detail_bottom_mini_player_padding"
     )
-    return if (isEmbedded) 0.dp else navBarBottom + animatedMiniPlayerPadding
+    return navBarBottom + animatedMiniPlayerPadding
 }
 
 @Composable

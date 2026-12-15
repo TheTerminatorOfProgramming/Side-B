@@ -88,7 +88,7 @@ import java.util.Locale
 /**
  * @author Christians M. A. (mardous)
  */
-class SearchFragment : AbsMainActivityFragment(), IScrollHelper {
+class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHost {
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -262,9 +262,18 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper {
                         onGenreClick = { genre ->
                             openGenre(genre, isMasterDetailActive)
                         },
-                        onDetailContainerAttached = {
-                            if (childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG) == null) {
-                                selectedDetailKeyState = null
+                        onDetailContainerAttached = { container ->
+                            container.post {
+                                if (!isAdded || !container.isAttachedToWindow) return@post
+                                val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
+                                if (existing == null || existing.view?.parent !== container) {
+                                    if (existing != null) {
+                                        childFragmentManager.beginTransaction()
+                                            .remove(existing)
+                                            .commitAllowingStateLoss()
+                                    }
+                                    selectedDetailKeyState = null
+                                }
                             }
                         }
                     )
@@ -388,47 +397,52 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper {
     }
 
     private fun showSongMenu(song: Song) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = parentFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_item_song,
-            onPrepareMenu = { menu -> menu.removeItem(R.id.action_play) },
-            onMenuItemSelected = { menuItem -> song.onSongMenu(this, menuItem, false) }
+            onPrepareMenu = { _, menu -> menu.removeItem(R.id.action_play) },
+            onMenuItemSelected = { host, menuItem -> song.onSongMenu(host, menuItem, false) }
         )
     }
 
     private fun showAlbumMenu(album: Album) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = parentFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_item_album,
-            onMenuItemSelected = { menuItem -> album.onAlbumMenu(this, menuItem) }
+            onMenuItemSelected = { host, menuItem -> album.onAlbumMenu(host, menuItem) }
         )
     }
 
     private fun showArtistMenu(artist: Artist) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = parentFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_item_artist,
-            onMenuItemSelected = { menuItem -> artist.onArtistMenu(this, menuItem) }
+            onMenuItemSelected = { host, menuItem -> artist.onArtistMenu(host, menuItem) }
         )
     }
 
     private fun showPlaylistMenu(playlist: PlaylistWithSongs) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = parentFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_item_playlist,
-            onMenuItemSelected = { menuItem -> playlist.onPlaylistMenu(this, menuItem) }
+            onMenuItemSelected = { host, menuItem -> playlist.onPlaylistMenu(host, menuItem) }
         )
     }
 
     private fun showSongsSelectionMenu(songs: List<Song>, onHandled: () -> Unit) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = parentFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_media_selection,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
             },
-            onMenuItemSelected = { menuItem ->
-                val handled = songs.onSongsMenu(this, menuItem)
+            onMenuItemSelected = { host, menuItem ->
+                val handled = songs.onSongsMenu(host, menuItem)
                 onHandled()
                 handled
             }
@@ -437,10 +451,11 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper {
 
     private fun showDetailFragment(fragment: Fragment, key: String) {
         if (!isAdded) return
-        if (view?.findViewById<View>(R.id.search_detail_fragment_container) == null) return
+        val container = view?.findViewById<ViewGroup>(R.id.search_detail_fragment_container) ?: return
         activity?.hideSoftKeyboard()
         val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
-        if (selectedDetailKeyState == key && existing != null) {
+        val isAttachedToCurrentContainer = existing != null && existing.view?.parent === container
+        if (selectedDetailKeyState == key && isAttachedToCurrentContainer) {
             return
         }
         selectedDetailKeyState = key
@@ -451,6 +466,11 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper {
             .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
             .replace(R.id.search_detail_fragment_container, fragment, DETAIL_FRAGMENT_TAG)
             .commitAllowingStateLoss()
+    }
+
+    override fun clearDetailFragment() {
+        selectedDetailKeyState = null
+        removeEmbeddedDetailFragment()
     }
 
     private fun removeEmbeddedDetailFragment() {

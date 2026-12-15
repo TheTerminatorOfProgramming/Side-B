@@ -118,7 +118,7 @@ class YearDetailFragment : AbsMainActivityFragment() {
                             buildInfoString(songs.songCountStr(context), songs.songsDurationStr())
                         }
                     }
-                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
                         dimensionResource(R.dimen.mini_player_height)
                     } else {
                         0.dp
@@ -154,25 +154,25 @@ class YearDetailFragment : AbsMainActivityFragment() {
                             showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                         },
                         onOverflowClick = {
+                            val currentYear = yearState ?: ReleaseYear.Empty
                             showDetailOverflowMenu(
                                 menuRes = R.menu.menu_genre_detail,
-                                onPrepareMenu = { menu ->
+                                onPrepareMenu = { _, menu ->
                                     SongSortMode.YearSongs.createMenu(menu)
                                 },
-                                onSearchClick = {
-                                    val currentYear = yearState ?: ReleaseYear.Empty
-                                    findNavController().navigate(
+                                onSearchClick = { host ->
+                                    host.findNavController().navigate(
                                         R.id.nav_search,
-                                        searchArgs(currentYear.searchFilter(requireContext()))
+                                        searchArgs(currentYear.searchFilter(host.requireContext()))
                                     )
                                 },
-                                onMenuItemSelected = { item ->
+                                onMenuItemSelected = { host, item ->
                                     if (SongSortMode.YearSongs.sortItemSelected(item)) {
                                         sortVersion.intValue++
-                                        detailViewModel.loadDetail()
+                                        host.detailViewModel.loadDetail()
                                         true
                                     } else {
-                                        songs.onSongsMenu(this@YearDetailFragment, item)
+                                        songs.onSongsMenu(host, item)
                                     }
                                 }
                             )

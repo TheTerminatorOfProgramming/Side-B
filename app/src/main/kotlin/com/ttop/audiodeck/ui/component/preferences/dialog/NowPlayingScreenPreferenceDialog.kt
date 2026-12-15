@@ -474,7 +474,9 @@ private fun NowPlayingStyleLivePreview(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val appThemeScheme = remember(context) { PlayerColorScheme.themeColorScheme(context) }
+    val appThemeScheme = remember(context, paletteColor) {
+        PlayerColorScheme.themeColorScheme(context, paletteColor)
+    }
     val effectiveScheme = remember(schemeMode, paletteColor, playerColorScheme, appThemeScheme) {
         when {
             schemeMode == PlayerColorSchemeMode.AppTheme -> appThemeScheme

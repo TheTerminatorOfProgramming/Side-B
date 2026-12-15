@@ -36,27 +36,6 @@
         </menu>
     </item>
     <item
-        android:id="@+id/action_view_type"
-        android:title="@string/action_view_type"
-        android:icon="@drawable/ic_image_24dp">
-        <menu>
-            <group android:checkableBehavior="single">
-                <item
-                    android:id="@+id/action_view_type_normal"
-                    android:title="@string/view_type_normal"
-                    android:icon="@drawable/ic_visibility_24dp" />
-                <item
-                    android:id="@+id/action_view_type_card"
-                    android:title="@string/view_type_card"
-                    android:icon="@drawable/ic_image_24dp" />
-                <item
-                    android:id="@+id/action_view_type_colored_card"
-                    android:title="@string/view_type_colored_card"
-                    android:icon="@drawable/ic_palette_24dp" />
-            </group>
-        </menu>
-    </item>
-    <item
         android:id="@+id/action_sort_order"
         android:title="@string/action_sort_order"
         android:icon="@drawable/ic_sort_24dp"

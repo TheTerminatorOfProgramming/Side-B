@@ -111,7 +111,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
 
                     val currentPlaylist = playlistState ?: PlaylistWithSongs.Empty
                     val songs = remember(songEntities) { songEntities?.toSongs() }
-                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
                         dimensionResource(R.dimen.mini_player_height)
                     } else {
                         0.dp
@@ -193,35 +193,36 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
     private fun showPlaylistOverflowMenu() {
         showDetailOverflowMenu(
             menuRes = R.menu.menu_playlist_detail,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { host, menu ->
                 menu.findItem(R.id.action_lock)?.apply {
                     isCheckable = true
-                    isChecked = isLockedState
-                    setIcon(if (isLockedState) R.drawable.ic_lock_24dp else R.drawable.ic_lock_open_24dp)
+                    isChecked = host.isLockedState
+                    setIcon(if (host.isLockedState) R.drawable.ic_lock_24dp else R.drawable.ic_lock_open_24dp)
                 }
-                if (playlist.playlistEntity.isFavorites(requireContext())) {
+                if (playlist.playlistEntity.isFavorites(host.requireContext())) {
                     menu.removeItem(R.id.action_delete_playlist)
                 }
             },
-            onMenuItemSelected = { item -> onMenuItemSelected(item) }
+            onMenuItemSelected = { host, item -> host.onMenuItemSelected(item) }
         )
     }
 
     private fun showPlaylistSongMenu(songs: List<Song>, index: Int, song: Song) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = requireActivity().supportFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_item_playlist_song,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_play)?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
             },
-            onMenuItemSelected = { item ->
+            onMenuItemSelected = { host, item ->
                 when (item.itemId) {
                     R.id.action_play -> {
-                        playerViewModel.openSongs(
+                        host.playerViewModel.openSongs(
                             position = index,
                             songs = songs,
                             behavior = SongClickBehavior.PlayOnlyThisSong,
-                            sourceScreen = requireActivity().getCurrentScreenId()
+                            sourceScreen = host.requireActivity().getCurrentScreenId()
                         )
                         true
                     }
@@ -229,11 +230,11 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
                     R.id.action_remove_from_playlist -> {
                         RemoveFromPlaylistDialog.create(
                             song.toSongEntity(playlist.playlistEntity.playListId)
-                        ).show(childFragmentManager, "REMOVE_FROM_PLAYLIST")
+                        ).show(host.childFragmentManager, "REMOVE_FROM_PLAYLIST")
                         true
                     }
 
-                    else -> song.onSongMenu(this, item, false)
+                    else -> song.onSongMenu(host, item, false)
                 }
             }
         )
@@ -243,22 +244,23 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
         selectedSongs: List<Song>,
         onHandled: () -> Unit
     ) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = requireActivity().supportFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_playlist_songs_selection,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
             },
-            onMenuItemSelected = { item ->
+            onMenuItemSelected = { host, item ->
                 val handled = when (item.itemId) {
                     R.id.action_remove_from_playlist -> {
                         RemoveFromPlaylistDialog.create(
                             selectedSongs.toSongsEntity(playlist.playlistEntity)
-                        ).show(childFragmentManager, "REMOVE_FROM_PLAYLIST")
+                        ).show(host.childFragmentManager, "REMOVE_FROM_PLAYLIST")
                         true
                     }
 
-                    else -> selectedSongs.onSongsMenu(this, item)
+                    else -> selectedSongs.onSongsMenu(host, item)
                 }
                 onHandled()
                 handled

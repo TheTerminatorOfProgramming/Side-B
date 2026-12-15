@@ -22,19 +22,26 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,7 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,21 +65,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -86,15 +96,13 @@ import coil3.toBitmap
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
+import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.palette.PaletteProcessor
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
-import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
@@ -106,8 +114,6 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
-import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
-import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -139,7 +145,6 @@ open class MiniPlayerFragment : Fragment(),
     private var useAlbumColorsState by mutableStateOf(Preferences.miniPlayerAlbumColors)
     private var nowPlayingScreenState by mutableStateOf(Preferences.nowPlayingScreen)
     private var roundAlbumCoverState by mutableStateOf(Preferences.roundAlbumCover)
-    private var bottomCornerRadiusPxState by mutableFloatStateOf(0f)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -154,18 +159,16 @@ open class MiniPlayerFragment : Fragment(),
                 AudioDeckTheme {
                     val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
                     val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
                     val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle()
                     val duration by playerViewModel.durationFlow.collectAsStateWithLifecycle()
                     val palette by playerViewModel.miniPlayerPaletteFlow.collectAsStateWithLifecycle()
                     val isColorReady by playerViewModel.isMiniPlayerColorReadyFlow.collectAsStateWithLifecycle()
 
-                    LaunchedEffect(queue.size) {
-                        checkRounded()
-                    }
-
-                    MiniPlayerContent(
+                    FloatingMiniPlayerContent(
                         currentSong = currentSong,
                         hasQueue = queue.isNotEmpty(),
+                        isPlaying = isPlaying,
                         progressMs = progress,
                         durationMs = duration,
                         palette = palette,
@@ -175,8 +178,8 @@ open class MiniPlayerFragment : Fragment(),
                             screen = nowPlayingScreenState,
                             roundAlbumCover = roundAlbumCoverState
                         ),
-                        bottomCornerRadiusPx = bottomCornerRadiusPxState,
-                        onBodyClick = {
+                        onPlayPauseClick = {
+                            if (mainActivity.panelState != STATE_COLLAPSED) return@FloatingMiniPlayerContent
                             if (MusicVideoPlaybackBridge.isActive) {
                                 MusicVideoPlaybackBridge.dispatchCommand(
                                     MusicVideoPlaybackBridge.Command.TogglePlayPause
@@ -231,7 +234,6 @@ open class MiniPlayerFragment : Fragment(),
         useAlbumColorsState = Preferences.miniPlayerAlbumColors
         nowPlayingScreenState = Preferences.nowPlayingScreen
         roundAlbumCoverState = Preferences.roundAlbumCover
-        checkRounded()
         hydrateInitialCachedPalette()
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -305,7 +307,6 @@ open class MiniPlayerFragment : Fragment(),
         useAlbumColorsState = Preferences.miniPlayerAlbumColors
         nowPlayingScreenState = Preferences.nowPlayingScreen
         roundAlbumCoverState = Preferences.roundAlbumCover
-        checkRounded()
     }
 
     override fun onDestroyView() {
@@ -317,8 +318,6 @@ open class MiniPlayerFragment : Fragment(),
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
-            BOTTOM_SHEET_CORNER_RADIUS,
-            BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE -> checkRounded()
             MINI_PLAYER_ALBUM_COLORS -> {
                 useAlbumColorsState = Preferences.miniPlayerAlbumColors
             }
@@ -334,17 +333,6 @@ open class MiniPlayerFragment : Fragment(),
             ROUND_ALBUM_COVER -> {
                 roundAlbumCoverState = Preferences.roundAlbumCover
             }
-        }
-    }
-
-    fun checkRounded() {
-        val act = activity as? MainActivity ?: return
-        bottomCornerRadiusPxState = if (act.resources.isTablet) {
-            Preferences.bottomSheetCornerRadius.toFloat()
-        } else if (act.isBottomNavVisible) {
-            0f
-        } else {
-            Preferences.bottomSheetCornerRadius.toFloat()
         }
     }
 
@@ -373,67 +361,83 @@ open class MiniPlayerFragment : Fragment(),
 }
 
 @Composable
-private fun MiniPlayerContent(
+internal fun FloatingMiniPlayerContent(
     currentSong: Song,
     hasQueue: Boolean,
+    isPlaying: Boolean,
     progressMs: Long,
     durationMs: Long,
-    palette: com.ttop.audiodeck.core.model.PaletteColor?,
+    palette: PaletteColor?,
     useAlbumColors: Boolean,
     isColorReady: Boolean,
     useCircularArtwork: Boolean,
-    bottomCornerRadiusPx: Float,
-    onBodyClick: () -> Unit,
+    onPlayPauseClick: () -> Unit,
     onPreviousTap: () -> Unit,
     onPreviousHold: () -> Unit,
     onNextTap: () -> Unit,
     onNextHold: () -> Unit,
     onQueueClick: () -> Unit
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
-    val density = LocalDensity.current
 
-    val bottomRadius = with(density) { bottomCornerRadiusPx.coerceAtLeast(0f).toDp() }
-    val cardShape = RoundedCornerShape(
-        topStart = 0.dp,
-        topEnd = 0.dp,
-        bottomStart = bottomRadius,
-        bottomEnd = bottomRadius
-    )
+    val isTablet = resources.isTablet
+    val cardShape = RoundedCornerShape(16.dp)
 
     val applyFallback = shouldApplyFallbackMiniPlayerColors(
         useAlbumColors = useAlbumColors,
         hasPalette = palette != null,
         isColorReady = isColorReady
     )
-    val defaultSurface = context.surfaceColor()
-    val defaultPrimary = context.primaryColor()
+    val defaultSurface = MaterialTheme.colorScheme.surface.toArgb()
+    val defaultPrimary = MaterialTheme.colorScheme.primary.toArgb()
 
-    val surfaceColorInt = resolveMiniPlayerSurfaceColor(
+    val rawSurfaceInt = resolveMiniPlayerSurfaceColor(
         palette = palette,
         useAlbumColors = useAlbumColors,
         defaultSurfaceColor = defaultSurface
     )
-    val surfaceColor = Color(surfaceColorInt)
-    val primaryColor = when {
+    val rawPrimaryColor = when {
         useAlbumColors && palette != null -> Color(palette.primaryTextColor)
         applyFallback -> Color(defaultPrimary)
         else -> Color.Transparent
     }
+    val rawSurfaceColor = if (!useAlbumColors) {
+        lerp(Color(rawSurfaceInt), Color(defaultPrimary), 0.11f)
+    } else {
+        Color(rawSurfaceInt)
+    }
+
+    val surfaceColor by animateColorAsState(
+        targetValue = rawSurfaceColor,
+        animationSpec = tween(260),
+        label = "floatingMiniSurface"
+    )
+    val primaryColor by animateColorAsState(
+        targetValue = rawPrimaryColor,
+        animationSpec = tween(260),
+        label = "floatingMiniPrimary"
+    )
 
     val safeProgress = progressMs.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
     val songDuration = currentSong.duration.takeIf { it > 0L } ?: durationMs.coerceAtLeast(0L)
-    val remainingMs = (songDuration - safeProgress).coerceAtLeast(0L)
-    val progressFraction = if (songDuration > 0L) {
+    val rawFraction = if (songDuration > 0L) {
         (safeProgress.toFloat() / songDuration.toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
+    val progressFraction by animateFloatAsState(
+        targetValue = rawFraction,
+        animationSpec = tween(durationMillis = 150),
+        label = "floatingMiniProgress"
+    )
 
     val placeholder = rememberMediaPlaceholderPainter(DEFAULT_SONG_IMAGE)
     val nestedScrollInterop = rememberNestedScrollInteropConnection()
     val sheetDragScrollState = rememberScrollableState { 0f }
+    val playPauseDesc = stringResource(
+        if (isPlaying) R.string.action_pause else R.string.action_play
+    )
 
     LaunchedEffect(view) {
         view.requestLayout()
@@ -443,8 +447,11 @@ private fun MiniPlayerContent(
         shape = cardShape,
         baseColor = surfaceColor,
         accentColor = if (primaryColor == Color.Transparent) Color(defaultPrimary) else primaryColor,
-        defaultBorder = BorderStroke(2.dp, primaryColor),
-        cornerRadiusHintDp = bottomRadius.coerceAtLeast(12.dp),
+        defaultBorder = BorderStroke(
+            width = 1.dp,
+            color = primaryColor.copy(alpha = if (useAlbumColors) 0.24f else 0.16f)
+        ),
+        cornerRadiusHintDp = 16.dp,
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(nestedScrollInterop)
@@ -452,196 +459,211 @@ private fun MiniPlayerContent(
                 state = sheetDragScrollState,
                 orientation = Orientation.Vertical
             )
+            .semantics { contentDescription = playPauseDesc }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null
+                indication = null,
+                role = Role.Button
             ) {
                 view.performHapticFeedback()
-                onBodyClick()
+                onPlayPauseClick()
             }
     ) {
-        if (!hasQueue) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.empty_queue),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = primaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.basicMarquee()
-                )
-                Text(
-                    text = stringResource(R.string.empty_queue_shuffle),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = primaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.basicMarquee()
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val artworkShape = if (useCircularArtwork) CircleShape else RoundedCornerShape(9.dp)
-                AsyncImage(
-                    model = currentSong.takeIf { it != Song.emptySong },
-                    contentDescription = currentSong.title,
-                    contentScale = ContentScale.Crop,
-                    placeholder = placeholder,
-                    error = placeholder,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(4.dp)
-                        .aspectRatio(1f)
-                        .clip(artworkShape)
-                )
-
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (!hasQueue) {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    verticalArrangement = Arrangement.SpaceEvenly,
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = currentSong.title,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = stringResource(R.string.empty_queue),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = primaryColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee()
+                        softWrap = false,
+                        modifier = Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            repeatDelayMillis = 1_500,
+                            initialDelayMillis = 1_000,
+                            spacing = MarqueeSpacing(24.dp),
+                            velocity = 30.dp
+                        )
                     )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = safeProgress.durationStr(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = primaryColor,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(35.dp)
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(14.dp)
-                        ) {
-                            WaveformProgressIndicator(
-                                progress = progressFraction,
-                                songId = currentSong.id,
-                                progressColor = primaryColor,
-                                waveColor = primaryColor.copy(alpha = 0.35f),
-                                barWidth = 2.5.dp,
-                                barGap = 2.dp,
-                                barRadius = 1.dp
-                            )
-                        }
-
-                        Text(
-                            text = remainingMs.durationStr(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = primaryColor,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(35.dp)
-                        )
-                    }
-
                     Text(
-                        text = currentSong.displayArtistName(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = primaryColor,
+                        text = stringResource(R.string.empty_queue_shuffle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = primaryColor.copy(alpha = 0.72f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee()
+                        softWrap = false,
+                        modifier = Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            repeatDelayMillis = 1_500,
+                            initialDelayMillis = 1_000,
+                            spacing = MarqueeSpacing(24.dp),
+                            velocity = 30.dp
+                        )
                     )
                 }
-
-                val buttonIconSize = if (LocalResources.current.isTablet) 28.dp else 24.dp
-                val buttonModifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(1f, matchHeightConstraintsFirst = true)
-
+            } else {
                 Row(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = if (isTablet) 12.dp else 8.dp,
+                            vertical = if (isTablet) 8.dp else 6.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HoldableSkipIconButton(
-                        iconRes = R.drawable.ic_previous_24dp,
-                        contentDescription = stringResource(R.string.action_previous),
-                        enabled = true,
-                        containerColor = primaryColor,
-                        contentColor = surfaceColor,
-                        onTap = onPreviousTap,
-                        onHoldTick = onPreviousHold,
-                        buttonSize = null,
-                        iconSize = buttonIconSize,
-                        modifier = buttonModifier
-                    )
-
-                    Surface(
-                        shape = CircleShape,
-                        color = primaryColor,
-                        modifier = buttonModifier
-                            .clip(CircleShape)
-                            .clickable {
-                                view.performHapticFeedback()
-                                onQueueClick()
-                            }
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_queue_music_24dp),
-                                contentDescription = stringResource(R.string.playing_queue_label),
-                                tint = surfaceColor,
-                                modifier = Modifier.size(buttonIconSize)
-                            )
-                        }
+                    val artworkSize = if (isTablet) 72.dp else 60.dp
+                    val artworkShape = if (useCircularArtwork) {
+                        CircleShape
+                    } else {
+                        RoundedCornerShape(if (isTablet) 12.dp else 10.dp)
                     }
 
-                    HoldableSkipIconButton(
-                        iconRes = R.drawable.ic_next_24dp,
-                        contentDescription = stringResource(R.string.action_next),
-                        enabled = true,
-                        containerColor = primaryColor,
-                        contentColor = surfaceColor,
-                        onTap = onNextTap,
-                        onHoldTick = onNextHold,
-                        buttonSize = null,
-                        iconSize = buttonIconSize,
-                        modifier = buttonModifier
+                    AsyncImage(
+                        model = currentSong.takeIf { it != Song.emptySong },
+                        contentDescription = currentSong.title,
+                        contentScale = ContentScale.Crop,
+                        placeholder = placeholder,
+                        error = placeholder,
+                        modifier = Modifier
+                            .size(artworkSize)
+                            .clip(artworkShape)
+                            .border(1.dp, primaryColor.copy(alpha = 0.16f), artworkShape)
                     )
+
+                    Spacer(Modifier.width(if (isTablet) 12.dp else 8.dp))
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = if (isTablet) 10.dp else 6.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        key(currentSong.id) {
+                            Text(
+                                text = currentSong.title,
+                                style = if (isTablet) {
+                                    MaterialTheme.typography.titleMedium
+                                } else {
+                                    MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp)
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                                color = primaryColor,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .basicMarquee(
+                                        iterations = Int.MAX_VALUE,
+                                        repeatDelayMillis = 1_500,
+                                        initialDelayMillis = 1_000,
+                                        spacing = MarqueeSpacing(24.dp),
+                                        velocity = 30.dp
+                                    )
+                            )
+                            Text(
+                                text = currentSong.displayArtistName(),
+                                style = if (isTablet) {
+                                    MaterialTheme.typography.bodyMedium
+                                } else {
+                                    MaterialTheme.typography.bodySmall.copy(lineHeight = 15.sp)
+                                },
+                                color = primaryColor.copy(alpha = 0.74f),
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .basicMarquee(
+                                        iterations = Int.MAX_VALUE,
+                                        repeatDelayMillis = 1_500,
+                                        initialDelayMillis = 1_000,
+                                        spacing = MarqueeSpacing(24.dp),
+                                        velocity = 30.dp
+                                    )
+                            )
+                        }
+
+                        Spacer(Modifier.height(if (isTablet) 6.dp else 4.dp))
+
+                        WaveformProgressIndicator(
+                            progress = progressFraction,
+                            songId = currentSong.id,
+                            progressColor = primaryColor,
+                            waveColor = primaryColor.copy(alpha = 0.30f),
+                            barWidth = 2.dp,
+                            barGap = 2.dp,
+                            barRadius = 1.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(if (isTablet) 18.dp else 14.dp)
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(if (isTablet) 8.dp else 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                down.consume()
+                                waitForUpOrCancellation()?.consume()
+                            }
+                        }
+                    ) {
+                        HoldableSkipIconButton(
+                            iconRes = R.drawable.ic_previous_24dp,
+                            contentDescription = stringResource(R.string.action_previous),
+                            enabled = true,
+                            containerColor = primaryColor.copy(alpha = 0.12f),
+                            contentColor = primaryColor,
+                            onTap = onPreviousTap,
+                            onHoldTick = onPreviousHold,
+                            buttonSize = if (isTablet) 50.dp else 46.dp,
+                            iconSize = if (isTablet) 28.dp else 26.dp
+                        )
+
+                        Surface(
+                            shape = CircleShape,
+                            color = primaryColor.copy(alpha = 0.12f),
+                            modifier = Modifier
+                                .size(if (isTablet) 50.dp else 46.dp)
+                                .clip(CircleShape)
+                                .clickable(role = Role.Button) {
+                                    view.performHapticFeedback()
+                                    onQueueClick()
+                                }
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_queue_music_24dp),
+                                    contentDescription = stringResource(R.string.playing_queue_label),
+                                    tint = primaryColor,
+                                    modifier = Modifier.size(if (isTablet) 26.dp else 24.dp)
+                                )
+                            }
+                        }
+
+                        HoldableSkipIconButton(
+                            iconRes = R.drawable.ic_next_24dp,
+                            contentDescription = stringResource(R.string.action_next),
+                            enabled = true,
+                            containerColor = primaryColor.copy(alpha = 0.12f),
+                            contentColor = primaryColor,
+                            onTap = onNextTap,
+                            onHoldTick = onNextHold,
+                            buttonSize = if (isTablet) 50.dp else 46.dp,
+                            iconSize = if (isTablet) 28.dp else 26.dp
+                        )
+                    }
                 }
             }
         }

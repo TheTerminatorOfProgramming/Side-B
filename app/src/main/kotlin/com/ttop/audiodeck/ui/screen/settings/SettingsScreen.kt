@@ -20,7 +20,6 @@ package com.ttop.audiodeck.ui.screen.settings
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
@@ -96,7 +96,15 @@ fun SettingsScreen(
         mutableStateOf(initialSelectedCategoryId ?: categories.firstOrNull()?.id)
     }
     var searchQuery by rememberSaveable { mutableStateOf(initialSearchQuery) }
-    var activeChoiceItem by remember { mutableStateOf<SettingsItem.Choice?>(null) }
+    var activeChoiceKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeChoiceItem = remember(categories, activeChoiceKey) {
+        val key = activeChoiceKey ?: return@remember null
+        categories.asSequence()
+            .flatMap { it.sections.asSequence() }
+            .flatMap { it.items.asSequence() }
+            .filterIsInstance<SettingsItem.Choice>()
+            .firstOrNull { it.key == key }
+    }
 
     val normalizedQuery = remember(searchQuery) { searchQuery.trim().lowercase() }
 
@@ -116,6 +124,7 @@ fun SettingsScreen(
 
     // Replicate XML window insets: statusBars top, horizontal systemBars|displayCutout (zeroing start on tablet for nav rail)
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+    val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     val horizInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val rawLeftDp = with(density) { horizInsets.getLeft(density, layoutDirection).toDp() }
     val rawRightDp = with(density) { horizInsets.getRight(density, layoutDirection).toDp() }
@@ -123,18 +132,16 @@ fun SettingsScreen(
     val leftPaddingDp = if (isTwoPane && !isRtl) 0.dp else rawLeftDp
     val rightPaddingDp = if (isTwoPane && isRtl) 0.dp else rawRightDp
 
-    // Replicate bottomSearchCard IME margin logic: maxOf(ime.bottom - rootBottomMargin, systemBars.bottom) + 16.dp
+    val totalBottomClearance = rootBottomMargin + navBarBottomDp
     val imeBottomPx = WindowInsets.ime.getBottom(density)
-    val navBottomPx = WindowInsets.systemBars.getBottom(density)
-    val rootBottomMarginPx = with(density) { rootBottomMargin.roundToPx() }.coerceAtLeast(0)
+    val totalBottomClearancePx = with(density) { totalBottomClearance.roundToPx() }.coerceAtLeast(0)
     val searchCardBottomPaddingDp = with(density) {
-        maxOf(imeBottomPx - rootBottomMarginPx, navBottomPx).coerceAtLeast(0).toDp() + 16.dp
+        maxOf(imeBottomPx, totalBottomClearancePx).coerceAtLeast(0).toDp() + 12.dp
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(bottom = rootBottomMargin)
             .background(colors.surface)
             .padding(
                 top = statusBarTopDp,
@@ -149,12 +156,13 @@ fun SettingsScreen(
                 searchQuery = searchQuery,
                 normalizedQuery = normalizedQuery,
                 hideSearchBar = hideSearchBar,
+                totalBottomClearance = totalBottomClearance,
                 searchCardBottomPadding = searchCardBottomPaddingDp,
                 windowLayoutInfo = windowLayoutInfo,
                 colors = colors,
                 onSelectCategory = { selectedCategoryId = it },
                 onSearchQueryChange = { searchQuery = it },
-                onChoiceClick = { activeChoiceItem = it },
+                onChoiceClick = { activeChoiceKey = it.key },
                 callbacks = callbacks
             )
         } else {
@@ -164,11 +172,12 @@ fun SettingsScreen(
                 searchQuery = searchQuery,
                 normalizedQuery = normalizedQuery,
                 hideSearchBar = hideSearchBar,
+                totalBottomClearance = totalBottomClearance,
                 searchCardBottomPadding = searchCardBottomPaddingDp,
                 colors = colors,
                 onVisibleCategoryChanged = { selectedCategoryId = it },
                 onSearchQueryChange = { searchQuery = it },
-                onChoiceClick = { activeChoiceItem = it },
+                onChoiceClick = { activeChoiceKey = it.key },
                 callbacks = callbacks
             )
         }
@@ -179,10 +188,10 @@ fun SettingsScreen(
             choice = choice,
             colors = colors,
             onSelect = { selectedValue ->
-                activeChoiceItem = null
+                activeChoiceKey = null
                 callbacks.onChoiceSelected(choice.key, selectedValue)
             },
-            onDismiss = { activeChoiceItem = null }
+            onDismiss = { activeChoiceKey = null }
         )
     }
 }
@@ -194,6 +203,7 @@ private fun SinglePaneSettingsContent(
     searchQuery: String,
     normalizedQuery: String,
     hideSearchBar: Boolean,
+    totalBottomClearance: Dp,
     searchCardBottomPadding: Dp,
     colors: SettingsThemeColors,
     onVisibleCategoryChanged: (String) -> Unit,
@@ -239,7 +249,7 @@ private fun SinglePaneSettingsContent(
                     .fillMaxSize()
                     .uiEffectBackdropSource(backdropState),
                 contentPadding = PaddingValues(
-                    bottom = if (hideSearchBar) 16.dp else 88.dp
+                    bottom = totalBottomClearance + if (hideSearchBar) 24.dp else 88.dp
                 )
             ) {
                 items(
@@ -265,7 +275,7 @@ private fun SinglePaneSettingsContent(
                         .align(Alignment.Center)
                         .alpha(0.7f)
                         .padding(horizontal = 32.dp)
-                        .padding(bottom = 88.dp)
+                        .padding(bottom = totalBottomClearance + 88.dp)
                 )
             }
 
@@ -290,6 +300,7 @@ private fun TwoPaneSettingsContent(
     searchQuery: String,
     normalizedQuery: String,
     hideSearchBar: Boolean,
+    totalBottomClearance: Dp,
     searchCardBottomPadding: Dp,
     windowLayoutInfo: WindowLayoutInfo?,
     colors: SettingsThemeColors,
@@ -377,105 +388,118 @@ private fun TwoPaneSettingsContent(
         detailListState.scrollToItem(0)
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .onGloballyPositioned { coords ->
-                    containerWidthPx = coords.size.width
-                    containerLeftInWindowPx = coords.positionInWindow().x.roundToInt()
-                }
-        ) {
-            LazyColumn(
-                state = railListState,
-                modifier = Modifier
-                    .width(leftPaneWidthDp)
-                    .fillMaxHeight()
-                    .background(colors.surface),
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
-                items(
-                    items = categories,
-                    key = { it.id }
-                ) { category ->
-                    SettingsCategoryRailItem(
-                        category = category,
-                        isSelected = category.id == selectedCategory?.id,
-                        isSearching = normalizedQuery.isNotEmpty(),
-                        matchCount = matchCountsByCategoryId[category.id] ?: 0,
-                        colors = colors,
-                        onClick = { onSelectCategory(category.id) }
-                    )
-                }
-            }
+    val listBottomPadding = totalBottomClearance + if (hideSearchBar) 24.dp else 88.dp
+    val backdropState = rememberUiEffectBackdropState()
 
-            Box(
+    CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Row(
                 modifier = Modifier
-                    .width(dividerWidthDp)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .alpha(0.5f)
-                        .background(colors.primary)
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .background(colors.surface)
+                    .fillMaxSize()
+                    .uiEffectBackdropSource(backdropState)
+                    .onGloballyPositioned { coords ->
+                        containerWidthPx = coords.size.width
+                        containerLeftInWindowPx = coords.positionInWindow().x.roundToInt()
+                    }
             ) {
                 LazyColumn(
-                    state = detailListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+                    state = railListState,
+                    modifier = Modifier
+                        .width(leftPaneWidthDp)
+                        .fillMaxHeight()
+                        .background(colors.surface),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = listBottomPadding)
                 ) {
                     items(
-                        items = detailItems,
-                        key = { "${selectedCategory?.id}:${it.key}" }
-                    ) { item ->
-                        SettingsItemRow(
-                            item = item,
+                        items = categories,
+                        key = { it.id }
+                    ) { category ->
+                        SettingsCategoryRailItem(
+                            category = category,
+                            isSelected = category.id == selectedCategory?.id,
+                            isSearching = normalizedQuery.isNotEmpty(),
+                            matchCount = matchCountsByCategoryId[category.id] ?: 0,
                             colors = colors,
-                            onChoiceClick = onChoiceClick,
-                            callbacks = callbacks
+                            onClick = { onSelectCategory(category.id) }
                         )
                     }
                 }
 
-                if (detailItems.isEmpty() && normalizedQuery.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.no_matching_settings),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.primary,
-                        textAlign = TextAlign.Center,
+                Box(
+                    modifier = Modifier
+                        .width(dividerWidthDp)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .alpha(0.7f)
-                            .padding(horizontal = 32.dp)
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .alpha(0.5f)
+                            .background(colors.primary)
                     )
                 }
-            }
-        }
 
-        if (!hideSearchBar) {
-            SettingsBottomSearchBar(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                colors = colors,
-                modifier = Modifier.padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 16.dp,
-                    bottom = searchCardBottomPadding
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(colors.surface)
+                ) {
+                    LazyColumn(
+                        state = detailListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = listBottomPadding)
+                    ) {
+                        items(
+                            items = detailItems,
+                            key = { "${selectedCategory?.id}:${it.key}" }
+                        ) { item ->
+                            SettingsItemRow(
+                                item = item,
+                                colors = colors,
+                                onChoiceClick = onChoiceClick,
+                                callbacks = callbacks
+                            )
+                        }
+                    }
+
+                    if (detailItems.isEmpty()) {
+                        val emptyText = if (normalizedQuery.isNotEmpty()) {
+                            stringResource(R.string.no_matching_settings)
+                        } else {
+                            stringResource(R.string.master_detail_select_setting)
+                        }
+                        Text(
+                            text = emptyText,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.primary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .alpha(0.7f)
+                                .padding(horizontal = 32.dp)
+                                .padding(bottom = listBottomPadding)
+                        )
+                    }
+                }
+            }
+
+            if (!hideSearchBar) {
+                SettingsBottomSearchBar(
+                    query = searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    colors = colors,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = searchCardBottomPadding
+                        )
                 )
-            )
+            }
         }
     }
 }

@@ -71,7 +71,7 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerVibrantGradientBackground
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
-import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
+import com.ttop.audiodeck.ui.component.compose.player.rememberSkipButtonAvailability
 import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
@@ -222,12 +222,7 @@ private fun BentoTileDeck(
     val dockTileHeight = if (compact) 44.dp else 52.dp
     val effectiveTileColor = if (uiEffect.isEnabled) tileSurfaceBase else tileFill
 
-    val skipAvailability = computeSkipButtonAvailability(
-        queueSize = state.queue.size,
-        currentPosition = state.currentPosition,
-        repeatMode = state.repeatMode,
-        progressMs = state.progressMs
-    )
+    val skipAvailability = rememberSkipButtonAvailability(state)
     val repeatIconRes = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
         R.drawable.ic_repeat_one_24dp
     } else {

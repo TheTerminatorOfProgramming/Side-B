@@ -71,18 +71,111 @@ class LibraryTabHelpersTest {
 
         assertFalse(resolveIsGridMode(effectiveGridSize = 1, maxGridSizeForList = 1, isMasterDetailActive = false))
         assertTrue(resolveIsGridMode(effectiveGridSize = 2, maxGridSizeForList = 1, isMasterDetailActive = false))
-        assertTrue(resolveIsGridMode(effectiveGridSize = 1, maxGridSizeForList = 2, isMasterDetailActive = true))
+        assertFalse(resolveIsGridMode(effectiveGridSize = 1, maxGridSizeForList = 2, isMasterDetailActive = true))
+        assertTrue(resolveIsGridMode(effectiveGridSize = 2, maxGridSizeForList = 2, isMasterDetailActive = true))
+        assertTrue(resolveIsGridMode(effectiveGridSize = 3, maxGridSizeForList = 3, isMasterDetailActive = true))
         assertFalse(resolveIsGridMode(effectiveGridSize = 2, maxGridSizeForList = 1, isMasterDetailActive = true, forceListMode = true))
+    }
+
+    @Test
+    fun `shouldPlaceIndexBarAtScreenEnd only moves index bar on large master-detail screens`() {
+        assertTrue(shouldPlaceIndexBarAtScreenEnd(isTablet = true, isMasterDetailActive = true))
+        assertFalse(shouldPlaceIndexBarAtScreenEnd(isTablet = true, isMasterDetailActive = false))
+        assertFalse(shouldPlaceIndexBarAtScreenEnd(isTablet = false, isMasterDetailActive = false))
+        assertFalse(shouldPlaceIndexBarAtScreenEnd(isTablet = false, isMasterDetailActive = true))
+    }
+
+    @Test
+    fun `shouldShowMasterDetailEmptyState shows prompt whenever key is missing or container is empty`() {
+        assertTrue(shouldShowMasterDetailEmptyState(selectedDetailKey = null, hasAttachedDetailView = false))
+        assertTrue(shouldShowMasterDetailEmptyState(selectedDetailKey = null, hasAttachedDetailView = true))
+        assertTrue(shouldShowMasterDetailEmptyState(selectedDetailKey = "album_1", hasAttachedDetailView = false))
+        assertFalse(shouldShowMasterDetailEmptyState(selectedDetailKey = "album_1", hasAttachedDetailView = true))
     }
 
     @Test
     fun `resolveLibraryItemStyle selects expected layout variant`() {
         assertEquals(LibraryItemStyle.ListRow, resolveLibraryItemStyle(isGridMode = false, viewType = GridViewType.ColoredCard))
+        assertEquals(LibraryItemStyle.ListRow, resolveLibraryItemStyle(isGridMode = false, viewType = GridViewType.Normal))
+        assertEquals(LibraryItemStyle.ListRow, resolveLibraryItemStyle(isGridMode = false, viewType = GridViewType.Card))
+        assertEquals(LibraryItemStyle.ListRow, resolveLibraryItemStyle(isGridMode = true, viewType = GridViewType.List))
         assertEquals(LibraryItemStyle.GridNormal, resolveLibraryItemStyle(isGridMode = true, viewType = GridViewType.Normal))
         assertEquals(LibraryItemStyle.GridCard, resolveLibraryItemStyle(isGridMode = true, viewType = GridViewType.Card))
         assertEquals(LibraryItemStyle.GridColoredCard, resolveLibraryItemStyle(isGridMode = true, viewType = GridViewType.ColoredCard))
         assertEquals(LibraryItemStyle.PlaylistGrid, resolveLibraryItemStyle(isGridMode = true, viewType = GridViewType.Card, isPlaylistGrid = true))
+        assertEquals(LibraryItemStyle.ListRow, resolveLibraryItemStyle(isGridMode = false, viewType = GridViewType.Normal, isPlaylistGrid = true))
         assertEquals(LibraryItemStyle.FolderRow, resolveLibraryItemStyle(isGridMode = false, viewType = GridViewType.Normal, isFolderLayout = true, isMasterDetailActive = false))
         assertEquals(LibraryItemStyle.FolderMasterDetailRow, resolveLibraryItemStyle(isGridMode = false, viewType = GridViewType.Normal, isFolderLayout = true, isMasterDetailActive = true))
+    }
+
+    @Test
+    fun `resolveEffectiveListColumns clamps list rows on phone and master detail`() {
+        assertEquals(
+            1,
+            resolveEffectiveListColumns(
+                gridColumns = 3,
+                itemStyle = LibraryItemStyle.ListRow,
+                maxGridSizeForList = 1,
+                isMasterDetailActive = false
+            )
+        )
+        assertEquals(
+            2,
+            resolveEffectiveListColumns(
+                gridColumns = 4,
+                itemStyle = LibraryItemStyle.ListRow,
+                maxGridSizeForList = 2,
+                isMasterDetailActive = false
+            )
+        )
+        assertEquals(
+            1,
+            resolveEffectiveListColumns(
+                gridColumns = 2,
+                itemStyle = LibraryItemStyle.ListRow,
+                maxGridSizeForList = 2,
+                isMasterDetailActive = true
+            )
+        )
+        assertEquals(
+            3,
+            resolveEffectiveListColumns(
+                gridColumns = 3,
+                itemStyle = LibraryItemStyle.GridCard,
+                maxGridSizeForList = 1,
+                isMasterDetailActive = true
+            )
+        )
+    }
+
+    @Test
+    fun `computeAlphabetIndexBarMetrics scales down to fit all items on constrained heights and stays compact for few items`() {
+        val tabletFull = computeAlphabetIndexBarMetrics(
+            availableHeightDp = 550f,
+            itemCount = 27,
+            isTablet = true
+        )
+        assertEquals(550f, tabletFull.barHeightDp, 0.01f)
+        val tabletSlot = tabletFull.barHeightDp / 27f
+        assertTrue(tabletFull.normalFontDp <= tabletSlot)
+        assertTrue(tabletFull.selectedFontDp <= tabletSlot)
+        assertTrue(tabletFull.selectedFontDp >= tabletFull.normalFontDp)
+
+        val tabletLandscape = computeAlphabetIndexBarMetrics(
+            availableHeightDp = 420f,
+            itemCount = 27,
+            isTablet = true
+        )
+        assertEquals(420f, tabletLandscape.barHeightDp, 0.01f)
+        assertTrue(tabletLandscape.selectedFontDp <= 420f / 27f)
+
+        val tabletFew = computeAlphabetIndexBarMetrics(
+            availableHeightDp = 620f,
+            itemCount = 8,
+            isTablet = true
+        )
+        assertEquals(192f, tabletFew.barHeightDp, 0.01f)
+        assertEquals(18f, tabletFew.normalFontDp, 0.01f)
+        assertEquals(22f, tabletFew.selectedFontDp, 0.01f)
     }
 }

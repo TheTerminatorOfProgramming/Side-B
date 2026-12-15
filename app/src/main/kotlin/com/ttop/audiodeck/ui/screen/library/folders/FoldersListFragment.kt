@@ -43,7 +43,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_SONG_IMAGE
-import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
@@ -54,7 +53,6 @@ import com.ttop.audiodeck.data.model.Folder
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.getCurrentScreenId
-import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
 import com.ttop.audiodeck.extensions.media.asSectionName
@@ -69,9 +67,8 @@ import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
 import com.ttop.audiodeck.ui.component.compose.LibraryFolderRowItem
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
-import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
-import com.ttop.audiodeck.ui.component.compose.resolveMaxGridSize
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
@@ -91,23 +88,6 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
         get() = !hierarchyViewState
 
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_folder
-    override val masterDetailGridSizeKey: String = "folders_grid_size_master_detail"
-    override val forceListMode: Boolean = true
-    override val showViewTypeOption: Boolean = false
-    override val gridSizePrefKey: String = FOLDERS_GRID_SIZE_KEY
-    override val gridSizeFoldablePrefKey: String = FOLDERS_GRID_SIZE_KEY_FOLDABLE
-
-    override val defaultGridSize: Int
-        get() = if (isMasterDetailActive) 1 else resources.getInteger(R.integer.default_list_columns)
-
-    override val maxGridSize: Int
-        get() = resolveMaxGridSize(
-            isMasterDetailActive = isMasterDetailActive,
-            isLandscape = resources.isLandscape,
-            defaultMaxColumns = resources.getInteger(R.integer.default_grid_columns),
-            masterDetailLandscapeMax = 2,
-            masterDetailPortraitMax = 1
-        )
 
     private val fileSystem: FileSystemQuery?
         get() = libraryViewModel.getFileSystem().value
@@ -153,12 +133,11 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
 
                     val masterDetailActive = isMasterDetailActive
                     val gridColumns = currentGridSize
-                    val itemStyle = resolveLibraryItemStyle(
-                        isGridMode = false,
-                        viewType = GridViewType.Normal,
-                        isFolderLayout = true,
-                        isMasterDetailActive = masterDetailActive
-                    )
+                    val itemStyle = if (masterDetailActive) {
+                        LibraryItemStyle.FolderMasterDetailRow
+                    } else {
+                        LibraryItemStyle.FolderRow
+                    }
 
                     LaunchedEffect(masterDetailActive) {
                         if (!masterDetailActive) {
@@ -166,17 +145,18 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
                         }
                     }
 
-                    LaunchedEffect(fileSystemState, files, masterDetailActive) {
+                    LaunchedEffect(fileSystemState, files, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && fileSystemState?.isFlatView == true) {
-                            val folders = files.filterIsInstance<Folder>()
-                            if (folders.isEmpty()) {
-                                clearDetailFragment()
-                            } else {
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
+                                val folders = files.filterIsInstance<Folder>()
                                 val currentSelected = folders.firstOrNull {
-                                    folderDetailKey(it) == selectedDetailKeyState
+                                    folderDetailKey(it) == selectedKey
                                 }
                                 if (currentSelected == null) {
-                                    showFolderDetail(folders.first())
+                                    clearDetailFragment()
+                                } else {
+                                    showFolderDetail(currentSelected)
                                 }
                             }
                         }
@@ -242,12 +222,11 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
                             }
                         },
                         onSelectionMenuClick = {
-                            showSelectionMenu(
+                            showHostSelectionMenu(
                                 menuRes = R.menu.menu_media_selection,
-                                onMenuItemSelected = { item ->
-                                    handleFilesSelectionMenu(selectedItems, item)
-                                },
-                                onHandled = { selectedPaths = emptySet() }
+                                onMenuItemSelected = { host, item ->
+                                    host.handleFilesSelectionMenu(selectedItems, item)
+                                }
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
@@ -398,12 +377,12 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
             is Folder -> R.menu.menu_item_directory
             else -> return
         }
-        showItemMenu(
+        showHostItemMenu(
             menuRes = menuRes,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_play)?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
             },
-            onMenuItemSelected = { item -> handleFileMenuItem(file, item) }
+            onMenuItemSelected = { host, item -> host.handleFileMenuItem(file, item) }
         )
     }
 
@@ -499,7 +478,6 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
 
     override fun onPrepareTabMenu(menu: Menu) {
         MenuInflater(requireContext()).inflate(R.menu.menu_folders, menu)
-        menu.removeItem(R.id.action_view_type)
         menu.findItem(R.id.action_hierarchy_view)?.isChecked = Preferences.hierarchyFolderView
         val currentFs = fileSystem
         menu.findItem(R.id.action_set_as_start_directory)?.isVisible =
@@ -552,10 +530,5 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Folders)
-    }
-
-    companion object {
-        private const val FOLDERS_GRID_SIZE_KEY = "folders_grid_size"
-        private const val FOLDERS_GRID_SIZE_KEY_FOLDABLE = "folders_grid_size_foldable"
     }
 }

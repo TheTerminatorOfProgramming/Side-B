@@ -17,6 +17,8 @@
 
 package com.ttop.audiodeck.ui.screen.library.search
 
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -42,6 +44,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -87,6 +90,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -114,6 +118,7 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowLayoutInfo
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.ui.component.compose.shouldShowMasterDetailEmptyState
 import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
@@ -385,6 +390,7 @@ fun SearchScreen(
     val surfaceColor = Color(context.surfaceColor())
 
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+    val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     val horizInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val rawLeftDp = with(density) { horizInsets.getLeft(density, layoutDirection).toDp() }
     val rawRightDp = with(density) { horizInsets.getRight(density, layoutDirection).toDp() }
@@ -392,11 +398,11 @@ fun SearchScreen(
     val leftPaddingDp = if (isTablet && !isRtl) 0.dp else rawLeftDp
     val rightPaddingDp = if (isTablet && isRtl) 0.dp else rawRightDp
 
+    val totalBottomClearance = rootBottomMargin + navBarBottomDp
     val imeBottomPx = WindowInsets.ime.getBottom(density)
-    val navBottomPx = WindowInsets.systemBars.getBottom(density)
-    val rootBottomMarginPx = with(density) { rootBottomMargin.roundToPx() }.coerceAtLeast(0)
+    val totalBottomClearancePx = with(density) { totalBottomClearance.roundToPx() }.coerceAtLeast(0)
     val bottomContainerPaddingDp = with(density) {
-        maxOf(imeBottomPx - rootBottomMarginPx, navBottomPx).coerceAtLeast(0).toDp()
+        maxOf(imeBottomPx, totalBottomClearancePx).coerceAtLeast(0).toDp()
     }
 
     val entries = remember(query, hasActiveSearchFilter, rawResults, recentSearches) {
@@ -455,7 +461,6 @@ fun SearchScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(bottom = rootBottomMargin)
             .background(surfaceColor)
             .padding(
                 top = statusBarTopDp,
@@ -529,27 +534,44 @@ fun SearchScreen(
                     )
                 }
 
+                var hasAttachedDetailView by remember { mutableStateOf(false) }
+
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(bottom = with(density) { navBottomPx.toDp() })
                 ) {
                     AndroidView(
                         factory = { ctx ->
                             FragmentContainerView(ctx).apply {
                                 id = R.id.search_detail_fragment_container
+                                setOnHierarchyChangeListener(
+                                    object : ViewGroup.OnHierarchyChangeListener {
+                                        override fun onChildViewAdded(parent: View?, child: View?) {
+                                            hasAttachedDetailView = childCount > 0
+                                        }
+
+                                        override fun onChildViewRemoved(parent: View?, child: View?) {
+                                            hasAttachedDetailView = childCount > 0
+                                        }
+                                    }
+                                )
+                                hasAttachedDetailView = childCount > 0
                                 onDetailContainerAttached(this)
                             }
+                        },
+                        update = { container ->
+                            hasAttachedDetailView = container.childCount > 0
                         },
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    if (selectedDetailKey == null) {
+                    if (shouldShowMasterDetailEmptyState(selectedDetailKey, hasAttachedDetailView)) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(24.dp),
+                                .padding(24.dp)
+                                .padding(bottom = totalBottomClearance),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -689,6 +711,10 @@ private fun SearchMasterPane(
         }
     }
 
+    val density = LocalDensity.current
+    var bottomControlsHeightPx by remember { mutableIntStateOf(0) }
+    val bottomControlsHeightDp = with(density) { bottomControlsHeightPx.toDp() }
+
     Column(modifier = modifier) {
         AnimatedVisibility(visible = inSelectionMode) {
             SearchSelectionBar(
@@ -722,7 +748,8 @@ private fun SearchMasterPane(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 24.dp),
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = bottomControlsHeightDp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -738,7 +765,10 @@ private fun SearchMasterPane(
                 LazyColumn(
                     state = listState,
                     reverseLayout = true,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 4.dp),
+                    contentPadding = PaddingValues(
+                        top = 8.dp,
+                        bottom = bottomControlsHeightDp + 8.dp
+                    ),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     itemsIndexed(
@@ -950,14 +980,14 @@ private fun SearchMasterPane(
                     }
                 }
             }
-        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(surfaceColor)
-                .padding(bottom = bottomContainerPaddingDp)
-        ) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { bottomControlsHeightPx = it.height }
+                    .padding(bottom = bottomContainerPaddingDp)
+            ) {
             if (visibleModes.size > 1) {
                 SearchFilterChipRow(
                     modes = visibleModes,
@@ -1070,6 +1100,7 @@ private fun SearchMasterPane(
                     }
                 }
             )
+            }
         }
     }
 }

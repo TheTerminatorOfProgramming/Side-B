@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="header_margin_horizontal">20dp</dimen>
-    <dimen name="mini_player_height">55dp</dimen>
+    <dimen name="floating_mini_player_height">74dp</dimen>
+    <dimen name="mini_player_height">86dp</dimen>
 </resources>

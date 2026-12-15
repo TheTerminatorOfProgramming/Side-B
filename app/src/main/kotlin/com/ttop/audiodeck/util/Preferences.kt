@@ -745,21 +745,13 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false)
         set(value) = preferences.edit { putBoolean(OPEN_PLAYER_ON_LAUNCH, value) }
 
-    var navigationRailGravity: Boolean
-        get() = try {
-            preferences.getBoolean(NAVIGATION_RAIL_GRAVITY, false)
-        } catch (_: ClassCastException) {
-            try {
-                preferences.getString(NAVIGATION_RAIL_GRAVITY, "center") == "top"
-            } catch (_: Exception) {
-                false
-            }
-        }
-        set(value) = preferences.edit { putBoolean(NAVIGATION_RAIL_GRAVITY, value) }
-
     var bottomButtonsOnTop: Boolean
         get() = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false)
         set(value) = preferences.edit { putBoolean(BOTTOM_BUTTONS_ON_TOP, value) }
+
+    var hideNavLabels: Boolean
+        get() = preferences.getBoolean(HIDE_NAV_LABELS, false)
+        set(value) = preferences.edit { putBoolean(HIDE_NAV_LABELS, value) }
 
     var discogsApiEnabled: Boolean
         get() = preferences.getBoolean(DISCOGS_API_ENABLED, false)
@@ -956,8 +948,8 @@ const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
 const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"
 const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
 const val ROUND_ALBUM_COVER = "round_album_cover"
-const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
 const val BOTTOM_BUTTONS_ON_TOP = "bottom_buttons_on_top"
+const val HIDE_NAV_LABELS = "hide_nav_labels"
 const val ALWAYS_SHOW_QUEUE_LARGE_SCREEN = "always_show_queue_large_screen"
 const val DISCOGS_API_ENABLED = "discogs_api_enabled"
 const val DISCOGS_API_KEY = "discogs_api_key"

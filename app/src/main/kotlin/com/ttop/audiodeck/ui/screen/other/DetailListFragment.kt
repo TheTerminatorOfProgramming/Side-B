@@ -84,6 +84,7 @@ class DetailListFragment : AbsMainActivityFragment() {
     override val registerActivityMenuProvider: Boolean = false
 
     private val refreshTrigger = mutableIntStateOf(0)
+    private val historyClearedTrigger = mutableIntStateOf(0)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -129,8 +130,16 @@ class DetailListFragment : AbsMainActivityFragment() {
     ) {
         val context = LocalContext.current
         val resources = LocalResources.current
-        val coroutineScope = rememberCoroutineScope()
         val snackbarHostState = remember { SnackbarHostState() }
+
+        LaunchedEffect(historyClearedTrigger.intValue) {
+            if (historyClearedTrigger.intValue > 0) {
+                snackbarHostState.showSnackbar(
+                    message = resources.getString(R.string.history_cleared),
+                    duration = SnackbarDuration.Long
+                )
+            }
+        }
 
         val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
             initialValue = playerViewModel.queue
@@ -142,19 +151,19 @@ class DetailListFragment : AbsMainActivityFragment() {
         }
         val title = stringResource(contentType.titleRes)
 
-        val onSearchClick: (() -> Unit)? = if (contentType.isSearchableContent) {
-            {
+        val onSearchClick: ((DetailListFragment) -> Unit)? = if (contentType.isSearchableContent) {
+            { host ->
                 if (contentType.isFavoriteContent) {
-                    libraryViewModel.favoritePlaylist().observe(viewLifecycleOwner) { playlist ->
-                        findNavController().navigate(
+                    host.libraryViewModel.favoritePlaylist().observe(host.viewLifecycleOwner) { playlist ->
+                        host.findNavController().navigate(
                             R.id.nav_search,
-                            searchArgs(playlist.searchFilter(requireContext()))
+                            searchArgs(playlist.searchFilter(host.requireContext()))
                         )
                     }
                 } else if (contentType.isRecentContent) {
-                    findNavController().navigate(
+                    host.findNavController().navigate(
                         R.id.nav_search,
-                        searchArgs(lastAddedSearchFilter(requireContext()))
+                        searchArgs(lastAddedSearchFilter(host.requireContext()))
                     )
                 }
             }
@@ -165,24 +174,19 @@ class DetailListFragment : AbsMainActivityFragment() {
         val openOverflowMenu: (List<Song>) -> Unit = { allSongs ->
             showDetailOverflowMenu(
                 menuRes = R.menu.menu_list_detail,
-                onPrepareMenu = { menu ->
+                onPrepareMenu = { _, menu ->
                     menu.findItem(R.id.action_clear_history)?.isVisible = contentType.isHistoryContent
                 },
                 onSearchClick = onSearchClick,
-                onMenuItemSelected = { menuItem ->
+                onMenuItemSelected = { host, menuItem ->
                     when (menuItem.itemId) {
                         R.id.action_clear_history -> {
-                            libraryViewModel.clearHistory()
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar(
-                                    message = resources.getString(R.string.history_cleared),
-                                    duration = SnackbarDuration.Long
-                                )
-                            }
+                            host.libraryViewModel.clearHistory()
+                            host.historyClearedTrigger.intValue++
                             true
                         }
 
-                        else -> allSongs.onSongsMenu(this@DetailListFragment, menuItem)
+                        else -> allSongs.onSongsMenu(host, menuItem)
                     }
                 }
             )

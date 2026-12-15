@@ -32,20 +32,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -64,7 +66,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -72,10 +77,12 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
+import com.ttop.audiodeck.ui.component.compose.LocalBottomSheetBehavior
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import androidx.core.view.get
+import java.util.UUID
 
 data class MenuOptionItem(
     val menuItem: MenuItem,
@@ -91,15 +98,68 @@ data class MenuLevelData(
     val items: List<MenuOptionItem>
 )
 
+internal class MenuSessionViewModel : ViewModel() {
+    data class Session(
+        val onPrepareMenu: ((Fragment, Menu) -> Unit)?,
+        val onMenuItemSelected: ((Fragment, MenuItem) -> Boolean)?
+    )
+
+    private val sessions = mutableMapOf<String, Session>()
+
+    fun put(id: String, session: Session) {
+        sessions[id] = session
+    }
+
+    fun get(id: String): Session? = sessions[id]
+
+    fun remove(id: String) {
+        sessions.remove(id)
+    }
+
+    override fun onCleared() {
+        sessions.clear()
+    }
+}
+
 class MenuBottomSheetDialog : BottomSheetDialogFragment() {
 
     var onPrepareMenuListener: ((Menu) -> Unit)? = null
     var onMenuItemSelectedListener: ((MenuItem) -> Boolean)? = null
     private var menuResId: Int = 0
+    private val submenuPathIds = mutableListOf<Int>()
+    private val submenuPathTitles = mutableListOf<String>()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return BottomSheetDialog(requireContext(), theme).also {
-            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        return BottomSheetDialog(requireContext(), theme).also { dialog ->
+            dialog.behavior.apply {
+                isFitToContents = true
+                skipCollapsed = true
+                state = BottomSheetBehavior.STATE_EXPANDED
+            }
+            dialog.setOnShowListener {
+                dialog.behavior.apply {
+                    isFitToContents = true
+                    skipCollapsed = true
+                    state = BottomSheetBehavior.STATE_EXPANDED
+                }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putIntArray(STATE_SUBMENU_PATH_IDS, submenuPathIds.toIntArray())
+        outState.putStringArrayList(STATE_SUBMENU_PATH_TITLES, ArrayList(submenuPathTitles))
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (activity?.isChangingConfigurations != true) {
+            val sessionId = arguments?.getString(ARG_SESSION_ID)
+            val host = parentFragment
+            if (sessionId != null && host != null) {
+                ViewModelProvider(host)[MenuSessionViewModel::class.java].remove(sessionId)
+            }
         }
     }
 
@@ -108,10 +168,32 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        if (savedInstanceState != null && onMenuItemSelectedListener == null) {
+        val sessionId = arguments?.getString(ARG_SESSION_ID)
+        val hostFragment = parentFragment
+        val session = if (sessionId != null && hostFragment != null) {
+            ViewModelProvider(hostFragment)[MenuSessionViewModel::class.java].get(sessionId)
+        } else {
+            null
+        }
+
+        val resolvedPrepare: ((Menu) -> Unit)? = when {
+            session != null && hostFragment != null -> {
+                session.onPrepareMenu?.let { cb -> { menu -> cb(hostFragment, menu) } }
+            }
+            else -> onPrepareMenuListener
+        }
+        val resolvedSelected: ((MenuItem) -> Boolean)? = when {
+            session != null && hostFragment != null -> {
+                session.onMenuItemSelected?.let { cb -> { item -> cb(hostFragment, item) } }
+            }
+            else -> onMenuItemSelectedListener
+        }
+
+        if (savedInstanceState != null && resolvedSelected == null && resolvedPrepare == null) {
             dismissAllowingStateLoss()
             return View(requireContext())
         }
+
         val resId = arguments?.getInt(ARG_MENU_RES) ?: menuResId
         val overridePrimaryColor = arguments?.getInt(ARG_PRIMARY_COLOR) ?: 0
         val overrideSurfaceColor = arguments?.getInt(ARG_SURFACE_COLOR) ?: 0
@@ -120,13 +202,37 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             popupMenu.inflate(resId)
         }
         val rootMenu = popupMenu.menu
-        onPrepareMenuListener?.invoke(rootMenu)
+        resolvedPrepare?.invoke(rootMenu)
         if (Preferences.isLimitedExperience) {
             rootMenu.removeItem(R.id.action_tag_editor)
             rootMenu.removeItem(R.id.action_web_search)
         }
 
         val rootItems = extractItems(rootMenu)
+        val initialLevels = mutableListOf(MenuLevelData(title = null, items = rootItems))
+        submenuPathIds.clear()
+        submenuPathTitles.clear()
+        if (savedInstanceState != null) {
+            val savedIds = savedInstanceState.getIntArray(STATE_SUBMENU_PATH_IDS) ?: intArrayOf()
+            val savedTitles = savedInstanceState.getStringArrayList(STATE_SUBMENU_PATH_TITLES).orEmpty()
+            var currentItems = rootItems
+            for (index in savedIds.indices) {
+                val targetId = savedIds[index]
+                val targetTitle = savedTitles.getOrNull(index)
+                val match = currentItems.firstOrNull { option ->
+                    option.hasSubMenu && option.menuItem.subMenu != null && (
+                        (targetId != 0 && option.menuItem.itemId == targetId) ||
+                            (targetTitle != null && option.title == targetTitle)
+                        )
+                } ?: break
+                val subMenu = match.menuItem.subMenu ?: break
+                val subItems = extractItems(subMenu)
+                submenuPathIds.add(match.menuItem.itemId)
+                submenuPathTitles.add(match.title)
+                initialLevels.add(MenuLevelData(title = match.title, items = subItems))
+                currentItems = subItems
+            }
+        }
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(
@@ -151,7 +257,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                     val isFromPlayer = overridePrimaryColor != 0
 
                     val menuStack = remember {
-                        mutableStateListOf(MenuLevelData(title = null, items = rootItems))
+                        mutableStateListOf<MenuLevelData>().apply { addAll(initialLevels) }
                     }
                     val currentLevel = menuStack.lastOrNull() ?: MenuLevelData(null, emptyList())
                     val isSubMenu = menuStack.size > 1
@@ -175,6 +281,12 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                         headerView.performHapticFeedback()
                                         if (menuStack.size > 1) {
                                             menuStack.removeAt(menuStack.lastIndex)
+                                            if (submenuPathIds.isNotEmpty()) {
+                                                submenuPathIds.removeAt(submenuPathIds.lastIndex)
+                                            }
+                                            if (submenuPathTitles.isNotEmpty()) {
+                                                submenuPathTitles.removeAt(submenuPathTitles.lastIndex)
+                                            }
                                         }
                                     },
                                     modifier = Modifier.align(Alignment.CenterStart)
@@ -208,7 +320,8 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 currentLevel = currentLevel,
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
-                                surfaceColor = surfaceColor
+                                surfaceColor = surfaceColor,
+                                onItemSelected = resolvedSelected
                             )
                         }
                     } else {
@@ -219,7 +332,8 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 currentLevel = currentLevel,
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
-                                surfaceColor = surfaceColor
+                                surfaceColor = surfaceColor,
+                                onItemSelected = resolvedSelected
                             )
                         }
                     }
@@ -233,45 +347,58 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         currentLevel: MenuLevelData,
         menuStack: MutableList<MenuLevelData>,
         primaryColor: Color,
-        surfaceColor: Color
+        surfaceColor: Color,
+        onItemSelected: ((MenuItem) -> Boolean)?
     ) {
         val view = LocalView.current
+        val scrollState = rememberScrollState()
+        val bottomSheetBehavior = LocalBottomSheetBehavior.current
+        LaunchedEffect(currentLevel) {
+            scrollState.scrollTo(0)
+            bottomSheetBehavior?.state = BottomSheetBehavior.STATE_EXPANDED
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 450.dp)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(currentLevel.items) { option ->
-                    MenuGridItem(
-                        option = option,
-                        primaryColor = primaryColor,
-                        surfaceColor = surfaceColor,
-                        onClick = {
-                            view.performHapticFeedback()
-                            if (option.hasSubMenu && option.menuItem.subMenu != null) {
-                                val subMenu = option.menuItem.subMenu!!
-                                val subItems = extractItems(subMenu)
-                                menuStack.add(
-                                    MenuLevelData(
-                                        title = option.title,
-                                        items = subItems
-                                    )
-                                )
-                            } else {
-                                dismiss()
-                                onMenuItemSelectedListener?.invoke(option.menuItem)
-                            }
+            currentLevel.items.chunked(3).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowItems.forEach { option ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            MenuGridItem(
+                                option = option,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                onClick = {
+                                    view.performHapticFeedback()
+                                    if (option.hasSubMenu && option.menuItem.subMenu != null) {
+                                        val subMenu = option.menuItem.subMenu!!
+                                        val subItems = extractItems(subMenu)
+                                        submenuPathIds.add(option.menuItem.itemId)
+                                        submenuPathTitles.add(option.title)
+                                        menuStack.add(
+                                            MenuLevelData(
+                                                title = option.title,
+                                                items = subItems
+                                            )
+                                        )
+                                    } else {
+                                        dismiss()
+                                        onItemSelected?.invoke(option.menuItem)
+                                    }
+                                }
+                            )
                         }
-                    )
+                    }
+                    repeat(3 - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -458,9 +585,47 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     companion object {
+        private const val TAG = "MENU_BOTTOM_SHEET"
         private const val ARG_MENU_RES = "arg_menu_res"
         private const val ARG_PRIMARY_COLOR = "arg_primary_color"
         private const val ARG_SURFACE_COLOR = "arg_surface_color"
+        private const val ARG_SESSION_ID = "arg_session_id"
+        private const val STATE_SUBMENU_PATH_IDS = "state_submenu_path_ids"
+        private const val STATE_SUBMENU_PATH_TITLES = "state_submenu_path_titles"
+
+        fun <T : Fragment> showForHost(
+            host: T,
+            @MenuRes menuRes: Int,
+            overridePrimaryColor: Int = 0,
+            overrideSurfaceColor: Int = 0,
+            primaryColor: Int = overridePrimaryColor,
+            surfaceColor: Int = overrideSurfaceColor,
+            onPrepareMenu: ((T, Menu) -> Unit)? = null,
+            onMenuItemSelected: ((T, MenuItem) -> Boolean)? = null
+        ): MenuBottomSheetDialog {
+            val sessionId = UUID.randomUUID().toString()
+            val viewModel = ViewModelProvider(host)[MenuSessionViewModel::class.java]
+            @Suppress("UNCHECKED_CAST")
+            viewModel.put(
+                sessionId,
+                MenuSessionViewModel.Session(
+                    onPrepareMenu = onPrepareMenu?.let { cb -> { f, menu -> cb(f as T, menu) } },
+                    onMenuItemSelected = onMenuItemSelected?.let { cb -> { f, item -> cb(f as T, item) } }
+                )
+            )
+            val resolvedPrimary = if (primaryColor != 0) primaryColor else overridePrimaryColor
+            val resolvedSurface = if (surfaceColor != 0) surfaceColor else overrideSurfaceColor
+            val dialog = MenuBottomSheetDialog().apply {
+                arguments = Bundle().apply {
+                    putInt(ARG_MENU_RES, menuRes)
+                    putInt(ARG_PRIMARY_COLOR, resolvedPrimary)
+                    putInt(ARG_SURFACE_COLOR, resolvedSurface)
+                    putString(ARG_SESSION_ID, sessionId)
+                }
+            }
+            dialog.show(host.childFragmentManager, TAG)
+            return dialog
+        }
 
         fun show(
             fragmentManager: FragmentManager,
@@ -483,7 +648,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                 onPrepareMenuListener = onPrepareMenu
                 onMenuItemSelectedListener = onMenuItemSelected
             }
-            dialog.show(fragmentManager, "MENU_BOTTOM_SHEET")
+            dialog.show(fragmentManager, TAG)
             return dialog
         }
     }

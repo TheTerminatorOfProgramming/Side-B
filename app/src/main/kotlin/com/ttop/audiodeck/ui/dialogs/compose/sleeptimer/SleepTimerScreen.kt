@@ -82,12 +82,12 @@ data class SleepTimerUiState(
 )
 
 sealed class SleepTimerWaitingFor {
-    class Countdown(
+    data class Countdown(
         val formattedTimeUntilFinish: String,
         val remainingMillis: Long = 0L
     ) : SleepTimerWaitingFor()
-    class SongsRemaining(val remainingSongs: Int) : SleepTimerWaitingFor()
-    object PendingQuit : SleepTimerWaitingFor()
+    data class SongsRemaining(val remainingSongs: Int) : SleepTimerWaitingFor()
+    data object PendingQuit : SleepTimerWaitingFor()
 }
 
 sealed class SleepTimerEvent {

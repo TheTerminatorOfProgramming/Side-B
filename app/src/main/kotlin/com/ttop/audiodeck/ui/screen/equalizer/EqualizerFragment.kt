@@ -64,7 +64,10 @@ class EqualizerFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        if (arguments.fromPlayer && playerViewModel.queue.isNotEmpty()) {
+        if (activity?.isChangingConfigurations != true &&
+            arguments.fromPlayer &&
+            playerViewModel.queue.isNotEmpty()
+        ) {
             (activity as? MainActivity)?.expandPanel()
         }
     }

@@ -71,7 +71,7 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
-import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
+import com.ttop.audiodeck.ui.component.compose.player.rememberSkipButtonAvailability
 import com.ttop.audiodeck.ui.component.compose.player.rememberAnimatedSchemeColor
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.theme.LocalUiEffect
@@ -192,7 +192,11 @@ fun FadePlayerScreen(
                             .align(Alignment.TopCenter)
                             .background(
                                 Brush.verticalGradient(
-                                    0f to Color.Black.copy(alpha = 0.32f),
+                                    0f to if (state.isTopArtworkLight) {
+                                        Color.White.copy(alpha = 0.28f)
+                                    } else {
+                                        Color.Black.copy(alpha = 0.32f)
+                                    },
                                     1f to Color.Transparent
                                 )
                             )
@@ -291,12 +295,7 @@ private fun FadeBottomDeck(
 ) {
     val view = LocalView.current
     val marquee = state.enableScrollingText && state.isPanelExpanded
-    val skipAvailability = computeSkipButtonAvailability(
-        queueSize = state.queue.size,
-        currentPosition = state.currentPosition,
-        repeatMode = state.repeatMode,
-        progressMs = state.progressMs
-    )
+    val skipAvailability = rememberSkipButtonAvailability(state)
     val repeatIconRes = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
         R.drawable.ic_repeat_one_24dp
     } else {

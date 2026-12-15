@@ -49,9 +49,9 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
-import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -61,11 +61,6 @@ class YearsListFragment : AbsLibraryTabFragment() {
     override val isYearIndexBar: Boolean = true
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_year
-    override val masterDetailGridSizeKey: String = "years_grid_size_master_detail"
-    override val gridSizePrefKey: String = GRID_SIZE
-    override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
-    override val viewTypePrefKey: String = VIEW_TYPE
-    override val viewTypeFoldablePrefKey: String = VIEW_TYPE_FOLDABLE
 
     private var sortVersion by mutableIntStateOf(0)
 
@@ -94,21 +89,19 @@ class YearsListFragment : AbsLibraryTabFragment() {
 
                     val masterDetailActive = isMasterDetailActive
                     val gridColumns = currentGridSize
-                    val itemStyle = resolveLibraryItemStyle(
-                        isGridMode = isGridMode,
-                        viewType = currentViewType
-                    )
+                    val itemStyle = LibraryItemStyle.ListRow
 
-                    LaunchedEffect(yearsState, masterDetailActive) {
+                    LaunchedEffect(yearsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && yearsState != null) {
-                            if (years.isEmpty()) {
-                                clearDetailFragment()
-                            } else {
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
                                 val currentSelected = years.firstOrNull {
-                                    yearDetailKey(it) == selectedDetailKeyState
+                                    yearDetailKey(it) == selectedKey
                                 }
                                 if (currentSelected == null) {
-                                    showYearDetail(years.first())
+                                    clearDetailFragment()
+                                } else {
+                                    showYearDetail(currentSelected)
                                 }
                             }
                         }
@@ -167,15 +160,14 @@ class YearsListFragment : AbsLibraryTabFragment() {
                             }
                         },
                         onSelectionMenuClick = {
-                            showSelectionMenu(
+                            showHostSelectionMenu(
                                 menuRes = R.menu.menu_media_selection,
-                                onMenuItemSelected = { item ->
-                                    libraryViewModel.songs(selectedYears).observe(viewLifecycleOwner) { songs ->
-                                        songs.onSongsMenu(this@YearsListFragment, item)
+                                onMenuItemSelected = { host, item ->
+                                    host.libraryViewModel.songs(selectedYears).observe(host.viewLifecycleOwner) { songs ->
+                                        songs.onSongsMenu(host, item)
                                     }
                                     true
-                                },
-                                onHandled = { selectedYearValues = emptySet() }
+                                }
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
@@ -222,13 +214,13 @@ class YearsListFragment : AbsLibraryTabFragment() {
                                     }
                                 },
                                 onMenuClick = {
-                                    showItemMenu(
+                                    showHostItemMenu(
                                         menuRes = R.menu.menu_item_artist,
-                                        onPrepareMenu = { menu ->
+                                        onPrepareMenu = { _, menu ->
                                             menu.removeItem(R.id.action_tag_editor)
                                         },
-                                        onMenuItemSelected = { item ->
-                                            year.songs.onSongsMenu(this@YearsListFragment, item)
+                                        onMenuItemSelected = { host, item ->
+                                            year.songs.onSongsMenu(host, item)
                                         }
                                     )
                                 }
@@ -286,12 +278,5 @@ class YearsListFragment : AbsLibraryTabFragment() {
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Years)
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "years_view_type"
-        private const val VIEW_TYPE_FOLDABLE = "years_view_type_foldable"
-        private const val GRID_SIZE = "years_grid_size"
-        private const val GRID_SIZE_FOLDABLE = "years_grid_size_foldable"
     }
 }

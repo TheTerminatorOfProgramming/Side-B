@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.playback.PlaybackService
 import com.ttop.audiodeck.ui.screen.MainActivity
@@ -19,56 +20,83 @@ import com.ttop.audiodeck.ui.screen.MainActivity
  */
 class PlaybackQuickSettingsTileService : TileService() {
 
+    private val activeFutures = LinkedHashSet<ListenableFuture<MediaController>>()
+
     override fun onStartListening() {
         super.onStartListening()
         syncTileState()
     }
 
+    override fun onStopListening() {
+        releasePendingFutures()
+        super.onStopListening()
+    }
+
+    override fun onDestroy() {
+        releasePendingFutures()
+        super.onDestroy()
+    }
+
     override fun onClick() {
         super.onClick()
-        val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
-        val future = MediaController.Builder(this, sessionToken).buildAsync()
-        future.addListener({
-            try {
-                val controller = future.get()
-                try {
-                    val title = controller.currentMediaItem?.mediaMetadata?.title?.toString()
-                    if (controller.isPlaying) {
-                        controller.pause()
-                        updateTile(isPlaying = false, trackTitle = title)
-                    } else if (controller.mediaItemCount > 0) {
-                        controller.prepare()
-                        controller.play()
-                        updateTile(isPlaying = true, trackTitle = title)
-                    } else {
-                        launchMainActivity()
-                    }
-                } finally {
-                    MediaController.releaseFuture(future)
+        withController(
+            onConnected = { controller ->
+                val title = controller.currentMediaItem?.mediaMetadata?.title?.toString()
+                if (controller.isPlaying) {
+                    controller.pause()
+                    updateTile(isPlaying = false, trackTitle = title)
+                } else if (controller.mediaItemCount > 0) {
+                    controller.prepare()
+                    controller.play()
+                    updateTile(isPlaying = true, trackTitle = title)
+                } else {
+                    launchMainActivity()
                 }
-            } catch (e: Exception) {
+            },
+            onError = { e ->
                 Log.w(TAG, "Unable to toggle playback from Quick Settings tile", e)
                 launchMainActivity()
+            }
+        )
+    }
+
+    private fun syncTileState() {
+        withController(
+            onConnected = { controller ->
+                val title = controller.currentMediaItem?.mediaMetadata?.title?.toString()
+                updateTile(isPlaying = controller.isPlaying, trackTitle = title)
+            },
+            onError = {
+                updateTile(isPlaying = false, trackTitle = null)
+            }
+        )
+    }
+
+    private fun withController(
+        onConnected: (MediaController) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        val future = MediaController.Builder(this, sessionToken).buildAsync()
+        activeFutures.add(future)
+        future.addListener({
+            val wasTracked = activeFutures.remove(future)
+            try {
+                if (!wasTracked) return@addListener
+                val controller = future.get()
+                onConnected(controller)
+            } catch (e: Exception) {
+                onError(e)
+            } finally {
+                MediaController.releaseFuture(future)
             }
         }, ContextCompat.getMainExecutor(this))
     }
 
-    private fun syncTileState() {
-        val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
-        val future = MediaController.Builder(this, sessionToken).buildAsync()
-        future.addListener({
-            try {
-                val controller = future.get()
-                try {
-                    val title = controller.currentMediaItem?.mediaMetadata?.title?.toString()
-                    updateTile(isPlaying = controller.isPlaying, trackTitle = title)
-                } finally {
-                    MediaController.releaseFuture(future)
-                }
-            } catch (_: Exception) {
-                updateTile(isPlaying = false, trackTitle = null)
-            }
-        }, ContextCompat.getMainExecutor(this))
+    private fun releasePendingFutures() {
+        val futures = activeFutures.toList()
+        activeFutures.clear()
+        futures.forEach { MediaController.releaseFuture(it) }
     }
 
     private fun updateTile(isPlaying: Boolean, trackTitle: String?) {

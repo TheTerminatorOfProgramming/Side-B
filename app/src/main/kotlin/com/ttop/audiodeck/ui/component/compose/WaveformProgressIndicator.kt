@@ -76,7 +76,7 @@ fun WaveformProgressIndicator(
 
             samples.forEachIndexed { index, amplitude ->
                 val barX = index * (barWidthPx + barGapPx)
-                if (barX > width) return@forEachIndexed
+                if (barX + barWidthPx > width) return@forEachIndexed
 
                 val barHeight = (amplitude.coerceIn(0.1f, 1f) * height).coerceAtLeast(4f)
                 val barY = (height - barHeight) / 2f

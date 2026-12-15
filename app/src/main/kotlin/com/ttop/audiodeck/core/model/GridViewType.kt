@@ -17,11 +17,9 @@
 
 package com.ttop.audiodeck.core.model
 
-import androidx.annotation.IdRes
-import com.ttop.audiodeck.R
-
-enum class GridViewType(@IdRes val itemId: Int, val marginDp: Int = 4) {
-    Normal(R.id.action_view_type_normal),
-    Card(R.id.action_view_type_card),
-    ColoredCard(R.id.action_view_type_colored_card);
+enum class GridViewType(val marginDp: Int = 4) {
+    List,
+    Normal,
+    Card,
+    ColoredCard;
 }

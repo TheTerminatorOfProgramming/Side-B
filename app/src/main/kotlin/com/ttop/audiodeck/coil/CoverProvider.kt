@@ -407,6 +407,7 @@ class CoverProvider : ContentProvider(), KoinComponent {
             val afd = openFileCommon(uri, null, signal)
             if (afd != null && (afd.declaredLength != AssetFileDescriptor.UNKNOWN_LENGTH || afd.startOffset != 0L)) {
                 // We don't support partial offsets for openFile return as PFD
+                runCatching { afd.close() }
                 return null
             }
             return afd?.parcelFileDescriptor

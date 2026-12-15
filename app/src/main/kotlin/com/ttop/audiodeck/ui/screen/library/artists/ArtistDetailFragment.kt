@@ -125,7 +125,7 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
                     val songSortKey = remember(currentSortVersion) {
                         SongSortMode.ArtistSongs.selectedKey
                     }
-                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
                         dimensionResource(R.dimen.mini_player_height)
                     } else {
                         0.dp
@@ -275,41 +275,42 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
     }
 
     private fun showArtistSongMenu(songs: List<Song>, index: Int, song: Song) {
-        MenuBottomSheetDialog.show(
-            fragmentManager = requireActivity().supportFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_item_song,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_play)?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
             },
-            onMenuItemSelected = { item ->
+            onMenuItemSelected = { host, item ->
                 when (item.itemId) {
                     R.id.action_play -> {
-                        playerViewModel.openSongs(
+                        host.playerViewModel.openSongs(
                             position = index,
                             songs = songs,
                             behavior = SongClickBehavior.PlayOnlyThisSong,
-                            sourceScreen = requireActivity().getCurrentScreenId()
+                            sourceScreen = host.requireActivity().getCurrentScreenId()
                         )
                         true
                     }
 
                     R.id.action_go_to_artist -> true
-                    else -> song.onSongMenu(this, item, false)
+                    else -> song.onSongMenu(host, item, false)
                 }
             }
         )
     }
 
     private fun showSortOrderMenu(sortMode: SortMode) {
-        val fragmentActivity = activity ?: return
-        MenuBottomSheetDialog.show(
-            fragmentManager = fragmentActivity.supportFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = 0,
-            onPrepareMenu = { menu -> sortMode.createMenu(menu, hasSubMenu = false) },
-            onMenuItemSelected = { item ->
+            onPrepareMenu = { _, menu -> sortMode.createMenu(menu, hasSubMenu = false) },
+            onMenuItemSelected = { host, item ->
                 if (sortMode.sortItemSelected(item)) {
-                    songSortVersion++
-                    detailViewModel.loadArtistDetail()
+                    host.songSortVersion++
+                    host.detailViewModel.loadArtistDetail()
                     true
                 } else {
                     false
@@ -321,7 +322,7 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
     private fun showArtistOverflowMenu() {
         showDetailOverflowMenu(
             menuRes = R.menu.menu_artist_detail,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_horizontal_albums)?.isChecked =
                     Preferences.horizontalArtistAlbums
                 menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked =
@@ -329,7 +330,7 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
                 menu.findItem(R.id.action_ignore_singles)?.isChecked =
                     Preferences.ignoreSingles
             },
-            onMenuItemSelected = { item -> onMenuItemSelected(item) }
+            onMenuItemSelected = { host, item -> host.onMenuItemSelected(item) }
         )
     }
 

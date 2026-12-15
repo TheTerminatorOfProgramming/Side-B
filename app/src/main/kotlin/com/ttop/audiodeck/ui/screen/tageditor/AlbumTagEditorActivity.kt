@@ -69,6 +69,9 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            showDiscogsSearch = savedInstanceState.getBoolean(STATE_SHOW_DISCOGS_SEARCH, false)
+        }
         viewModel.artworkResult.observe(this) { artwork ->
             setImageBitmap(artwork?.toBitmap()?.getResized(1080))
         }
@@ -84,6 +87,11 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
             discTotal = tagResult.discTotal.orEmpty()
         }
         viewModel.loadContent()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHOW_DISCOGS_SEARCH, showDiscogsSearch)
     }
 
     @Composable
@@ -304,4 +312,8 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
             MetadataReader.DISC_NUMBER to discNumber,
             MetadataReader.DISC_TOTAL to discTotal
         )
+
+    companion object {
+        private const val STATE_SHOW_DISCOGS_SEARCH = "state_show_discogs_search"
+    }
 }

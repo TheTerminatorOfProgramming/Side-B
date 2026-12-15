@@ -71,7 +71,7 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerNextSongPill
 import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
-import com.ttop.audiodeck.ui.component.compose.player.computeSkipButtonAvailability
+import com.ttop.audiodeck.ui.component.compose.player.rememberSkipButtonAvailability
 import com.ttop.audiodeck.ui.component.compose.player.rememberAnimatedSchemeColor
 import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
@@ -247,12 +247,7 @@ private fun DockControlTray(
     val marquee = state.enableScrollingText && state.isPanelExpanded
     val playBtnSize = if (compact) 52.dp else 60.dp
 
-    val skipAvailability = computeSkipButtonAvailability(
-        queueSize = state.queue.size,
-        currentPosition = state.currentPosition,
-        repeatMode = state.repeatMode,
-        progressMs = state.progressMs
-    )
+    val skipAvailability = rememberSkipButtonAvailability(state)
     val repeatIconRes = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
         R.drawable.ic_repeat_one_24dp
     } else {

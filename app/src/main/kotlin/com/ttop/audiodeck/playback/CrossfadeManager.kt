@@ -148,7 +148,6 @@ class CrossfadeManager(
     private fun executeCrossfade(nextIndex: Int, fadeDuration: Long) {
         val currentMediaItem = primaryPlayer.currentMediaItem ?: return
         val currentPosition = primaryPlayer.currentPosition
-        val currentVolume = primaryPlayer.volume
         isCrossfading = true
 
         crossfadeJob?.cancel()
@@ -168,34 +167,46 @@ class CrossfadeManager(
                     .build().also {
                         secondaryExoPlayer = it
                         it.setMediaItem(currentMediaItem)
-                        it.prepare()
+                        it.volume = 0f
+                        it.playWhenReady = false
                         it.seekTo(currentPosition)
-                        it.volume = currentVolume
-                        it.playWhenReady = primaryPlayer.isPlaying
+                        it.prepare()
                     }
 
-                // Wait until secondary player is fully READY and outputting Track A audio
+                // Wait until secondary player is buffered and READY without overlapping audio
                 var waited = 0
-                while ((secondary.playbackState != Player.STATE_READY || !secondary.isPlaying) && waited < 1000 && isCrossfading) {
+                while (secondary.playbackState != Player.STATE_READY && waited < 1000 && isCrossfading) {
                     delay(10.milliseconds)
                     waited += 10
                 }
 
-                if (!isCrossfading) return@launch
+                if (!isCrossfading || secondary.playbackState != Player.STATE_READY) return@launch
 
-                // Now that secondary is smoothly playing Track A, switch primaryPlayer to the INCOMING track (Track B)
+                // Capture live position right at handoff to avoid position drift/stutter
+                val handoffPosition = primaryPlayer.currentPosition
+                val liveVolume = primaryPlayer.volume
+                secondary.seekTo(handoffPosition)
+                secondary.volume = liveVolume
+                secondary.playWhenReady = primaryPlayer.isPlaying
+
+                // Switch primaryPlayer to the INCOMING track (Track B) starting silently
+                primaryPlayer.volume = 0f
                 isInternalCrossfadeSeek = true
                 try {
                     primaryPlayer.seekTo(nextIndex, 0L)
                 } finally {
                     isInternalCrossfadeSeek = false
                 }
-                primaryPlayer.volume = 0f
-                primaryPlayer.play()
+                if (secondary.playWhenReady) {
+                    primaryPlayer.play()
+                }
 
-                // Wait until primaryPlayer is ready playing Track B
+                // Wait until primaryPlayer is ready playing Track B (pausing cleanly if user paused)
                 waited = 0
-                while ((primaryPlayer.playbackState != Player.STATE_READY || !primaryPlayer.isPlaying) && waited < 1000 && isCrossfading) {
+                while ((primaryPlayer.playbackState != Player.STATE_READY ||
+                        (primaryPlayer.playWhenReady && !primaryPlayer.isPlaying)) &&
+                    waited < 1000 && isCrossfading
+                ) {
                     delay(10.milliseconds)
                     waited += 10
                 }
@@ -206,12 +217,16 @@ class CrossfadeManager(
                 var progress = 0f
 
                 // Equal-power crossfade loop:
-                // Outgoing track (secondary) fades out using cosine curve (currentVolume -> 0f)
+                // Outgoing track (secondary) fades out using cosine curve (liveVolume -> 0f)
                 // Incoming track (primaryPlayer) fades in using sine curve (0f -> targetVolume)
                 while (progress < 1f && isCrossfading) {
+                    if (!primaryPlayer.isPlaying) {
+                        delay(50.milliseconds)
+                        continue
+                    }
                     progress = (progress + delta).coerceAtMost(1f)
                     val angle = progress * (Math.PI / 2.0)
-                    val secVol = (cos(angle).toFloat() * currentVolume).coerceIn(0f, currentVolume)
+                    val secVol = (cos(angle).toFloat() * liveVolume).coerceIn(0f, liveVolume)
                     val primVol = (sin(angle).toFloat() * targetVolume).coerceIn(0f, targetVolume)
 
                     if (secondary.playbackState != Player.STATE_ENDED) {

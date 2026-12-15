@@ -123,7 +123,7 @@ class FolderDetailFragment : AbsMainActivityFragment() {
                             buildInfoString(songs.songCountStr(context), songs.songsDurationStr())
                         }
                     }
-                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
                         dimensionResource(R.dimen.mini_player_height)
                     } else {
                         0.dp
@@ -159,30 +159,29 @@ class FolderDetailFragment : AbsMainActivityFragment() {
                             showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                         },
                         onOverflowClick = {
+                            val currentFolder = folderState ?: Folder.empty
                             showDetailOverflowMenu(
                                 menuRes = R.menu.menu_folder_detail,
-                                onPrepareMenu = { menu ->
+                                onPrepareMenu = { _, menu ->
                                     SongSortMode.FolderSongs.createMenu(menu)
                                 },
-                                onSearchClick = {
-                                    val currentFolder = folderState ?: Folder.empty
-                                    findNavController().navigate(
+                                onSearchClick = { host ->
+                                    host.findNavController().navigate(
                                         R.id.nav_search,
-                                        searchArgs(currentFolder.searchFilter(requireContext()))
+                                        searchArgs(currentFolder.searchFilter(host.requireContext()))
                                     )
                                 },
-                                onMenuItemSelected = { item ->
+                                onMenuItemSelected = { host, item ->
                                     when {
                                         SongSortMode.FolderSongs.sortItemSelected(item) -> {
                                             sortVersion.intValue++
-                                            detailViewModel.loadDetail()
+                                            host.detailViewModel.loadDetail()
                                             true
                                         }
 
                                         item.itemId == R.id.action_sync_folder_playlist -> {
-                                            val currentFolder = folderState ?: Folder.empty
-                                            lifecycleScope.launch(Dispatchers.IO) {
-                                                val isCreated = libraryViewModel.syncFolderAsPlaylist(
+                                            host.lifecycleScope.launch(Dispatchers.IO) {
+                                                val isCreated = host.libraryViewModel.syncFolderAsPlaylist(
                                                     currentFolder.filePath,
                                                     currentFolder.fileName,
                                                     currentFolder.songs
@@ -193,13 +192,13 @@ class FolderDetailFragment : AbsMainActivityFragment() {
                                                     R.string.folder_playlist_synced
                                                 }
                                                 withContext(Dispatchers.Main) {
-                                                    showToast(messageRes)
+                                                    host.showToast(messageRes)
                                                 }
                                             }
                                             true
                                         }
 
-                                        else -> songs.onSongsMenu(this@FolderDetailFragment, item)
+                                        else -> songs.onSongsMenu(host, item)
                                     }
                                 }
                             )

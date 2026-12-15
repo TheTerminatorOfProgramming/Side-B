@@ -64,6 +64,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -154,7 +155,7 @@ data class PlayerUiState(
     val isFavorite: Boolean,
     val repeatMode: Int,
     val shuffleModeEnabled: Boolean,
-    val progressMs: Long,
+    val progressMsProvider: () -> Long,
     val durationMs: Long,
     val abLoop: AbLoopState,
     val waveformState: PlayerViewModel.WaveformState,
@@ -174,7 +175,8 @@ data class PlayerUiState(
     val showTriviaButton: Boolean = true,
     val showMusicVideo: Boolean = false,
     val autoPlayMusicVideo: Boolean = true,
-    val musicVideoState: MusicVideoUiState = MusicVideoUiState()
+    val musicVideoState: MusicVideoUiState = MusicVideoUiState(),
+    val isTopArtworkLight: Boolean = false
 )
 
 @Immutable
@@ -254,6 +256,25 @@ fun computeSkipButtonAvailability(
         canSkipPrevious = !isPreviousDisabled,
         canSkipNext = !isLast
     )
+}
+
+@Composable
+fun rememberSkipButtonAvailability(state: PlayerUiState): SkipAvailability {
+    val queueSize = state.queue.size
+    val currentPosition = state.currentPosition
+    val repeatMode = state.repeatMode
+    val progressProvider = state.progressMsProvider
+    val availability by remember(queueSize, currentPosition, repeatMode, progressProvider) {
+        derivedStateOf {
+            computeSkipButtonAvailability(
+                queueSize = queueSize,
+                currentPosition = currentPosition,
+                repeatMode = repeatMode,
+                progressMs = progressProvider()
+            )
+        }
+    }
+    return availability
 }
 
 /**
@@ -635,14 +656,14 @@ fun ComposeAlbumCoverPager(
 
     val horizontalContentPadding = when {
         fullBleed -> 0.dp
-        state.transition == PlayerTransition.Carousel -> 32.dp
-        state.transition == PlayerTransition.CoverFlow -> 24.dp
+        state.transition == PlayerTransition.Carousel -> 20.dp
+        state.transition == PlayerTransition.CoverFlow -> 20.dp
         else -> 0.dp
     }
     val pageSpacing = when {
         fullBleed -> 0.dp
-        state.transition == PlayerTransition.Carousel -> 12.dp
-        state.transition == PlayerTransition.CoverFlow -> 10.dp
+        state.transition == PlayerTransition.Carousel -> 8.dp
+        state.transition == PlayerTransition.CoverFlow -> 8.dp
         else -> 0.dp
     }
 
@@ -733,7 +754,8 @@ fun ComposeAlbumCoverPager(
                         song = song,
                         shape = if (fullBleed) RoundedCornerShape(0.dp) else artworkShape,
                         fullBleed = fullBleed,
-                        padding = artworkPadding,
+                        horizontalPadding = if (horizontalContentPadding > 0.dp) 0.dp else artworkPadding,
+                        verticalPadding = artworkPadding,
                         placeholderBackgroundColor = state.colorScheme.surface,
                         placeholderIconColor = state.colorScheme.primary.copy(alpha = 0.55f)
                     )
@@ -799,7 +821,8 @@ private fun DefaultPagerArtwork(
     song: Song,
     shape: Shape,
     fullBleed: Boolean,
-    padding: Dp,
+    horizontalPadding: Dp,
+    verticalPadding: Dp,
     placeholderBackgroundColor: Color,
     placeholderIconColor: Color
 ) {
@@ -822,7 +845,7 @@ private fun DefaultPagerArtwork(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
             contentAlignment = Alignment.Center
         ) {
             val frameBorder = when (uiEffect) {
@@ -886,7 +909,7 @@ fun PlayerWaveformSection(
     var pendingSeekTargetMs by remember(activeSongId) { mutableStateOf<Long?>(null) }
     var pendingSeekSetAtMs by remember(activeSongId) { mutableLongStateOf(0L) }
 
-    val safeProgress = state.progressMs.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
+    val safeProgress = state.progressMsProvider().takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
 
     LaunchedEffect(safeProgress, pendingSeekTargetMs) {
         val pending = pendingSeekTargetMs ?: return@LaunchedEffect
@@ -1053,8 +1076,12 @@ fun HoldableSkipIconButton(
         .alpha(if (enabled) 1f else 0.38f)
         .pointerInput(Unit) {
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                if (!currentEnabled) return@awaitEachGesture
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+                if (!currentEnabled) {
+                    waitForUpOrCancellation()?.consume()
+                    return@awaitEachGesture
+                }
 
                 var held = false
                 val holdJob = scope.launch {
@@ -1069,6 +1096,7 @@ fun HoldableSkipIconButton(
 
                 val up = waitForUpOrCancellation()
                 holdJob.cancel()
+                up?.consume()
                 if (up != null && !held && currentEnabled) {
                     view.performHapticFeedback()
                     currentOnTap()
@@ -1214,12 +1242,7 @@ fun PlayerTransportRow(
     playButtonShape: Shape = CircleShape,
     playButtonWidth: Dp = playButtonSize
 ) {
-    val skipAvailability = computeSkipButtonAvailability(
-        queueSize = state.queue.size,
-        currentPosition = state.currentPosition,
-        repeatMode = state.repeatMode,
-        progressMs = state.progressMs
-    )
+    val skipAvailability = rememberSkipButtonAvailability(state)
     val repeatIconRes = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
         R.drawable.ic_repeat_one_24dp
     } else {

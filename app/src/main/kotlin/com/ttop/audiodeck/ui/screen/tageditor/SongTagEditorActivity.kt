@@ -80,6 +80,10 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            showMusicBrainzSearch = savedInstanceState.getBoolean(STATE_SHOW_MB_SEARCH, false)
+            showDiscogsSearch = savedInstanceState.getBoolean(STATE_SHOW_DISCOGS_SEARCH, false)
+        }
         viewModel.artworkResult.observe(this) { picture ->
             setImageBitmap(picture?.toBitmap()?.getResized(1080))
         }
@@ -103,6 +107,12 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
             comment = tagResult.comment.orEmpty()
         }
         viewModel.loadContent()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHOW_MB_SEARCH, showMusicBrainzSearch)
+        outState.putBoolean(STATE_SHOW_DISCOGS_SEARCH, showDiscogsSearch)
     }
 
     override val hasMusicBrainzAction: Boolean = true
@@ -462,4 +472,9 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
             MetadataReader.ARRANGER to arranger,
             MetadataReader.COMMENT to comment
         )
+
+    companion object {
+        private const val STATE_SHOW_MB_SEARCH = "state_show_mb_search"
+        private const val STATE_SHOW_DISCOGS_SEARCH = "state_show_discogs_search"
+    }
 }

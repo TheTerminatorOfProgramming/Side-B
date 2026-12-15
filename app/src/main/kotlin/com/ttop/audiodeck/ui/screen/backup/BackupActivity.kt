@@ -76,7 +76,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -174,8 +173,8 @@ class BackupActivity : AbsThemeActivity() {
 
         var showCreateBackupDialog by rememberSaveable { mutableStateOf(false) }
         var showRestartDialog by rememberSaveable { mutableStateOf(false) }
-        var backupToDelete by remember { mutableStateOf<BackupFile?>(null) }
-        var backupToRestore by remember { mutableStateOf<BackupFileWithMetadata?>(null) }
+        val backupToDelete by viewModel.backupToDelete.collectAsStateWithLifecycle()
+        val backupToRestore by viewModel.backupToRestore.collectAsStateWithLifecycle()
 
         val folderPickerLauncher = rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
             viewModel.setBackupDirectory(uri)
@@ -202,7 +201,7 @@ class BackupActivity : AbsThemeActivity() {
         }
 
         ObserveAsEvent(viewModel.backupInfoEvent) { backupFileWithMetadata ->
-            backupToRestore = backupFileWithMetadata
+            viewModel.setBackupToRestore(backupFileWithMetadata)
         }
 
         ObserveAsEvent(viewModel.createBackupEvent) { success ->
@@ -269,33 +268,31 @@ class BackupActivity : AbsThemeActivity() {
 
         backupToDelete?.let {
             AlertDialog(
-                onDismissRequest = { backupToDelete = null },
+                onDismissRequest = { viewModel.setBackupToDelete(null) },
                 text = { Text(text = stringResource(R.string.confirm_delete_backup)) },
-                containerColor = Color(LocalContext.current.primaryColor()),
-                titleContentColor = Color(LocalContext.current.surfaceColor()),
-                textContentColor = Color(LocalContext.current.surfaceColor()),
+                containerColor = Color(LocalContext.current.surfaceColor()),
+                titleContentColor = Color(LocalContext.current.primaryColor()),
+                textContentColor = Color(LocalContext.current.primaryColor()),
                 confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.deleteBackup(it)
-                        backupToDelete = null },
-                        colors = ButtonColors(
-                            containerColor = Color(LocalContext.current.surfaceColor()),
-                            contentColor = Color(LocalContext.current.primaryColor()),
-                            disabledContainerColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-                            disabledContentColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                        )) {
+                    Button(
+                        onClick = {
+                            viewModel.deleteBackup(it)
+                            viewModel.setBackupToDelete(null)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(LocalContext.current.primaryColor()),
+                            contentColor = Color(LocalContext.current.surfaceColor()),
+                        )
+                    ) {
                         Text(text = stringResource(R.string.yes))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { backupToDelete = null },
-                        colors = ButtonColors(
-                            containerColor = Color(LocalContext.current.surfaceColor()),
-                            contentColor = Color(LocalContext.current.primaryColor()),
-                            disabledContainerColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
-                            disabledContentColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                        )) {
-                        Text(text = stringResource(R.string.no))
+                    TextButton(onClick = { viewModel.setBackupToDelete(null) }) {
+                        Text(
+                            text = stringResource(R.string.no),
+                            color = Color(LocalContext.current.primaryColor())
+                        )
                     }
                 }
             )
@@ -303,10 +300,10 @@ class BackupActivity : AbsThemeActivity() {
 
         backupToRestore?.let { backupFileWithMetadata ->
             RestoreContentDialog(
-                onDismiss = { backupToRestore = null },
+                onDismiss = { viewModel.setBackupToRestore(null) },
                 onConfirm = { selectedContent ->
                     viewModel.restoreBackup(backupFileWithMetadata.uri, selectedContent)
-                    backupToRestore = null
+                    viewModel.setBackupToRestore(null)
                 },
                 backupFileWithMetadata = backupFileWithMetadata
             )
@@ -440,7 +437,7 @@ class BackupActivity : AbsThemeActivity() {
                                         BackupItem(
                                             onClick = { viewModel.loadBackupInfo(backup.uri) },
                                             onShareClick = { viewModel.shareBackup(backup) },
-                                            onDeleteClick = { backupToDelete = backup },
+                                            onDeleteClick = { viewModel.setBackupToDelete(backup) },
                                             backup = backup,
                                             shapes = ListItemDefaults.segmentedShapes(index, currentState.backups.size)
                                         )
@@ -589,7 +586,7 @@ class BackupActivity : AbsThemeActivity() {
                 modifier = Modifier.weight(createWeight)
             ) {
                 Icon(painterResource(R.drawable.ic_add_24dp), null)
-                Spacer(Modifier.width(0.4.dp))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(
                     text = stringResource(R.string.create_new_backup),
                     overflow = TextOverflow.Ellipsis,
@@ -627,11 +624,12 @@ class BackupActivity : AbsThemeActivity() {
         onConfirm: (String, List<BackupContent>) -> Unit
     ) {
         val maxLength = 30
-        var name by remember { mutableStateOf("") }
+        var name by rememberSaveable { mutableStateOf("") }
         SelectContentDialog(
             onDismiss = onDismiss,
             onConfirm = { onConfirm(name, it) },
             title = stringResource(R.string.select_content_to_backup),
+            confirmEnabled = name.length <= maxLength,
             message = {
                 OutlinedTextField(
                     value = name,
@@ -686,11 +684,14 @@ class BackupActivity : AbsThemeActivity() {
         onDismiss: () -> Unit,
         title: String,
         contents: List<BackupContent> = BackupContent.entries.toList(),
+        confirmEnabled: Boolean = true,
         message: @Composable (() -> Unit)? = null
     ) {
-        val selectedContent = remember {
-            mutableStateListOf<BackupContent>()
-                .apply { addAll(contents) }
+        var selectedNames by rememberSaveable(contents) {
+            mutableStateOf(contents.map { it.name })
+        }
+        val selectedContent = remember(contents, selectedNames) {
+            contents.filter { it.name in selectedNames }
         }
 
         AlertDialog(
@@ -708,7 +709,7 @@ class BackupActivity : AbsThemeActivity() {
                     }
 
                     items(contents) { content ->
-                        val isChecked = selectedContent.contains(content)
+                        val isChecked = content.name in selectedNames
                         DialogListItemWithCheckBox(
                             title = stringResource(content.titleRes()),
                             colors = CheckboxColors(
@@ -727,10 +728,10 @@ class BackupActivity : AbsThemeActivity() {
                                 disabledIndeterminateBorderColor = Color(LocalContext.current.primaryColor()),
                             ),
                             onClick = {
-                                if (isChecked) {
-                                    selectedContent.remove(content)
+                                selectedNames = if (isChecked) {
+                                    selectedNames - content.name
                                 } else {
-                                    selectedContent.add(content)
+                                    selectedNames + content.name
                                 }
                             },
                             isSelected = isChecked,
@@ -746,7 +747,7 @@ class BackupActivity : AbsThemeActivity() {
             confirmButton = {
                 Button(
                     onClick = { onConfirm(selectedContent) },
-                    enabled = selectedContent.isNotEmpty()
+                    enabled = confirmEnabled && selectedContent.isNotEmpty()
                 ) {
                     Text(text = stringResource(android.R.string.ok),
                         color = Color(LocalContext.current.surfaceColor()))

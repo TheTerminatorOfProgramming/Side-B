@@ -46,13 +46,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.guava.await
 import kotlin.random.Random
-import kotlin.time.Duration.Companion.milliseconds
 
 private fun List<Song>.toMediaItems() = mapNotNull { songs ->
     songs.toMediaItem().takeUnless { item -> item == MediaItem.EMPTY }
 }
 
-@OptIn(FlowPreview::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerViewModel(
     queueStateHolder: QueueStateHolder
@@ -112,10 +110,13 @@ class PlayerViewModel(
         it.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
     }
 
+    private val extraInfoRefreshTrigger = MutableStateFlow(0)
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val extraInfoFlow = currentSongFlow
-        .debounce(500.milliseconds)
-        .distinctUntilChangedBy { it.id }
+    val extraInfoFlow = combine(
+        currentSongFlow.distinctUntilChangedBy { it.id },
+        extraInfoRefreshTrigger
+    ) { song, _ -> song }
         .mapLatest { song ->
             withContext(IO) {
                 getExtraInfo(song)
@@ -126,6 +127,10 @@ class PlayerViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
+
+    fun refreshExtraInfo() {
+        extraInfoRefreshTrigger.value += 1
+    }
 
     private val _colorScheme = MutableStateFlow(PlayerColorScheme.Unspecified)
     val colorSchemeFlow = _colorScheme.asStateFlow()
@@ -193,49 +198,58 @@ class PlayerViewModel(
                 }
         }
 
-        // Proactively extract the active song's waveform as soon as it becomes current
-        // so it is already cached before the player screen is opened.
+        // Only extract and prefetch waveforms while UI observers are actively collecting
+        // waveformStateFlow (avoids background PCM decoding when stopped or in preview screens).
         viewModelScope.launch {
-            currentSongFlow
-                .distinctUntilChangedBy { it.id to it.dateModified.time }
-                .collectLatest { song ->
-                    if (song == Song.emptySong || song.id <= 0L) {
-                        _waveformStateFlow.value = WaveformState.Ready(song.id, null)
-                        return@collectLatest
+            _waveformStateFlow.subscriptionCount
+                .map { it > 0 }
+                .distinctUntilChanged()
+                .collectLatest { hasSubscribers ->
+                    if (!hasSubscribers) return@collectLatest
+                    coroutineScope {
+                        launch {
+                            currentSongFlow
+                                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                                .collectLatest { song ->
+                                    if (song == Song.emptySong || song.id <= 0L) {
+                                        _waveformStateFlow.value = WaveformState.Ready(song.id, null)
+                                        return@collectLatest
+                                    }
+                                    val dateModified = song.dateModified.time
+                                    val cached = WaveformExtractor.getCachedWaveform(song.id, dateModified)
+                                    if (cached != null) {
+                                        _waveformStateFlow.value = WaveformState.Ready(song.id, cached)
+                                        return@collectLatest
+                                    }
+                                    _waveformStateFlow.value = WaveformState.Loading
+                                    val appContext = runCatching { App.appContext }.getOrNull()
+                                    val amplitudes = if (appContext != null) {
+                                        WaveformExtractor.extractWaveform(
+                                            context = appContext,
+                                            songId = song.id,
+                                            uri = song.uri,
+                                            dateModified = dateModified
+                                        )
+                                    } else {
+                                        null
+                                    }
+                                    _waveformStateFlow.value = WaveformState.Ready(song.id, amplitudes)
+                                }
+                        }
+
+                        launch {
+                            nextSongFlow
+                                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                                .collectLatest { song -> prefetchWaveform(song) }
+                        }
+
+                        launch {
+                            previousSongFlow
+                                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                                .collectLatest { song -> prefetchWaveform(song) }
+                        }
                     }
-                    val dateModified = song.dateModified.time
-                    val cached = WaveformExtractor.getCachedWaveform(song.id, dateModified)
-                    if (cached != null) {
-                        _waveformStateFlow.value = WaveformState.Ready(song.id, cached)
-                        return@collectLatest
-                    }
-                    _waveformStateFlow.value = WaveformState.Loading
-                    val appContext = runCatching { App.appContext }.getOrNull()
-                    val amplitudes = if (appContext != null) {
-                        WaveformExtractor.extractWaveform(
-                            context = appContext,
-                            songId = song.id,
-                            uri = song.uri,
-                            dateModified = dateModified
-                        )
-                    } else {
-                        null
-                    }
-                    _waveformStateFlow.value = WaveformState.Ready(song.id, amplitudes)
                 }
-        }
-
-        // Prefetch upcoming and previous songs' waveforms into cache so skipping in either direction is instant.
-        viewModelScope.launch {
-            nextSongFlow
-                .distinctUntilChangedBy { it.id to it.dateModified.time }
-                .collectLatest { song -> prefetchWaveform(song) }
-        }
-
-        viewModelScope.launch {
-            previousSongFlow
-                .distinctUntilChangedBy { it.id to it.dateModified.time }
-                .collectLatest { song -> prefetchWaveform(song) }
         }
     }
 
@@ -712,10 +726,10 @@ class PlayerViewModel(
     fun generatePlayerScheme(
         context: Context,
         mode: PlayerColorScheme.Mode,
-        color: PaletteColor
+        color: PaletteColor?
     ) {
         val currentScheme = colorScheme.mode.takeIf { it == PlayerColorSchemeMode.AppTheme }
-        if (currentScheme == mode && colorScheme.appThemeToken.isValid(context))
+        if (currentScheme == mode && colorScheme.appThemeToken.isValid(context, color))
             return
 
         val result = runCatching {

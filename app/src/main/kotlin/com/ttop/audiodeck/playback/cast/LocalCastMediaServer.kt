@@ -11,8 +11,9 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.Collections
+import java.util.LinkedHashMap
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -31,8 +32,8 @@ class LocalCastMediaServer(private val context: Context) {
     )
 
     private val sessionToken = UUID.randomUUID().toString().replace("-", "").take(12)
-    private val audioEntries = ConcurrentHashMap<String, ServedEntry>()
-    private val artEntries = ConcurrentHashMap<String, ServedEntry>()
+    private val audioEntries = createBoundedEntryMap()
+    private val artEntries = createBoundedEntryMap()
 
     @Volatile
     private var serverSocket: ServerSocket? = null
@@ -259,7 +260,7 @@ class LocalCastMediaServer(private val context: Context) {
     private fun findLocalIpv4Address(): String? {
         return try {
             val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null
-            var fallback: String? = null
+            val candidates = mutableListOf<Pair<String, String>>()
             while (interfaces.hasMoreElements()) {
                 val iface = interfaces.nextElement()
                 if (!iface.isUp || iface.isLoopback || iface.isVirtual) continue
@@ -267,25 +268,48 @@ class LocalCastMediaServer(private val context: Context) {
                 while (addrs.hasMoreElements()) {
                     val addr = addrs.nextElement()
                     if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
-                        val host = addr.hostAddress
-                        if (iface.name.startsWith("wlan", ignoreCase = true)) {
-                            return host
-                        }
-                        if (fallback == null) {
-                            fallback = host
-                        }
+                        val host = addr.hostAddress ?: continue
+                        candidates.add(iface.name to host)
                     }
                 }
             }
-            fallback
+            selectCastIpv4Host(candidates)
         } catch (e: Exception) {
             Log.e(TAG, "Unable to resolve local IPv4 address for Cast", e)
             null
         }
     }
 
+    private fun createBoundedEntryMap(): MutableMap<String, ServedEntry> =
+        Collections.synchronizedMap(
+            object : LinkedHashMap<String, ServedEntry>(32, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ServedEntry>?): Boolean {
+                    return size > MAX_SERVED_ENTRIES
+                }
+            }
+        )
+
     companion object {
         private const val TAG = "LocalCastMediaServer"
         private const val BUFFER_SIZE = 32 * 1024
+        private const val MAX_SERVED_ENTRIES = 256
+
+        private val EXCLUDED_INTERFACE_PREFIXES = listOf(
+            "tun", "tap", "ppp", "wg", "ipsec", "rmnet", "ccmni", "v4-rmnet", "dummy", "p2p"
+        )
+
+        internal fun selectCastIpv4Host(candidates: List<Pair<String, String>>): String? {
+            val lanCandidates = candidates.filter { (ifaceName, _) ->
+                val lower = ifaceName.lowercase()
+                EXCLUDED_INTERFACE_PREFIXES.none { lower.startsWith(it) }
+            }
+            return lanCandidates.firstOrNull { (name, _) ->
+                name.startsWith("wlan", ignoreCase = true)
+            }?.second
+                ?: lanCandidates.firstOrNull { (name, _) ->
+                    name.startsWith("eth", ignoreCase = true)
+                }?.second
+                ?: lanCandidates.firstOrNull()?.second
+        }
     }
 }

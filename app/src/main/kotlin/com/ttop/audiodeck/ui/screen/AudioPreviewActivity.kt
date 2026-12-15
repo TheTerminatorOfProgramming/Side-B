@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.session.MediaController
@@ -240,12 +241,14 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                                     text = song.title,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = song.displayArtistName(),
                                     style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
@@ -253,7 +256,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                                 IconButton(onClick = onOpenFullPlayer) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_open_in_new_24dp),
-                                        contentDescription = "Open app"
+                                        contentDescription = stringResource(R.string.open_app)
                                     )
                                 }
                             }

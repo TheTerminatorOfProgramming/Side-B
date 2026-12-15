@@ -126,6 +126,16 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
 
     override fun getTheme(): Int = R.style.BottomSheetDialogTheme_EdgeToEdge
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        (childFragmentManager.findFragmentByTag("CREATE_PLAYLIST") as? CreatePlaylistDialog)
+            ?.callback(object : CreatePlaylistDialog.PlaylistCreatedCallback {
+                override fun playlistCreated() {
+                    dismiss()
+                }
+            })
+    }
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
         dialog.setOnShowListener {
@@ -681,9 +691,11 @@ class AddToPlaylistDialog: BottomSheetDialogFragment() {
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        val fragment = childFragmentManager.findFragmentByTag("CREATE_PLAYLIST")
-        if (fragment is DialogFragment) {
-            fragment.dismiss()
+        if (activity?.isChangingConfigurations != true) {
+            val fragment = childFragmentManager.findFragmentByTag("CREATE_PLAYLIST")
+            if (fragment is DialogFragment) {
+                fragment.dismiss()
+            }
         }
     }
 

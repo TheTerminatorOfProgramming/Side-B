@@ -50,9 +50,9 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
-import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
@@ -60,14 +60,7 @@ class GenresListFragment : AbsLibraryTabFragment() {
 
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_genre
-    override val masterDetailGridSizeKey: String = "genres_grid_size_master_detail"
     override val emptyMessageRes: Int = R.string.no_genres_label
-    override val showViewTypeOption: Boolean
-        get() = isMasterDetailActive
-    override val gridSizePrefKey: String = GRID_SIZE
-    override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
-    override val viewTypePrefKey: String = VIEW_TYPE
-    override val viewTypeFoldablePrefKey: String = VIEW_TYPE_FOLDABLE
 
     private var sortVersion by mutableIntStateOf(0)
 
@@ -96,21 +89,19 @@ class GenresListFragment : AbsLibraryTabFragment() {
 
                     val masterDetailActive = isMasterDetailActive
                     val gridColumns = currentGridSize
-                    val itemStyle = resolveLibraryItemStyle(
-                        isGridMode = isGridMode,
-                        viewType = currentViewType
-                    )
+                    val itemStyle = LibraryItemStyle.ListRow
 
-                    LaunchedEffect(genresState, masterDetailActive) {
+                    LaunchedEffect(genresState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && genresState != null) {
-                            if (genres.isEmpty()) {
-                                clearDetailFragment()
-                            } else {
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
                                 val currentSelected = genres.firstOrNull {
-                                    genreDetailKey(it) == selectedDetailKeyState
+                                    genreDetailKey(it) == selectedKey
                                 }
                                 if (currentSelected == null) {
-                                    showGenreDetail(genres.first())
+                                    clearDetailFragment()
+                                } else {
+                                    showGenreDetail(currentSelected)
                                 }
                             }
                         }
@@ -195,9 +186,6 @@ class GenresListFragment : AbsLibraryTabFragment() {
     }
 
     override fun onPrepareTabMenu(menu: Menu) {
-        if (!isMasterDetailActive) {
-            menu.removeItem(R.id.action_view_type)
-        }
         GenreSortMode.AllGenres.createMenu(menu)
     }
 
@@ -218,12 +206,5 @@ class GenresListFragment : AbsLibraryTabFragment() {
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Genres)
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "genres_view_type"
-        private const val VIEW_TYPE_FOLDABLE = "genres_view_type_foldable"
-        private const val GRID_SIZE = "genres_grid_size"
-        private const val GRID_SIZE_FOLDABLE = "genres_grid_size_foldable"
     }
 }

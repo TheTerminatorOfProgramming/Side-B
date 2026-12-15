@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -88,6 +87,7 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
 import com.ttop.audiodeck.extensions.navigation.songDetailArgs
+import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.core.palette.PaletteProcessor
@@ -125,6 +125,8 @@ import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
+import com.ttop.audiodeck.util.CUSTOM_PRIMARY
+import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
@@ -132,6 +134,8 @@ import com.ttop.audiodeck.util.ENABLE_SONG_TRIVIA
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.EXTRA_INFO
+import com.ttop.audiodeck.util.GENERAL_THEME
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.LYRICS_ON_COVER
 import com.ttop.audiodeck.util.LYRICS_OVER_ALBUM_ART
@@ -187,7 +191,6 @@ class NowPlayingPlayerFragment : Fragment(),
     private var roundAlbumCoverState by mutableStateOf(Preferences.roundAlbumCover)
     private var enableScrollingTextState by mutableStateOf(Preferences.enableScrollingText)
     private var isExtraInfoEnabledState by mutableStateOf(computeExtraInfoEnabled())
-    private var extraInfoVersion by mutableIntStateOf(0)
     private var isPanelExpandedState by mutableStateOf(false)
     private var isLyricsVisibleState by mutableStateOf(false)
     private var lyricsOverAlbumArtState by mutableStateOf(Preferences.lyricsOverAlbumArt)
@@ -203,7 +206,6 @@ class NowPlayingPlayerFragment : Fragment(),
     private var autoPlayMusicVideoState by mutableStateOf(false)
     private var musicVideoProviderState by mutableStateOf(Preferences.musicVideoProvider)
     private var isFavoriteState by mutableStateOf(false)
-    private var liveExtraInfoState by mutableStateOf<String?>(null)
     private var showTriviaSheetState by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -215,6 +217,8 @@ class NowPlayingPlayerFragment : Fragment(),
             autoPlayMusicVideoState = restoredShow &&
                 savedInstanceState.getBoolean(STATE_AUTO_PLAY_MUSIC_VIDEO, false)
             Preferences.showMusicVideo = restoredShow
+            showTriviaSheetState = savedInstanceState.getBoolean(STATE_SHOW_TRIVIA_SHEET, false) &&
+                Preferences.enableSongTrivia
         } else if (MusicVideoPlaybackBridge.isActive && Preferences.enableMusicVideo) {
             showMusicVideoState = true
             autoPlayMusicVideoState = MusicVideoPlaybackBridge.isPlaying
@@ -234,6 +238,7 @@ class NowPlayingPlayerFragment : Fragment(),
             STATE_AUTO_PLAY_MUSIC_VIDEO,
             showMusicVideoState && (MusicVideoPlaybackBridge.isPlaying || autoPlayMusicVideoState)
         )
+        outState.putBoolean(STATE_SHOW_TRIVIA_SHEET, showTriviaSheetState)
     }
 
     override fun onCreateView(
@@ -255,11 +260,12 @@ class NowPlayingPlayerFragment : Fragment(),
                         minActiveState = Lifecycle.State.CREATED
                     )
                     val nextSong by playerViewModel.nextSongFlow.collectAsStateWithLifecycle()
-                    val vmExtraInfo by playerViewModel.extraInfoFlow.collectAsStateWithLifecycle()
+                    val extraInfo by playerViewModel.extraInfoFlow.collectAsStateWithLifecycle()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
                     val repeatMode by playerViewModel.repeatModeFlow.collectAsStateWithLifecycle()
                     val shuffleModeEnabled by playerViewModel.shuffleModeFlow.collectAsStateWithLifecycle()
-                    val progressMs by playerViewModel.progressFlow.collectAsStateWithLifecycle()
+                    val progressMsState = playerViewModel.progressFlow.collectAsStateWithLifecycle()
+                    val progressMsProvider = remember(progressMsState) { { progressMsState.value } }
                     val durationMs by playerViewModel.durationFlow.collectAsStateWithLifecycle()
                     val abLoop by playerViewModel.abLoopFlow.collectAsStateWithLifecycle()
                     val waveformState by playerViewModel.waveformStateFlow.collectAsStateWithLifecycle()
@@ -269,19 +275,29 @@ class NowPlayingPlayerFragment : Fragment(),
                         minActiveState = Lifecycle.State.CREATED
                     )
                     val triviaState by songTriviaViewModel.uiState.collectAsStateWithLifecycle()
+                    val miniPlayerPalette by playerViewModel.miniPlayerPaletteFlow.collectAsStateWithLifecycle()
 
-                    val effectiveColorScheme = remember(rawColorScheme, context) {
+                    val effectiveColorScheme = remember(rawColorScheme, miniPlayerPalette, context) {
                         if (rawColorScheme == PlayerColorScheme.Unspecified) {
-                            PlayerColorScheme.themeColorScheme(context)
+                            PlayerColorScheme.themeColorScheme(context, miniPlayerPalette)
                         } else {
                             rawColorScheme
                         }
                     }
 
-                    // Keep extra info synchronized immediately when user edits extra info fields
-                    LaunchedEffect(currentSong.id, extraInfoVersion) {
-                        liveExtraInfoState = withContext(Dispatchers.IO) {
-                            playerViewModel.getExtraInfo(currentSong)
+                    val isTopArtworkLight = remember(miniPlayerPalette, effectiveColorScheme.surfaceColor) {
+                        (miniPlayerPalette?.topEdgeColor ?: effectiveColorScheme.surfaceColor).isColorLight
+                    }
+
+                    LaunchedEffect(
+                        screenState,
+                        isPanelExpandedState,
+                        showMusicVideoState,
+                        isLyricsVisibleState,
+                        lyricsOverAlbumArtState
+                    ) {
+                        if (isPanelExpandedState) {
+                            (activity as? AbsSlidingMusicPanelActivity)?.refreshExpandedPlayerSystemBars()
                         }
                     }
 
@@ -301,7 +317,6 @@ class NowPlayingPlayerFragment : Fragment(),
                         }
                     }
 
-                    val displayedExtraInfo = liveExtraInfoState ?: vmExtraInfo
                     val hasSideQueue =
                         (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
 
@@ -315,13 +330,13 @@ class NowPlayingPlayerFragment : Fragment(),
                         nextSong = nextSong,
                         nextSongLabel = formatNextSongInfo(nextSong),
                         artistLabel = currentSong.displayArtistName(),
-                        extraInfo = displayedExtraInfo,
+                        extraInfo = extraInfo,
                         isExtraInfoEnabled = isExtraInfoEnabledState,
                         isPlaying = isPlaying,
                         isFavorite = isFavoriteState,
                         repeatMode = repeatMode,
                         shuffleModeEnabled = shuffleModeEnabled,
-                        progressMs = progressMs,
+                        progressMsProvider = progressMsProvider,
                         durationMs = durationMs,
                         abLoop = abLoop,
                         waveformState = waveformState,
@@ -341,7 +356,8 @@ class NowPlayingPlayerFragment : Fragment(),
                         showTriviaButton = enableSongTriviaState && showTriviaButtonState,
                         showMusicVideo = showMusicVideoState,
                         autoPlayMusicVideo = autoPlayMusicVideoState,
-                        musicVideoState = musicVideoState
+                        musicVideoState = musicVideoState,
+                        isTopArtworkLight = isTopArtworkLight
                     )
 
                     val actions = remember {
@@ -465,15 +481,11 @@ class NowPlayingPlayerFragment : Fragment(),
                     val sheetDragScrollState = rememberScrollableState { 0f }
                     val sheetNestedScroll = remember(nestedScrollInterop) {
                         object : NestedScrollConnection {
-                            private fun isSheetDragging(): Boolean =
-                                (activity as? AbsSlidingMusicPanelActivity)?.panelState ==
-                                    BottomSheetBehavior.STATE_DRAGGING
-
                             override fun onPreScroll(
                                 available: Offset,
                                 source: NestedScrollSource
                             ): Offset {
-                                return if (source == NestedScrollSource.UserInput && isSheetDragging()) {
+                                return if (source == NestedScrollSource.UserInput) {
                                     nestedScrollInterop.onPreScroll(available, source)
                                 } else {
                                     Offset.Zero
@@ -485,22 +497,15 @@ class NowPlayingPlayerFragment : Fragment(),
                                 available: Offset,
                                 source: NestedScrollSource
                             ): Offset {
-                                return if (
-                                    source == NestedScrollSource.UserInput &&
-                                    (available.y > 0f || isSheetDragging())
-                                ) {
-                                    nestedScrollInterop.onPreScroll(available, source)
+                                return if (source == NestedScrollSource.UserInput) {
+                                    nestedScrollInterop.onPostScroll(consumed, available, source)
                                 } else {
                                     Offset.Zero
                                 }
                             }
 
                             override suspend fun onPreFling(available: Velocity): Velocity {
-                                return if (isSheetDragging()) {
-                                    nestedScrollInterop.onPreFling(available)
-                                } else {
-                                    Velocity.Zero
-                                }
+                                return nestedScrollInterop.onPreFling(available)
                             }
 
                             override suspend fun onPostFling(
@@ -596,6 +601,24 @@ class NowPlayingPlayerFragment : Fragment(),
         }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            playerViewModel.miniPlayerPaletteFlow.collect { palette ->
+                if (colorSchemeModeState == PlayerColorSchemeMode.AppTheme &&
+                    Preferences.generalTheme == GeneralTheme.ALBUM_ART
+                ) {
+                    val activeSong = playerViewModel.currentSong
+                    if (palette == null ||
+                        activeSong == Song.emptySong ||
+                        playerViewModel.miniPlayerPaletteSongId == activeSong.id
+                    ) {
+                        context?.let { ctx ->
+                            playerViewModel.generatePlayerScheme(ctx, colorSchemeModeState, palette)
+                        }
+                    }
+                }
+            }
+        }
+
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.queueFlow.collect {
                 prefetchAdjacentPalettes()
             }
@@ -626,6 +649,16 @@ class NowPlayingPlayerFragment : Fragment(),
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
         activity?.keepScreenOn(false)
         super.onDestroyView()
+    }
+
+    fun isFullBleedArtworkBehindStatusBar(): Boolean {
+        val isFullBleedScreen =
+            screenState == NowPlayingScreen.Card || screenState == NowPlayingScreen.Fade
+        if (!isFullBleedScreen) return false
+        val isMusicVideoActive = showMusicVideoState && !isLyricsVisibleState
+        if (isMusicVideoActive) return false
+        if (isLyricsVisibleState && !lyricsOverAlbumArtState) return false
+        return true
     }
 
     fun onShow() {
@@ -681,6 +714,13 @@ class NowPlayingPlayerFragment : Fragment(),
                 updateKeepScreenOn()
             }
 
+            key == GENERAL_THEME ||
+                key == CUSTOM_PRIMARY ||
+                key == CUSTOM_SURFACE -> {
+                updateColorSchemeForSong(playerViewModel.currentSong)
+                prefetchAdjacentPalettes()
+            }
+
             key == Preferences.getNowPlayingColorSchemeKey(activeScreen) -> {
                 colorSchemeModeState = Preferences.getNowPlayingColorSchemeMode(activeScreen)
                 updateColorSchemeForSong(playerViewModel.currentSong)
@@ -701,7 +741,7 @@ class NowPlayingPlayerFragment : Fragment(),
 
             key == DISPLAY_EXTRA_INFO || key == EXTRA_INFO -> {
                 isExtraInfoEnabledState = computeExtraInfoEnabled()
-                extraInfoVersion++
+                playerViewModel.refreshExtraInfo()
             }
 
             key == LYRICS_ON_COVER -> {
@@ -808,10 +848,15 @@ class NowPlayingPlayerFragment : Fragment(),
     private fun updateColorSchemeForSong(song: Song) {
         val ctx = context ?: return
         val mode = colorSchemeModeState
+        val usesAlbumArtAppTheme =
+            mode == PlayerColorSchemeMode.AppTheme && Preferences.generalTheme == GeneralTheme.ALBUM_ART
         paletteJob?.cancel()
 
-        if (mode == PlayerColorSchemeMode.AppTheme || song == Song.emptySong || song.id <= 0L) {
-            playerViewModel.generatePlayerScheme(ctx, mode, PaletteColor.errorColor(ctx))
+        if ((mode == PlayerColorSchemeMode.AppTheme && !usesAlbumArtAppTheme) ||
+            song == Song.emptySong ||
+            song.id <= 0L
+        ) {
+            playerViewModel.generatePlayerScheme(ctx, mode, null)
             return
         }
 
@@ -828,7 +873,8 @@ class NowPlayingPlayerFragment : Fragment(),
 
         val appContext = ctx.applicationContext
         paletteJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
-            val palette = extractAndCachePalette(appContext, song) ?: return@launch
+            val palette = extractAndCachePalette(appContext, song)
+            if (!isActive) return@launch
             withContext(Dispatchers.Main.immediate) {
                 context?.let { activeCtx ->
                     playerViewModel.generatePlayerScheme(activeCtx, colorSchemeModeState, palette)
@@ -839,7 +885,10 @@ class NowPlayingPlayerFragment : Fragment(),
 
     private fun prefetchAdjacentPalettes() {
         val ctx = context ?: return
-        if (colorSchemeModeState == PlayerColorSchemeMode.AppTheme) {
+        val usesAlbumArtAppTheme =
+            colorSchemeModeState == PlayerColorSchemeMode.AppTheme &&
+                Preferences.generalTheme == GeneralTheme.ALBUM_ART
+        if (colorSchemeModeState == PlayerColorSchemeMode.AppTheme && !usesAlbumArtAppTheme) {
             prefetchPaletteJob?.cancel()
             prefetchPaletteJob = null
             return
@@ -888,7 +937,7 @@ class NowPlayingPlayerFragment : Fragment(),
                 paletteCache.put(song.id, it)
             }
         } else {
-            PaletteColor.errorColor(appContext)
+            null
         }
     }
 
@@ -908,13 +957,13 @@ class NowPlayingPlayerFragment : Fragment(),
         val fragmentActivity = activity ?: return
         val scheme = playerViewModel.colorScheme.takeUnless { it == PlayerColorScheme.Unspecified }
             ?: PlayerColorScheme.themeColorScheme(fragmentActivity)
-        MenuBottomSheetDialog.show(
-            fragmentActivity.supportFragmentManager,
-            R.menu.menu_now_playing,
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = R.menu.menu_now_playing,
             primaryColor = scheme.primaryColor,
             surfaceColor = scheme.surfaceColor,
-            onPrepareMenu = { menu -> preparePlayerMenu(menu) },
-            onMenuItemSelected = { menuItem -> handleMenuItemClick(menuItem) }
+            onPrepareMenu = { host, menu -> host.preparePlayerMenu(menu) },
+            onMenuItemSelected = { host, menuItem -> host.handleMenuItemClick(menuItem) }
         )
     }
 
@@ -1394,5 +1443,6 @@ class NowPlayingPlayerFragment : Fragment(),
     companion object {
         private const val STATE_SHOW_MUSIC_VIDEO = "state_show_music_video"
         private const val STATE_AUTO_PLAY_MUSIC_VIDEO = "state_auto_play_music_video"
+        private const val STATE_SHOW_TRIVIA_SHEET = "state_show_trivia_sheet"
     }
 }

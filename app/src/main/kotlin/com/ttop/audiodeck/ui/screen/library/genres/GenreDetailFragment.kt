@@ -118,7 +118,7 @@ class GenreDetailFragment : AbsMainActivityFragment() {
                             buildInfoString(songs.songCountStr(context), songs.songsDurationStr())
                         }
                     }
-                    val miniPlayerBottomDp = if (!isEmbeddedInMasterDetail && queue.isNotEmpty()) {
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
                         dimensionResource(R.dimen.mini_player_height)
                     } else {
                         0.dp
@@ -156,22 +156,22 @@ class GenreDetailFragment : AbsMainActivityFragment() {
                         onOverflowClick = {
                             showDetailOverflowMenu(
                                 menuRes = R.menu.menu_genre_detail,
-                                onPrepareMenu = { menu ->
+                                onPrepareMenu = { _, menu ->
                                     SongSortMode.GenreSongs.createMenu(menu)
                                 },
-                                onSearchClick = {
-                                    findNavController().navigate(
+                                onSearchClick = { host ->
+                                    host.findNavController().navigate(
                                         R.id.nav_search,
-                                        searchArgs(genre.searchFilter(requireContext()))
+                                        searchArgs(genre.searchFilter(host.requireContext()))
                                     )
                                 },
-                                onMenuItemSelected = { item ->
+                                onMenuItemSelected = { host, item ->
                                     if (SongSortMode.GenreSongs.sortItemSelected(item)) {
                                         sortVersion.intValue++
-                                        detailViewModel.loadGenreSongs()
+                                        host.detailViewModel.loadGenreSongs()
                                         true
                                     } else {
-                                        songs.onSongsMenu(this@GenreDetailFragment, item)
+                                        songs.onSongsMenu(host, item)
                                     }
                                 }
                             )

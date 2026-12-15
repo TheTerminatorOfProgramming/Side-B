@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.data.model.ContentType
 import com.ttop.audiodeck.extensions.isTablet
@@ -46,14 +47,15 @@ import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.detailArgs
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.util.EXPERIENCE_MODE
-import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
 import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
+import com.ttop.audiodeck.util.Preferences
 
 class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
 
@@ -128,6 +130,18 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                         }
                     }
 
+                    val exploreCategories = remember {
+                        listOf(
+                            CategoryInfo.Category.Songs,
+                            CategoryInfo.Category.Albums,
+                            CategoryInfo.Category.Artists,
+                            CategoryInfo.Category.Playlists,
+                            CategoryInfo.Category.Folders,
+                            CategoryInfo.Category.Genres,
+                            CategoryInfo.Category.Years
+                        )
+                    }
+
                     HomeScreen(
                         allSongs = allSongs,
                         historySongs = historySongs,
@@ -138,10 +152,15 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                         recentAlbums = recentAlbums,
                         topArtists = topArtists,
                         smartCounts = smartCounts,
-                        currentSongId = currentSong.id,
+                        currentSong = currentSong,
+                        hasQueue = hasQueue,
                         isPlaying = isPlaying,
+                        exploreCategories = exploreCategories,
                         rootBottomMargin = rootBottomMargin,
                         scrollToTopTrigger = scrollToTopTrigger.intValue,
+                        onNavigateToCategory = { category ->
+                            mainActivity.navigateToCategory(category)
+                        },
                         onOpenDetailList = { contentType ->
                             findNavController().navigate(
                                 R.id.nav_detail_list,
@@ -166,6 +185,20 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                         onSongMenuClick = { songs, index, song ->
                             showDetailSongMenu(songs, index, song)
                         },
+                        onTogglePlayPause = {
+                            if (MusicVideoPlaybackBridge.isActive) {
+                                MusicVideoPlaybackBridge.dispatchCommand(
+                                    MusicVideoPlaybackBridge.Command.TogglePlayPause
+                                )
+                            } else {
+                                playerViewModel.togglePlayPause()
+                            }
+                        },
+                        onOpenPlayer = {
+                            if (playerViewModel.queue.isNotEmpty()) {
+                                mainActivity.expandPanel()
+                            }
+                        },
                         onShuffleAll = {
                             val songs = allSongs.orEmpty()
                             if (songs.isNotEmpty()) {
@@ -173,7 +206,10 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                             }
                         },
                         onSearchClick = {
-                            findNavController().navigate(R.id.nav_search)
+                            mainActivity.navigateToCategory(CategoryInfo.Category.Search)
+                        },
+                        onSettingsClick = {
+                            mainActivity.navigateToCategory(CategoryInfo.Category.Settings)
                         },
                         showEqualizer = !isLimitedExperience,
                         onEqualizerClick = {

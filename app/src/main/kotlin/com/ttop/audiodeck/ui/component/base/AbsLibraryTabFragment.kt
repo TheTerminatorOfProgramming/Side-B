@@ -23,6 +23,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -35,7 +36,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.FragmentTransaction
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
@@ -44,7 +44,6 @@ import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.compose.resolveEffectiveGridSize
-import com.ttop.audiodeck.ui.component.compose.resolveIsGridMode
 import com.ttop.audiodeck.ui.component.compose.resolveMaxGridSize
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
@@ -78,12 +77,9 @@ abstract class AbsLibraryTabFragment :
     @get:StringRes
     open val emptyMessageRes: Int = R.string.empty_label
 
-    protected open val forceListMode: Boolean = false
-    protected open val showViewTypeOption: Boolean = true
+    protected open val showGridSizeOption: Boolean = false
     protected open val gridSizePrefKey: String? = null
     protected open val gridSizeFoldablePrefKey: String? = null
-    protected open val viewTypePrefKey: String? = null
-    protected open val viewTypeFoldablePrefKey: String? = null
 
     protected var selectedDetailKeyState by mutableStateOf<String?>(null)
     protected var navRailExpandedState by mutableStateOf(Preferences.navRailExpanded)
@@ -91,6 +87,7 @@ abstract class AbsLibraryTabFragment :
     protected var scrollToTopTrigger by mutableIntStateOf(0)
     protected var clearSelectionTrigger by mutableIntStateOf(0)
     protected var layoutPrefsVersion by mutableIntStateOf(0)
+    protected var detailContainerVersion by mutableIntStateOf(0)
 
     private var pendingDetailFragment: Pair<Fragment, String>? = null
 
@@ -98,10 +95,7 @@ abstract class AbsLibraryTabFragment :
         get() = supportsMasterDetail && resources.isTablet
 
     protected open val defaultGridSize: Int
-        get() = if (isMasterDetailActive) 2 else resources.getInteger(R.integer.default_grid_columns)
-
-    protected open val maxGridSizeForList: Int
-        get() = resources.getInteger(R.integer.default_list_columns)
+        get() = if (isMasterDetailActive) 1 else resources.getInteger(R.integer.default_list_columns)
 
     protected open val maxGridSize: Int
         get() = resolveMaxGridSize(
@@ -113,26 +107,15 @@ abstract class AbsLibraryTabFragment :
     protected val currentGridSize: Int
         get() {
             layoutPrefsVersion
+            if (!showGridSizeOption) {
+                return resolveEffectiveGridSize(defaultGridSize, maxGridSize)
+            }
             val saved = if (isMasterDetailActive && masterDetailGridSizeKey != null) {
                 sharedPreferences.getInt(masterDetailGridSizeKey, defaultGridSize)
             } else {
                 getSavedGridSize()
             }
             return resolveEffectiveGridSize(saved, maxGridSize)
-        }
-
-    protected val isGridMode: Boolean
-        get() = resolveIsGridMode(
-            effectiveGridSize = currentGridSize,
-            maxGridSizeForList = maxGridSizeForList,
-            isMasterDetailActive = isMasterDetailActive,
-            forceListMode = forceListMode
-        )
-
-    protected val currentViewType: GridViewType
-        get() {
-            layoutPrefsVersion
-            return getSavedViewType()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -167,7 +150,9 @@ abstract class AbsLibraryTabFragment :
 
     override fun onPause() {
         super.onPause()
-        clearSelectionTrigger++
+        if (activity?.isChangingConfigurations != true) {
+            clearSelectionTrigger++
+        }
     }
 
     override fun onDestroyView() {
@@ -217,28 +202,6 @@ abstract class AbsLibraryTabFragment :
         layoutPrefsVersion++
     }
 
-    protected open fun getSavedViewType(): GridViewType {
-        val normalKey = viewTypePrefKey ?: return GridViewType.Normal
-        val key = if (isDeviceFoldable() && resources.isTablet && viewTypeFoldablePrefKey != null) {
-            viewTypeFoldablePrefKey!!
-        } else {
-            normalKey
-        }
-        val stored = sharedPreferences.getString(key, null)
-        return GridViewType.entries.firstOrNull { it.name == stored } ?: GridViewType.Normal
-    }
-
-    protected open fun saveViewType(viewType: GridViewType) {
-        val normalKey = viewTypePrefKey ?: return
-        val key = if (isDeviceFoldable() && resources.isTablet && viewTypeFoldablePrefKey != null) {
-            viewTypeFoldablePrefKey!!
-        } else {
-            normalKey
-        }
-        sharedPreferences.edit { putString(key, viewType.name) }
-        layoutPrefsVersion++
-    }
-
     protected open fun onShuffleClicked() {}
 
     protected open fun onShuffleLongClick(): Boolean {
@@ -256,33 +219,32 @@ abstract class AbsLibraryTabFragment :
     protected open fun onTabMenuItemSelected(item: MenuItem): Boolean = false
 
     protected fun showTabMenu() {
-        val fragmentActivity = activity ?: return
-        MenuBottomSheetDialog.show(
-            fragmentManager = fragmentActivity.supportFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = R.menu.menu_library,
-            onPrepareMenu = { menu ->
-                prepareBaseTabMenu(menu)
-                onPrepareTabMenu(menu)
+            onPrepareMenu = { host, menu ->
+                host.prepareBaseTabMenu(menu)
+                host.onPrepareTabMenu(menu)
             },
-            onMenuItemSelected = { item ->
-                handleTabMenuItemSelected(item)
+            onMenuItemSelected = { host, item ->
+                host.handleTabMenuItemSelected(item)
             }
         )
     }
 
     private fun prepareBaseTabMenu(menu: Menu) {
-        val viewTypeItem = menu.findItem(R.id.action_view_type)
-        if (viewTypeItem != null) {
-            viewTypeItem.isVisible = showViewTypeOption && isGridMode
-            viewTypeItem.subMenu?.findItem(currentViewType.itemId)?.isChecked = true
-        }
-        menu.findItem(R.id.action_grid_size)?.let { gridItem ->
-            if (resources.isLandscape) {
-                gridItem.setTitle(R.string.action_grid_size_land)
+        if (showGridSizeOption) {
+            menu.findItem(R.id.action_grid_size)?.let { gridItem ->
+                if (resources.isLandscape) {
+                    gridItem.setTitle(R.string.action_grid_size_land)
+                }
+                gridItem.subMenu?.let { subMenu ->
+                    setUpGridSizeMenu(subMenu)
+                }
             }
-            gridItem.subMenu?.let { subMenu ->
-                setUpGridSizeMenu(subMenu)
-            }
+        } else {
+            menu.removeItem(R.id.action_grid_size)
         }
     }
 
@@ -310,12 +272,6 @@ abstract class AbsLibraryTabFragment :
     private fun handleTabMenuItemSelected(item: MenuItem): Boolean {
         if (onTabMenuItemSelected(item)) return true
 
-        val selectedViewType = GridViewType.entries.firstOrNull { it.itemId == item.itemId }
-        if (selectedViewType != null) {
-            saveViewType(selectedViewType)
-            return true
-        }
-
         val gridSizeSelection = when (item.itemId) {
             R.id.action_grid_size_1 -> 1
             R.id.action_grid_size_2 -> 2
@@ -328,6 +284,9 @@ abstract class AbsLibraryTabFragment :
             else -> 0
         }
         if (gridSizeSelection > 0) {
+            if (!showGridSizeOption) {
+                return true
+            }
             saveGridSize(gridSizeSelection)
             return true
         }
@@ -349,35 +308,34 @@ abstract class AbsLibraryTabFragment :
         }
     }
 
-    protected fun showItemMenu(
+    protected fun <T : AbsLibraryTabFragment> T.showHostItemMenu(
         @MenuRes menuRes: Int,
-        onPrepareMenu: ((Menu) -> Unit)? = null,
-        onMenuItemSelected: (MenuItem) -> Boolean
+        onPrepareMenu: ((T, Menu) -> Unit)? = null,
+        onMenuItemSelected: (T, MenuItem) -> Boolean
     ) {
-        val fragmentActivity = activity ?: return
-        MenuBottomSheetDialog.show(
-            fragmentManager = fragmentActivity.supportFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = menuRes,
             onPrepareMenu = onPrepareMenu,
             onMenuItemSelected = onMenuItemSelected
         )
     }
 
-    protected fun showSelectionMenu(
+    protected fun <T : AbsLibraryTabFragment> T.showHostSelectionMenu(
         @MenuRes menuRes: Int = R.menu.menu_media_selection,
-        onMenuItemSelected: (MenuItem) -> Boolean,
-        onHandled: () -> Unit
+        onMenuItemSelected: (T, MenuItem) -> Boolean
     ) {
-        val fragmentActivity = activity ?: return
-        MenuBottomSheetDialog.show(
-            fragmentManager = fragmentActivity.supportFragmentManager,
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
             menuRes = menuRes,
-            onPrepareMenu = { menu ->
+            onPrepareMenu = { _, menu ->
                 menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
             },
-            onMenuItemSelected = { item ->
-                val handled = onMenuItemSelected(item)
-                onHandled()
+            onMenuItemSelected = { host, item ->
+                val handled = onMenuItemSelected(host, item)
+                host.clearSelectionTrigger++
                 handled
             }
         )
@@ -386,15 +344,18 @@ abstract class AbsLibraryTabFragment :
     protected fun showDetailFragment(fragment: Fragment, key: String) {
         if (!isMasterDetailActive || !isAdded) return
         val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
-        if (selectedDetailKeyState == key && existing != null) {
+        val container = view?.findViewById<ViewGroup>(R.id.detail_fragment_container)
+        val isAttachedToCurrentContainer = existing != null &&
+            container != null &&
+            existing.view?.parent === container
+        if (selectedDetailKeyState == key && isAttachedToCurrentContainer) {
             return
         }
         selectedDetailKeyState = key
         fragment.arguments = (fragment.arguments ?: Bundle()).apply {
             putBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, true)
         }
-        val container = view?.findViewById<View>(R.id.detail_fragment_container)
-        if (container == null) {
+        if (container == null || !container.isAttachedToWindow) {
             pendingDetailFragment = fragment to key
             return
         }
@@ -406,16 +367,30 @@ abstract class AbsLibraryTabFragment :
     }
 
     protected fun onDetailContainerAttached(container: FragmentContainerView) {
-        val pending = pendingDetailFragment ?: return
-        if (!isAdded || !isMasterDetailActive) return
-        if (container.id != R.id.detail_fragment_container) return
-        pendingDetailFragment = null
-        val (fragment, key) = pending
-        selectedDetailKeyState = key
-        childFragmentManager.beginTransaction()
-            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
-            .replace(R.id.detail_fragment_container, fragment, DETAIL_FRAGMENT_TAG)
-            .commitAllowingStateLoss()
+        container.post {
+            if (!isAdded || !isMasterDetailActive) return@post
+            if (container.id != R.id.detail_fragment_container || !container.isAttachedToWindow) {
+                return@post
+            }
+            val pending = pendingDetailFragment
+            if (pending != null) {
+                pendingDetailFragment = null
+                val (fragment, key) = pending
+                selectedDetailKeyState = key
+                childFragmentManager.beginTransaction()
+                    .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+                    .replace(R.id.detail_fragment_container, fragment, DETAIL_FRAGMENT_TAG)
+                    .commitAllowingStateLoss()
+                return@post
+            }
+            val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
+            if (existing != null && existing.view?.parent !== container) {
+                childFragmentManager.beginTransaction()
+                    .remove(existing)
+                    .commitAllowingStateLoss()
+            }
+            detailContainerVersion++
+        }
     }
 
     override fun clearDetailFragment() {
