@@ -177,5 +177,95 @@ class LibraryTabHelpersTest {
         assertEquals(192f, tabletFew.barHeightDp, 0.01f)
         assertEquals(18f, tabletFew.normalFontDp, 0.01f)
         assertEquals(22f, tabletFew.selectedFontDp, 0.01f)
+
+        val phoneFew = computeAlphabetIndexBarMetrics(
+            availableHeightDp = 620f,
+            itemCount = 8,
+            isTablet = false
+        )
+        assertEquals(176f, phoneFew.barHeightDp, 0.01f)
+        assertEquals(16f, phoneFew.normalFontDp, 0.01f)
+        assertEquals(20f, phoneFew.selectedFontDp, 0.01f)
+    }
+
+    @Test
+    fun `computeAlphabetIndexFraction maps vertical touch positions smoothly across slots`() {
+        assertEquals(0f, computeAlphabetIndexFraction(positionYPx = -10f, containerHeightPx = 400f, itemCount = 4), 0.001f)
+        assertEquals(0f, computeAlphabetIndexFraction(positionYPx = 50f, containerHeightPx = 400f, itemCount = 4), 0.001f)
+        assertEquals(0.5f, computeAlphabetIndexFraction(positionYPx = 100f, containerHeightPx = 400f, itemCount = 4), 0.001f)
+        assertEquals(2f, computeAlphabetIndexFraction(positionYPx = 250f, containerHeightPx = 400f, itemCount = 4), 0.001f)
+        assertEquals(3f, computeAlphabetIndexFraction(positionYPx = 450f, containerHeightPx = 400f, itemCount = 4), 0.001f)
+        assertEquals(0f, computeAlphabetIndexFraction(positionYPx = 50f, containerHeightPx = 400f, itemCount = 1), 0.001f)
+    }
+
+    @Test
+    fun `computeAlphabetIndicatorTopPx clamps pill within container bounds even when pill exceeds slot height`() {
+        assertEquals(
+            0,
+            computeAlphabetIndicatorTopPx(
+                indicatorIndex = 0f,
+                slotHeightPx = 14f,
+                pillHeightPx = 18f,
+                containerHeightPx = 378f
+            )
+        )
+        assertEquals(
+            360,
+            computeAlphabetIndicatorTopPx(
+                indicatorIndex = 26f,
+                slotHeightPx = 14f,
+                pillHeightPx = 18f,
+                containerHeightPx = 378f
+            )
+        )
+        assertEquals(
+            180,
+            computeAlphabetIndicatorTopPx(
+                indicatorIndex = 13f,
+                slotHeightPx = 14f,
+                pillHeightPx = 18f,
+                containerHeightPx = 378f
+            )
+        )
+    }
+
+    @Test
+    fun `computeOpticalGlyphCenterOffset shifts cap-height glyph to exact layout midpoint`() {
+        // 40px tall layout (midpoint = 20px), baseline at 31px, cap glyph ink [-27..0]
+        // Ink spans [4..31], visual center = 17.5px -> needs +2.5px downward shift
+        assertEquals(
+            2.5f,
+            computeOpticalGlyphCenterOffset(
+                layoutSizePx = 40f,
+                glyphOriginPx = 31f,
+                glyphBoundsStartPx = -27,
+                glyphBoundsEndPx = 0
+            ),
+            0.01f
+        )
+
+        // Already optically centered ink returns 0
+        assertEquals(
+            0f,
+            computeOpticalGlyphCenterOffset(
+                layoutSizePx = 40f,
+                glyphOriginPx = 34f,
+                glyphBoundsStartPx = -28,
+                glyphBoundsEndPx = 0
+            ),
+            0.01f
+        )
+
+        // Empty bounds or invalid size returns 0 safely
+        assertEquals(
+            0f,
+            computeOpticalGlyphCenterOffset(
+                layoutSizePx = 40f,
+                glyphOriginPx = 31f,
+                glyphBoundsStartPx = 0,
+                glyphBoundsEndPx = 0
+            ),
+            0.01f
+        )
     }
 }

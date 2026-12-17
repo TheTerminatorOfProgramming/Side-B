@@ -17,23 +17,11 @@
 
 package com.ttop.audiodeck.data.repository
 
-import android.annotation.SuppressLint
-import android.content.ContentResolver
-import android.database.Cursor
-import android.net.Uri
-import android.provider.BaseColumns
-import android.provider.MediaStore
-import android.provider.MediaStore.Audio.Genres
-import android.util.Log
 import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
-import com.ttop.audiodeck.data.local.MediaQueryDispatcher
+import com.ttop.audiodeck.data.local.library.LibraryIdGenerator
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.utilities.getLongSafe
-import com.ttop.audiodeck.extensions.utilities.getStringSafe
-import com.ttop.audiodeck.extensions.utilities.mapIfValid
-import com.ttop.audiodeck.extensions.utilities.takeOrDefault
 
 interface GenreRepository {
     suspend fun genres(query: String): List<Genre>
@@ -44,122 +32,62 @@ interface GenreRepository {
     fun song(genreId: Long): Song
 }
 
-@SuppressLint("InlinedApi")
 class RealGenreRepository(
-    private val contentResolver: ContentResolver,
     private val songRepository: RealSongRepository
 ) : GenreRepository {
 
     override suspend fun genres(query: String): List<Genre> {
-        return getGenresFromCursor(
-            makeGenreCursor(selection = "${Genres.NAME} LIKE ?", selectionValues = arrayOf("%$query%"))
-        )
+        return genres().filter { it.name.contains(query, ignoreCase = true) }
     }
 
     override suspend fun genres(): List<Genre> {
-        return with(GenreSortMode.AllGenres) {
-            getGenresFromCursor(makeGenreCursor()).sorted()
+        val grouped = LinkedHashMap<Long, Pair<String, Int>>()
+        for (song in songRepository.songs()) {
+            val genreName = song.genreName?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            val genreId = LibraryIdGenerator.genreId(genreName)
+            if (genreId <= 0L) continue
+            val current = grouped[genreId]
+            if (current == null) {
+                grouped[genreId] = genreName to 1
+            } else {
+                grouped[genreId] = current.first to (current.second + 1)
+            }
         }
+        val genreList = grouped.map { (id, info) -> Genre(id, info.first, info.second) }
+        return with(GenreSortMode.AllGenres) { genreList.sorted() }
     }
 
     override suspend fun genre(song: Song): Genre {
-        val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.buildUpon()
-            .appendEncodedPath(song.id.toString())
-            .appendEncodedPath("genres")
-            .build()
-
-        return makeGenreCursor(uri = uri).use {
-            it.takeOrDefault(Genre.EmptyGenre) { getGenreFromCursor(this) }
-        }
+        val genreName = song.genreName?.trim()?.takeIf { it.isNotEmpty() } ?: return Genre.EmptyGenre
+        val genreId = LibraryIdGenerator.genreId(genreName)
+        if (genreId <= 0L) return Genre.EmptyGenre
+        val count = songRepository.songsByGenreId(genreId).size
+        return if (count > 0) Genre(genreId, genreName, count) else Genre.EmptyGenre
     }
 
     override suspend fun songs(genreId: Long): List<Song> {
-        // The genres table only stores songs that have a genre specified,
-        // so we need to get songs without a genre a different way.
-        return if (genreId == -1L) {
-            getSongsWithNoGenre()
-        } else with(SongSortMode.GenreSongs) {
-            songRepository.songs(makeGenreSongCursor(genreId)).sorted()
+        val songs = if (genreId == -1L) {
+            songRepository.songsWithoutGenre()
+        } else {
+            songRepository.songsByGenreId(genreId)
         }
+        return with(SongSortMode.GenreSongs) { songs.sorted() }
     }
 
     override suspend fun songs(genreId: Long, query: String): List<Song> {
-        // The genres table only stores songs that have a genre specified,
-        // so we need to get songs without a genre a different way.
-        val pattern = RealSongRepository.generateSearchPattern(query)
-        return if (genreId == -1L) {
-            emptyList()
-        } else songRepository.songs(
-            makeGenreSongCursor(
-                genreId = genreId,
-                selection = "${RealSongRepository.BASE_SELECTION} AND (${pattern.first})",
-                selectionValues = pattern.second
-            )
-        )
+        if (genreId == -1L) return emptyList()
+        return songRepository.songsByGenreId(genreId).filter { song ->
+            song.title.contains(query, ignoreCase = true) ||
+                song.artistName.contains(query, ignoreCase = true) ||
+                song.albumName.contains(query, ignoreCase = true)
+        }
     }
 
     override fun song(genreId: Long): Song {
-        return songRepository.song(makeGenreSongCursor(genreId))
-    }
-
-    private fun getSongCount(genreId: Long) = makeGenreSongCursor(genreId).use { it?.count ?: 0 }
-
-    private fun getGenreFromCursor(cursor: Cursor): Genre? {
-        val id = cursor.getLongSafe(Genres._ID)
-        val name = cursor.getStringSafe(Genres.NAME)
-        val songCount = getSongCount(id)
-        return if (songCount > 0) Genre(id, name ?: "", songCount) else null
-    }
-
-    private fun getSongsWithNoGenre(): List<Song> {
-        val selection = "${BaseColumns._ID} NOT IN (SELECT ${Genres.Members.AUDIO_ID} FROM audio_genres_map)"
-        return with(SongSortMode.GenreSongs) {
-            songRepository.songs(songRepository.makeSongCursor(selection, null)).sorted()
-        }
-    }
-
-    private fun getGenresFromCursor(cursor: Cursor?): List<Genre> {
-        return cursor.use {
-            it.mapIfValid { getGenreFromCursor(this) }
-                .filter { genre -> genre.id > -1 && genre.songCount > 0 }
-        }
-    }
-
-    private fun makeGenreCursor(
-        uri: Uri = Genres.EXTERNAL_CONTENT_URI,
-        selection: String? = null,
-        selectionValues: Array<String>? = null
-    ): Cursor? {
-        return try {
-            contentResolver.query(
-                uri,
-                arrayOf(Genres._ID, Genres.NAME),
-                selection,
-                selectionValues,
-                Genres.DEFAULT_SORT_ORDER
-            )
-        } catch (e: SecurityException) {
-            return null
-        }
-    }
-
-    private fun makeGenreSongCursor(
-        genreId: Long,
-        projection: Array<String>? = RealSongRepository.getBaseProjection(),
-        selection: String = RealSongRepository.BASE_SELECTION,
-        selectionValues: Array<String>? = null
-    ): Cursor? {
-        return try {
-            val genreSongsUi = Genres.Members.getContentUri(MediaStore.VOLUME_EXTERNAL, genreId)
-            val queryDispatcher = MediaQueryDispatcher(genreSongsUi)
-                .setProjection(projection)
-                .setSelection(selection)
-                .setSelectionArguments(selectionValues)
-                .setSortOrder(Genres.Members.DEFAULT_SORT_ORDER)
-            songRepository.makeSongCursor(queryDispatcher)
-        } catch (e: SecurityException) {
-            Log.e("GenreRepository", "Cannot fetch genre songs", e)
-            return null
+        return if (genreId == -1L) {
+            songRepository.songsWithoutGenre().firstOrNull() ?: Song.emptySong
+        } else {
+            songRepository.songsByGenreId(genreId).firstOrNull() ?: Song.emptySong
         }
     }
 }

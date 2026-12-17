@@ -18,12 +18,15 @@
 package com.ttop.audiodeck.playback
 
 import android.content.Context
+import android.media.AudioFormat
 import android.media.MediaCodec
+import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
 import android.util.LruCache
+import com.ttop.audiodeck.playback.extractor.AiffPcmDecoder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -101,7 +104,11 @@ object WaveformExtractor {
                     val extracted = runCatching {
                         decodeWaveformSampled(appContext, uri, bucketCount)
                     }.onFailure {
-                        Log.w(TAG, "Failed to extract waveform for song=$songId uri=$uri", it)
+                        Log.w(TAG, "Failed to extract waveform via MediaExtractor for song=$songId uri=$uri", it)
+                    }.getOrNull() ?: runCatching {
+                        decodeWaveformFromAiff(appContext, uri, bucketCount)
+                    }.onFailure {
+                        Log.w(TAG, "Failed AIFF waveform fallback for song=$songId uri=$uri", it)
                     }.getOrNull()
 
                     if (extracted != null) {
@@ -150,9 +157,15 @@ object WaveformExtractor {
             if (durationUs <= 0L) return null
 
             extractor.selectTrack(audioTrackIndex)
-            codec = MediaCodec.createDecoderByType(mime)
+            codec = createAudioDecoder(mime)
             codec.configure(audioFormat, null, null, 0)
             codec.start()
+
+            var pcmEncoding = if (audioFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                audioFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+            } else {
+                AudioFormat.ENCODING_PCM_16BIT
+            }
 
             val rawPeaks = FloatArray(bucketCount)
             val bufferInfo = MediaCodec.BufferInfo()
@@ -171,10 +184,10 @@ object WaveformExtractor {
                 var inputDone = false
                 var attempts = 0
 
-                while (decodedFrames < 2 && attempts < 24) {
+                while (decodedFrames < 2 && attempts < 48) {
                     attempts++
                     if (!inputDone) {
-                        val inputIndex = codec.dequeueInputBuffer(5_000L)
+                        val inputIndex = codec.dequeueInputBuffer(10_000L)
                         if (inputIndex >= 0) {
                             val inputBuffer = codec.getInputBuffer(inputIndex)
                             if (inputBuffer != null) {
@@ -202,21 +215,81 @@ object WaveformExtractor {
                         }
                     }
 
-                    val outputIndex = codec.dequeueOutputBuffer(bufferInfo, 5_000L)
-                    if (outputIndex >= 0) {
+                    val outputIndex = codec.dequeueOutputBuffer(bufferInfo, 10_000L)
+                    if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        val outFormat = codec.outputFormat
+                        if (outFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                            pcmEncoding = outFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                        }
+                    } else if (outputIndex >= 0) {
                         val outputBuffer = codec.getOutputBuffer(outputIndex)
                         if (outputBuffer != null && bufferInfo.size > 0) {
                             outputBuffer.position(bufferInfo.offset)
                             outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
-                            val shortBuf = outputBuffer.slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                            val count = shortBuf.remaining()
-                            // Sub-sample every 4th PCM sample for speed while keeping RMS accurate
-                            var idx = 0
-                            while (idx < count) {
-                                val s = shortBuf.get(idx).toDouble() / 32768.0
-                                sumSquares += s * s
-                                sampleCount++
-                                idx += 4
+                            val slice = outputBuffer.slice().order(ByteOrder.LITTLE_ENDIAN)
+                            when (pcmEncoding) {
+                                AudioFormat.ENCODING_PCM_FLOAT -> {
+                                    val floatBuf = slice.asFloatBuffer()
+                                    val count = floatBuf.remaining()
+                                    var idx = 0
+                                    while (idx < count) {
+                                        val s = floatBuf.get(idx).toDouble().coerceIn(-1.0, 1.0)
+                                        sumSquares += s * s
+                                        sampleCount++
+                                        idx += 4
+                                    }
+                                }
+
+                                AudioFormat.ENCODING_PCM_24BIT_PACKED -> {
+                                    val count = slice.remaining() / 3
+                                    var idx = 0
+                                    while (idx < count) {
+                                        val p = idx * 3
+                                        val b0 = slice.get(p).toInt() and 0xFF
+                                        val b1 = slice.get(p + 1).toInt() and 0xFF
+                                        val b2 = slice.get(p + 2).toInt()
+                                        val s = ((b2 shl 16) or (b1 shl 8) or b0).toDouble() / 8388608.0
+                                        sumSquares += s * s
+                                        sampleCount++
+                                        idx += 4
+                                    }
+                                }
+
+                                AudioFormat.ENCODING_PCM_32BIT -> {
+                                    val intBuf = slice.asIntBuffer()
+                                    val count = intBuf.remaining()
+                                    var idx = 0
+                                    while (idx < count) {
+                                        val s = intBuf.get(idx).toDouble() / 2147483648.0
+                                        sumSquares += s * s
+                                        sampleCount++
+                                        idx += 4
+                                    }
+                                }
+
+                                AudioFormat.ENCODING_PCM_8BIT -> {
+                                    val count = slice.remaining()
+                                    var idx = 0
+                                    while (idx < count) {
+                                        val s = ((slice.get(idx).toInt() and 0xFF) - 128) / 128.0
+                                        sumSquares += s * s
+                                        sampleCount++
+                                        idx += 4
+                                    }
+                                }
+
+                                else -> {
+                                    val shortBuf = slice.asShortBuffer()
+                                    val count = shortBuf.remaining()
+                                    // Sub-sample every 4th PCM sample for speed while keeping RMS accurate
+                                    var idx = 0
+                                    while (idx < count) {
+                                        val s = shortBuf.get(idx).toDouble() / 32768.0
+                                        sumSquares += s * s
+                                        sampleCount++
+                                        idx += 4
+                                    }
+                                }
                             }
                             decodedFrames++
                         }
@@ -237,12 +310,53 @@ object WaveformExtractor {
             }
 
             if (rawPeaks.all { it == 0f }) return null
-            return normalizePeaks(rawPeaks)
+            return normalizePeaks(interpolateMissingPeaks(rawPeaks))
         } finally {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
             runCatching { extractor.release() }
         }
+    }
+
+    private fun decodeWaveformFromAiff(
+        context: Context,
+        uri: Uri,
+        bucketCount: Int
+    ): FloatArray? {
+        val rawPeaks = context.contentResolver.openInputStream(uri)?.buffered()?.use { stream ->
+            AiffPcmDecoder.extractRawRmsPeaks(stream, bucketCount)
+        } ?: return null
+        return normalizePeaks(interpolateMissingPeaks(rawPeaks))
+    }
+
+    /**
+     * Fills isolated single-bucket zero dips caused by decoder priming/seek misses
+     * without smoothing away genuine multi-bucket silent passages.
+     */
+    internal fun interpolateMissingPeaks(raw: FloatArray): FloatArray {
+        if (raw.size < 3) return raw.copyOf()
+        val result = raw.copyOf()
+        for (i in 1 until raw.lastIndex) {
+            if (raw[i] == 0f && raw[i - 1] > 0f && raw[i + 1] > 0f) {
+                result[i] = (raw[i - 1] + raw[i + 1]) * 0.5f
+            }
+        }
+        return result
+    }
+
+    private fun createAudioDecoder(mime: String): MediaCodec {
+        if (mime.equals("audio/alac", ignoreCase = true)) {
+            val softwareName = MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
+                .firstOrNull { info ->
+                    !info.isEncoder &&
+                        info.isSoftwareOnly &&
+                        info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+                }?.name
+            if (softwareName != null) {
+                return MediaCodec.createByCodecName(softwareName)
+            }
+        }
+        return MediaCodec.createDecoderByType(mime)
     }
 
     /**

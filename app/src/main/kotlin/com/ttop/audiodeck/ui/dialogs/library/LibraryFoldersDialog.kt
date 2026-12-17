@@ -18,75 +18,81 @@
 package com.ttop.audiodeck.ui.dialogs.library
 
 import android.app.Dialog
+import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
+import android.provider.DocumentsContract
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.bundleOf
 import androidx.fragment.app.setFragmentResult
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.data.local.room.InclExclDao
-import com.ttop.audiodeck.data.local.room.InclExclEntity
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
+import com.ttop.audiodeck.data.local.room.LibraryFolderEntity
 import com.ttop.audiodeck.extensions.extraNotNull
-import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.dialogs.library.FolderChooserDialog.FolderCallback
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
-import java.io.File
 
 /**
- * @author Christians M. A. (mardous)
+ * SAF-backed music folder picker bottom sheet for AudioDeck's custom library scanner.
  */
-class LibraryFoldersDialog : BottomSheetDialogFragment(), FolderCallback {
+class LibraryFoldersDialog : BottomSheetDialogFragment() {
 
-    private val inclExclDao: InclExclDao by inject<InclExclDao>()
-
-    private var paths by mutableStateOf(listOf<String>())
-    private var isLoading by mutableStateOf(true)
+    private val libraryScanner: CustomLibraryScanner by inject()
+    private lateinit var openDocumentTreeLauncher: ActivityResultLauncher<Uri?>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val folderChooserDialog = childFragmentManager.findFragmentByTag("FOLDER_CHOOSER") as FolderChooserDialog?
-        folderChooserDialog?.setCallback(this)
-        childFragmentManager.setFragmentResultListener(LibraryFolderRemoveDialog.RESULT_KEY, this) { _, _ ->
-            refreshData()
+        openDocumentTreeLauncher = registerForActivityResult(
+            ActivityResultContracts.OpenDocumentTree()
+        ) { treeUri ->
+            if (treeUri != null) {
+                lifecycleScope.launch(IO) {
+                    libraryScanner.addFolder(treeUri)
+                }
+            }
         }
-        childFragmentManager.setFragmentResultListener(LibraryFolderClearDialog.RESULT_KEY, this) { _, _ ->
-            refreshData()
-        }
-        refreshData()
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
+                val folders by libraryScanner.getFoldersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+                val scanState by libraryScanner.scanState.collectAsStateWithLifecycle()
+
                 AudioDeckTheme {
                     ShuffleBottomSheetDialogSurface {
                         Column(
@@ -103,15 +109,45 @@ class LibraryFoldersDialog : BottomSheetDialogFragment(), FolderCallback {
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                             )
 
-                            if (isLoading) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(200.dp),
-                                    contentAlignment = Alignment.Center
+                            if (scanState.isScanning) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    CircularProgressIndicator()
+                                    if (scanState.totalDiscovered > 0) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.scanning_library_progress,
+                                                scanState.scannedCount,
+                                                scanState.totalDiscovered
+                                            ),
+                                            color = Color(context.primaryColor()),
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        LinearProgressIndicator(
+                                            progress = {
+                                                (scanState.scannedCount.toFloat() / scanState.totalDiscovered.toFloat())
+                                                    .coerceIn(0f, 1f)
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = Color(context.primaryColor())
+                                        )
+                                    } else {
+                                        LinearProgressIndicator(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = Color(context.primaryColor())
+                                        )
+                                    }
                                 }
+                            }
+
+                            if (folders.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.library_folders_empty_summary),
+                                    color = Color(context.primaryColor()).copy(alpha = 0.75f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                )
                             } else {
                                 LazyColumn(
                                     modifier = Modifier
@@ -120,22 +156,16 @@ class LibraryFoldersDialog : BottomSheetDialogFragment(), FolderCallback {
                                         .wrapContentHeight(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(paths) { path ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    showRemoveDialog(path)
-                                                }
-                                                .padding(vertical = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = path,
-                                                color = Color(context.primaryColor()),
-                                                style = MaterialTheme.typography.bodyMedium
-                                            )
-                                        }
+                                    items(folders, key = { it.treeUri }) { folder ->
+                                        FolderRow(
+                                            folder = folder,
+                                            primaryColor = Color(context.primaryColor()),
+                                            isScanning = scanState.isScanning,
+                                            onClick = { showRemoveDialog(folder.treeUri) },
+                                            onUpgradeFullAccess = {
+                                                openDocumentTreeLauncher.launch(buildInitialMusicTreeUri())
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -146,23 +176,22 @@ class LibraryFoldersDialog : BottomSheetDialogFragment(), FolderCallback {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 TextButton(
-                                    onClick = { showClearDialog() },
-                                    enabled = paths.isNotEmpty()
+                                    onClick = { showClearDialog(folders) },
+                                    enabled = folders.isNotEmpty() && !scanState.isScanning
                                 ) {
                                     Text(
                                         text = stringResource(R.string.clear_action),
-                                        color = if (paths.isNotEmpty()) Color(context.primaryColor()) else Color(context.primaryColor()).copy(alpha = 0.5f),
+                                        color = if (folders.isNotEmpty() && !scanState.isScanning) {
+                                            Color(context.primaryColor())
+                                        } else {
+                                            Color(context.primaryColor()).copy(alpha = 0.5f)
+                                        },
                                     )
                                 }
 
                                 Button(
-                                    onClick = {
-                                        FolderChooserDialog().also { it.setCallback(this@LibraryFoldersDialog) }
-                                            .show(
-                                                childFragmentManager,
-                                                "FOLDER_CHOOSER"
-                                            )
-                                    },
+                                    onClick = { openDocumentTreeLauncher.launch(null) },
+                                    enabled = !scanState.isScanning,
                                     modifier = Modifier.wrapContentWidth(),
                                     colors = ButtonColors(
                                         containerColor = Color(context.primaryColor()),
@@ -197,36 +226,115 @@ class LibraryFoldersDialog : BottomSheetDialogFragment(), FolderCallback {
         }
     }
 
-    override fun onFolderSelection(dialog: FolderChooserDialog, folder: File) {
-        lifecycleScope.launch(IO) {
-            inclExclDao.insertWhitelistPath(InclExclEntity(folder.getCanonicalPathSafe(), InclExclDao.WHITELIST))
-            refreshData()
-        }
-    }
-
-    private fun showRemoveDialog(item: String) {
-        LibraryFolderRemoveDialog.newInstance(item)
+    private fun showRemoveDialog(treeUri: String) {
+        LibraryFolderRemoveDialog.newInstance(treeUri)
             .show(childFragmentManager, "REMOVE_DIALOG")
     }
 
-    private fun showClearDialog() {
-        if (paths.isEmpty()) return
+    private fun showClearDialog(folders: List<LibraryFolderEntity>) {
+        if (folders.isEmpty()) return
         LibraryFolderClearDialog.newInstance()
             .show(childFragmentManager, "CLEAR_DIALOG")
     }
 
-    private fun refreshData() {
-        lifecycleScope.launch(IO) {
-            var dbPaths = inclExclDao.whitelistPaths().map { it.path }
-            if (dbPaths.isEmpty()) {
-                val defaultFolder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)?.canonicalPath
-                    ?: "/storage/emulated/0/Music"
-                inclExclDao.insertWhitelistPath(InclExclEntity(defaultFolder, InclExclDao.WHITELIST))
-                dbPaths = listOf(defaultFolder)
+    private fun buildInitialMusicTreeUri(): Uri? {
+        return runCatching {
+            DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:Music"
+            )
+        }.getOrNull()
+    }
+}
+
+@Composable
+private fun FolderRow(
+    folder: LibraryFolderEntity,
+    primaryColor: Color,
+    isScanning: Boolean,
+    onClick: () -> Unit,
+    onUpgradeFullAccess: () -> Unit
+) {
+    val isDirectFolder = CustomLibraryScanner.isDirectFileFolderUri(folder.treeUri)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_folder_24dp),
+                contentDescription = null,
+                tint = primaryColor
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = folder.displayName,
+                        color = primaryColor,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (isDirectFolder) {
+                        Text(
+                            text = stringResource(R.string.library_folder_auto_added_badge),
+                            color = primaryColor,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .background(
+                                    color = primaryColor.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(6.dp)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = folder.displayPath,
+                    color = primaryColor.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            withContext(Main) {
-                isLoading = false
-                paths = dbPaths
+        }
+
+        if (isDirectFolder) {
+            Text(
+                text = stringResource(R.string.library_folder_direct_access_hint),
+                color = primaryColor.copy(alpha = 0.72f),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 36.dp)
+            )
+            OutlinedButton(
+                onClick = onUpgradeFullAccess,
+                enabled = !isScanning,
+                border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f)),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .padding(start = 36.dp)
+                    .heightIn(min = 34.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.library_folder_grant_full_access),
+                    color = primaryColor,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
@@ -234,8 +342,8 @@ class LibraryFoldersDialog : BottomSheetDialogFragment(), FolderCallback {
 
 class LibraryFolderRemoveDialog : BottomSheetDialogFragment() {
 
-    private val path: String by extraNotNull(EXTRA_PATH)
-    private val inclExclDao: InclExclDao by inject<InclExclDao>()
+    private val treeUri: String by extraNotNull(EXTRA_TREE_URI)
+    private val libraryScanner: CustomLibraryScanner by inject()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val view = ComposeView(requireContext()).apply {
@@ -279,7 +387,7 @@ class LibraryFolderRemoveDialog : BottomSheetDialogFragment() {
                                 Button(
                                     onClick = {
                                         coroutineScope.launch(IO) {
-                                            inclExclDao.deletePath(InclExclEntity(path, InclExclDao.WHITELIST))
+                                            libraryScanner.removeFolder(treeUri)
                                             withContext(Main) {
                                                 setFragmentResult(RESULT_KEY, bundleOf())
                                                 dismiss()
@@ -313,12 +421,12 @@ class LibraryFolderRemoveDialog : BottomSheetDialogFragment() {
     }
 
     companion object {
-        private const val EXTRA_PATH = "path"
+        private const val EXTRA_TREE_URI = "tree_uri"
         const val RESULT_KEY = "remove_path_result"
 
-        fun newInstance(path: String): LibraryFolderRemoveDialog {
+        fun newInstance(treeUri: String): LibraryFolderRemoveDialog {
             return LibraryFolderRemoveDialog().withArgs {
-                putString(EXTRA_PATH, path)
+                putString(EXTRA_TREE_URI, treeUri)
             }
         }
     }
@@ -326,7 +434,7 @@ class LibraryFolderRemoveDialog : BottomSheetDialogFragment() {
 
 class LibraryFolderClearDialog : BottomSheetDialogFragment() {
 
-    private val inclExclDao: InclExclDao by inject<InclExclDao>()
+    private val libraryScanner: CustomLibraryScanner by inject()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val view = ComposeView(requireContext()).apply {
@@ -370,7 +478,7 @@ class LibraryFolderClearDialog : BottomSheetDialogFragment() {
                                 Button(
                                     onClick = {
                                         coroutineScope.launch(IO) {
-                                            inclExclDao.clearPaths(InclExclDao.WHITELIST)
+                                            libraryScanner.clearFolders()
                                             withContext(Main) {
                                                 setFragmentResult(RESULT_KEY, bundleOf())
                                                 dismiss()

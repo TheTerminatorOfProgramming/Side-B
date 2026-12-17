@@ -19,10 +19,12 @@ package com.ttop.audiodeck.ui.screen.tageditor
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
+import android.os.Process
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -84,6 +86,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.MediaEventBus
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.data.local.EditTarget
+import com.ttop.audiodeck.data.local.MediaStoreUriResolver
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.MetadataWriter
 import com.ttop.audiodeck.data.model.Song
@@ -307,14 +310,30 @@ private fun BatchTagEditorScreen(
                             pendingPropertyMap = props
                             pendingArtwork = if (updateArtwork) selectedArtwork else null
 
-                            val uris = target.contents.map { it.uri }
-                            runCatching {
-                                val pendingIntent = MediaStore.createWriteRequest(context.contentResolver, uris)
-                                writeRequestLauncher.launch(
-                                    IntentSenderRequest.Builder(pendingIntent.intentSender).build()
-                                )
-                            }.onFailure {
-                                context.showToast(R.string.batch_tag_editor_failed)
+                            scope.launch {
+                                val mediaStoreUris = withContext(Dispatchers.IO) {
+                                    MediaStoreUriResolver.collectUrisNeedingWritePermission(
+                                        context,
+                                        target.contents
+                                    )
+                                }
+                                if (mediaStoreUris.isEmpty()) {
+                                    isSaving = true
+                                    val updated = withContext(Dispatchers.IO) {
+                                        onWriteRequested(props, pendingArtwork)
+                                    }
+                                    isSaving = false
+                                    onSaveComplete(updated)
+                                } else {
+                                    runCatching {
+                                        val pendingIntent = MediaStore.createWriteRequest(context.contentResolver, mediaStoreUris)
+                                        writeRequestLauncher.launch(
+                                            IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                                        )
+                                    }.onFailure {
+                                        context.showToast(R.string.batch_tag_editor_failed)
+                                    }
+                                }
                             }
                         },
                         enabled = !isSaving && hasAnySelectedChange,

@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -197,18 +198,24 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         val resId = arguments?.getInt(ARG_MENU_RES) ?: menuResId
         val overridePrimaryColor = arguments?.getInt(ARG_PRIMARY_COLOR) ?: 0
         val overrideSurfaceColor = arguments?.getInt(ARG_SURFACE_COLOR) ?: 0
-        val popupMenu = PopupMenu(requireContext(), View(requireContext()))
-        if (resId != 0) {
-            popupMenu.inflate(resId)
-        }
-        val rootMenu = popupMenu.menu
-        resolvedPrepare?.invoke(rootMenu)
-        if (Preferences.isLimitedExperience) {
-            rootMenu.removeItem(R.id.action_tag_editor)
-            rootMenu.removeItem(R.id.action_web_search)
+
+        fun buildRootItems(): List<MenuOptionItem> {
+            val ctx = context ?: return emptyList()
+            if (hostFragment != null && !hostFragment.isAdded) return emptyList()
+            val popupMenu = PopupMenu(ctx, View(ctx))
+            if (resId != 0) {
+                popupMenu.inflate(resId)
+            }
+            val rootMenu = popupMenu.menu
+            resolvedPrepare?.invoke(rootMenu)
+            if (Preferences.isLimitedExperience) {
+                rootMenu.removeItem(R.id.action_tag_editor)
+                rootMenu.removeItem(R.id.action_web_search)
+            }
+            return extractItems(rootMenu)
         }
 
-        val rootItems = extractItems(rootMenu)
+        val rootItems = buildRootItems()
         val initialLevels = mutableListOf(MenuLevelData(title = null, items = rootItems))
         submenuPathIds.clear()
         submenuPathTitles.clear()
@@ -309,6 +316,15 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                         }
                     }
 
+                    val refreshRootMenu: () -> Unit = {
+                        if (isAdded && menuStack.size == 1) {
+                            val refreshedItems = runCatching { buildRootItems() }.getOrDefault(emptyList())
+                            if (refreshedItems.isNotEmpty()) {
+                                menuStack[0] = MenuLevelData(title = null, items = refreshedItems)
+                            }
+                        }
+                    }
+
                     if (isFromPlayer) {
                         BottomSheetDialogSurface(
                             playerColorScheme = scheme,
@@ -321,7 +337,8 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
-                                onItemSelected = resolvedSelected
+                                onItemSelected = resolvedSelected,
+                                onRefreshRootMenu = refreshRootMenu
                             )
                         }
                     } else {
@@ -333,7 +350,8 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 menuStack = menuStack,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
-                                onItemSelected = resolvedSelected
+                                onItemSelected = resolvedSelected,
+                                onRefreshRootMenu = refreshRootMenu
                             )
                         }
                     }
@@ -348,12 +366,14 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         menuStack: MutableList<MenuLevelData>,
         primaryColor: Color,
         surfaceColor: Color,
-        onItemSelected: ((MenuItem) -> Boolean)?
+        onItemSelected: ((MenuItem) -> Boolean)?,
+        onRefreshRootMenu: () -> Unit
     ) {
         val view = LocalView.current
         val scrollState = rememberScrollState()
         val bottomSheetBehavior = LocalBottomSheetBehavior.current
-        LaunchedEffect(currentLevel) {
+        val iconBitmapCache = remember { mutableMapOf<Any, ImageBitmap>() }
+        LaunchedEffect(menuStack.size, currentLevel.title) {
             scrollState.scrollTo(0)
             bottomSheetBehavior?.state = BottomSheetBehavior.STATE_EXPANDED
         }
@@ -375,6 +395,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 option = option,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
+                                iconBitmapCache = iconBitmapCache,
                                 onClick = {
                                     view.performHapticFeedback()
                                     if (option.hasSubMenu && option.menuItem.subMenu != null) {
@@ -388,9 +409,12 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                                 items = subItems
                                             )
                                         )
-                                    } else {
+                                    } else if (menuStack.size > 1 || shouldDismissOnTopLevelClick(option.menuItem.itemId)) {
                                         dismiss()
                                         onItemSelected?.invoke(option.menuItem)
+                                    } else {
+                                        onItemSelected?.invoke(option.menuItem)
+                                        onRefreshRootMenu()
                                     }
                                 }
                             )
@@ -409,6 +433,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         option: MenuOptionItem,
         primaryColor: Color,
         surfaceColor: Color,
+        iconBitmapCache: MutableMap<Any, ImageBitmap>,
         onClick: () -> Unit
     ) {
         val context = LocalContext.current
@@ -460,31 +485,30 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                             color = contentTint
                         )
                     } else if (option.icon != null) {
-                        val bitmap = remember(option.icon) { option.icon.toBitmap() }
+                        val cacheKey: Any = option.icon.constantState
+                            ?: Triple(option.menuItem.itemId, option.isChecked, option.title)
+                        val imageBitmap = remember(cacheKey) {
+                            iconBitmapCache.getOrPut(cacheKey) {
+                                option.icon.toBitmap().asImageBitmap()
+                            }
+                        }
                         Image(
-                            bitmap = bitmap.asImageBitmap(),
+                            bitmap = imageBitmap,
                             contentDescription = option.title,
                             colorFilter = ColorFilter.tint(contentTint),
                             modifier = Modifier.size(24.dp)
                         )
                     } else if (iconRes != 0) {
-                        val drawable = remember(iconRes, context) {
-                            try {
+                        val imageBitmap = remember(iconRes, context) {
+                            iconBitmapCache[iconRes] ?: runCatching {
                                 androidx.core.content.ContextCompat.getDrawable(context, iconRes)
-                            } catch (_: Exception) {
-                                null
-                            }
+                                    ?.toBitmap()
+                                    ?.asImageBitmap()
+                            }.getOrNull()?.also { iconBitmapCache[iconRes] = it }
                         }
-                        val bitmap = remember(drawable) {
-                            try {
-                                drawable?.toBitmap()
-                            } catch (_: Exception) {
-                                null
-                            }
-                        }
-                        if (bitmap != null) {
+                        if (imageBitmap != null) {
                             Image(
-                                bitmap = bitmap.asImageBitmap(),
+                                bitmap = imageBitmap,
                                 contentDescription = option.title,
                                 colorFilter = ColorFilter.tint(contentTint),
                                 modifier = Modifier.size(24.dp)
@@ -540,6 +564,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_dashboard -> R.drawable.ic_dashboard_24dp
             R.id.action_sleep_timer -> R.drawable.ic_timer_24dp
             R.id.action_style -> R.drawable.ic_settings_applications_24dp
+            R.id.action_use_album_art_colors -> R.drawable.ic_palette_24dp
             R.id.action_equalizer -> R.drawable.ic_equalizer_24dp
             R.id.action_sound_settings -> R.drawable.ic_equalizer_24dp
             R.id.action_lyrics_over_album_art -> R.drawable.ic_lyrics_outline_24dp
@@ -592,6 +617,35 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         private const val ARG_SESSION_ID = "arg_session_id"
         private const val STATE_SUBMENU_PATH_IDS = "state_submenu_path_ids"
         private const val STATE_SUBMENU_PATH_TITLES = "state_submenu_path_titles"
+
+        private val DISMISSING_TOP_LEVEL_ACTION_IDS: Set<Int> = setOf(
+            R.id.action_search,
+            R.id.action_go_to_album,
+            R.id.action_go_to_artist,
+            R.id.action_go_to_genre,
+            R.id.action_tag_editor,
+            R.id.action_equalizer,
+            R.id.action_dashboard,
+            R.id.action_web_search,
+            R.id.action_share,
+            R.id.media_route_menu_item,
+            R.id.action_sleep_timer,
+            R.id.action_style,
+            R.id.action_use_album_art_colors,
+            R.id.action_sound_settings,
+            R.id.action_add_to_playlist,
+            R.id.action_details,
+            R.id.action_play_info,
+            R.id.action_edit_playlist,
+            R.id.action_export_playlist,
+            R.id.action_delete_playlist,
+            R.id.action_clear_history,
+            R.id.action_sync_folder_playlist
+        )
+
+        internal fun shouldDismissOnTopLevelClick(itemId: Int): Boolean {
+            return itemId in DISMISSING_TOP_LEVEL_ACTION_IDS
+        }
 
         fun <T : Fragment> showForHost(
             host: T,

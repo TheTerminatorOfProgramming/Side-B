@@ -45,6 +45,16 @@ data class PlayInfoContent(
 )
 
 @Serializable
+data class LyricsBackupEntry(
+    val id: Long,
+    val lyrics: String? = null,
+    val provider: String? = null,
+    val instrumental: Boolean = false,
+    val offset: Long = 0,
+    val path: String? = null
+)
+
+@Serializable
 data class PreferenceBackup(
     @SerialName("preferences")
     val prefs: Map<String, List<PreferenceContent>>

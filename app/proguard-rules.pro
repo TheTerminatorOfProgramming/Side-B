@@ -28,3 +28,7 @@
 -keepclassmembers class com.ttop.audiodeck.ui.screen.video.AudioDeckYouTubeBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Preserve reflectively instantiated Media3 audio extensions (FFmpeg, MIDI)
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+-keep class androidx.media3.decoder.midi.** { *; }

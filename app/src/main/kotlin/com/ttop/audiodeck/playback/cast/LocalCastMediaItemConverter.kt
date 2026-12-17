@@ -5,12 +5,12 @@ import android.net.Uri
 import androidx.media3.cast.DefaultMediaItemConverter
 import androidx.media3.cast.MediaItemConverter
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaQueueItem
 import com.google.android.gms.common.images.WebImage
+import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -37,9 +37,10 @@ class LocalCastMediaItemConverter(
             return delegate.toMediaQueueItem(mediaItem)
         }
 
-        val mimeType = localConfig.mimeType
-            ?: context.contentResolver.getType(uri)
-            ?: MimeTypes.AUDIO_MPEG
+        val mimeType = AudioFormatSupport.inferMimeType(
+            pathOrName = uri.lastPathSegment ?: uri.path,
+            contentMimeType = localConfig.mimeType ?: context.contentResolver.getType(uri)
+        )
 
         val itemKey = mediaItem.mediaId.ifBlank { uri.toString().hashCode().toString() }
         val streamUrl = mediaServer.registerAudio(itemKey, uri, mimeType)

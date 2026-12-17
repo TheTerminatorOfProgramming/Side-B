@@ -90,7 +90,6 @@ import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.EXTRA_INFO
-import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
 import com.ttop.audiodeck.ui.screen.video.YouTubeApiKeyDialogFragment
 import com.ttop.audiodeck.util.DISCOGS_API_KEY
@@ -101,6 +100,9 @@ import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
+import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
+import com.ttop.audiodeck.util.GENERAL_THEME
+import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
@@ -184,6 +186,12 @@ class SettingsFragment : AbsMainActivityFragment() {
                     val isCheckingAppNotices =
                         noticeEvent?.peekContent()?.state == AppNoticeCheckResult.State.Checking
 
+                    val currentMiniPlayerPalette by playerViewModel.miniPlayerPaletteFlow.collectAsStateWithLifecycle()
+                    val activeAlbumArtColors = remember(currentMiniPlayerPalette, prefsRevision) {
+                        (currentMiniPlayerPalette ?: Preferences.lastCachedPalette)
+                            ?.let(CustomThemeColorOverlay::resolveAlbumArtThemeColors)
+                    }
+
                     val bluetoothDevices = remember(prefsRevision) {
                         loadBondedAudioBluetoothDevices(context)
                     }
@@ -195,7 +203,8 @@ class SettingsFragment : AbsMainActivityFragment() {
                         bluetoothDevices,
                         isSearchingForUpdate,
                         lastUpdateSearchMillis,
-                        isCheckingAppNotices
+                        isCheckingAppNotices,
+                        activeAlbumArtColors
                     ) {
                         readSettingsSnapshot(
                             context = context,
@@ -205,7 +214,8 @@ class SettingsFragment : AbsMainActivityFragment() {
                             bluetoothDevices = bluetoothDevices,
                             isSearchingForUpdate = isSearchingForUpdate,
                             lastUpdateSearchMillis = lastUpdateSearchMillis,
-                            isCheckingAppNotices = isCheckingAppNotices
+                            isCheckingAppNotices = isCheckingAppNotices,
+                            albumArtThemeColors = activeAlbumArtColors
                         )
                     }
 
@@ -331,7 +341,7 @@ class SettingsFragment : AbsMainActivityFragment() {
             else -> {
                 preferences.edit { putBoolean(key, checked) }
                 when (key) {
-                    IGNORE_MEDIA_STORE, USE_FOLDER_ART -> clearImageLoaderCache()
+                    USE_FOLDER_ART -> clearImageLoaderCache()
                     ALWAYS_SHOW_LYRICS -> {
                         if (checked) {
                             Preferences.showLyricsOnCover = true
@@ -394,6 +404,9 @@ class SettingsFragment : AbsMainActivityFragment() {
 
     private fun handleActionClick(key: String) {
         when (key) {
+            KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME -> {
+                handleUseAlbumArtColorsForCustomTheme()
+            }
             LIBRARY_CATEGORIES -> {
                 CategoriesPreferenceDialog().show(childFragmentManager, "LIBRARY_CATEGORIES")
             }
@@ -471,6 +484,34 @@ class SettingsFragment : AbsMainActivityFragment() {
                     )
                     .show(childFragmentManager, "LYRICS_FONT_SIZE")
             }
+        }
+    }
+
+    private fun handleUseAlbumArtColorsForCustomTheme() {
+        val activePalette = playerViewModel.miniPlayerPaletteFlow.value ?: Preferences.lastCachedPalette
+        if (activePalette == null) {
+            showToast(R.string.use_album_art_colors_unavailable_summary)
+            return
+        }
+        val colors = CustomThemeColorOverlay.resolveAlbumArtThemeColors(activePalette)
+        val applyChange = {
+            preferences.edit {
+                putInt(CUSTOM_SURFACE, colors.surfaceColor)
+                putInt(CUSTOM_PRIMARY, colors.primaryColor)
+                putInt(CUSTOM_HIGHLIGHT, colors.highlightColor)
+                putString(GENERAL_THEME, GeneralTheme.CUSTOM)
+            }
+            if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
+                setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            }
+        }
+        context?.applicationContext?.showToast(R.string.album_art_colors_applied_to_custom_theme)
+        val themeActivity = activity as? AbsThemeActivity
+        if (themeActivity != null) {
+            themeActivity.recreateWithFade(applyChange)
+        } else {
+            applyChange()
+            activity?.recreate()
         }
     }
 

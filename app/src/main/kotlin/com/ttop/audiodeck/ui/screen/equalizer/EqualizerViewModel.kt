@@ -258,14 +258,30 @@ class EqualizerViewModel(
                 )
                 return@launch
             }
-            // Limit each MediaStore write permission batch to 200 tracks to keep the system dialog responsive
-            val batch = untagged.take(200)
-            pendingReplayGainSongs = batch
-            _replayGainScanState.value = ReplayGainScanState(
-                isPreparing = false,
-                totalCount = batch.size,
-                pendingWriteUris = batch.map { it.uri }
-            )
+            val (needsMediaStorePermission, directlyWritable) = untagged.partition { song ->
+                song.uri.authority == android.provider.MediaStore.AUTHORITY &&
+                    context.checkUriPermission(
+                        song.uri,
+                        android.os.Process.myPid(),
+                        android.os.Process.myUid(),
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            if (needsMediaStorePermission.isEmpty()) {
+                // All tracks are already writable (SAF or previously granted MediaStore URIs)
+                pendingReplayGainSongs = directlyWritable
+                onReplayGainWritePermissionResult(context, granted = true)
+            } else {
+                // Limit each MediaStore write permission batch to 200 tracks to keep the system dialog responsive
+                val mediaStoreBatch = needsMediaStorePermission.take(200)
+                val batch = directlyWritable + mediaStoreBatch
+                pendingReplayGainSongs = batch
+                _replayGainScanState.value = ReplayGainScanState(
+                    isPreparing = false,
+                    totalCount = batch.size,
+                    pendingWriteUris = mediaStoreBatch.map { it.uri }
+                )
+            }
         }
     }
 
@@ -293,7 +309,15 @@ class EqualizerViewModel(
                         skippedCount = skipped
                     )
                     val gain = ReplayGainScanner.scanSong(context.applicationContext, song.uri)
-                    if (gain != null && ReplayGainScanner.writeReplayGainTags(context.applicationContext, song.uri, gain)) {
+                    if (
+                        gain != null &&
+                        ReplayGainScanner.writeReplayGainTags(
+                            context = context.applicationContext,
+                            uri = song.uri,
+                            gain = gain,
+                            fileName = song.data
+                        )
+                    ) {
                         tagged++
                     } else {
                         skipped++

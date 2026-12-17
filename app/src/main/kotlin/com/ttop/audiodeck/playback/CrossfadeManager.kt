@@ -24,8 +24,12 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
+import com.ttop.audiodeck.playback.extractor.AudioDeckExtractorsFactory
+import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -164,8 +168,25 @@ class CrossfadeManager(
 
                 secondary = ExoPlayer.Builder(context)
                     .setAudioAttributes(audioAttributes, false)
+                    .setRenderersFactory(
+                        DefaultRenderersFactory(context)
+                            .setEnableAudioFloatOutput(equalizerManager.soundSettings.value.audioFloatOutput)
+                            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                            .setMediaCodecSelector(AlacWorkaroundCodecSelector())
+                            .setEnableDecoderFallback(true)
+                    )
+                    .setMediaSourceFactory(
+                        DefaultMediaSourceFactory(
+                            context,
+                            AudioDeckExtractorsFactory(
+                                enableMp3IndexSeeking = Preferences.isMp3IndexSeeking
+                            )
+                        )
+                    )
+                    .setSkipSilenceEnabled(equalizerManager.soundSettings.value.skipSilence)
                     .build().also {
                         secondaryExoPlayer = it
+                        it.playbackParameters = primaryPlayer.playbackParameters
                         it.setMediaItem(currentMediaItem)
                         it.volume = 0f
                         it.playWhenReady = false
@@ -185,6 +206,7 @@ class CrossfadeManager(
                 // Capture live position right at handoff to avoid position drift/stutter
                 val handoffPosition = primaryPlayer.currentPosition
                 val liveVolume = primaryPlayer.volume
+                secondary.playbackParameters = primaryPlayer.playbackParameters
                 secondary.seekTo(handoffPosition)
                 secondary.volume = liveVolume
                 secondary.playWhenReady = primaryPlayer.isPlaying

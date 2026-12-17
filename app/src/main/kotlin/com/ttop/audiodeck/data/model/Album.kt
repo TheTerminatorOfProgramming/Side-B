@@ -19,7 +19,6 @@ package com.ttop.audiodeck.data.model
 import android.net.Uri
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.extensions.media.asAlbumCoverUri
 import java.util.Objects
 
 data class Album(
@@ -50,7 +49,7 @@ data class Album(
         get() = songCount == 1
 
     val albumCover: Uri
-        get() = id.asAlbumCoverUri()
+        get() = safeGetFirstSong().uri
 
     fun safeGetFirstSong(): Song {
         return songs.getOrNull(firstSongIndex) ?: Song.emptySong

@@ -25,7 +25,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.provider.MediaStore.Audio.AudioColumns
 import android.util.Log
 import androidx.collection.LruCache
 import androidx.core.content.edit
@@ -433,9 +432,22 @@ class BackupManager(
     private suspend fun createLyricsContent(): ZipItem? {
         val allLyrics = lyricsDao.getAllLyrics()
         if (allLyrics.isNotEmpty()) {
+            val songRepository = get<RealSongRepository>()
+            val pathBySongId = songRepository.songs(allLyrics.map { it.id })
+                .associate { it.id to it.data }
+            val entries = allLyrics.map { entity ->
+                LyricsBackupEntry(
+                    id = entity.id,
+                    lyrics = entity.lyrics,
+                    provider = entity.provider,
+                    instrumental = entity.instrumental,
+                    offset = entity.offset,
+                    path = pathBySongId[entity.id]
+                )
+            }
             return ZipItem(
                 zipPath = LYRICS_PATH.child("lyrics.json"),
-                fileContent = json.encodeToString(allLyrics)
+                fileContent = json.encodeToString(entries)
             )
         }
         return null
@@ -684,9 +696,27 @@ class BackupManager(
             val serializedLyrics = zipFile.getInputStream(entry).use { zis ->
                 zis.bufferedReader().use { it.readText() }
             }
-            val lyrics = json.decodeFromString<List<LyricsEntity>>(serializedLyrics)
-            if (lyrics.isNotEmpty()) {
-                lyricsDao.insertLyrics(lyrics)
+            val backupEntries = json.decodeFromString<List<LyricsBackupEntry>>(serializedLyrics)
+            if (backupEntries.isNotEmpty()) {
+                val songRepository = get<RealSongRepository>()
+                val paths = backupEntries.mapNotNull { it.path?.takeIf(String::isNotBlank) }.distinct()
+                val songIdByPath = HashMap<String, Long>(paths.size)
+                paths.chunked(900).forEach { chunk ->
+                    songRepository.songsByFilePaths(chunk).forEach { song ->
+                        songIdByPath[song.data] = song.id
+                    }
+                }
+                val resolvedLyrics = backupEntries.map { item ->
+                    val resolvedId = item.path?.let { songIdByPath[it] } ?: item.id
+                    LyricsEntity(
+                        id = resolvedId,
+                        lyrics = item.lyrics,
+                        provider = item.provider,
+                        instrumental = item.instrumental,
+                        offset = item.offset
+                    )
+                }
+                lyricsDao.insertLyrics(resolvedLyrics)
                 true
             } else {
                 throw IllegalArgumentException("Lyrics list is empty")
@@ -710,8 +740,9 @@ class BackupManager(
 
             zipFile.getInputStream(zipEntry).bufferedReader().use { reader ->
                 reader.lineSequence().forEach { line ->
-                    if (line.startsWith(File.separator) && File(line).exists()) {
-                        val song = repository.songByFilePath(line, ignoreLibrarySettings = true)
+                    val trimmed = line.trim()
+                    if (trimmed.startsWith(File.separator) || trimmed.startsWith("content://")) {
+                        val song = repository.songByFilePath(trimmed, ignoreLibrarySettings = true)
                         if (song != Song.emptySong) {
                             songs.add(song)
                         }
@@ -745,22 +776,19 @@ class BackupManager(
         databaseVersion: Int
     ) = withContext(IO) {
         try {
-            checkDatabaseVersion(databaseVersion, minDatabaseVersion = LYRICS_MIN_DB_VERSION)
+            checkDatabaseVersion(databaseVersion, minDatabaseVersion = LEGACY_DB_VERSION)
 
             val playInfoBackup = zipFile.getInputStream(entry).use { stream ->
                 json.decodeFromString<PlayInfoBackup>(stream.bufferedReader().use { it.readText() })
             }
             if (playInfoBackup.playInfo.isNotEmpty()) {
-                val repository = get<RealSongRepository>()
+                val songRepository = get<RealSongRepository>()
 
                 val backupMap = playInfoBackup.playInfo.associateBy { it.path }
                 val paths = backupMap.keys.toList()
 
                 paths.chunked(900).forEach { chunk ->
-                    val selection = "${AudioColumns.DATA} IN (${chunk.joinToString(",") { "?" }})"
-                    val selectionArgs = chunk.toTypedArray()
-
-                    val songs = repository.songs(repository.makeSongCursor(selection, selectionArgs))
+                    val songs = songRepository.songsByFilePaths(chunk)
                     val entities = songs.mapNotNull { song ->
                         backupMap[song.data]?.let { backup ->
                             song.toPlayCount(

@@ -62,7 +62,9 @@ object ReplayGainTagExtractor {
             albumGain = gainTags[TAG_ALBUM_GAIN] ?: 0f,
             trackGain = gainTags[TAG_TRACK_GAIN] ?: 0f,
             albumPeak = gainTags[TAG_ALBUM_PEAK] ?: 1f,
-            trackPeak = gainTags[TAG_TRACK_PEAK] ?: 1f
+            trackPeak = gainTags[TAG_TRACK_PEAK] ?: 1f,
+            hasAlbumGain = TAG_ALBUM_GAIN in gainTags,
+            hasTrackGain = TAG_TRACK_GAIN in gainTags
         )
     }
 
@@ -73,19 +75,24 @@ object ReplayGainTagExtractor {
         cache.evictAll()
     }
 
+    private fun findValueIgnoreCase(tags: Map<String, Array<String>>, key: String): String? {
+        tags[key]?.firstOrNull()?.let { return it }
+        return tags.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }?.value?.firstOrNull()
+    }
+
     private fun parseStandardTags(tags: Map<String, Array<String>>): Map<String, Float> {
         val result = mutableMapOf<String, Float>()
-        tags[TAG_TRACK_GAIN]?.firstOrNull()?.let { result[TAG_TRACK_GAIN] = parse(it) }
-        tags[TAG_ALBUM_GAIN]?.firstOrNull()?.let { result[TAG_ALBUM_GAIN] = parse(it) }
-        tags[TAG_TRACK_PEAK]?.firstOrNull()?.let { result[TAG_TRACK_PEAK] = parse(it, 1f) }
-        tags[TAG_ALBUM_PEAK]?.firstOrNull()?.let { result[TAG_ALBUM_PEAK] = parse(it, 1f) }
+        findValueIgnoreCase(tags, TAG_TRACK_GAIN)?.let { result[TAG_TRACK_GAIN] = parse(it) }
+        findValueIgnoreCase(tags, TAG_ALBUM_GAIN)?.let { result[TAG_ALBUM_GAIN] = parse(it) }
+        findValueIgnoreCase(tags, TAG_TRACK_PEAK)?.let { result[TAG_TRACK_PEAK] = parse(it, 1f) }
+        findValueIgnoreCase(tags, TAG_ALBUM_PEAK)?.let { result[TAG_ALBUM_PEAK] = parse(it, 1f) }
         return result
     }
 
     private fun parseItunesTags(tags: Map<String, Array<String>>): Map<String, Float> {
         val result = mutableMapOf<String, Float>()
         fun read(key: String, default: Float = 0f) {
-            tags["$ITUNES_PREFIX$key"]?.firstOrNull()?.let {
+            findValueIgnoreCase(tags, "$ITUNES_PREFIX$key")?.let {
                 result[key] = parse(it, default)
             }
         }
@@ -100,13 +107,13 @@ object ReplayGainTagExtractor {
         val result = mutableMapOf<String, Float>()
 
         fun convertR128ToDb(value: String?): Float? {
-            return value?.toIntOrNull()?.let { raw -> (raw / 256f) + 5f }
+            return value?.trim()?.toIntOrNull()?.let { raw -> (raw / 256f) + 5f }
         }
 
-        convertR128ToDb(tags[OPUS_TRACK_GAIN]?.firstOrNull())
+        convertR128ToDb(findValueIgnoreCase(tags, OPUS_TRACK_GAIN))
             ?.let { result[TAG_TRACK_GAIN] = it }
 
-        convertR128ToDb(tags[OPUS_ALBUM_GAIN]?.firstOrNull())
+        convertR128ToDb(findValueIgnoreCase(tags, OPUS_ALBUM_GAIN))
             ?.let { result[TAG_ALBUM_GAIN] = it }
 
         return result

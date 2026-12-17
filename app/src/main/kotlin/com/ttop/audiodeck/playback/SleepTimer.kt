@@ -169,7 +169,18 @@ class SleepTimer(
                     setWaitingFor(SleepTimerWaitingFor.SongsRemaining(songsLeft))
                     true
                 }
-                null -> false
+                null -> {
+                    if (!shouldConsumePendingQuit) return false
+                    val now = clock()
+                    val clamped = extraMillis.coerceAtLeast(0L)
+                    shouldConsumePendingQuit = false
+                    currentMode = SleepTimerMode.Time
+                    nextElapsedTimeRealTime = now + clamped
+                    _shakeToExtendActive.value = sleepParams.shakeToExtend
+                    setWaitingFor(SleepTimerWaitingFor.Countdown(clamped.asReadableDuration(), clamped))
+                    startTimeJobsLocked()
+                    true
+                }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.core.model.theme
 
+import com.ttop.audiodeck.core.model.PaletteColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -7,6 +8,36 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class CustomThemeColorOverlayTest {
+
+    @Test
+    fun `resolveAlbumArtThemeColors extracts opaque surface primary and highlight colors`() {
+        val palette = PaletteColor(
+            backgroundColor = 0x80102030.toInt(),
+            primaryColor = 0x80F0C040.toInt(),
+            primaryTextColor = 0x80F5F5F5.toInt(),
+            secondaryTextColor = 0x80CCCCCC.toInt()
+        )
+        var capturedSurface = 0
+        var capturedCandidate = 0
+        var capturedPrimaryText = 0
+        var capturedSecondaryText = 0
+
+        val resolved = CustomThemeColorOverlay.resolveAlbumArtThemeColors(palette) { surface, candidate, primaryText, secondaryText ->
+            capturedSurface = surface
+            capturedCandidate = candidate
+            capturedPrimaryText = primaryText
+            capturedSecondaryText = secondaryText
+            candidate
+        }
+
+        assertEquals(0xFF102030.toInt(), resolved.surfaceColor)
+        assertEquals(0xFFF5F5F5.toInt(), resolved.primaryColor)
+        assertEquals(0xFFF0C040.toInt(), resolved.highlightColor)
+        assertEquals(0xFF102030.toInt(), capturedSurface)
+        assertEquals(0x80F0C040.toInt(), capturedCandidate)
+        assertEquals(0xFFF5F5F5.toInt(), capturedPrimaryText)
+        assertEquals(0x80CCCCCC.toInt(), capturedSecondaryText)
+    }
 
     @Test
     fun `buildColorResourcesTable produces valid ARSC binary for arbitrary custom colors`() {

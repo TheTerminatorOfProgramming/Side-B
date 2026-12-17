@@ -19,11 +19,13 @@ package com.ttop.audiodeck.ui.component.compose
 
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.MenuRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -85,9 +87,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -252,11 +256,27 @@ internal fun <T : AbsMainActivityFragment> T.showDetailOverflowMenu(
     )
 }
 
+private fun isHostedInSearchDetailPane(view: View): Boolean {
+    var current: View? = view
+    while (current != null) {
+        if (current.id == R.id.search_detail_fragment_container) return true
+        current = current.parent as? View
+    }
+    return false
+}
+
 @Composable
 fun rememberDetailBottomClearance(
-    @Suppress("UNUSED_PARAMETER") isEmbedded: Boolean,
+    isEmbedded: Boolean,
     miniPlayerBottomPadding: Dp = 0.dp
 ): Dp {
+    val view = LocalView.current
+    val hostedAboveSearchControls = remember(view, isEmbedded) {
+        isEmbedded && isHostedInSearchDetailPane(view)
+    }
+    if (hostedAboveSearchControls) {
+        return 0.dp
+    }
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val animatedMiniPlayerPadding by animateDpAsState(
         targetValue = miniPlayerBottomPadding,
@@ -315,17 +335,18 @@ fun BoxScope.DetailFloatingBottomControls(
             }
 
             val uiEffect = com.ttop.audiodeck.ui.theme.LocalUiEffect.current
-            val pillBaseColor = if (uiEffect.isEnabled && uiEffect != com.ttop.audiodeck.core.model.theme.UiEffect.AmbientGlow) {
-                surfaceColor
+            val pillBaseColor = if (uiEffect.isEnabled) {
+                lerp(surfaceColor, primaryColor, 0.08f)
             } else {
-                primaryColor
+                lerp(surfaceColor, primaryColor, 0.11f)
             }
-            val pillContentColor = if (pillBaseColor == surfaceColor) primaryColor else surfaceColor
+            val pillContentColor = primaryColor
             UiEffectSurface(
                 shape = CircleShape,
                 baseColor = pillBaseColor,
                 accentColor = primaryColor,
-                shadowElevation = 6.dp,
+                defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+                shadowElevation = 0.dp,
                 cornerRadiusHintDp = 24.dp,
                 useBackdrop = true,
                 modifier = Modifier.align(Alignment.Center)

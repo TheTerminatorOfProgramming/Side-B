@@ -19,11 +19,10 @@ package com.ttop.audiodeck.data.local.search
 
 import android.os.Parcelable
 import com.ttop.audiodeck.data.SearchFilter
-import com.ttop.audiodeck.data.local.MediaQueryDispatcher
-import com.ttop.audiodeck.data.repository.RealAlbumRepository
-import com.ttop.audiodeck.data.repository.RealSongRepository
 import com.ttop.audiodeck.data.model.search.FilterSelection
 import com.ttop.audiodeck.data.model.search.SearchQuery
+import com.ttop.audiodeck.data.repository.RealAlbumRepository
+import com.ttop.audiodeck.data.repository.RealSongRepository
 import kotlinx.parcelize.Parcelize
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
@@ -31,55 +30,55 @@ import org.koin.core.component.get
 @Parcelize
 class SmartSearchFilter internal constructor(
     private val name: String,
-    private val projection: Array<String>?,
     private vararg val selections: FilterSelection,
 ) : SearchFilter, Parcelable, KoinComponent {
 
-    override fun getName(): CharSequence {
-        return name
-    }
+    override fun getName(): CharSequence = name
 
-    override fun getCompatibleModes(): List<SearchQuery.FilterMode> {
-        return selections.map { it.mode }
-    }
+    override fun getCompatibleModes(): List<SearchQuery.FilterMode> =
+        selections.map { it.mode }
 
-    /**
-     * Parse the input query using the appropriate operator for the given mode and return a set
-     * of results according to the filter preferences.
-     *
-     * @param searchMode Specifies the mode that the user has selected to search using this filter.
-     * This must be one of the explicitly declared as "operable" by this search filter through its
-     * operators list. In other case, an exception will be thrown.
-     * @param query What the user is searching.
-     */
     override suspend fun getResults(searchMode: SearchQuery.FilterMode, query: String): List<Any> {
-        // Check if we can use the specified SearchMode.
         val selectingWith = selections.firstOrNull { it.mode == searchMode }
         checkNotNull(selectingWith) { "Unsupported search mode: $searchMode" }
 
-        val queryDispatcher = MediaQueryDispatcher()
-        if (projection == null) {
-            queryDispatcher.setProjection(RealSongRepository.getBaseProjection())
-        } else {
-            queryDispatcher.setProjection(projection)
-        }
-
-        // First, add filter selection and arguments
-        queryDispatcher.addSelection(selectingWith.selection)
-        queryDispatcher.addArguments(*selectingWith.arguments)
-
-        // Now, we add our selection based on the filter type.
-        // In other words, this is the magic thing that will filter results.
-        queryDispatcher.addSelection("${selectingWith.column} LIKE ?")
-        queryDispatcher.addArguments("%$query%")
-
         val songRepository: RealSongRepository = get()
-        val songs = songRepository.makeSongCursor(queryDispatcher).let {
-            songRepository.songs(it)
+        val arg = selectingWith.arguments.firstOrNull().orEmpty()
+
+        val baseSongs = when (selectingWith.selection) {
+            SELECTION_ALBUM_ID -> arg.toLongOrNull()?.let { songRepository.songsByAlbumId(it) }.orEmpty()
+            SELECTION_ARTIST_ID -> arg.toLongOrNull()?.let { songRepository.songsByArtistId(it) }.orEmpty()
+            SELECTION_ALBUM_ARTIST -> songRepository.songs().filter {
+                it.albumArtistName.equals(arg, ignoreCase = true) ||
+                    (it.albumArtistName.isNullOrBlank() && it.artistName.equals(arg, ignoreCase = true))
+            }
+            else -> songRepository.songs()
         }
+
+        val filteredSongs = if (query.isBlank()) {
+            baseSongs
+        } else {
+            baseSongs.filter { song ->
+                when (selectingWith.column) {
+                    COLUMN_TITLE -> song.title.contains(query, ignoreCase = true)
+                    COLUMN_ALBUM -> song.albumName.contains(query, ignoreCase = true)
+                    else -> song.title.contains(query, ignoreCase = true) ||
+                        song.albumName.contains(query, ignoreCase = true)
+                }
+            }
+        }
+
         return when (selectingWith.mode) {
-            SearchQuery.FilterMode.Albums -> get<RealAlbumRepository>().splitIntoAlbums(songs, false)
-            else -> songs
+            SearchQuery.FilterMode.Albums -> get<RealAlbumRepository>().splitIntoAlbums(filteredSongs, false)
+            else -> filteredSongs
         }
+    }
+
+    companion object {
+        const val COLUMN_TITLE = "title"
+        const val COLUMN_ALBUM = "album"
+        const val SELECTION_ALBUM_ID = "album_id"
+        const val SELECTION_ARTIST_ID = "artist_id"
+        const val SELECTION_ALBUM_ARTIST = "album_artist"
     }
 }

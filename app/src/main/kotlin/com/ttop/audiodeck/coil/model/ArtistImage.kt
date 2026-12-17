@@ -7,7 +7,8 @@ class ArtistImage(
     val id: Long,
     val name: String,
     val coverUri: Uri,
-    val isAlbumArtist: Boolean
+    val isAlbumArtist: Boolean,
+    val coverSongId: Long = -1L
 ) {
     val isNameUnknown = name.isArtistNameUnknown()
 
@@ -17,6 +18,7 @@ class ArtistImage(
             append("id=$id,")
             append("name='$name',")
             append("coverUri=$coverUri,")
+            append("coverSongId=$coverSongId,")
             append("isAlbumArtist=$isAlbumArtist")
             append("}")
         }

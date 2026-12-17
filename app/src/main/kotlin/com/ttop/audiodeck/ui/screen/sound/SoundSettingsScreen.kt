@@ -152,6 +152,7 @@ fun SoundSettingsSheet(
                     skipSilence = skipSilence,
                     enableAudioEffects = enableAudioEffects,
                     playerColorScheme = playerColorScheme,
+                    onBitPerfectChange = viewModel::setEnableBitPerfect,
                     onAudioOffloadChange = viewModel::setEnableAudioOffload,
                     onAudioFloatOutputChange = viewModel::setEnableAudioFloatOutput,
                     onSkipSilenceChange = viewModel::setEnableSkipSilences

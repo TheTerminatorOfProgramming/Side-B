@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.unit.Velocity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +75,7 @@ import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.SideQueuePosition
+import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.model.Song
@@ -94,6 +96,7 @@ import com.ttop.audiodeck.core.palette.PaletteProcessor
 import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
+import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.component.base.goToAlbum
 import com.ttop.audiodeck.ui.component.base.goToArtist
 import com.ttop.audiodeck.ui.component.base.goToDestination
@@ -1049,9 +1052,13 @@ class NowPlayingPlayerFragment : Fragment(),
             )
         }
 
+        menu.findItem(R.id.action_use_album_art_colors)?.isEnabled =
+            (playerViewModel.miniPlayerPaletteFlow.value ?: Preferences.lastCachedPalette) != null
+
         if (Preferences.isLimitedExperience) {
             menu.removeItem(R.id.action_dashboard)
             menu.removeItem(R.id.action_style)
+            menu.removeItem(R.id.action_use_album_art_colors)
             menu.removeItem(R.id.action_equalizer)
             menu.removeItem(R.id.action_sound_settings)
             menu.removeItem(R.id.action_skip_to_first_vocal)
@@ -1134,6 +1141,11 @@ class NowPlayingPlayerFragment : Fragment(),
 
             R.id.action_style -> {
                 onQuickActionEvent(NowPlayingAction.StyleSettings)
+                true
+            }
+
+            R.id.action_use_album_art_colors -> {
+                applyActiveAlbumArtColorsToCustomTheme()
                 true
             }
 
@@ -1232,6 +1244,32 @@ class NowPlayingPlayerFragment : Fragment(),
             }
 
             else -> currentSong.onSongMenu(this, menuItem, true)
+        }
+    }
+
+    private fun applyActiveAlbumArtColorsToCustomTheme() {
+        val activePalette = playerViewModel.miniPlayerPaletteFlow.value ?: Preferences.lastCachedPalette
+        if (activePalette == null) {
+            showToast(R.string.use_album_art_colors_unavailable_summary)
+            return
+        }
+        val colors = CustomThemeColorOverlay.resolveAlbumArtThemeColors(activePalette)
+        val applyChange = {
+            Preferences.customColorSurface = colors.surfaceColor
+            Preferences.customColorPrimary = colors.primaryColor
+            Preferences.customColorHighlight = colors.highlightColor
+            Preferences.generalTheme = GeneralTheme.CUSTOM
+            if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+            }
+        }
+        context?.applicationContext?.showToast(R.string.album_art_colors_applied_to_custom_theme)
+        val themeActivity = activity as? AbsThemeActivity
+        if (themeActivity != null) {
+            themeActivity.recreateWithFade(applyChange)
+        } else {
+            applyChange()
+            activity?.recreate()
         }
     }
 

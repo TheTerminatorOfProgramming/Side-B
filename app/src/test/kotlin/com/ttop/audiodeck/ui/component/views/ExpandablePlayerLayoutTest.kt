@@ -3,6 +3,7 @@ package com.ttop.audiodeck.ui.component.views
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.ui.component.compose.composeIconRes
 import com.ttop.audiodeck.ui.component.compose.computeBottomNavLabelFontSizeSp
+import com.ttop.audiodeck.ui.component.compose.computeBottomNavSlotLayout
 import com.ttop.audiodeck.ui.component.compose.computeNavBarExpandAlpha
 import com.ttop.audiodeck.ui.component.compose.computeNavBarExpandTranslationFraction
 import com.ttop.audiodeck.ui.component.compose.computeSwipeTabFraction
@@ -159,6 +160,51 @@ class ExpandablePlayerLayoutTest {
             assertNotEquals(0, category.composeIconRes(selected = true))
             assertNotEquals(0, category.composeIconRes(selected = false))
         }
+    }
+
+    @Test
+    fun computeBottomNavSlotLayout_adaptsIndicatorAndDensityForLabels() {
+        // Icon-only mode keeps a circular indicator matching the inner height.
+        val iconOnly = computeBottomNavSlotLayout(
+            innerWidthDp = 352f,
+            innerHeightDp = 56f,
+            tabCount = 5,
+            showLabels = false,
+        )
+        assertFalse(iconOnly.activeLabelOnly)
+        assertEquals(56f, iconOnly.indicatorWidthDp, 0.01f)
+        assertEquals((352f - 56f) / 4f, iconOnly.stepWidthDp, 0.01f)
+
+        // Spacious labeled bar (5 tabs on standard phone) gives uniform full-slot stadium pills.
+        val spaciousLabeled = computeBottomNavSlotLayout(
+            innerWidthDp = 358f,
+            innerHeightDp = 60f,
+            tabCount = 5,
+            showLabels = true,
+        )
+        assertFalse(spaciousLabeled.activeLabelOnly)
+        assertEquals(358f / 5f, spaciousLabeled.indicatorWidthDp, 0.01f)
+        assertEquals(358f / 5f, spaciousLabeled.activeSlotWidthDp, 0.01f)
+        assertEquals(358f / 5f, spaciousLabeled.inactiveSlotWidthDp, 0.01f)
+        assertEquals(358f / 5f, spaciousLabeled.stepWidthDp, 0.01f)
+
+        // Dense labeled bar (7 tabs on compact phone) switches to active-label expanding pill
+        // while keeping total slot width exact and step aligned with inactive slots.
+        val denseLabeled = computeBottomNavSlotLayout(
+            innerWidthDp = 328f,
+            innerHeightDp = 60f,
+            tabCount = 7,
+            showLabels = true,
+        )
+        assertTrue(denseLabeled.activeLabelOnly)
+        assertTrue(denseLabeled.activeSlotWidthDp >= 76f)
+        assertEquals(denseLabeled.activeSlotWidthDp, denseLabeled.indicatorWidthDp, 0.01f)
+        assertEquals(denseLabeled.inactiveSlotWidthDp, denseLabeled.stepWidthDp, 0.01f)
+        assertEquals(
+            328f,
+            denseLabeled.activeSlotWidthDp + 6 * denseLabeled.inactiveSlotWidthDp,
+            0.01f,
+        )
     }
 
     @Test

@@ -62,9 +62,7 @@ import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
-import com.ttop.audiodeck.util.HIGHLIGHT_SELECTED_ITEM
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
-import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
@@ -78,6 +76,7 @@ import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.util.OPEN_PLAYER_ON_LAUNCH
 import com.ttop.audiodeck.util.PLAY_ALL_SONGS_WHEN_SEARCHING
 import com.ttop.audiodeck.util.PLAY_ON_BLUETOOTH_CONNECT
+import com.ttop.audiodeck.util.PAUSE_ON_ZERO_VOLUME
 import com.ttop.audiodeck.util.PLAY_ON_HEADSET_PLUG
 import com.ttop.audiodeck.util.PREFERRED_BLUETOOTH_DEVICE
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
@@ -85,6 +84,7 @@ import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
+import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.STARTUP_PAGE
@@ -95,6 +95,7 @@ import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
 
+internal const val KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME = "use_album_art_colors_for_custom_theme"
 internal const val KEY_FORCE_UTF8_LYRICS = "force_utf8_encoding_for_lyrics"
 internal const val KEY_CLEAR_LYRICS = "clear_lyrics"
 internal const val KEY_BACKUP_AND_RESTORE = "backup_and_restore"
@@ -198,7 +199,8 @@ sealed interface SettingsItem {
         val title: String,
         val summary: String,
         val enabled: Boolean = true,
-        val isLoading: Boolean = false
+        val isLoading: Boolean = false,
+        val previewColors: List<Int> = emptyList()
     ) : SettingsItem
 }
 
@@ -235,11 +237,10 @@ data class SettingsSnapshot(
     val customSurface: Int,
     val customPrimary: Int,
     val customHighlight: Int,
+    val albumArtThemeColors: CustomThemeColorOverlay.ThemeColors? = null,
     val ignoreArticlesWhenSorting: Boolean,
-    val ignoreMediaStore: Boolean,
     val useFolderArt: Boolean,
     val hideSearchBar: Boolean,
-    val highlightSelectedItem: Boolean = true,
     val bottomButtonsOnTop: Boolean = false,
     val hideNavLabels: Boolean = false,
     val startupPage: String = "",
@@ -262,6 +263,7 @@ data class SettingsSnapshot(
     val artistShuffleMode: String,
     val playOnHeadsetPlug: Boolean,
     val playOnBluetoothConnect: Boolean,
+    val pauseOnZeroVolume: Boolean = true,
     val preferredBluetoothDevice: String,
     val autoLaunchCarMode: Boolean,
     val autoLaunchCarBtDevice: String,
@@ -337,7 +339,8 @@ fun readSettingsSnapshot(
     bluetoothDevices: List<SettingsChoiceOption>,
     isSearchingForUpdate: Boolean,
     lastUpdateSearchMillis: Long,
-    isCheckingAppNotices: Boolean = false
+    isCheckingAppNotices: Boolean = false,
+    albumArtThemeColors: CustomThemeColorOverlay.ThemeColors? = null
 ): SettingsSnapshot {
     val crossfadeSeconds = (Preferences.crossfadeDuration / 1000L).toInt().coerceIn(1, 10)
     val experienceMode = Preferences.experienceMode
@@ -350,11 +353,10 @@ fun readSettingsSnapshot(
         customSurface = Preferences.customColorSurface,
         customPrimary = Preferences.customColorPrimary,
         customHighlight = Preferences.customColorHighlight,
+        albumArtThemeColors = albumArtThemeColors,
         ignoreArticlesWhenSorting = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false),
-        ignoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, false),
         useFolderArt = preferences.getBoolean(USE_FOLDER_ART, false),
         hideSearchBar = preferences.getBoolean(HIDE_SEARCH_BAR, false),
-        highlightSelectedItem = preferences.getBoolean(HIGHLIGHT_SELECTED_ITEM, true),
         bottomButtonsOnTop = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false),
         hideNavLabels = preferences.getBoolean(HIDE_NAV_LABELS, false),
         startupPage = Preferences.startupPage,
@@ -378,6 +380,7 @@ fun readSettingsSnapshot(
         artistShuffleMode = preferences.getString(ARTIST_SHUFFLE_MODE, "shuffle_all") ?: "shuffle_all",
         playOnHeadsetPlug = preferences.getBoolean(PLAY_ON_HEADSET_PLUG, false),
         playOnBluetoothConnect = preferences.getBoolean(PLAY_ON_BLUETOOTH_CONNECT, false),
+        pauseOnZeroVolume = preferences.getBoolean(PAUSE_ON_ZERO_VOLUME, true),
         preferredBluetoothDevice = preferences.getString(PREFERRED_BLUETOOTH_DEVICE, "").orEmpty(),
         autoLaunchCarMode = preferences.getBoolean(AUTO_LAUNCH_CAR_MODE, false),
         autoLaunchCarBtDevice = preferences.getString(AUTO_LAUNCH_CAR_BT_DEVICE, "").orEmpty(),
@@ -488,6 +491,10 @@ fun buildSettingsCategories(
                         title = context.getString(R.string.library_title),
                         items = buildList {
                             add(SettingsItem.ThemeSelector(GENERAL_THEME, snapshot.generalTheme))
+                            val albumArtColors = snapshot.albumArtThemeColors
+                            val albumArtSwatches = albumArtColors?.let {
+                                listOf(it.surfaceColor, it.primaryColor, it.highlightColor)
+                            }.orEmpty()
                             if (snapshot.generalTheme == GeneralTheme.CUSTOM) {
                                 add(
                                     SettingsItem.ColorPicker(
@@ -526,6 +533,39 @@ fun buildSettingsCategories(
                                             ColorPalette.colorChoices,
                                             ColorPalette.colorNames
                                         )
+                                    )
+                                )
+                                add(
+                                    SettingsItem.Action(
+                                        key = KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME,
+                                        iconRes = R.drawable.ic_album_24dp,
+                                        title = context.getString(R.string.use_album_art_colors_in_custom_theme_title),
+                                        summary = context.getString(
+                                            if (albumArtColors != null) {
+                                                R.string.use_album_art_colors_in_custom_theme_summary
+                                            } else {
+                                                R.string.use_album_art_colors_unavailable_summary
+                                            }
+                                        ),
+                                        enabled = albumArtColors != null,
+                                        previewColors = albumArtSwatches
+                                    )
+                                )
+                            } else if (snapshot.generalTheme == GeneralTheme.ALBUM_ART) {
+                                add(
+                                    SettingsItem.Action(
+                                        key = KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME,
+                                        iconRes = R.drawable.ic_format_color_fill_24dp,
+                                        title = context.getString(R.string.use_album_art_colors_for_custom_theme_title),
+                                        summary = context.getString(
+                                            if (albumArtColors != null) {
+                                                R.string.use_album_art_colors_for_custom_theme_summary
+                                            } else {
+                                                R.string.use_album_art_colors_unavailable_summary
+                                            }
+                                        ),
+                                        enabled = albumArtColors != null,
+                                        previewColors = albumArtSwatches
                                     )
                                 )
                             }
@@ -594,15 +634,6 @@ fun buildSettingsCategories(
                             if (!isLimited) {
                                 add(
                                     SettingsItem.Switch(
-                                        key = IGNORE_MEDIA_STORE,
-                                        iconRes = R.drawable.ic_hide_image_24dp,
-                                        title = context.getString(R.string.ignore_media_store_album_covers_title),
-                                        summary = context.getString(R.string.ignore_media_store_album_covers_summary),
-                                        checked = snapshot.ignoreMediaStore
-                                    )
-                                )
-                                add(
-                                    SettingsItem.Switch(
                                         key = USE_FOLDER_ART,
                                         iconRes = R.drawable.ic_image_24dp,
                                         title = context.getString(R.string.use_folder_album_cover_title),
@@ -617,15 +648,6 @@ fun buildSettingsCategories(
                                         title = context.getString(R.string.hide_search_bar_title),
                                         summary = context.getString(R.string.hide_search_bar_summary),
                                         checked = snapshot.hideSearchBar
-                                    )
-                                )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = HIGHLIGHT_SELECTED_ITEM,
-                                        iconRes = R.drawable.ic_select_all_24dp,
-                                        title = context.getString(R.string.highlight_selected_item_title),
-                                        summary = context.getString(R.string.highlight_selected_item_summary),
-                                        checked = snapshot.highlightSelectedItem
                                     )
                                 )
                                 add(
@@ -762,6 +784,15 @@ fun buildSettingsCategories(
                                     title = context.getString(R.string.pause_fade_title),
                                     summary = context.getString(R.string.pause_fade_summary),
                                     checked = snapshot.enablePauseFade
+                                )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = PAUSE_ON_ZERO_VOLUME,
+                                    iconRes = R.drawable.ic_volume_off_24dp,
+                                    title = context.getString(R.string.pause_on_zero_volume_title),
+                                    summary = context.getString(R.string.pause_on_zero_volume_summary),
+                                    checked = snapshot.pauseOnZeroVolume
                                 )
                             )
                             if (!isLimited) {

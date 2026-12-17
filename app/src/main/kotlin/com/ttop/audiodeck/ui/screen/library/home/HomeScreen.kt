@@ -48,6 +48,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -80,6 +81,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.data.model.Album
@@ -321,7 +323,6 @@ fun HomeScreen(
                 item(key = "home_header") {
                     HomeHeaderRow(
                         greeting = stringResource(greetingRes),
-                        totalTrackCount = totalTrackCount,
                         primaryColor = primaryColor,
                         showEqualizer = showEqualizer,
                         onSearchClick = {
@@ -566,58 +567,35 @@ fun HomeScreen(
 @Composable
 private fun HomeHeaderRow(
     greeting: String,
-    totalTrackCount: Int,
     primaryColor: Color,
     showEqualizer: Boolean,
     onSearchClick: () -> Unit,
     onEqualizerClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
-    val resources = LocalResources.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 14.dp, top = 4.dp, bottom = 2.dp)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = primaryColor.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (totalTrackCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(primaryColor.copy(alpha = 0.10f))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = resources.getQuantityString(R.plurals.x_tracks, totalTrackCount, totalTrackCount),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = primaryColor.copy(alpha = 0.85f),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-            Text(
-                text = stringResource(R.string.home_label),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = primaryColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = greeting,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = primaryColor,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = 14.sp,
+                maxFontSize = 24.sp,
+                stepSize = 0.5.sp
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp)
+        )
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -17,36 +17,12 @@
 
 package com.ttop.audiodeck.extensions.media
 
-import android.content.ContentResolver
-import android.content.ContentUris
 import android.content.Context
-import android.net.Uri
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.toUpperCase
-import androidx.core.net.toUri
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.extensions.plurals
-import com.ttop.audiodeck.util.FileUtil
-import java.io.File
-
-fun createAlbumArtThumbFile(): File =
-    File(
-        FileUtil.thumbsDirectory(),
-        "Thumb_%d".format(System.currentTimeMillis())
-    )
-
-fun ContentResolver.insertAlbumArt(albumId: Long, path: String) {
-    val artworkUri = "content://media/external/audio/albumart".toUri()
-    delete(ContentUris.withAppendedId(artworkUri, albumId), null, null)
-    notifyChange(artworkUri, null)
-}
-
-fun ContentResolver.deleteAlbumArt(albumId: Long) {
-    val localUri = "content://media/external/audio/albumart".toUri()
-    delete(ContentUris.withAppendedId(localUri, albumId), null, null)
-    notifyChange(localUri, null)
-}
 
 fun Long.durationStr(readableFormat: Boolean = false): String {
     val totalSeconds = this / 1000
@@ -82,9 +58,6 @@ fun Int.asNumberOfTimes(context: Context): String {
         context.getString(R.string.label_never)
     } else context.plurals(R.plurals.x_times, this)
 }
-
-fun Long.asAlbumCoverUri(): Uri =
-    ContentUris.withAppendedId("content://media/external/audio/albumart".toUri(), this)
 
 fun Long.asReadableDuration(readableFormat: Boolean = false): String {
     val totalSeconds = this / 1000

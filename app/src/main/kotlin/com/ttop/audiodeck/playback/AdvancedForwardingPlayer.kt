@@ -70,8 +70,6 @@ class AdvancedForwardingPlayer(
         super.seekForward()
     }
 
-    private val listeners = mutableListOf<Player.Listener>()
-
     private var sequentialTimelineEnabled = false
 
     private val internalListener = object : Player.Listener {
@@ -108,16 +106,6 @@ class AdvancedForwardingPlayer(
     override fun release() {
         wrappedPlayer.removeListener(internalListener)
         super.release()
-    }
-
-    override fun addListener(listener: Player.Listener) {
-        listeners.add(listener)
-        super.addListener(listener)
-    }
-
-    override fun removeListener(listener: Player.Listener) {
-        listeners.remove(listener)
-        super.removeListener(listener)
     }
 
     fun setSequentialTimelineEnabled(sequentialTimelineEnabled: Boolean) {
@@ -216,65 +204,68 @@ class AdvancedForwardingPlayer(
     }
 
     override fun moveMediaItem(currentIndex: Int, newIndex: Int) {
-        if (!sequentialTimelineEnabled) {
+        if (!sequentialTimelineEnabled || currentIndex == newIndex) {
             super.moveMediaItem(currentIndex, newIndex)
             return
         }
 
-        // First, we check that the moved item belongs to the "upcoming" range.
-        // This range starts just after the currently playing item (currentMediaItemIndex)
-        // and ends at the value of getLastUpcomingMediaItemIndex(). Anything outside this
-        // range is not upcoming and shouldn't be checked here.
+        val previousCurrentIndex = this.currentMediaItemIndex
         val lastUpcomingIndex = getLastUpcomingItemIndex()
-        if (isIndexInUpcomingRange(currentIndex, rangeEnd = lastUpcomingIndex)) {
-            val currentMediaItemIndex = this.currentMediaItemIndex
-            if (newIndex < currentIndex) {
-                if (currentIndex == currentMediaItemIndex) { // The item was moved back in the list
-                    // The moved item is the one currently playing, this item marks the
-                    // start of the "upcoming" range so everything that was left in
-                    // between its new position and the last item in the range should
-                    // also be marked as upcoming
+        val hadUpcomingRange = lastUpcomingIndex != C.INDEX_UNSET && lastUpcomingIndex > previousCurrentIndex
+        val movingCurrent = currentIndex == previousCurrentIndex
+        val movingUpcoming = isIndexInUpcomingRange(currentIndex, previousCurrentIndex, lastUpcomingIndex)
+
+        super.moveMediaItem(currentIndex, newIndex)
+
+        if (!hadUpcomingRange) return
+
+        when {
+            movingCurrent -> {
+                if (newIndex >= lastUpcomingIndex) {
+                    onClearUpcomingRange()
+                } else {
                     onRealignUpcomingRange(
-                        rangeStart = newIndex,
+                        rangeStart = this.currentMediaItemIndex,
                         rangeEnd = lastUpcomingIndex
                     )
-                } else {
-                    if (newIndex < currentMediaItemIndex) {
-                        // The moved item is another item that was marked as upcoming
-                        // but was moved behind our current item, so it has gone out of range.
-                        // We realign it again with the items that were left inside.
-                        onRealignUpcomingRange(
-                            rangeStart = currentMediaItemIndex,
-                            rangeEnd = lastUpcomingIndex
-                        )
-                    }
                 }
-            } else if (newIndex > currentIndex) { // The item was moved forward in the list
-                if (currentIndex == currentMediaItemIndex) {
-                    if (newIndex > lastUpcomingIndex) {
-                        // The moved item is the item being played and it moved beyond
-                        // the range, so we just discard the range we had.
-                        onClearUpcomingRange()
-                    } else {
-                        // The moved item is the item being played and it has moved further
-                        // into range but hasn't left range yet, so we just realign.
+            }
+
+            movingUpcoming -> {
+                val updatedCurrent = this.currentMediaItemIndex
+                when {
+                    newIndex <= previousCurrentIndex -> {
                         onRealignUpcomingRange(
-                            rangeStart = currentMediaItemIndex,
+                            rangeStart = updatedCurrent,
                             rangeEnd = lastUpcomingIndex
                         )
                     }
-                } else {
-                    if (newIndex > lastUpcomingIndex) {
-                        // The moved item was taken out of range, we realign what we have.
-                        onRealignUpcomingRange(
-                            rangeStart = currentMediaItemIndex,
-                            rangeEnd = lastUpcomingIndex
-                        )
+
+                    newIndex > lastUpcomingIndex -> {
+                        val updatedLast = lastUpcomingIndex - 1
+                        if (updatedLast <= updatedCurrent) {
+                            onClearUpcomingRange()
+                        } else {
+                            onRealignUpcomingRange(
+                                rangeStart = updatedCurrent,
+                                rangeEnd = updatedLast
+                            )
+                        }
                     }
                 }
             }
+
+            else -> {
+                val updatedCurrent = this.currentMediaItemIndex
+                val updatedLast = getLastUpcomingItemIndex()
+                if (updatedLast != C.INDEX_UNSET && newIndex in (updatedCurrent + 1)..updatedLast) {
+                    onRealignUpcomingRange(
+                        rangeStart = updatedCurrent,
+                        rangeEnd = updatedLast
+                    )
+                }
+            }
         }
-        super.moveMediaItem(currentIndex, newIndex)
     }
 
     private fun getLastUpcomingItemIndex(): Int {

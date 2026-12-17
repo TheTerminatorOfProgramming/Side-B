@@ -193,13 +193,14 @@ fun LyricsEditorScreen(
     fun requestWritePermissions(uris: Collection<Uri>) {
         if (uris.isNotEmpty()) {
             val contentResolver = context.contentResolver
-            val missingPerms = uris.filterNot { uri ->
-                context.checkUriPermission(
-                    uri,
-                    Process.myPid(),
-                    Process.myUid(),
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                ) == PackageManager.PERMISSION_GRANTED
+            val missingPerms = uris.filter { uri ->
+                uri.authority == MediaStore.AUTHORITY &&
+                    context.checkUriPermission(
+                        uri,
+                        Process.myPid(),
+                        Process.myUid(),
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    ) != PackageManager.PERMISSION_GRANTED
             }
             if (missingPerms.isNotEmpty()) {
                 val pendingIntent = MediaStore.createWriteRequest(contentResolver, missingPerms)

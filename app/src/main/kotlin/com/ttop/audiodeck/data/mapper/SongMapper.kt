@@ -17,11 +17,40 @@
 
 package com.ttop.audiodeck.data.mapper
 
+import com.ttop.audiodeck.data.local.library.LibraryContentUriCache
 import com.ttop.audiodeck.data.local.room.HistoryEntity
+import com.ttop.audiodeck.data.local.room.IndexedSongEntity
 import com.ttop.audiodeck.data.local.room.PlayCountEntity
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.model.Song
+
+fun IndexedSongEntity.toSong(resolvedFromFile: Boolean = false): Song {
+    LibraryContentUriCache.put(this)
+    return Song(
+        id = id,
+        data = data,
+        title = title,
+        trackNumber = trackNumber,
+        year = year,
+        size = size,
+        duration = duration,
+        dateAdded = dateAdded,
+        rawDateModified = dateModified,
+        albumId = albumId,
+        albumName = albumName,
+        artistId = artistId,
+        artistName = artistName,
+        albumArtistName = albumArtistName,
+        genreName = genreName,
+        resolvedFromFile = resolvedFromFile,
+        contentUri = contentUri
+    )
+}
+
+fun List<IndexedSongEntity>.toIndexedSongs(): List<Song> {
+    return map { it.toSong() }
+}
 
 fun List<SongEntity>.toSongs(): List<Song> {
     return map { it.toSong() }
@@ -56,7 +85,8 @@ fun Song.toHistoryEntity(timePlayed: Long): HistoryEntity {
         artistName = artistName,
         albumArtistName = albumArtistName,
         genreName = genreName,
-        timePlayed = timePlayed
+        timePlayed = timePlayed,
+        contentUri = contentUri ?: uri.toString().takeIf { it.isNotBlank() }
     )
 }
 
@@ -77,7 +107,8 @@ fun Song.toSongEntity(playListId: Long): SongEntity {
         artistId = artistId,
         artistName = artistName,
         albumArtist = albumArtistName,
-        genreName = genreName
+        genreName = genreName,
+        contentUri = contentUri ?: uri.toString().takeIf { it.isNotBlank() }
     )
 }
 
@@ -97,7 +128,8 @@ fun SongEntity.toSong(): Song {
         artistId = artistId,
         artistName = artistName,
         albumArtistName = albumArtist,
-        genreName = genreName
+        genreName = genreName,
+        contentUri = contentUri
     )
 }
 
@@ -119,7 +151,8 @@ fun SongEntity.updateMetadata(song: Song): SongEntity {
         artistId = song.artistId,
         artistName = song.artistName,
         albumArtist = song.albumArtistName,
-        genreName = song.genreName
+        genreName = song.genreName,
+        contentUri = song.contentUri ?: song.uri.toString().takeIf { it.isNotBlank() }
     )
 }
 
@@ -139,7 +172,8 @@ fun PlayCountEntity.toSong(): Song {
         artistId = artistId,
         artistName = artistName,
         albumArtistName = albumArtistName,
-        genreName = genreName
+        genreName = genreName,
+        contentUri = contentUri
     )
 }
 
@@ -159,7 +193,8 @@ fun HistoryEntity.toSong(): Song {
         artistId = artistId,
         artistName = artistName,
         albumArtistName = albumArtistName,
-        genreName = genreName
+        genreName = genreName,
+        contentUri = contentUri
     )
 }
 
@@ -182,6 +217,7 @@ fun Song.toPlayCount(timePlayed: Long = -1, playCount: Int = 0, skipCount: Int =
         genreName = genreName,
         timePlayed = timePlayed,
         playCount = playCount,
-        skipCount = skipCount
+        skipCount = skipCount,
+        contentUri = contentUri ?: uri.toString().takeIf { it.isNotBlank() }
     )
 }

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -85,7 +86,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -95,6 +98,7 @@ import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.ui.theme.LocalUiEffect
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -117,6 +121,84 @@ fun CategoryInfo.Category.composeIconRes(selected: Boolean): Int = when (this) {
 }
 
 internal fun computeBottomNavLabelFontSizeSp(tabCount: Int): Int = if (tabCount > 5) 10 else 11
+
+internal data class BottomNavSlotLayout(
+    val activeLabelOnly: Boolean,
+    val activeSlotWidthDp: Float,
+    val inactiveSlotWidthDp: Float,
+    val indicatorWidthDp: Float,
+    val stepWidthDp: Float,
+)
+
+internal fun computeBottomNavSlotLayout(
+    innerWidthDp: Float,
+    innerHeightDp: Float,
+    tabCount: Int,
+    showLabels: Boolean,
+): BottomNavSlotLayout {
+    if (tabCount <= 0 || innerWidthDp <= 0f) {
+        return BottomNavSlotLayout(
+            activeLabelOnly = false,
+            activeSlotWidthDp = 0f,
+            inactiveSlotWidthDp = 0f,
+            indicatorWidthDp = 0f,
+            stepWidthDp = 0f,
+        )
+    }
+    if (tabCount == 1) {
+        val singleWidth = if (showLabels) {
+            minOf(innerWidthDp, maxOf(innerHeightDp * 1.6f, 88f))
+        } else {
+            minOf(innerWidthDp, innerHeightDp)
+        }
+        return BottomNavSlotLayout(
+            activeLabelOnly = false,
+            activeSlotWidthDp = singleWidth,
+            inactiveSlotWidthDp = singleWidth,
+            indicatorWidthDp = singleWidth,
+            stepWidthDp = 0f,
+        )
+    }
+    if (!showLabels) {
+        val circleWidth = minOf(innerWidthDp, innerHeightDp)
+        val step = ((innerWidthDp - circleWidth) / (tabCount - 1)).coerceAtLeast(0f)
+        val hitWidth = minOf(circleWidth, step).coerceAtLeast(1f)
+        return BottomNavSlotLayout(
+            activeLabelOnly = false,
+            activeSlotWidthDp = hitWidth,
+            inactiveSlotWidthDp = hitWidth,
+            indicatorWidthDp = circleWidth,
+            stepWidthDp = step,
+        )
+    }
+
+    val uniformSlotWidth = innerWidthDp / tabCount
+    val minAllLabelsSlotWidth = 58f
+    if (uniformSlotWidth >= minAllLabelsSlotWidth) {
+        return BottomNavSlotLayout(
+            activeLabelOnly = false,
+            activeSlotWidthDp = uniformSlotWidth,
+            inactiveSlotWidthDp = uniformSlotWidth,
+            indicatorWidthDp = uniformSlotWidth,
+            stepWidthDp = uniformSlotWidth,
+        )
+    }
+
+    // Dense bar on compact phones (e.g. 6-7 tabs): keep unselected tabs icon-only and give
+    // the active/highlighted tab a spacious stadium capsule so labels never crowd or truncate.
+    val desiredActiveWidth = (uniformSlotWidth * 1.65f).coerceIn(76f, 96f)
+    val minInactiveWidth = 38f
+    val maxActiveAllowed = (innerWidthDp - (tabCount - 1) * minInactiveWidth).coerceAtLeast(uniformSlotWidth)
+    val activeWidth = minOf(desiredActiveWidth, maxActiveAllowed)
+    val inactiveWidth = ((innerWidthDp - activeWidth) / (tabCount - 1)).coerceAtLeast(1f)
+    return BottomNavSlotLayout(
+        activeLabelOnly = true,
+        activeSlotWidthDp = activeWidth,
+        inactiveSlotWidthDp = inactiveWidth,
+        indicatorWidthDp = activeWidth,
+        stepWidthDp = inactiveWidth,
+    )
+}
 
 internal fun shouldShowNavigationLabel(
     hideLabels: Boolean,
@@ -223,7 +305,7 @@ fun FloatingBottomNavigationBar(
     val expandSlidePx = expandSlideFraction * slideDistancePx * 0.85f
     val totalTranslationY = hiddenSlidePx + expandSlidePx
 
-    val barInnerPadding = 8.dp
+    val barInnerPadding = if (shouldShowNavigationLabel(hideLabels = hideLabels)) 6.dp else 8.dp
     val containerBase = if (uiEffect.isEnabled) {
         lerp(surfaceColor, primaryColor, 0.08f)
     } else {
@@ -231,14 +313,11 @@ fun FloatingBottomNavigationBar(
     }
     val showLabel = shouldShowNavigationLabel(hideLabels = hideLabels)
     val labelFontSizeSp = computeBottomNavLabelFontSizeSp(tabs.size)
-    val labelLineHeightSp = if (tabs.size > 5) 12.sp else 13.sp
     val tabIconSize = when {
         !showLabel && tabs.size > 5 -> 24.dp
         !showLabel -> 26.dp
-        tabs.size > 5 -> 22.dp
-        else -> 24.dp
+        else -> 22.dp
     }
-    val tabHorizontalPadding = if (tabs.size > 5) 2.dp else 4.dp
 
     val selectedIndex = tabs.indexOfFirst { it.id == selectedDestinationId }
     var isDragging by remember { mutableStateOf(false) }
@@ -293,6 +372,8 @@ fun FloatingBottomNavigationBar(
         label = "bottomNavIndicatorColor"
     )
 
+    val outerHorizontalMargin = if (showLabel) 10.dp else 12.dp
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -301,35 +382,47 @@ fun FloatingBottomNavigationBar(
                 alpha = combinedAlpha
             }
             .padding(
-                start = startInsetDp + 12.dp,
-                end = endInsetDp + 12.dp,
+                start = startInsetDp + outerHorizontalMargin,
+                end = endInsetDp + outerHorizontalMargin,
                 bottom = navBarBottomDp + bottomMargin
             ),
         contentAlignment = Alignment.BottomCenter
     ) {
         val innerWidth = (maxWidth - barInnerPadding * 2).coerceAtLeast(0.dp)
-        val circleDiameter = (barHeight - barInnerPadding * 2).coerceIn(0.dp, innerWidth)
-        val effectiveBarHeight = circleDiameter + barInnerPadding * 2
+        val innerHeight = (barHeight - barInnerPadding * 2).coerceIn(0.dp, innerWidth)
+        val effectiveBarHeight = innerHeight + barInnerPadding * 2
         val barCornerRadius = effectiveBarHeight / 2
-        val circleDiameterPx = with(density) { circleDiameter.toPx() }
-        val currentCircleDiameterPx by rememberUpdatedState(circleDiameterPx)
-        val stepX = if (tabs.size > 1) {
-            ((innerWidth - circleDiameter) / (tabs.size - 1)).coerceAtLeast(0.dp)
-        } else {
-            0.dp
+
+        val slotLayout = remember(innerWidth, innerHeight, tabs.size, showLabel) {
+            computeBottomNavSlotLayout(
+                innerWidthDp = innerWidth.value,
+                innerHeightDp = innerHeight.value,
+                tabCount = tabs.size,
+                showLabels = showLabel,
+            )
         }
-        val stepXPx = with(density) { stepX.toPx() }
-        val hitWidth = if (tabs.size > 1) {
-            minOf(circleDiameter, stepX).coerceAtLeast(1.dp)
-        } else {
-            circleDiameter
-        }
-        val hitOffsetDeltaXPx = with(density) { ((circleDiameter - hitWidth) / 2).toPx() }
+        val indicatorWidth = slotLayout.indicatorWidthDp.dp
+        val indicatorWidthPx = with(density) { indicatorWidth.toPx() }
+        val currentIndicatorWidthPx by rememberUpdatedState(indicatorWidthPx)
+        val stepXPx = with(density) { slotLayout.stepWidthDp.dp.toPx() }
+        val hitWidth = slotLayout.inactiveSlotWidthDp.dp
+        val hitOffsetDeltaXPx = with(density) { ((indicatorWidth - hitWidth) / 2).toPx() }
         val singleOffsetXPx = if (tabs.size == 1) {
-            with(density) { ((innerWidth - circleDiameter) / 2).toPx() }
+            with(density) { ((innerWidth - indicatorWidth) / 2).toPx() }
         } else {
             0f
         }
+        val effectiveLabelFontSizeSp = if (slotLayout.activeLabelOnly) 11 else labelFontSizeSp
+        val labelLineHeightSp = (effectiveLabelFontSizeSp + 2).sp
+        val labelStyle = MaterialTheme.typography.labelSmall.copy(
+            fontSize = effectiveLabelFontSizeSp.sp,
+            lineHeight = labelLineHeightSp,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both
+            )
+        )
 
         UiEffectSurface(
             shape = CircleShape,
@@ -357,7 +450,7 @@ fun FloatingBottomNavigationBar(
                                     containerSizePx = size.width.toFloat(),
                                     tabCount = count,
                                     reverseDirection = isRtl,
-                                    itemSizePx = currentCircleDiameterPx
+                                    itemSizePx = currentIndicatorWidthPx
                                 )
                                 val startIdx = startFrac.roundToInt().coerceIn(0, count - 1)
                                 isDragging = true
@@ -406,7 +499,7 @@ fun FloatingBottomNavigationBar(
                                     containerSizePx = size.width.toFloat(),
                                     tabCount = count,
                                     reverseDirection = isRtl,
-                                    itemSizePx = currentCircleDiameterPx
+                                    itemSizePx = currentIndicatorWidthPx
                                 )
                                 dragFraction = frac
                                 val hoveredIdx = frac.roundToInt().coerceIn(0, count - 1)
@@ -428,7 +521,8 @@ fun FloatingBottomNavigationBar(
                                     0
                                 )
                             }
-                            .size(circleDiameter)
+                            .width(indicatorWidth)
+                            .height(innerHeight)
                             .graphicsLayer {
                                 scaleX = indicatorScale
                                 scaleY = indicatorScale
@@ -438,92 +532,194 @@ fun FloatingBottomNavigationBar(
                     )
                 }
 
-                tabs.forEachIndexed { index, category ->
-                    val isSelected = category.id == selectedDestinationId
-                    val isHighlighted = index == highlightedIndex
-                    val itemInteraction = remember(category) { MutableInteractionSource() }
+                if (showLabel && tabs.size > 1) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        tabs.forEachIndexed { index, category ->
+                            val isSelected = category.id == selectedDestinationId
+                            val isHighlighted = index == highlightedIndex
+                            val itemInteraction = remember(category) { MutableInteractionSource() }
 
-                    val contentTint by animateColorAsState(
-                        targetValue = if (isHighlighted) {
-                            primaryColor
-                        } else {
-                            primaryColor.copy(alpha = 0.58f)
-                        },
-                        animationSpec = tween(180),
-                        label = "tabTint"
-                    )
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (isHighlighted) 1.06f else 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "tabIconScale"
-                    )
+                            val contentTint by animateColorAsState(
+                                targetValue = if (isHighlighted) {
+                                    primaryColor
+                                } else {
+                                    primaryColor.copy(alpha = 0.58f)
+                                },
+                                animationSpec = tween(180),
+                                label = "tabTint"
+                            )
+                            val iconScale by animateFloatAsState(
+                                targetValue = if (isHighlighted) 1.06f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "tabIconScale"
+                            )
 
-                    val onClick: () -> Unit = {
-                        if (combinedAlpha > 0.5f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (isSelected) {
-                                onReselectTab(category)
+                            val slotWeight = if (slotLayout.activeLabelOnly) {
+                                val proximity = (1f - abs(animatedIndicatorIndex - index)).coerceIn(0f, 1f)
+                                (slotLayout.inactiveSlotWidthDp +
+                                    (slotLayout.activeSlotWidthDp - slotLayout.inactiveSlotWidthDp) * proximity)
+                                    .coerceAtLeast(1f)
                             } else {
-                                onSelectTab(category)
+                                1f
+                            }
+                            val showTabLabel = !slotLayout.activeLabelOnly || isHighlighted
+                            val labelAlpha by animateFloatAsState(
+                                targetValue = if (showTabLabel) 1f else 0f,
+                                animationSpec = tween(durationMillis = 150),
+                                label = "tabLabelAlpha"
+                            )
+
+                            val onClick: () -> Unit = {
+                                if (combinedAlpha > 0.5f) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (isSelected) {
+                                        onReselectTab(category)
+                                    } else {
+                                        onSelectTab(category)
+                                    }
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(slotWeight)
+                                    .fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .semantics { selected = isSelected }
+                                    .clickable(
+                                        interactionSource = itemInteraction,
+                                        indication = null,
+                                        role = Role.Tab,
+                                        enabled = combinedAlpha > 0.5f,
+                                        onClick = onClick
+                                    )
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(category.composeIconRes(isHighlighted)),
+                                        contentDescription = stringResource(category.titleRes),
+                                        tint = contentTint,
+                                        modifier = Modifier
+                                            .size(tabIconSize)
+                                            .graphicsLayer {
+                                                scaleX = iconScale
+                                                scaleY = iconScale
+                                            }
+                                    )
+                                    if (showTabLabel) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = stringResource(category.titleRes),
+                                            style = labelStyle,
+                                            fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Medium,
+                                            color = contentTint.copy(alpha = contentTint.alpha * labelAlpha),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                } else {
+                    tabs.forEachIndexed { index, category ->
+                        val isSelected = category.id == selectedDestinationId
+                        val isHighlighted = index == highlightedIndex
+                        val itemInteraction = remember(category) { MutableInteractionSource() }
 
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .offset {
-                                IntOffset(
-                                    (singleOffsetXPx + stepXPx * index + hitOffsetDeltaXPx).roundToInt(),
-                                    0
-                                )
+                        val contentTint by animateColorAsState(
+                            targetValue = if (isHighlighted) {
+                                primaryColor
+                            } else {
+                                primaryColor.copy(alpha = 0.58f)
+                            },
+                            animationSpec = tween(180),
+                            label = "tabTint"
+                        )
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (isHighlighted) 1.06f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "tabIconScale"
+                        )
+
+                        val onClick: () -> Unit = {
+                            if (combinedAlpha > 0.5f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (isSelected) {
+                                    onReselectTab(category)
+                                } else {
+                                    onSelectTab(category)
+                                }
                             }
-                            .width(hitWidth)
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .semantics { selected = isSelected }
-                            .clickable(
-                                interactionSource = itemInteraction,
-                                indication = null,
-                                role = Role.Tab,
-                                enabled = combinedAlpha > 0.5f,
-                                onClick = onClick
-                            )
-                            .padding(horizontal = tabHorizontalPadding, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(category.composeIconRes(isHighlighted)),
-                                contentDescription = stringResource(category.titleRes),
-                                tint = contentTint,
-                                modifier = Modifier
-                                    .size(tabIconSize)
-                                    .graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
-                                    }
-                            )
-                            if (showLabel) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(category.titleRes),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = labelFontSizeSp.sp,
-                                        lineHeight = labelLineHeightSp
-                                    ),
-                                    fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Medium,
-                                    color = contentTint,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset {
+                                    IntOffset(
+                                        (singleOffsetXPx + stepXPx * index + hitOffsetDeltaXPx).roundToInt(),
+                                        0
+                                    )
+                                }
+                                .width(hitWidth)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .semantics { selected = isSelected }
+                                .clickable(
+                                    interactionSource = itemInteraction,
+                                    indication = null,
+                                    role = Role.Tab,
+                                    enabled = combinedAlpha > 0.5f,
+                                    onClick = onClick
                                 )
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(category.composeIconRes(isHighlighted)),
+                                    contentDescription = stringResource(category.titleRes),
+                                    tint = contentTint,
+                                    modifier = Modifier
+                                        .size(tabIconSize)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                )
+                                if (showLabel) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = stringResource(category.titleRes),
+                                        style = labelStyle,
+                                        fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Medium,
+                                        color = contentTint,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }

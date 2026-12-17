@@ -42,6 +42,7 @@ class PersistentStorage(
 
     // Tracks the latest debounced save operation to prevent overlapping writes
     private var saveJob: Job? = null
+    private var pendingPlaylistSave: Boolean = false
 
     // Serialized IO scope that outlives serviceScope teardown so immediate saves
     // triggered from onDestroy() complete without blocking the main thread.
@@ -170,7 +171,7 @@ class PersistentStorage(
                 }
 
                 val repeatMode = preferences.getInt(REPEAT_MODE, Player.REPEAT_MODE_OFF)
-                val shuffleModeEnabled = preferences.getBoolean(SHUFFLE_MODE, false)
+                val shuffleModeEnabled = preferences.getBoolean(SHUFFLE_MODE, true)
 
                 // Load serialized shuffle order
                 val serializedOrder = preferences.getString(SHUFFLE_ORDER, null)?.let {
@@ -242,10 +243,15 @@ class PersistentStorage(
         if (restorationState == RestorationState.Restoring)
             return
 
+        if (savePlaylist) {
+            pendingPlaylistSave = true
+        }
+
         // Save playlist requests have higher priority
         if (!savePlaylist && !immediate && saveJob?.isActive == true)
             return
 
+        val effectiveSavePlaylist = savePlaylist || pendingPlaylistSave
         saveJob?.cancel()
         if (immediate) {
             try {
@@ -269,7 +275,8 @@ class PersistentStorage(
                     putLong(POSITION_IN_TRACK, positionInTrack)
                 }
 
-                if (savePlaylist) {
+                if (effectiveSavePlaylist) {
+                    pendingPlaylistSave = false
                     val queueItems = mediaItems.mapIndexedNotNull { index, item ->
                         if (item.mediaMetadata.extras?.getBoolean(RESOLVED_FROM_FILE) != true)
                             QueueEntity(id = item.mediaId, order = index)
@@ -295,6 +302,7 @@ class PersistentStorage(
                     delay(500.milliseconds)
 
                     // Read player state (on main thread)
+                    val shouldSavePlaylist = effectiveSavePlaylist || pendingPlaylistSave
                     val repeatMode = player.repeatMode
                     val shuffleModeEnabled = player.shuffleModeEnabled
                     val position = player.currentMediaItemIndex
@@ -317,7 +325,7 @@ class PersistentStorage(
                             }
 
                             // Optionally save playlist order
-                            if (savePlaylist) {
+                            if (shouldSavePlaylist) {
                                 val queueItems = mediaItems.mapIndexedNotNull { index, item ->
                                     if (item.mediaMetadata.extras?.getBoolean(RESOLVED_FROM_FILE) != true)
                                         QueueEntity(id = item.mediaId, order = index)
@@ -325,6 +333,7 @@ class PersistentStorage(
                                 }
                                 if (isActive) {
                                     queueDao.replaceQueue(queueItems)
+                                    pendingPlaylistSave = false
                                 }
                             }
                         }

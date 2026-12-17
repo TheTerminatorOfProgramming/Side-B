@@ -459,7 +459,7 @@ class PlayerViewModel(
             val shuffleMode = when (shuffleMode) {
                 OpenShuffleMode.On -> true
                 OpenShuffleMode.Off -> false
-                OpenShuffleMode.Remember -> true
+                OpenShuffleMode.Remember -> controller.shuffleModeEnabled
             }
             if (mediaItems.isNotEmpty()) {
                 controller.shuffleModeEnabled = shuffleMode

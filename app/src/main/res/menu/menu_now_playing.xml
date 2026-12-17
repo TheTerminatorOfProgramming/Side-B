@@ -27,6 +27,11 @@
 		android:icon="@drawable/ic_settings_applications_24dp"
 		app:showAsAction="never"/>
 	<item
+		android:id="@+id/action_use_album_art_colors"
+		android:title="@string/use_album_art_colors_menu_title"
+		android:icon="@drawable/ic_palette_24dp"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_equalizer"
 		android:title="@string/equalizer_label"
 		android:icon="@drawable/ic_equalizer_24dp"

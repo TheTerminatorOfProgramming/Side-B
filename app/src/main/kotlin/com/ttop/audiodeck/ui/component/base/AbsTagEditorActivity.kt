@@ -1,11 +1,19 @@
 package com.ttop.audiodeck.ui.component.base
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.os.Process
 import android.provider.MediaStore
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import com.ttop.audiodeck.data.local.MediaStoreUriResolver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
@@ -584,8 +592,20 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
 
     protected open fun save() {
         hideSoftKeyboard()
-        val pendingIntent = MediaStore.createWriteRequest(contentResolver, viewModel.uris)
-        writeRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+        lifecycleScope.launch {
+            val mediaStoreUris = withContext(Dispatchers.IO) {
+                MediaStoreUriResolver.collectUrisNeedingWritePermission(
+                    this@AbsTagEditorActivity,
+                    viewModel.contents
+                )
+            }
+            if (mediaStoreUris.isEmpty()) {
+                writeTags()
+            } else {
+                val pendingIntent = MediaStore.createWriteRequest(contentResolver, mediaStoreUris)
+                writeRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+            }
+        }
     }
 
     private fun writeTags() {

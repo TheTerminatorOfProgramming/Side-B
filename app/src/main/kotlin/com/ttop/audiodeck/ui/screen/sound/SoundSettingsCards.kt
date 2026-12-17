@@ -397,6 +397,7 @@ internal fun AdvancedSoundSettingsCard(
     skipSilence: Boolean,
     enableAudioEffects: Boolean,
     playerColorScheme: PlayerColorScheme,
+    onBitPerfectChange: (Boolean) -> Unit,
     onAudioOffloadChange: (Boolean) -> Unit,
     onAudioFloatOutputChange: (Boolean) -> Unit,
     onSkipSilenceChange: (Boolean) -> Unit
@@ -416,6 +417,15 @@ internal fun AdvancedSoundSettingsCard(
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
         ) {
+            LabeledSwitch(
+                checked = bitPerfect,
+                title = stringResource(R.string.bit_perfect_title),
+                description = stringResource(R.string.bit_perfect_description),
+                playerColorScheme = playerColorScheme,
+                switchColors = switchColors,
+                onStateChange = onBitPerfectChange
+            )
+
             LabeledSwitch(
                 checked = audioOffload,
                 title = stringResource(R.string.enable_audio_offload_title),

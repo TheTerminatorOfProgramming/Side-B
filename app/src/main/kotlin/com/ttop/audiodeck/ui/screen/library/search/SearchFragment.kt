@@ -98,7 +98,6 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
     private var selectedModeState by mutableStateOf<SearchQuery.FilterMode?>(null)
     private var selectedDetailKeyState by mutableStateOf<String?>(null)
     private var useCompactSearchLayoutState by mutableStateOf(Preferences.useCompactSearchLayout)
-    private var highlightSelectedItemState by mutableStateOf(Preferences.highlightSelectedItem)
     private var windowLayoutInfoState by mutableStateOf<WindowLayoutInfo?>(null)
     private var autoFocusKeyboardState by mutableStateOf(false)
     private var focusAndScrollTopTrigger by mutableIntStateOf(0)
@@ -188,9 +187,25 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
                         }
                     }
 
-                    LaunchedEffect(isMasterDetailActive) {
+                    LaunchedEffect(
+                        isMasterDetailActive,
+                        selectedDetailKeyState,
+                        queryState,
+                        selectedModeState,
+                        rawResults
+                    ) {
                         if (!isMasterDetailActive) {
-                            removeEmbeddedDetailFragment()
+                            clearDetailFragment()
+                        } else if (
+                            selectedDetailKeyState != null &&
+                            !shouldKeepSelectedSearchDetail(
+                                selectedDetailKey = selectedDetailKeyState,
+                                query = queryState,
+                                selectedMode = selectedModeState,
+                                rawResults = rawResults
+                            )
+                        ) {
+                            clearDetailFragment()
                         }
                     }
 
@@ -206,7 +221,6 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
                         recentSearches = recentSearches,
                         isTablet = isTablet,
                         isMasterDetailActive = isMasterDetailActive,
-                        highlightSelectedItem = highlightSelectedItemState,
                         selectedDetailKey = selectedDetailKeyState,
                         rootBottomMargin = rootBottomMargin,
                         windowLayoutInfo = windowLayoutInfoState,
@@ -531,7 +545,6 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
     override fun onResume() {
         super.onResume()
         useCompactSearchLayoutState = Preferences.useCompactSearchLayout
-        highlightSelectedItemState = Preferences.highlightSelectedItem
     }
 
     override fun onDestroyView() {

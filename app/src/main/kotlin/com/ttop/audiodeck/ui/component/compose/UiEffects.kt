@@ -31,9 +31,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -72,6 +72,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -566,8 +568,9 @@ private fun BackdropBlurLayer(
 }
 
 /**
- * Circular floating action button that seamlessly adapts to the active experimental [UiEffect].
- * When [UiEffect.None] is active, delegates directly to standard Material 3 [FloatingActionButton].
+ * Circular floating action button styled to match the floating navigation bar chrome
+ * (`FloatingBottomNavigationBar` / `FloatingNavigationRail`) across [UiEffect.None] and all
+ * experimental [UiEffect] modes.
  */
 @Composable
 fun UiEffectFloatingButton(
@@ -578,148 +581,31 @@ fun UiEffectFloatingButton(
     effect: UiEffect = LocalUiEffect.current,
     content: @Composable () -> Unit
 ) {
-    if (effect == UiEffect.None) {
-        FloatingActionButton(
-            onClick = onClick,
-            shape = CircleShape,
-            containerColor = primaryColor,
-            contentColor = surfaceColor,
-            modifier = modifier,
-            content = content
-        )
-        return
+    val containerBase = if (effect.isEnabled) {
+        lerp(surfaceColor, primaryColor, 0.08f)
+    } else {
+        lerp(surfaceColor, primaryColor, 0.11f)
     }
 
-    val backdropState = LocalUiEffectBackdrop.current
-    val hasBackdrop = backdropState != null && backdropState.isActive
-    var targetPositionInRoot by remember { mutableStateOf(Offset.Zero) }
-    var targetSize by remember { mutableStateOf(IntSize.Zero) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val isLight = surfaceColor.luminance() > 0.5f
-
-    val iconTint = when (effect) {
-        UiEffect.AmbientGlow -> surfaceColor
-        else -> primaryColor
-    }
-
-    val spec = remember(effect, surfaceColor, primaryColor, hasBackdrop) {
-        if (effect == UiEffect.AmbientGlow) {
-            UiEffectVisualSpec(
-                containerColor = primaryColor,
-                borderBrush = Brush.linearGradient(
-                    listOf(
-                        lerp(primaryColor, Color.White, 0.55f),
-                        primaryColor.copy(alpha = 0.7f),
-                        lerp(primaryColor, surfaceColor, 0.3f)
-                    )
-                ),
-                borderWidth = 1.5.dp,
-                contentColorOverride = surfaceColor
-            )
-        } else {
-            resolveSurfaceVisualSpec(
-                effect = effect,
-                baseColor = surfaceColor,
-                accentColor = primaryColor,
-                hasBackdrop = hasBackdrop
-            )
-        }
-    }
-
-    val elevationDp = when (effect) {
-        UiEffect.SoftDepth -> 0.dp
-        UiEffect.AmbientGlow -> 8.dp
-        else -> 6.dp
-    }
-
-    Box(
-        contentAlignment = Alignment.Center,
+    UiEffectSurface(
+        shape = CircleShape,
+        baseColor = containerBase,
+        accentColor = primaryColor,
+        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+        shadowElevation = 0.dp,
+        cornerRadiusHintDp = 28.dp,
+        useBackdrop = true,
+        effect = effect,
+        onClick = onClick,
         modifier = modifier
             .size(56.dp)
-            .uiEffectOuterAura(
-                effect = effect,
-                baseColor = surfaceColor,
-                accentColor = primaryColor,
-                cornerRadius = 28.dp,
-                spread = 10.dp
-            )
-            .then(
-                if (elevationDp > 0.dp) {
-                    Modifier.shadow(
-                        elevation = elevationDp,
-                        shape = CircleShape,
-                        ambientColor = if (effect == UiEffect.AmbientGlow) primaryColor else Color.Black,
-                        spotColor = if (effect == UiEffect.AmbientGlow) primaryColor else Color.Black
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .onGloballyPositioned { coords ->
-                targetPositionInRoot = coords.positionInRoot()
-                targetSize = coords.size
-            }
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClick = onClick
-            )
+            .semantics { role = Role.Button }
     ) {
-        if (backdropState != null && backdropState.isActive) {
-            BackdropBlurLayer(
-                backdropState = backdropState,
-                shape = CircleShape,
-                cornerRadiusHintDp = 28.dp,
-                targetPositionInRoot = targetPositionInRoot,
-                targetSize = targetSize,
-                modifier = Modifier.matchParentSize()
-            )
-        }
-
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .matchParentSize()
-                .background(spec.containerColor, CircleShape)
-                .uiEffectSurfaceOverlay(
-                    effect = effect,
-                    baseColor = if (effect == UiEffect.AmbientGlow) primaryColor else surfaceColor,
-                    accentColor = primaryColor
-                )
-                .then(
-                    if (effect == UiEffect.LiquidGlass) {
-                        Modifier.drawBehind {
-                            // Top crescent glossy highlight characteristic of liquid glass
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = if (isLight) 0.55f else 0.30f),
-                                        Color.Transparent
-                                    ),
-                                    center = Offset(size.width * 0.32f, size.height * 0.24f),
-                                    radius = size.minDimension * 0.55f
-                                )
-                            )
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
-                .then(
-                    if (spec.borderBrush != null) {
-                        Modifier.border(
-                            width = spec.borderWidth,
-                            brush = spec.borderBrush,
-                            shape = CircleShape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
+            modifier = Modifier.fillMaxSize()
         ) {
-            CompositionLocalProvider(LocalContentColor provides iconTint) {
+            CompositionLocalProvider(LocalContentColor provides primaryColor) {
                 content()
             }
         }

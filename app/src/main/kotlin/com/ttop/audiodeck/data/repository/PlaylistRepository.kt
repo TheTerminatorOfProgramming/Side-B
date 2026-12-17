@@ -18,13 +18,11 @@
 package com.ttop.audiodeck.data.repository
 
 import android.content.Context
-import android.database.Cursor
-import android.provider.MediaStore
-import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.map
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.sort.PlaylistSortMode
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.PlaylistDao
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
@@ -34,15 +32,14 @@ import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.mapper.updateMetadata
 import com.ttop.audiodeck.data.model.Playlist
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.utilities.mapIfValid
-import com.ttop.audiodeck.extensions.utilities.takeOrDefault
-import com.ttop.audiodeck.util.cursor.SortedCursorUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 interface PlaylistRepository {
@@ -89,28 +86,13 @@ class RealPlaylistRepository(
 ) : PlaylistRepository {
 
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val favoritePlaylistMutex = Mutex()
 
-    override fun devicePlaylists(): List<Playlist> {
-        return makePlaylistCursor().use {
-            it.mapIfValid {
-                Playlist(getLong(0), getString(1))
-            }
-        }
-    }
+    override fun devicePlaylists(): List<Playlist> = emptyList()
 
-    @Suppress("DEPRECATION")
-    override fun devicePlaylist(playlistId: Long): Playlist {
-        return makePlaylistCursor("${MediaStore.Audio.Playlists._ID}=?", arrayOf(playlistId.toString())).use {
-            it.takeOrDefault(Playlist.EmptyPlaylist) {
-                Playlist(getLong(0), getString(1))
-            }
-        }
-    }
+    override fun devicePlaylist(playlistId: Long): Playlist = Playlist.EmptyPlaylist
 
-    override fun devicePlaylistSongs(playlistId: Long): List<Song> {
-        val sortedCursor = SortedCursorUtil.makeSortedCursor(makePlaylistSongsCursor(playlistId), 0)
-        return songRepository.songs(sortedCursor)
-    }
+    override fun devicePlaylistSongs(playlistId: Long): List<Song> = emptyList()
 
     override suspend fun createPlaylist(playlistEntity: PlaylistEntity): Long =
         playlistDao.createPlaylist(playlistEntity)
@@ -145,10 +127,10 @@ class RealPlaylistRepository(
         playlistDao.songsFromPlaylistObservable(playListId)
 
     override suspend fun searchPlaylists(searchQuery: String): List<PlaylistWithSongs> =
-        playlistDao.searchPlaylists("%$searchQuery%")
+        playlistDao.searchPlaylists("%${CustomLibraryScanner.escapeSqlLikePattern(searchQuery)}%")
 
     override suspend fun searchPlaylistSongs(playlistId: Long, searchQuery: String): List<SongEntity> =
-        playlistDao.searchSongs(playlistId, "%$searchQuery%")
+        playlistDao.searchSongs(playlistId, "%${CustomLibraryScanner.escapeSqlLikePattern(searchQuery)}%")
 
     override suspend fun insertSongs(songs: List<SongEntity>) {
         playlistDao.insertSongsToPlaylist(songs)
@@ -160,10 +142,10 @@ class RealPlaylistRepository(
     override suspend fun updatePlaylist(playlist: PlaylistEntity) =
         playlistDao.updatePlaylist(playlist)
 
-    override suspend fun favoritePlaylist(): PlaylistEntity {
+    override suspend fun favoritePlaylist(): PlaylistEntity = favoritePlaylistMutex.withLock {
         val favorite = context.getString(R.string.favorites_label)
         val playlist: PlaylistEntity? = playlistDao.playlist(favorite).firstOrNull()
-        return if (playlist != null) {
+        if (playlist != null) {
             playlist
         } else {
             createPlaylist(PlaylistEntity(playlistName = favorite))
@@ -180,7 +162,7 @@ class RealPlaylistRepository(
         val favorite = context.getString(R.string.favorites_label)
         val favoritesPlaylist = playlistDao.playlist(favorite)
         return if (favoritesPlaylist.isNotEmpty())
-            playlistDao.favoritesSongs(favoritesPlaylist.single().playListId).toSongs()
+            playlistDao.favoritesSongs(favoritesPlaylist.first().playListId).toSongs()
         else emptyList()
     }
 
@@ -303,40 +285,5 @@ class RealPlaylistRepository(
                 }
             }
         }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun makePlaylistCursor(selection: String? = null, selectionArguments: Array<String>? = null): Cursor? {
-        try {
-            val newSelection = if (selection.isNullOrEmpty()) {
-                "${MediaStore.Audio.Playlists.NAME} != ''"
-            } else {
-                "${MediaStore.Audio.Playlists.NAME} != '' AND $selection"
-            }
-            return context.contentResolver.query(
-                MediaStore.Audio.Playlists.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.Audio.Playlists._ID, MediaStore.Audio.Playlists.NAME),
-                newSelection, selectionArguments, "${MediaStore.Audio.Playlists.NAME} ASC"
-            )
-        } catch (e: SecurityException) {
-            e.printStackTrace()
-        }
-        return null
-    }
-
-    @Suppress("DEPRECATION")
-    private fun makePlaylistSongsCursor(playlistId: Long): Cursor? {
-        try {
-            return context.contentResolver.query(
-                MediaStore.Audio.Playlists.Members.getContentUri(MediaStore.VOLUME_EXTERNAL, playlistId),
-                arrayOf(MediaStore.Audio.Playlists.Members.AUDIO_ID),
-                RealSongRepository.BASE_SELECTION,
-                null,
-                MediaStore.Audio.Playlists.Members.DEFAULT_SORT_ORDER
-            )
-        } catch (e: SecurityException) {
-            Log.e("DevicePlaylists", "Failed to get songs from playlist with ID $playlistId", e)
-        }
-        return null
     }
 }

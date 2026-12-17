@@ -30,19 +30,21 @@ internal class DashboardAutoLauncher(
 
     private val powerDockTriggerReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (!Preferences.autoLaunchDeskMode) return
             when (intent.action) {
                 Intent.ACTION_POWER_CONNECTED -> {
-                    triggerLaunch(DashboardMode.Desk)
+                    if (Preferences.autoLaunchDeskMode) {
+                        triggerLaunch(DashboardMode.Desk)
+                    }
                 }
                 Intent.ACTION_DOCK_EVENT -> {
                     val dockState = intent.getIntExtra(
                         Intent.EXTRA_DOCK_STATE,
                         Intent.EXTRA_DOCK_STATE_UNDOCKED
                     )
-                    if (dockState == Intent.EXTRA_DOCK_STATE_DESK ||
-                        dockState == Intent.EXTRA_DOCK_STATE_LE_DESK ||
-                        dockState == Intent.EXTRA_DOCK_STATE_HE_DESK
+                    if ((dockState == Intent.EXTRA_DOCK_STATE_DESK ||
+                            dockState == Intent.EXTRA_DOCK_STATE_LE_DESK ||
+                            dockState == Intent.EXTRA_DOCK_STATE_HE_DESK) &&
+                        Preferences.autoLaunchDeskMode
                     ) {
                         triggerLaunch(DashboardMode.Desk)
                     } else if (dockState == Intent.EXTRA_DOCK_STATE_CAR && Preferences.autoLaunchCarMode) {

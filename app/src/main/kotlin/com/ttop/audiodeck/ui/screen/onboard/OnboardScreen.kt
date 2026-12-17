@@ -89,6 +89,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -121,10 +122,11 @@ import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
-import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getNearbyDevicesPermissions
 import com.ttop.audiodeck.extensions.getNotificationsPermission
+import com.ttop.audiodeck.extensions.getRequiredOnboardPermissions
 import com.ttop.audiodeck.extensions.getStoragePermissions
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
@@ -151,7 +153,9 @@ import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 private const val PLACEHOLDER = "%s"
 
@@ -550,12 +554,30 @@ private fun PermissionsStepContent(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val libraryScanner: CustomLibraryScanner = koinInject()
+    val selectedFolders by libraryScanner.getFoldersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val scanState by libraryScanner.scanState.collectAsStateWithLifecycle()
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        if (treeUri != null) {
+            coroutineScope.launch {
+                libraryScanner.addFolder(treeUri)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        libraryScanner.ensureDefaultMusicFolder()
+    }
 
     val storageItem = permissionItem(
-        permissions = remember { getStoragePermissions().toList() },
+        permissions = getStoragePermissions().toList(),
         title = R.string.permission_external_storage_title,
         description = R.string.permission_external_storage_description,
-        icon = R.drawable.ic_sd_card_24dp
+        icon = R.drawable.ic_library_music_24dp
     )
 
     val bluetoothItem = permissionItem(
@@ -575,17 +597,39 @@ private fun PermissionsStepContent(
     val permissionItems = listOfNotNull(
         storageItem,
         bluetoothItem,
-        notificationItem,
-        permissionItem(
-            permissions = getImagesPermission().toList(),
-            title = R.string.permission_read_images_title,
-            description = R.string.permission_read_images_summary,
-            icon = R.drawable.ic_image_24dp
-        )
+        notificationItem
     )
 
+    val totalCardCount = 1 + permissionItems.size
+    val hasDirectFileFolder = selectedFolders.any { CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
+    val hasSafFolder = selectedFolders.any { !CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
+    val hasMusicFolders = selectedFolders.isNotEmpty()
+    val hasAccessibleMusicFolder = (hasDirectFileFolder && storageItem?.isGranted == true) || hasSafFolder
+
+    LaunchedEffect(storageItem?.isGranted, hasDirectFileFolder) {
+        if (storageItem?.isGranted == true &&
+            hasDirectFileFolder &&
+            !scanState.isScanning &&
+            scanState.lastScanCompletedAt == 0L
+        ) {
+            libraryScanner.scanLibrary(forceFullRescan = false)
+        }
+    }
+
+    val musicFoldersSummary = when {
+        scanState.isScanning && scanState.totalDiscovered > 0 -> {
+            stringResource(
+                R.string.scanning_library_progress,
+                scanState.scannedCount,
+                scanState.totalDiscovered
+            )
+        }
+        hasMusicFolders -> selectedFolders.joinToString(", ") { it.displayName }
+        else -> stringResource(R.string.permission_music_folders_description)
+    }
+
     val nonOptionalPermissions = remember {
-        com.ttop.audiodeck.extensions.getRequiredOnboardPermissions()
+        getRequiredOnboardPermissions()
     }
     val nonOptionalPermissionsState = rememberMultiplePermissionsState(nonOptionalPermissions)
 
@@ -593,7 +637,9 @@ private fun PermissionsStepContent(
         onBackClick = onBackClick,
         onContinueClick = onNextClick,
         canGoBack = canGoBack,
-        canGoForward = storageItem?.isGranted == true && bluetoothItem?.isGranted == true && notificationItem?.isGranted == true,
+        canGoForward = hasAccessibleMusicFolder &&
+            bluetoothItem?.isGranted == true &&
+            notificationItem?.isGranted == true,
         title = stringResource(R.string.permissions_needed),
         description = stringResource(R.string.permissions_subtitle),
         modifier = modifier
@@ -635,7 +681,7 @@ private fun PermissionsStepContent(
             OnboardPreference(
                 title = stringResource(item.title),
                 summary = stringResource(item.description),
-                shapes = ListItemDefaults.segmentedShapes(index, permissionItems.size),
+                shapes = ListItemDefaults.segmentedShapes(index, totalCardCount),
                 onClick = if (item.isGranted) null else onAction,
                 leadingIcon = painterResource(item.icon),
                 leadingIconTint = MaterialTheme.colorScheme.surface,
@@ -663,6 +709,41 @@ private fun PermissionsStepContent(
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
+                    }
+                }
+            )
+        }
+
+        item(key = "saf_music_folders") {
+            val onPickFolder = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                folderPickerLauncher.launch(null)
+            }
+            OnboardPreference(
+                title = stringResource(R.string.permission_music_folders_title),
+                summary = musicFoldersSummary,
+                shapes = ListItemDefaults.segmentedShapes(permissionItems.size, totalCardCount),
+                onClick = onPickFolder,
+                leadingIcon = painterResource(R.drawable.ic_folder_24dp),
+                leadingIconTint = MaterialTheme.colorScheme.surface,
+                trailingContent = {
+                    Button(
+                        onClick = onPickFolder,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        colors = ButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                            disabledContentColor = MaterialTheme.colorScheme.primary.copy(0.5f)
+                        ),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (hasMusicFolders) R.string.add_folder_action else R.string.choose_folder_action
+                            ),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             )
@@ -939,6 +1020,11 @@ private fun ControlsStepContent(
                             R.drawable.ic_music_note_24dp
                         ),
                         GuideItem(
+                            R.string.guide_item_audio_formats_title,
+                            R.string.guide_item_audio_formats_desc,
+                            R.drawable.ic_audio_file_24dp
+                        ),
+                        GuideItem(
                             R.string.guide_item_queue_title,
                             R.string.guide_item_queue_desc,
                             R.drawable.ic_queue_music_24dp
@@ -952,6 +1038,11 @@ private fun ControlsStepContent(
                             R.string.pause_fade_title,
                             R.string.pause_fade_summary,
                             R.drawable.ic_play_circle_24dp
+                        ),
+                        GuideItem(
+                            R.string.pause_on_zero_volume_title,
+                            R.string.pause_on_zero_volume_summary,
+                            R.drawable.ic_volume_off_24dp
                         ),
                         GuideItem(
                             R.string.guide_item_lyrics_gesture_title,
@@ -972,6 +1063,16 @@ private fun ControlsStepContent(
                             R.string.guide_item_home_screen_title,
                             R.string.guide_item_home_screen_desc,
                             R.drawable.ic_home_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_music_folders_title,
+                            R.string.guide_item_music_folders_desc,
+                            R.drawable.ic_folder_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_floating_nav_alphabet_title,
+                            R.string.guide_item_floating_nav_alphabet_desc,
+                            R.drawable.ic_sort_by_az_24dp
                         ),
                         GuideItem(
                             R.string.guide_item_search_title,
@@ -1000,6 +1101,11 @@ private fun ControlsStepContent(
                             R.string.guide_item_miniplayer_title,
                             R.string.guide_item_miniplayer_desc,
                             R.drawable.ic_music_note_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_audio_formats_title,
+                            R.string.guide_item_audio_formats_desc,
+                            R.drawable.ic_audio_file_24dp
                         ),
                         GuideItem(
                             R.string.guide_item_queue_title,
@@ -1032,6 +1138,11 @@ private fun ControlsStepContent(
                             R.drawable.ic_play_circle_24dp
                         ),
                         GuideItem(
+                            R.string.pause_on_zero_volume_title,
+                            R.string.pause_on_zero_volume_summary,
+                            R.drawable.ic_volume_off_24dp
+                        ),
+                        GuideItem(
                             R.string.guide_item_lyrics_gesture_title,
                             R.string.guide_item_lyrics_gesture_desc,
                             R.drawable.ic_lyrics_outline_24dp
@@ -1052,6 +1163,16 @@ private fun ControlsStepContent(
                             R.string.guide_item_home_screen_title,
                             R.string.guide_item_home_screen_desc,
                             R.drawable.ic_home_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_music_folders_title,
+                            R.string.guide_item_music_folders_desc,
+                            R.drawable.ic_folder_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_floating_nav_alphabet_title,
+                            R.string.guide_item_floating_nav_alphabet_desc,
+                            R.drawable.ic_sort_by_az_24dp
                         ),
                         GuideItem(
                             R.string.guide_item_menu_fab_title,
@@ -1119,6 +1240,11 @@ private fun ControlsStepContent(
                             R.string.guide_item_device_eq_title,
                             R.string.guide_item_device_eq_desc,
                             R.drawable.ic_equalizer_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_bit_perfect_title,
+                            R.string.guide_item_bit_perfect_desc,
+                            R.drawable.ic_usb_24dp
                         ),
                         GuideItem(
                             R.string.guide_item_settings_search_title,
@@ -1205,7 +1331,7 @@ private fun ControlsStepContent(
                             GuideItem(
                                 R.string.guide_item_nav_rail_gravity_title,
                                 R.string.guide_item_nav_rail_gravity_desc,
-                                R.drawable.ic_grid_24dp
+                                R.drawable.ic_view_sidebar_24dp
                             ),
                             GuideItem(
                                 R.string.guide_item_two_pane_title,

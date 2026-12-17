@@ -72,7 +72,18 @@ import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sin
+
+internal fun computeCenteredLyricTargetOffset(
+    viewportStartOffset: Int,
+    viewportEndOffset: Int,
+    itemSize: Int
+): Float {
+    val viewportCenter = (viewportStartOffset + viewportEndOffset) / 2f
+    return viewportCenter - itemSize / 2f
+}
 
 @Composable
 fun LyricsView(
@@ -89,35 +100,70 @@ fun LyricsView(
     val textStyle = settings.syncedStyle
 
     val listState = rememberLazyListState()
-    val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
+    val viewportHeight by remember {
+        derivedStateOf { listState.layoutInfo.viewportSize.height }
+    }
 
     val lineSpacing = 50.dp
 
-    LaunchedEffect(state.currentLineIndex) {
-        if (state.currentLineIndex >= 0) {
-            if (!isInDragGesture && !isScrollInProgress) {
-                val layoutInfo = listState.layoutInfo
-                val activeItem = layoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
-                if (activeItem != null) {
-                    val targetOffset = 0f
-                    listState.animateScrollBy(
-                        value = activeItem.offset - targetOffset,
-                        animationSpec = tween(
-                            durationMillis = run {
-                                (state.lyrics?.lines?.getOrNull(state.currentLineIndex + 1)?.start ?: 0) -
-                                        (state.lyrics?.lines?.getOrNull(state.currentLineIndex)?.start ?: 0)
-                            }.let {
-                                (it / 2).coerceIn(100, 1000).toInt()
-                            },
-                            easing = FastOutSlowInEasing
+    LaunchedEffect(state.currentLineIndex, viewportHeight) {
+        if (state.currentLineIndex >= 0 && viewportHeight > 0 && !isInDragGesture) {
+            val layoutInfo = listState.layoutInfo
+            val activeItem = layoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
+            val durationMillis = run {
+                (state.lyrics?.lines?.getOrNull(state.currentLineIndex + 1)?.start ?: 0) -
+                    (state.lyrics?.lines?.getOrNull(state.currentLineIndex)?.start ?: 0)
+            }.let {
+                (it / 2).coerceIn(100, 1000).toInt()
+            }
+            if (activeItem != null) {
+                val targetOffset = computeCenteredLyricTargetOffset(
+                    viewportStartOffset = layoutInfo.viewportStartOffset,
+                    viewportEndOffset = layoutInfo.viewportEndOffset,
+                    itemSize = activeItem.size
+                )
+                listState.animateScrollBy(
+                    value = activeItem.offset - targetOffset,
+                    animationSpec = tween(
+                        durationMillis = durationMillis,
+                        easing = FastOutSlowInEasing
+                    )
+                )
+            } else {
+                val avgItemHeight = layoutInfo.visibleItemsInfo
+                    .takeIf { it.isNotEmpty() }
+                    ?.map { it.size }
+                    ?.average()
+                    ?.roundToInt()
+                    ?: 0
+                val targetOffset = computeCenteredLyricTargetOffset(
+                    viewportStartOffset = layoutInfo.viewportStartOffset,
+                    viewportEndOffset = layoutInfo.viewportEndOffset,
+                    itemSize = avgItemHeight
+                )
+                listState.animateScrollToItem(
+                    index = state.currentLineIndex,
+                    scrollOffset = (-targetOffset).roundToInt()
+                )
+                val settledLayoutInfo = listState.layoutInfo
+                val settledItem = settledLayoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
+                if (settledItem != null) {
+                    val settledTarget = computeCenteredLyricTargetOffset(
+                        viewportStartOffset = settledLayoutInfo.viewportStartOffset,
+                        viewportEndOffset = settledLayoutInfo.viewportEndOffset,
+                        itemSize = settledItem.size
+                    )
+                    val residual = settledItem.offset - settledTarget
+                    if (abs(residual) > 1f) {
+                        listState.animateScrollBy(
+                            value = residual,
+                            animationSpec = tween(
+                                durationMillis = 150,
+                                easing = FastOutSlowInEasing
+                            )
                         )
-                    )
-                } else {
-                    listState.animateScrollToItem(
-                        index = state.currentLineIndex,
-                        scrollOffset = 0
-                    )
+                    }
                 }
             }
         }

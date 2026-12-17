@@ -280,7 +280,6 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
                                 isMasterDetailRow = masterDetailActive,
                                 isChecked = isChecked,
                                 isMasterSelected = isMasterSelected,
-                                highlightSelectedItem = highlightSelectedItemState,
                                 showMenuButton = isSelectable,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,

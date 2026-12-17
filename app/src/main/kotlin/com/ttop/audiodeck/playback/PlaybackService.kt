@@ -34,14 +34,13 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.UnshuffledShuffleOrder
-import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -66,7 +65,7 @@ import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.queue.QueuePosition
-import com.ttop.audiodeck.data.local.MediaStoreObserver
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.repository.LyricsRepository
@@ -79,6 +78,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.playback.cast.LocalCastMediaItemConverter
 import com.ttop.audiodeck.playback.cast.LocalCastMediaServer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
+import com.ttop.audiodeck.playback.extractor.AudioDeckExtractorsFactory
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
@@ -100,6 +100,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -135,6 +136,7 @@ class PlaybackService :
     private val audioOutputObserver: AudioOutputObserver by inject()
     private val repository: Repository by inject()
     private val lyricsRepository: LyricsRepository by inject()
+    private val customLibraryScanner: CustomLibraryScanner by inject()
 
     private val queueStateHolder: QueueStateHolder by inject()
     private val isInTimelineUpdate = AtomicBoolean(false)
@@ -143,14 +145,6 @@ class PlaybackService :
     private val libraryProvider = LibraryProvider(repository)
     private val songPlayCountHelper = SongPlayCountHelper()
     private val playCountDispatcher = IO.limitedParallelism(1)
-    private val mediaStoreObserver = MediaStoreObserver(uiHandler) {
-        WidgetDataSource.invalidate()
-        dispatchPlayQueue(player)
-        mediaSession?.broadcastCustomCommand(
-            SessionCommand(Playback.EVENT_MEDIA_CONTENT_CHANGED, Bundle.EMPTY),
-            Bundle.EMPTY
-        )
-    }
 
     /** Ignore the transient unset duration a resumed player reports. */
     private val activePlayer: Player
@@ -316,14 +310,14 @@ class PlaybackService :
         get() = player.isPlaying
 
     private val shuffleCommand: CommandButton
-        get() = if (player.shuffleModeEnabled) {
+        get() = if (activePlayer.shuffleModeEnabled) {
             customCommands[1]
         } else {
             customCommands[0]
         }
 
     private val repeatCommand: CommandButton
-        get() = when (player.repeatMode) {
+        get() = when (activePlayer.repeatMode) {
             Player.REPEAT_MODE_ALL -> customCommands[3]
             Player.REPEAT_MODE_ONE -> customCommands[4]
             else -> customCommands[2]
@@ -382,13 +376,10 @@ class PlaybackService :
                 )
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
-                        this, DefaultExtractorsFactory()
-                            .setConstantBitrateSeekingEnabled(true)
-                            .also {
-                                if (preferences.getBoolean(MP3_INDEX_SEEKING, false)) {
-                                    it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
-                                }
-                            }
+                        this,
+                        AudioDeckExtractorsFactory(
+                            enableMp3IndexSeeking = preferences.getBoolean(MP3_INDEX_SEEKING, false)
+                        )
                     )
                 )
                 .setSkipSilenceEnabled(equalizerManager.soundSettings.value.skipSilence)
@@ -444,10 +435,23 @@ class PlaybackService :
             }
         )
 
-        mediaStoreObserver.init(this)
+        serviceScope.launch {
+            customLibraryScanner.libraryChanges.collect {
+                uiHandler.post {
+                    WidgetDataSource.invalidate()
+                    dispatchPlayQueue(player)
+                    mediaSession?.broadcastCustomCommand(
+                        SessionCommand(Playback.EVENT_MEDIA_CONTENT_CHANGED, Bundle.EMPTY),
+                        Bundle.EMPTY
+                    )
+                }
+            }
+        }
 
         persistentStorage = PersistentStorage(this, serviceScope, player)
         persistentStorage.restoreState { items, shuffleOrder ->
+            queueStateHolder.submitRepeatMode(player.repeatMode)
+            queueStateHolder.submitShuffleMode(player.shuffleModeEnabled)
             player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
             player.prepare()
             if (player.shuffleModeEnabled && shuffleOrder != null) {
@@ -471,7 +475,17 @@ class PlaybackService :
 
         sleepTimerShakeDetector = SleepTimerShakeDetector(this) {
             if (sleepTimer.extend()) {
+                player.exoPlayer.pauseAtEndOfMediaItems = false
                 showToast(R.string.sleep_timer_extended)
+            }
+        }
+        serviceScope.launch {
+            sleepTimer.waitingFor.collect { waiting ->
+                if (waiting !is com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor.PendingQuit &&
+                    stopIndex != player.currentMediaItemIndex
+                ) {
+                    player.exoPlayer.pauseAtEndOfMediaItems = false
+                }
             }
         }
         serviceScope.launch {
@@ -556,6 +570,7 @@ class PlaybackService :
         widgets.stop()
 
         dashboardAutoLauncher.unregister()
+        cancelSleepTimerFadeOut()
         eqStateHandler.removeCallbacksAndMessages(null)
         uiHandler.removeCallbacks(headsetClickRunnable)
         uiHandler.removeCallbacks(bluetoothResumeRunnable)
@@ -565,9 +580,10 @@ class PlaybackService :
         audioOutputObserver.onBluetoothA2dpDisconnected = null
         audioOutputObserver.onHeadsetPlugged = null
         audioOutputObserver.stopObserver()
-        mediaStoreObserver.stop(this)
         sleepTimerShakeDetector?.stop()
         sleepTimerShakeDetector = null
+        crossfadeManager?.release()
+        fadeManager?.release()
         mediaSession?.release()
         if (::castPlayer.isInitialized) {
             castPlayer.removeListener(this)
@@ -588,8 +604,6 @@ class PlaybackService :
         playerThread.quitSafely()
         equalizerManager.release()
         sleepTimer.release()
-        crossfadeManager?.release()
-        fadeManager?.release()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -826,29 +840,20 @@ class PlaybackService :
                 SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
-            Playback.RESTORE_PLAYBACK -> {
-//                val playOnStartupMode = preferences.requireString(PLAY_ON_STARTUP_MODE, PlayOnStartupMode.NEVER)
-//                if (playOnStartupMode != PlayOnStartupMode.NEVER) {
-//                    CallbackToFutureAdapter.getFuture { completer ->
-//                        persistentStorage.waitForRestoration {
-//                            if (!player.currentTimeline.isEmpty) {
-//                                mediaSession?.broadcastCustomCommand(
-//                                    SessionCommand(
-//                                        Playback.EVENT_PLAYBACK_RESTORED,
-//                                        Bundle.EMPTY
-//                                    ),
-//                                    Bundle.EMPTY
-//                                )
-//                                completer.set(SessionResult(SessionResult.RESULT_SUCCESS))
-//                            } else {
-//                                completer.setException(IllegalStateException("Timeline is empty"))
-//                            }
-//                        }
-//                    }
-//                } else {
-//                    Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
-//                }
-                Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
+            Playback.RESTORE_PLAYBACK -> serviceScope.future(Main) {
+                awaitRestoration()
+                if (!player.currentTimeline.isEmpty) {
+                    mediaSession?.broadcastCustomCommand(
+                        SessionCommand(
+                            Playback.EVENT_PLAYBACK_RESTORED,
+                            Bundle.EMPTY
+                        ),
+                        Bundle.EMPTY
+                    )
+                    SessionResult(SessionResult.RESULT_SUCCESS)
+                } else {
+                    SessionResult(SessionError.ERROR_INVALID_STATE)
+                }
             }
 
             Playback.SET_UNSHUFFLED_ORDER -> {
@@ -887,7 +892,18 @@ class PlaybackService :
         isForPlayback: Boolean
     ): ListenableFuture<MediaItemsWithStartPosition> {
         if (persistentStorage.restorationState.isRestored) {
-            return Futures.immediateFailedFuture(IllegalStateException("No MediaItems saved"))
+            val items = player.mediaItems
+            return if (items.isNotEmpty()) {
+                Futures.immediateFuture(
+                    MediaItemsWithStartPosition(
+                        items,
+                        player.currentMediaItemIndex.coerceIn(0, items.lastIndex),
+                        player.currentPosition.coerceAtLeast(0L)
+                    )
+                )
+            } else {
+                Futures.immediateFailedFuture(IllegalStateException("No MediaItems saved"))
+            }
         } else {
             val settableFuture = SettableFuture.create<MediaItemsWithStartPosition>()
             persistentStorage.waitForMediaItems { items, shuffleOrder ->
@@ -1169,10 +1185,10 @@ class PlaybackService :
         }
     }
 
-    /*
     override fun onTracksChanged(tracks: Tracks) {
         var sampleRate = -1
         var channelCount = -1
+        var pcmEncoding = -1
         for (group in tracks.groups) {
             if (group.type == C.TRACK_TYPE_AUDIO) {
                 for (i in 0 until group.length) {
@@ -1180,14 +1196,14 @@ class PlaybackService :
                         val format = group.getTrackFormat(i)
                         sampleRate = format.sampleRate
                         channelCount = format.channelCount
+                        pcmEncoding = format.pcmEncoding
                         break
                     }
                 }
             }
         }
-        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount)
+        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount, pcmEncoding)
     }
-     */
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
@@ -1198,11 +1214,11 @@ class PlaybackService :
     }
 
     private fun toggleShuffle() {
-        player.shuffleModeEnabled = !player.shuffleModeEnabled
+        activePlayer.shuffleModeEnabled = !activePlayer.shuffleModeEnabled
     }
 
     private fun cycleRepeat() {
-        player.repeatMode = nextRepeatMode(player.repeatMode)
+        activePlayer.repeatMode = nextRepeatMode(activePlayer.repeatMode)
     }
 
     /** A command issued before the saved state lands has nothing to act on */
@@ -1217,8 +1233,8 @@ class PlaybackService :
     }
 
     private fun modesBundle() = Bundle().apply {
-        putBoolean(Playback.EXTRA_SHUFFLE_MODE, player.shuffleModeEnabled)
-        putInt(Playback.EXTRA_REPEAT_MODE, player.repeatMode)
+        putBoolean(Playback.EXTRA_SHUFFLE_MODE, activePlayer.shuffleModeEnabled)
+        putInt(Playback.EXTRA_REPEAT_MODE, activePlayer.repeatMode)
     }
 
     private suspend fun toggleFavorite() {
@@ -1382,7 +1398,7 @@ class PlaybackService :
                         fadeOutAnimator = null
                     }
                     if (!wasCancelled) {
-                        player.pause()
+                        player.exoPlayer.pause()
                         restorePlayerVolume()
                     }
                 }
@@ -1441,17 +1457,32 @@ class PlaybackService :
             }
         }
         serviceScope.launch {
-            equalizerManager.soundSettings.map { it.skipSilence }.collect {
+            combine(
+                equalizerManager.soundSettings.map { it.skipSilence },
+                audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+            ) { skipSilence, bitPerfectActive ->
+                if (bitPerfectActive) false else skipSilence
+            }.collect {
                 player.exoPlayer.skipSilenceEnabled = it
             }
         }
         serviceScope.launch {
-            equalizerManager.liveSoundSettings.map { it.tempo }.collect {
-                player.playbackParameters = PlaybackParameters(it.speed, it.actualPitch)
+            combine(
+                equalizerManager.liveSoundSettings.map { it.tempo },
+                audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+            ) { tempo, bitPerfectActive ->
+                if (bitPerfectActive) PlaybackParameters.DEFAULT
+                else PlaybackParameters(tempo.speed, tempo.actualPitch)
+            }.collect {
+                player.playbackParameters = it
             }
         }
         serviceScope.launch {
             audioOutputObserver.systemVolumeState.collect { systemVolume ->
+                if (!Preferences.pauseOnZeroVolume || isCasting) {
+                    pausedByZeroVolume = false
+                    return@collect
+                }
                 if (persistentStorage.restorationState.isRestored) {
                     // don't handle volume changes until our player is fully restored
                     if (isPlaying && systemVolume.currentVolume <= 0f) {
@@ -1468,7 +1499,6 @@ class PlaybackService :
 
     private fun updateEqualizerSessionState(isPlaying: Boolean) {
         eqStateHandler.removeCallbacksAndMessages(null)
-        uiHandler.removeCallbacks(headsetClickRunnable)
         if (isPlaying) {
             equalizerManager.setSessionIsActive(true)
         } else {

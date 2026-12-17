@@ -63,6 +63,32 @@ class ReplayGainTagExtractorTest {
     }
 
     @Test
+    fun `parses lowercase and mixed-case tags across Vorbis iTunes and Opus`() {
+        val vorbis = ReplayGainTagExtractor.parseFromTags(
+            mapOf(
+                "replaygain_track_gain" to arrayOf("-4.50 dB"),
+                "ReplayGain_Track_Peak" to arrayOf("0.91")
+            )
+        )
+        assertEquals(-4.50f, vorbis.trackGain, 0.0001f)
+        assertEquals(0.91f, vorbis.trackPeak, 0.0001f)
+
+        val itunes = ReplayGainTagExtractor.parseFromTags(
+            mapOf(
+                "----:com.apple.iTunes:replaygain_track_gain" to arrayOf("-2.25 dB")
+            )
+        )
+        assertEquals(-2.25f, itunes.trackGain, 0.0001f)
+
+        val opus = ReplayGainTagExtractor.parseFromTags(
+            mapOf(
+                "r128_track_gain" to arrayOf("-2560")
+            )
+        )
+        assertEquals(-5.0f, opus.trackGain, 0.0001f)
+    }
+
+    @Test
     fun `malformed values fall back to safe defaults`() {
         val gain = ReplayGainTagExtractor.parseFromTags(
             mapOf(

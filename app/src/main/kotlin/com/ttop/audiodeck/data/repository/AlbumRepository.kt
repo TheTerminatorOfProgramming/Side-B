@@ -17,8 +17,6 @@
 
 package com.ttop.audiodeck.data.repository
 
-import android.provider.MediaStore
-import android.provider.MediaStore.Audio.AudioColumns
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Album
@@ -38,25 +36,17 @@ interface AlbumRepository {
 class RealAlbumRepository(private val songRepository: RealSongRepository) : AlbumRepository {
 
     override fun album(albumId: Long): Album {
-        val cursor = songRepository.makeSongCursor(
-            AudioColumns.ALBUM_ID + "=?",
-            arrayOf(albumId.toString()),
-            DEFAULT_SORT_ORDER
-        )
         val songs = with(SongSortMode.AlbumSongs) {
-            songRepository.songs(cursor).sorted()
+            songRepository.songsByAlbumId(albumId).sorted()
         }
         return getAlbumFromSongs(albumId, songs)
     }
 
     override fun albums(query: String): List<Album> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(
-                selection = "(${AudioColumns.ALBUM} LIKE ? OR ${AudioColumns.ALBUM_ARTIST} LIKE ?)",
-                selectionValues = arrayOf("%$query%", "%$query"),
-                sortOrder = DEFAULT_SORT_ORDER
-            )
-        )
+        val songs = songRepository.songs().filter { song ->
+            song.albumName.contains(query, ignoreCase = true) ||
+                song.albumArtistName?.contains(query, ignoreCase = true) == true
+        }
         return splitIntoAlbums(
             with(SongSortMode.AlbumSongs) {
                 songs.sorted()
@@ -65,9 +55,7 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
     }
 
     override fun albums(): List<Album> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-        )
+        val songs = songRepository.songs()
         val minSongCount = Preferences.minimumSongCountForAlbum
         return splitIntoAlbums(songs).filter {
             it.songCount >= minSongCount
@@ -75,23 +63,14 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
     }
 
     override fun similarAlbums(album: Album): List<Album> {
+        val allOtherSongs = songRepository.songs().filter { it.albumId != album.id }
         if (Preferences.splitMultiArtists) {
             val useAlbumArtist = !album.albumArtistName.isNullOrEmpty()
             val targetArtists = album.artistNames(useAlbumArtist = useAlbumArtist)
                 .map { it.lowercase() }
                 .toSet()
             if (targetArtists.isNotEmpty()) {
-                val column = if (useAlbumArtist) AudioColumns.ALBUM_ARTIST else AudioColumns.ARTIST
-                val likeClause = targetArtists.joinToString(" OR ") { "$column LIKE ?" }
-                val args = targetArtists.map { "%$it%" }.toMutableList().apply {
-                    add(album.id.toString())
-                }
-                val cursor = songRepository.makeSongCursor(
-                    "($likeClause) AND ${AudioColumns.ALBUM_ID} != ?",
-                    args.toTypedArray(),
-                    DEFAULT_SORT_ORDER
-                )
-                val songs = songRepository.songs(cursor).filter { song ->
+                val songs = allOtherSongs.filter { song ->
                     val raw = if (useAlbumArtist) song.albumArtistName else song.artistName
                     raw.splitArtistNames(enabled = true).any { it.lowercase() in targetArtists }
                 }
@@ -100,20 +79,13 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
                 }
             }
         }
-        val songCursor = if (!album.albumArtistName.isNullOrEmpty()) {
-            songRepository.makeSongCursor(
-                "${AudioColumns.ALBUM_ARTIST} = ? AND ${AudioColumns.ALBUM_ID} != ?",
-                arrayOf(album.albumArtistName, album.id.toString()),
-                DEFAULT_SORT_ORDER
-            )
+        val songs = if (!album.albumArtistName.isNullOrEmpty()) {
+            allOtherSongs.filter {
+                it.albumArtistName.equals(album.albumArtistName, ignoreCase = true)
+            }
         } else {
-            songRepository.makeSongCursor(
-                "${AudioColumns.ARTIST_ID} = ? AND ${AudioColumns.ALBUM_ID} != ?",
-                arrayOf(album.artistId.toString(), album.id.toString()),
-                DEFAULT_SORT_ORDER
-            )
+            allOtherSongs.filter { it.artistId == album.artistId }
         }
-        val songs = songRepository.songs(songCursor)
         return splitIntoAlbums(songs, sortMode = AlbumSortMode.SimilarAlbums).filter {
             it.songCount >= 1
         }
@@ -164,9 +136,5 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
             firstSongIndex = firstSongIndex.coerceAtLeast(0),
             songs = songs
         )
-    }
-
-    companion object {
-        const val DEFAULT_SORT_ORDER = "${MediaStore.Audio.Albums.ALBUM}, ${MediaStore.Audio.Media.DEFAULT_SORT_ORDER}"
     }
 }

@@ -122,6 +122,20 @@ class LocalCastMediaServer(private val context: Context) {
                 }
 
                 val out = client.getOutputStream()
+                if (method == "OPTIONS") {
+                    val corsPreflight = buildString {
+                        append("HTTP/1.1 204 No Content\r\n")
+                        append("Access-Control-Allow-Origin: *\r\n")
+                        append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n")
+                        append("Access-Control-Allow-Headers: Range, Content-Type\r\n")
+                        append("Content-Length: 0\r\n")
+                        append("Connection: close\r\n\r\n")
+                    }
+                    out.write(corsPreflight.toByteArray(Charsets.UTF_8))
+                    out.flush()
+                    return
+                }
+
                 val prefix = "/$sessionToken/"
                 if (!rawPath.startsWith(prefix)) {
                     writeSimpleResponse(out, 404, "Not Found")
@@ -164,6 +178,15 @@ class LocalCastMediaServer(private val context: Context) {
             return
         }
 
+        val rawStream = if (!headOnly) {
+            runCatching { resolver.openInputStream(entry.uri) }.getOrNull() ?: run {
+                writeSimpleResponse(out, 404, "Not Found")
+                return
+            }
+        } else {
+            null
+        }
+
         val headers = StringBuilder()
         if (isPartial && totalLength > 0) {
             val contentLength = rangeEnd - rangeStart + 1
@@ -185,12 +208,16 @@ class LocalCastMediaServer(private val context: Context) {
             headers.append("Connection: close\r\n\r\n")
         }
 
-        out.write(headers.toString().toByteArray(Charsets.UTF_8))
-        out.flush()
-        if (headOnly) return
+        if (rawStream == null) {
+            out.write(headers.toString().toByteArray(Charsets.UTF_8))
+            out.flush()
+            return
+        }
 
-        resolver.openInputStream(entry.uri)?.use { rawStream ->
-            val stream = BufferedInputStream(rawStream, BUFFER_SIZE)
+        rawStream.use { streamSource ->
+            out.write(headers.toString().toByteArray(Charsets.UTF_8))
+            out.flush()
+            val stream = BufferedInputStream(streamSource, BUFFER_SIZE)
             if (isPartial && rangeStart > 0) {
                 skipFully(stream, rangeStart)
             }

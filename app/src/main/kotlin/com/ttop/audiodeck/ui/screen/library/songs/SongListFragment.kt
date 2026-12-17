@@ -198,7 +198,6 @@ class SongListFragment : AbsLibraryTabFragment() {
                                 isTablet = isTablet,
                                 isChecked = isChecked,
                                 isMasterSelected = false,
-                                highlightSelectedItem = highlightSelectedItemState,
                                 isPlayingIndicatorVisible = isCurrentPlaying,
                                 showMenuButton = true,
                                 primaryColor = primaryColor,

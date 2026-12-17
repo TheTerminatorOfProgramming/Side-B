@@ -37,7 +37,7 @@ object YouTubeVideoMatcher {
         option = RegexOption.IGNORE_CASE
     )
     private val FILE_EXTENSION_REGEX = Regex(
-        pattern = """\.(mp3|flac|m4a|ogg|opus|wav|aac|wma)$""",
+        pattern = """\.(mp3|mp2|mp1|mpga|flac|m4a|m4b|m4p|mp4|ogg|oga|ogx|opus|spx|wav|wave|aiff|aif|aifc|alac|aac|adts|wma|mka|weba|webm|ape|wv|mpc|dsf|dff|ac3|eac3|dts|amr|awb|3gp|3ga|caf|tta|tak|mid|midi)$""",
         option = RegexOption.IGNORE_CASE
     )
     private val NON_ALNUM_REGEX = Regex("""[^\p{L}\p{N}\s]+""")

@@ -15,7 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Folder
-import com.ttop.audiodeck.data.model.Playlist
+import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers
@@ -154,7 +154,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         super.onConnected(controller)
         intent?.let { intentToHandle ->
             setIntent(Intent())
-            handlePlaybackIntent(intentToHandle, true)
+            handlePlaybackIntent(intentToHandle)
         }
     }
 
@@ -299,8 +299,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 for ((folderPath, playlistId) in mappings) {
                     val folder = repository.folderByPath(folderPath)
                     if (folder != Folder.empty && folder.songs.isNotEmpty()) {
-                        val existing = try { repository.devicePlaylist(playlistId) } catch (_: Exception) { null }
-                        if (existing != null && existing != Playlist.EmptyPlaylist) {
+                        val existing = runCatching { repository.playlistWithSongs(playlistId) }.getOrNull()
+                        if (existing != null && existing != PlaylistWithSongs.Empty) {
                             val oldSongs = repository.playlistSongs(playlistId)
                             if (oldSongs.isNotEmpty()) {
                                 repository.deleteSongsInPlaylist(oldSongs)
@@ -321,7 +321,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             pendingExpandFromIntent = false
             expandPlayerIfQueueReady()
         }
-        handlePlaybackIntent(intent, false)
+        handlePlaybackIntent(intent)
     }
 
     private fun consumeExpandPlayerExtra(intent: Intent?) {
@@ -458,7 +458,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     }
 
     @Suppress("DEPRECATION")
-    private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
+    private fun handlePlaybackIntent(intent: Intent) {
         when (intent.action) {
             ACTION_OPEN_SCREEN -> {
                 val navController = whichFragment<NavHostFragment>(R.id.fragment_container).navController
@@ -584,8 +584,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                             )
                         }
                         setIntent(Intent())
-                    } else if (canRestorePlayback) {
-                        playerViewModel.restorePlayback()
                     }
                     if (result.failed) {
                         showToast(R.string.unplayable_file)
@@ -603,14 +601,14 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                         UpdateSearchResult.State.Completed -> {
                             val release = result.data ?: return@let
                             if (result.wasFromUser || release.isDownloadable(this@MainActivity)) {
-                                val existingDialog = supportFragmentManager.findFragmentByTag("UPDATE_FOUND")
-                                if (existingDialog == null) {
-                                    if (release.isNewer(this@MainActivity)) {
+                                if (release.isNewer(this@MainActivity)) {
+                                    if (!supportFragmentManager.isStateSaved &&
+                                        supportFragmentManager.findFragmentByTag("UPDATE_FOUND") == null
+                                    ) {
                                         UpdateDialog().show(supportFragmentManager, "UPDATE_FOUND")
-                                    }else {
-                                        showToast(R.string.the_app_is_up_to_date)
                                     }
-
+                                } else if (result.wasFromUser) {
+                                    showToast(R.string.the_app_is_up_to_date)
                                 }
                             }
                         }

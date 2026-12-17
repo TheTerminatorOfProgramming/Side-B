@@ -18,24 +18,31 @@
 package com.ttop.audiodeck.playback
 
 import android.content.Context
+import android.media.AudioFormat
 import android.media.MediaCodec
+import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
 import com.kyant.taglib.TagLib
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
+import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import com.ttop.audiodeck.data.model.replaygain.ReplayGain
+import com.ttop.audiodeck.playback.extractor.AiffPcmDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 data class ReplayGainScanState(
     val isScanning: Boolean = false,
@@ -65,6 +72,7 @@ object ReplayGainScanner {
 
     private const val TAG_TRACK_GAIN = "REPLAYGAIN_TRACK_GAIN"
     private const val TAG_TRACK_PEAK = "REPLAYGAIN_TRACK_PEAK"
+    private const val TAG_OPUS_TRACK_GAIN = "R128_TRACK_GAIN"
 
     suspend fun scanSong(context: Context, uri: Uri): ReplayGain? = withContext(Dispatchers.IO) {
         val extractor = MediaExtractor()
@@ -83,7 +91,9 @@ object ReplayGainScanner {
                     break
                 }
             }
-            if (audioTrackIndex < 0 || audioFormat == null) return@withContext null
+            if (audioTrackIndex < 0 || audioFormat == null) {
+                return@withContext scanSongFromAiff(context, uri)
+            }
 
             val mime = audioFormat.getString(MediaFormat.KEY_MIME) ?: return@withContext null
             var sampleRate = if (audioFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
@@ -98,15 +108,23 @@ object ReplayGainScanner {
             }
 
             extractor.selectTrack(audioTrackIndex)
-            codec = MediaCodec.createDecoderByType(mime)
+            codec = createAudioDecoder(mime)
             codec.configure(audioFormat, null, null, 0)
             codec.start()
+
+            var pcmEncoding = if (audioFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                audioFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+            } else {
+                AudioFormat.ENCODING_PCM_16BIT
+            }
 
             var accumulator = LoudnessAccumulator(sampleRate, channelCount)
             val bufferInfo = MediaCodec.BufferInfo()
             var inputDone = false
             var outputDone = false
             var scratch = ShortArray(8192)
+            var floatScratch = FloatArray(8192)
+            var doubleScratch = DoubleArray(8192)
 
             while (!outputDone) {
                 currentCoroutineContext().ensureActive()
@@ -149,6 +167,9 @@ object ReplayGainScanner {
                         val newChannels = if (outFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
                             outFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                         } else channelCount
+                        if (outFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                            pcmEncoding = outFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                        }
                         if (newRate != sampleRate || newChannels != channelCount) {
                             sampleRate = newRate
                             channelCount = newChannels
@@ -165,13 +186,60 @@ object ReplayGainScanner {
                         if (outputBuffer != null && bufferInfo.size > 0) {
                             outputBuffer.position(bufferInfo.offset)
                             outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
-                            val shortBuf = outputBuffer.slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                            val count = shortBuf.remaining()
-                            if (scratch.size < count) {
-                                scratch = ShortArray(count)
+                            val slice = outputBuffer.slice().order(ByteOrder.LITTLE_ENDIAN)
+                            when (pcmEncoding) {
+                                AudioFormat.ENCODING_PCM_FLOAT -> {
+                                    val floatBuf = slice.asFloatBuffer()
+                                    val count = floatBuf.remaining()
+                                    if (floatScratch.size < count) {
+                                        floatScratch = FloatArray(count)
+                                    }
+                                    floatBuf.get(floatScratch, 0, count)
+                                    accumulator.processInterleavedFloat(floatScratch, count)
+                                }
+
+                                AudioFormat.ENCODING_PCM_24BIT_PACKED -> {
+                                    val count = slice.remaining() / 3
+                                    if (doubleScratch.size < count) {
+                                        doubleScratch = DoubleArray(count)
+                                    }
+                                    readPcm24IntoDoubles(slice, doubleScratch, count)
+                                    accumulator.processInterleavedDouble(doubleScratch, count)
+                                }
+
+                                AudioFormat.ENCODING_PCM_32BIT -> {
+                                    val intBuf = slice.asIntBuffer()
+                                    val count = intBuf.remaining()
+                                    if (doubleScratch.size < count) {
+                                        doubleScratch = DoubleArray(count)
+                                    }
+                                    for (i in 0 until count) {
+                                        doubleScratch[i] = intBuf.get(i).toDouble() / 2147483648.0
+                                    }
+                                    accumulator.processInterleavedDouble(doubleScratch, count)
+                                }
+
+                                AudioFormat.ENCODING_PCM_8BIT -> {
+                                    val count = slice.remaining()
+                                    if (doubleScratch.size < count) {
+                                        doubleScratch = DoubleArray(count)
+                                    }
+                                    for (i in 0 until count) {
+                                        doubleScratch[i] = ((slice.get(i).toInt() and 0xFF) - 128) / 128.0
+                                    }
+                                    accumulator.processInterleavedDouble(doubleScratch, count)
+                                }
+
+                                else -> {
+                                    val shortBuf = slice.asShortBuffer()
+                                    val count = shortBuf.remaining()
+                                    if (scratch.size < count) {
+                                        scratch = ShortArray(count)
+                                    }
+                                    shortBuf.get(scratch, 0, count)
+                                    accumulator.processInterleavedPcm16(scratch, count)
+                                }
                             }
-                            shortBuf.get(scratch, 0, count)
-                            accumulator.processInterleavedPcm16(scratch, count)
                         }
                         codec.releaseOutputBuffer(outputIndex, false)
                         if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -184,8 +252,10 @@ object ReplayGainScanner {
             accumulator.finish()
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
-            Log.w(TAG, "Failed to scan loudness for $uri", t)
-            null
+            scanSongFromAiff(context, uri) ?: run {
+                Log.w(TAG, "Failed to scan loudness for $uri", t)
+                null
+            }
         } finally {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
@@ -193,12 +263,86 @@ object ReplayGainScanner {
         }
     }
 
+    private suspend fun scanSongFromAiff(context: Context, uri: Uri): ReplayGain? {
+        return runCatching {
+            var accumulator: LoudnessAccumulator? = null
+            val decoded = context.contentResolver.openInputStream(uri)?.buffered()?.use { stream ->
+                AiffPcmDecoder.decodePcmChunks(stream) { samples, sampleCount, sampleRate, channels ->
+                    val acc = accumulator ?: LoudnessAccumulator(sampleRate, channels).also { accumulator = it }
+                    acc.processInterleavedDouble(samples, sampleCount)
+                }
+            } ?: false
+            currentCoroutineContext().ensureActive()
+            if (decoded) accumulator?.finish() else null
+        }.getOrNull()
+    }
+
+    private fun createAudioDecoder(mime: String): MediaCodec {
+        if (mime.equals("audio/alac", ignoreCase = true)) {
+            val softwareName = MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
+                .firstOrNull { info ->
+                    !info.isEncoder &&
+                        info.isSoftwareOnly &&
+                        info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
+                }?.name
+            if (softwareName != null) {
+                return MediaCodec.createByCodecName(softwareName)
+            }
+        }
+        return MediaCodec.createDecoderByType(mime)
+    }
+
+    private fun readPcm24IntoDoubles(buffer: ByteBuffer, out: DoubleArray, sampleCount: Int) {
+        var pos = buffer.position()
+        for (i in 0 until sampleCount) {
+            val b0 = buffer.get(pos).toInt() and 0xFF
+            val b1 = buffer.get(pos + 1).toInt() and 0xFF
+            val b2 = buffer.get(pos + 2).toInt() // sign-extended high byte
+            val value = (b2 shl 16) or (b1 shl 8) or b0
+            out[i] = value.toDouble() / 8388608.0
+            pos += 3
+        }
+    }
+
+    internal fun resolveIsOpus(
+        fileName: String?,
+        uriLastSegmentOrPath: String?,
+        mimeType: String?
+    ): Boolean {
+        return AudioFormatSupport.isOpus(fileName, mimeType) ||
+            AudioFormatSupport.isOpus(uriLastSegmentOrPath, mimeType)
+    }
+
+    private fun resolveDisplayName(context: Context, uri: Uri): String? {
+        return runCatching {
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
     suspend fun writeReplayGainTags(
         context: Context,
         uri: Uri,
-        gain: ReplayGain
+        gain: ReplayGain,
+        fileName: String? = null
     ): Boolean = withContext(Dispatchers.IO) {
         runCatching {
+            val mimeType = context.contentResolver.getType(uri)
+            val effectiveFileName = fileName?.takeIf { it.isNotBlank() }
+                ?: resolveDisplayName(context, uri)
+            val isOpus = resolveIsOpus(
+                fileName = effectiveFileName,
+                uriLastSegmentOrPath = uri.lastPathSegment ?: uri.path,
+                mimeType = mimeType
+            )
+
             context.contentResolver.openFileDescriptor(uri, "rw")?.use { fd ->
                 val props = TagLib.getMetadata(fd.dup().detachFd(), false)
                     ?.propertyMap ?: hashMapOf()
@@ -206,12 +350,19 @@ object ReplayGainScanner {
                 // Remove any duplicate case variants before writing canonical keys
                 val toRemove = props.keys.filter {
                     it.equals(TAG_TRACK_GAIN, ignoreCase = true) ||
-                        it.equals(TAG_TRACK_PEAK, ignoreCase = true)
+                        it.equals(TAG_TRACK_PEAK, ignoreCase = true) ||
+                        (isOpus && it.equals(TAG_OPUS_TRACK_GAIN, ignoreCase = true))
                 }
                 toRemove.forEach { props.remove(it) }
 
                 props[TAG_TRACK_GAIN] = arrayOf(String.format(Locale.US, "%+.2f dB", gain.trackGain))
                 props[TAG_TRACK_PEAK] = arrayOf(String.format(Locale.US, "%.6f", gain.trackPeak))
+                if (isOpus) {
+                    // RFC 7845 Opus R128_TRACK_GAIN is Q7.8 fixed point relative to -23 LUFS
+                    // whereas ReplayGain 2.0 references -18 LUFS (offset = -5 dB).
+                    val r128Q78 = ((gain.trackGain - 5.0) * 256.0).roundToInt().coerceIn(-32768, 32767)
+                    props[TAG_OPUS_TRACK_GAIN] = arrayOf(r128Q78.toString())
+                }
 
                 val cleaned = props.filterValues { it.isNotEmpty() }
                     .mapValuesTo(hashMapOf()) { it.value }
@@ -259,21 +410,50 @@ object ReplayGainScanner {
             var idx = 0
             repeat(frames) {
                 for (ch in 0 until safeChannels) {
-                    val raw = samples[idx++].toDouble() / 32768.0
-                    val absVal = abs(raw)
-                    if (absVal > samplePeak) samplePeak = absVal
-
-                    val filtered = rlbFilters[ch].process(preFilters[ch].process(raw))
-                    val sq = filtered * filtered
-                    hopChannelEnergies[ch] += sq
-                    fallbackSumEnergy += sq * channelWeight(ch, safeChannels)
+                    processSample(ch, samples[idx++].toDouble() / 32768.0)
                 }
-                framesInHop++
-                totalFrames++
+                completeFrame()
+            }
+        }
 
-                if (framesInHop >= hopFrames) {
-                    flushHop()
+        fun processInterleavedFloat(samples: FloatArray, sampleCount: Int = samples.size) {
+            val frames = (sampleCount.coerceAtMost(samples.size)) / safeChannels
+            var idx = 0
+            repeat(frames) {
+                for (ch in 0 until safeChannels) {
+                    processSample(ch, samples[idx++].toDouble().coerceIn(-1.0, 1.0))
                 }
+                completeFrame()
+            }
+        }
+
+        fun processInterleavedDouble(samples: DoubleArray, sampleCount: Int = samples.size) {
+            val frames = (sampleCount.coerceAtMost(samples.size)) / safeChannels
+            var idx = 0
+            repeat(frames) {
+                for (ch in 0 until safeChannels) {
+                    processSample(ch, samples[idx++].coerceIn(-1.0, 1.0))
+                }
+                completeFrame()
+            }
+        }
+
+        private fun processSample(ch: Int, raw: Double) {
+            val absVal = abs(raw)
+            if (absVal > samplePeak) samplePeak = absVal
+
+            val filtered = rlbFilters[ch].process(preFilters[ch].process(raw))
+            val sq = filtered * filtered
+            hopChannelEnergies[ch] += sq
+            fallbackSumEnergy += sq * channelWeight(ch, safeChannels)
+        }
+
+        private fun completeFrame() {
+            framesInHop++
+            totalFrames++
+
+            if (framesInHop >= hopFrames) {
+                flushHop()
             }
         }
 

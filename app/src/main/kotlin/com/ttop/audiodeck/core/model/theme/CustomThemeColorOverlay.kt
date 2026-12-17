@@ -50,6 +50,12 @@ object CustomThemeColorOverlay {
 
     private val activeLoaders = WeakHashMap<Resources, ResourcesLoader>()
 
+    data class ThemeColors(
+        @param:ColorInt val surfaceColor: Int,
+        @param:ColorInt val primaryColor: Int,
+        @param:ColorInt val highlightColor: Int
+    )
+
     internal data class ColorOverrideEntry(
         @ColorRes val resId: Int,
         val entryName: String,
@@ -58,6 +64,29 @@ object CustomThemeColorOverlay {
         val packageId: Int get() = (resId ushr 24) and 0xFF
         val typeId: Int get() = (resId ushr 16) and 0xFF
         val entryId: Int get() = resId and 0xFFFF
+    }
+
+    /**
+     * Resolves the opaque Surface, Primary, and Highlight colors used by the Album Art app theme
+     * from a [PaletteColor].
+     */
+    fun resolveAlbumArtThemeColors(
+        palette: PaletteColor,
+        highlightResolver: (surfaceColor: Int, candidateColor: Int, primaryTextColor: Int, secondaryTextColor: Int) -> Int = ::resolveHighlightColor
+    ): ThemeColors {
+        val surface = (0xFF shl 24) or (palette.backgroundColor and 0xFFFFFF)
+        val primary = (0xFF shl 24) or (palette.primaryTextColor and 0xFFFFFF)
+        val highlight = highlightResolver(
+            surface,
+            palette.primaryColor,
+            primary,
+            palette.secondaryTextColor
+        )
+        return ThemeColors(
+            surfaceColor = surface,
+            primaryColor = primary,
+            highlightColor = (0xFF shl 24) or (highlight and 0xFFFFFF)
+        )
     }
 
     /**
@@ -85,28 +114,24 @@ object CustomThemeColorOverlay {
     fun applyTo(context: Context, palette: PaletteColor? = null): Boolean {
         if (Preferences.generalTheme == GeneralTheme.ALBUM_ART) {
             val activePalette = palette ?: Preferences.lastCachedPalette
-            val isDark = context.isNightMode
-            val fallbackSurface = if (isDark) ContextCompat.getColor(context, android.R.color.black) else ContextCompat.getColor(context, android.R.color.white)
-            val fallbackPrimary = if (isDark) ContextCompat.getColor(context, android.R.color.white) else ContextCompat.getColor(context, android.R.color.black)
-
-            val primary = activePalette?.primaryTextColor ?: fallbackPrimary
-            val surface = activePalette?.backgroundColor ?: fallbackSurface
-            val highlight = if (activePalette != null) {
-                resolveHighlightColor(
-                    surfaceColor = activePalette.backgroundColor,
-                    candidateColor = activePalette.primaryColor,
-                    primaryTextColor = activePalette.primaryTextColor,
-                    secondaryTextColor = activePalette.secondaryTextColor
-                )
+            val colors = if (activePalette != null) {
+                resolveAlbumArtThemeColors(activePalette)
             } else {
-                fallbackPrimary
+                val isDark = context.isNightMode
+                val fallbackSurface = if (isDark) ContextCompat.getColor(context, android.R.color.black) else ContextCompat.getColor(context, android.R.color.white)
+                val fallbackPrimary = if (isDark) ContextCompat.getColor(context, android.R.color.white) else ContextCompat.getColor(context, android.R.color.black)
+                ThemeColors(
+                    surfaceColor = fallbackSurface,
+                    primaryColor = fallbackPrimary,
+                    highlightColor = fallbackPrimary
+                )
             }
 
             return applyColors(
                 context = context,
-                primaryColor = primary,
-                surfaceColor = surface,
-                highlightColor = highlight
+                primaryColor = colors.primaryColor,
+                surfaceColor = colors.surfaceColor,
+                highlightColor = colors.highlightColor
             )
         }
         val primary = resolveStoredColor(context, Preferences.customColorPrimary)

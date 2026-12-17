@@ -587,10 +587,14 @@ private fun SettingsItemRow(
                 enabled = item.enabled,
                 colors = colors,
                 onClick = { callbacks.onActionClick(item.key) },
-                trailingContent = if (item.isLoading) {
-                    { SettingsLoadingIndicator(colors) }
-                } else {
-                    null
+                trailingContent = when {
+                    item.isLoading -> {
+                        { SettingsLoadingIndicator(colors) }
+                    }
+                    item.previewColors.isNotEmpty() -> {
+                        { SettingsColorSwatches(item.previewColors) }
+                    }
+                    else -> null
                 }
             )
         }

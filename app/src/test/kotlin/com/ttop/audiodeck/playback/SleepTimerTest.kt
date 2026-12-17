@@ -103,4 +103,35 @@ class SleepTimerTest {
         assertFalse(timer.isRunning.value)
         timer.release()
     }
+
+    @Test
+    fun `extend from PendingQuit resumes time countdown and fires again`() = runBlocking {
+        val timer = SleepTimer(clock = System::currentTimeMillis, dispatcher = Dispatchers.Default)
+        val alarmCount = AtomicInteger(0)
+        timer.addFinishListener { alarmCount.incrementAndGet() }
+
+        timer.set(
+            millisInFuture = 50L,
+            allowPendingQuit = true,
+            fadeOut = false,
+            fadeDuration = 0L,
+            shakeToExtend = true
+        )
+
+        delay(140.milliseconds)
+        assertEquals(1, alarmCount.get())
+        assertTrue(timer.isRunning.value)
+        assertEquals(SleepTimerWaitingFor.PendingQuit, timer.waitingFor.value)
+        assertNull(timer.activeMode)
+
+        assertTrue(timer.extend(extraMillis = 120L))
+        assertEquals(SleepTimerMode.Time, timer.activeMode)
+        assertTrue(timer.waitingFor.value is SleepTimerWaitingFor.Countdown)
+        assertTrue(timer.shakeToExtendActive.value)
+
+        delay(220.milliseconds)
+        assertEquals(2, alarmCount.get())
+        assertEquals(SleepTimerWaitingFor.PendingQuit, timer.waitingFor.value)
+        timer.release()
+    }
 }

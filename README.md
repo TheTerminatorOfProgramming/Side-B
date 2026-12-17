@@ -104,7 +104,7 @@
 ## Roadmap
 
 - [x] Multi-artist support (split & index properly)
-- [ ] Independent library scanner (no MediaStore dependency)
+- [x] Independent library scanner (no MediaStore dependency)
 - [ ] Improved genre handling
 - [ ] Last.fm integration (import/export playback data)
 - [ ] Enhanced artist pages (separate albums and singles visually)

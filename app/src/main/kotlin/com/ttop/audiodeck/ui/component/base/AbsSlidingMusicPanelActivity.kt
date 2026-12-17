@@ -17,12 +17,10 @@
 
 package com.ttop.audiodeck.ui.component.base
 
-import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -115,7 +113,6 @@ import com.ttop.audiodeck.util.SHOW_SIDE_QUEUE
 import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
 import com.ttop.audiodeck.util.SIDE_QUEUE_POSITION
 import com.ttop.audiodeck.util.UNIFIED_NPS
-import com.ttop.audiodeck.util.USE_FOLDER_ART
 import kotlinx.coroutines.flow.combine
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.math.roundToInt
@@ -990,15 +987,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         } else {
                             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                         }
-                    }
-                }
-            }
-
-            USE_FOLDER_ART -> {
-                if (preferences.getBoolean(key, false)) {
-                    if (checkSelfPermission(READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                        findNavController(R.id.fragment_container)
-                            .navigate(R.id.nav_read_images_permission)
                     }
                 }
             }

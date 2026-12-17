@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.padding
@@ -58,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
@@ -76,8 +80,6 @@ import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.isActive
 import org.koin.compose.viewmodel.koinActivityViewModel
 import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.ui.platform.LocalResources
-import com.ttop.audiodeck.extensions.isTablet
 
 sealed class LyricsUiState(open val id: Long) {
     data class Loading(override val id: Long) : LyricsUiState(id)
@@ -151,7 +153,9 @@ fun CoverLyricsScreen(
     modifier: Modifier = Modifier,
     lyricsViewModel: LyricsViewModel,
     playerViewModel: PlayerViewModel = koinActivityViewModel(),
+    nowPlayingScreen: NowPlayingScreen = Preferences.nowPlayingScreen,
     isLimitedExperience: Boolean = false,
+    bottomOverlayPadding: Dp = 0.dp,
     onEditorClick: () -> Unit,
     onTagClick: () -> Unit,
     onToggleLyrics: (() -> Unit)? = null,
@@ -175,7 +179,7 @@ fun CoverLyricsScreen(
     val alwaysShowLyrics by lyricsViewModel.alwaysShowLyrics.collectAsStateWithLifecycle()
     val lyricsOverAlbumArt by lyricsViewModel.lyricsOverAlbumArt.collectAsStateWithLifecycle()
 
-    val nps = Preferences.nowPlayingScreen
+    val nps = nowPlayingScreen
     val overlayCardMode = lyricsOverAlbumArt && !nps.isFullBleedArtwork
     val overlayFullBleedMode = lyricsOverAlbumArt && nps.isFullBleedArtwork
 
@@ -222,43 +226,46 @@ fun CoverLyricsScreen(
                 overlayFullBleedMode -> Modifier
                     .fillMaxSize()
                     .background(overlayScrim)
-                !nps.isFullBleedArtwork -> Modifier.size(squareSize)
                 else -> Modifier.fillMaxSize()
             }
 
+            val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val areaTopPadding = if (nps.isFullBleedArtwork) statusBarTop else 0.dp
+            val areaBottomPadding = if (nps == NowPlayingScreen.Card) bottomOverlayPadding else 0.dp
+
             Box(modifier = contentModifier) {
-                val paddingTop = if (overlayCardMode) 48.dp else 96.dp
-                val paddingBottom = when {
-                    overlayCardMode -> 84.dp
-                    nps == NowPlayingScreen.Card -> if (LocalResources.current.isTablet) 420.dp else 410.dp
-                    else -> 145.dp
-                }
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = areaTopPadding, bottom = areaBottomPadding)
+                ) {
+                val visibleHeight = maxHeight
+                val syncedVerticalPadding = (visibleHeight / 2).coerceAtLeast(48.dp)
+                val syncedContentPadding = PaddingValues(
+                    top = syncedVerticalPadding,
+                    bottom = syncedVerticalPadding.coerceAtLeast(72.dp),
+                    start = 16.dp,
+                    end = 16.dp
+                )
+                val plainContentPadding = PaddingValues(
+                    top = if (overlayCardMode) 20.dp else 24.dp,
+                    bottom = 72.dp,
+                    start = 16.dp,
+                    end = 16.dp
+                )
 
-                val buttonHorizontalPadding = if (overlayCardMode) 14.dp else 25.dp
-                val buttonPosition = when {
-                    overlayCardMode -> 14.dp
-                    nps == NowPlayingScreen.Card -> if (LocalResources.current.isTablet) 310.dp else 300.dp
-                    else -> 25.dp
-                }
+                val buttonHorizontalPadding = if (overlayCardMode) 12.dp else 16.dp
+                val buttonPosition = 8.dp
+                val delayControlsPosition = 6.dp
 
-                val delayControlsPosition = when {
-                    overlayCardMode -> 11.dp
-                    nps == NowPlayingScreen.Card -> if (LocalResources.current.isTablet) 307.dp else 297.dp
-                    else -> 22.dp
-                }
-
-                val fadingTop = if (overlayCardMode) 40.dp else 72.dp
-                val fadingBottom = when {
-                    overlayCardMode -> 56.dp
-                    nps == NowPlayingScreen.Card -> if (LocalResources.current.isTablet) 64.dp else 0.dp
-                    else -> 64.dp
-                }
+                val fadingTop = if (overlayCardMode) 36.dp else 56.dp
+                val fadingBottom = if (overlayCardMode) 48.dp else 64.dp
 
                 LyricsSurface(
                     uiState = uiState,
                     playerViewModel = playerViewModel,
                     settings = lyricsViewSettings,
-                    contentPadding = PaddingValues(top = paddingTop, bottom = paddingBottom, start = 16.dp, end = 16.dp),
+                    contentPadding = if (uiState is LyricsUiState.Synced) syncedContentPadding else plainContentPadding,
                     contentColor = lyricsColor,
                     fadingEdges = FadingEdges(top = fadingTop, bottom = fadingBottom),
                     textAlign = TextAlign.Center,
@@ -485,6 +492,7 @@ fun CoverLyricsScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }

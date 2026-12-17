@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.App
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.extensions.EXTRA_IS_ONBOARD_RERUN
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
 import com.ttop.audiodeck.extensions.getRequiredOnboardPermissions
@@ -29,6 +30,7 @@ class OnboardActivity : AbsBaseActivity() {
 
     private val equalizerManager: EqualizerManager by inject()
     private val equalizerViewModel: EqualizerViewModel by inject()
+    private val customLibraryScanner: CustomLibraryScanner by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,9 +39,10 @@ class OnboardActivity : AbsBaseActivity() {
         val isOnboardRerun =
             intent.getBooleanExtra(EXTRA_IS_ONBOARD_RERUN, false) || Preferences.onboardShown
         val isFirstLaunch = !isOnboardRerun && !isPermissionRequest
-        val hasAllRequiredPermissions = getRequiredOnboardPermissions().all { permission ->
-            ActivityCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
-        }
+        val hasAllRequiredPermissions = customLibraryScanner.hasAccessibleFolders() &&
+            getRequiredOnboardPermissions().all { permission ->
+                ActivityCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+            }
         val availableSteps = resolveOnboardSteps(
             isPermissionRequest = isPermissionRequest,
             isRerun = isOnboardRerun,

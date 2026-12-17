@@ -14,6 +14,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
@@ -45,23 +46,13 @@ import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 val LocalUiEffect = staticCompositionLocalOf { UiEffect.None }
 
 private val lightScheme = lightColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
-    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
+    primary = Color.Black,
+    surface = Color.White,
 )
 
 private val darkScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.white)),
-    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.black)),
-)
-
-private val md3DarkScheme = darkColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent1_200)),
-    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_800)),
-)
-
-private val md3LightScheme = lightColorScheme(
-    primary = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent1_600)),
-    surface = Color(ContextCompat.getColor(App.appContext, android.R.color.system_accent2_50)),
+    primary = Color.White,
+    surface = Color.Black,
 )
 
 /**
@@ -170,6 +161,19 @@ fun AudioDeckTheme(
     }
 
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val md3DarkScheme = remember(context, configuration) {
+        darkColorScheme(
+            primary = Color(ContextCompat.getColor(context, android.R.color.system_accent1_200)),
+            surface = Color(ContextCompat.getColor(context, android.R.color.system_accent2_800)),
+        )
+    }
+    val md3LightScheme = remember(context, configuration) {
+        lightColorScheme(
+            primary = Color(ContextCompat.getColor(context, android.R.color.system_accent1_600)),
+            surface = Color(ContextCompat.getColor(context, android.R.color.system_accent2_50)),
+        )
+    }
     val activity = remember(context) { context.findFragmentActivity() }
     val playerViewModel: PlayerViewModel? = remember(activity) {
         activity?.let { fragmentActivity ->
@@ -185,20 +189,13 @@ fun AudioDeckTheme(
     val darkFallback = isSystemInDarkTheme()
     val albumArtColorScheme = remember(albumArtPalette, darkFallback) {
         if (albumArtPalette != null) {
-            val surfaceInt = albumArtPalette.backgroundColor
-            val primaryInt = albumArtPalette.primaryTextColor
-            val highlightInt = resolveHighlightColor(
-                surfaceColor = albumArtPalette.backgroundColor,
-                candidateColor = albumArtPalette.primaryColor,
-                primaryTextColor = albumArtPalette.primaryTextColor,
-                secondaryTextColor = albumArtPalette.secondaryTextColor
-            )
+            val colors = CustomThemeColorOverlay.resolveAlbumArtThemeColors(albumArtPalette)
 
             ThemedColorSchemeFactory.build(
-                surface = Color(surfaceInt),
-                primary = Color(primaryInt),
-                highlight = Color(highlightInt),
-                isLightSurface = surfaceInt.isColorLight
+                surface = Color(colors.surfaceColor),
+                primary = Color(colors.primaryColor),
+                highlight = Color(colors.highlightColor),
+                isLightSurface = colors.surfaceColor.isColorLight
             )
         } else {
             if (darkFallback) darkScheme else lightScheme

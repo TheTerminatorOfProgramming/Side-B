@@ -55,5 +55,7 @@ class SongEntity(
     @ColumnInfo(name = "album_artist")
     val albumArtist: String?,
     @ColumnInfo(name = "genre_name")
-    val genreName: String?
+    val genreName: String?,
+    @ColumnInfo(name = "content_uri")
+    val contentUri: String? = null
 ) : Parcelable

@@ -485,6 +485,9 @@ object Preferences : KoinComponent {
     val playOnBluetoothConnect: Boolean
         get() = preferences.getBoolean(PLAY_ON_BLUETOOTH_CONNECT, false)
 
+    val pauseOnZeroVolume: Boolean
+        get() = preferences.getBoolean(PAUSE_ON_ZERO_VOLUME, true)
+
     val preferredBluetoothDevice: String
         get() = preferences.getString(PREFERRED_BLUETOOTH_DEVICE, "").orEmpty()
 
@@ -615,10 +618,6 @@ object Preferences : KoinComponent {
     var hideSearchBar: Boolean
         get() = preferences.getBoolean(HIDE_SEARCH_BAR, false)
         set(value) = preferences.edit { putBoolean(HIDE_SEARCH_BAR, value) }
-
-    var highlightSelectedItem: Boolean
-        get() = preferences.getBoolean(HIGHLIGHT_SELECTED_ITEM, true)
-        set(value) = preferences.edit { putBoolean(HIGHLIGHT_SELECTED_ITEM, value) }
 
     var miniPlayerAlbumColors: Boolean
         get() = !isLimitedExperience && preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
@@ -768,6 +767,9 @@ object Preferences : KoinComponent {
     var customColorSurface: Int
         get() = preferences.getInt(CUSTOM_SURFACE, "#FFD700".toColorInt())
         set(value) = preferences.edit { putInt(CUSTOM_SURFACE, value) }
+
+    val isMp3IndexSeeking: Boolean
+        get() = preferences.getBoolean(MP3_INDEX_SEEKING, false)
 
     var customColorHighlight: Int
         get() = preferences.getInt(CUSTOM_HIGHLIGHT, "#01796F".toColorInt())
@@ -922,6 +924,7 @@ const val USE_GLOBAL_LYRICS_DELAY = "use_global_lyrics_delay"
 const val ENABLE_CROSSFADE = "enable_crossfade"
 const val CROSSFADE_DURATION = "crossfade_duration"
 const val ENABLE_PAUSE_FADE = "enable_pause_fade"
+const val PAUSE_ON_ZERO_VOLUME = "pause_on_zero_volume"
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"
@@ -958,7 +961,6 @@ const val ARTIST_SEPARATORS = "artist_separators"
 const val ARTIST_SPLIT_WHITELIST = "artist_split_whitelist"
 const val RECENT_SEARCHES = "recent_searches"
 const val COMPACT_SEARCH_LAYOUT = "compact_search_layout"
-const val HIGHLIGHT_SELECTED_ITEM = "highlight_selected_item"
 const val STARTUP_PAGE = "startup_page"
 const val EXPERIENCE_MODE = "experience_mode"
 private const val MAX_RECENT_SEARCHES = 10

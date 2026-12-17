@@ -23,6 +23,7 @@ import androidx.lifecycle.LiveData
 import androidx.media3.common.MediaItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.data.SearchFilter
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.PlayCountEntity
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
@@ -45,7 +46,6 @@ import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzSearchResponse
 import kotlinx.coroutines.flow.Flow
-import java.io.File
 
 const val MAX_ITEMS_PER_CHUNK = 900
 
@@ -171,7 +171,8 @@ class RealRepository(
     private val specialRepository: SpecialRepository,
     private val playlistRepository: PlaylistRepository,
     private val searchRepository: SearchRepository,
-    private val networkRepository: NetworkRepository
+    private val networkRepository: NetworkRepository,
+    private val libraryScanner: CustomLibraryScanner
 ) : Repository {
 
     override suspend fun allSongs(): List<Song> = songRepository.songs()
@@ -280,8 +281,8 @@ class RealRepository(
 
         val isCreated: Boolean
         val playlistId = if (existingPlaylistId != null) {
-            val existing = try { devicePlaylist(existingPlaylistId) } catch (_: Exception) { null }
-            if (existing != null && existing != Playlist.EmptyPlaylist) {
+            val existing = try { playlistWithSongs(existingPlaylistId) } catch (_: Exception) { null }
+            if (existing != null && existing != PlaylistWithSongs.Empty) {
                 val oldSongs = playlistSongs(existingPlaylistId)
                 if (oldSongs.isNotEmpty()) {
                     deleteSongsInPlaylist(oldSongs)
@@ -331,13 +332,27 @@ class RealRepository(
         playlistRepository.updatePlaylistsContainingIds(songIds)
 
     override suspend fun deleteMissingContent() {
-        // Clean up playlists
+        // Never prune playlists while scanning or when the indexed library is empty
+        if (!libraryScanner.isSafeToPrune()) return
+
+        // Clean up playlists against the custom indexed library using batched queries
         val playlists = playlistRepository.playlistsWithSongs()
+        val allSongs = playlists.flatMap { it.songs }
+        if (allSongs.isEmpty()) return
+
+        val (presentIds, presentUris) = libraryScanner.findPresentSongKeys(
+            songIds = allSongs.map { it.id },
+            contentUris = allSongs.mapNotNull { it.contentUri?.takeIf(String::isNotBlank) }
+        )
+
         playlists.forEach { playlistWithSongs ->
-            val missingSongs = playlistWithSongs.songs.filterNot {
-                File(it.data).exists()
+            val missingSongs = playlistWithSongs.songs.filterNot { song ->
+                val uri = song.contentUri
+                song.id in presentIds || (!uri.isNullOrBlank() && uri in presentUris)
             }
-            playlistRepository.deleteSongsFromPlaylist(missingSongs)
+            if (missingSongs.isNotEmpty()) {
+                playlistRepository.deleteSongsFromPlaylist(missingSongs)
+            }
         }
     }
 

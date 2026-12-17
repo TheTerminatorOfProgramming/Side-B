@@ -155,6 +155,7 @@ fun EqualizerScreen(
 
     LaunchedEffect(replayGainScanState.pendingWriteUris) {
         val uris = replayGainScanState.pendingWriteUris
+            .filter { it.authority == android.provider.MediaStore.AUTHORITY }
         if (uris.isNotEmpty()) {
             runCatching {
                 val pendingIntent = android.provider.MediaStore.createWriteRequest(context.contentResolver, uris)

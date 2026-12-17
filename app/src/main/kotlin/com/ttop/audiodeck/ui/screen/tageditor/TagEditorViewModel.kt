@@ -46,6 +46,7 @@ class TagEditorViewModel(
     val artworkResult: LiveData<Picture?> = _artworkResult
 
     val uris get() = target.contents.map { it.uri }
+    val contents get() = target.contents
 
     fun setPictureBitmap(pictureBitmap: Bitmap?) {
         metadataWriter.picture(pictureBitmap)

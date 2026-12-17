@@ -27,6 +27,7 @@ import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.MediaStoreWriter
 import com.ttop.audiodeck.data.local.backup.BackupManager
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.repository.*
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.remote.deezer.DeezerService
@@ -121,7 +122,10 @@ private val mainModule = module {
         MediaStoreWriter(contentResolver = get())
     }
     single {
-        CustomArtistImageManager(context = androidContext())
+        CustomArtistImageManager(
+            context = androidContext(),
+            libraryScanner = get()
+        )
     }
     single {
         CustomPlaylistImageManager(context = androidContext())
@@ -131,6 +135,13 @@ private val mainModule = module {
     }
     single {
         MediaEventBus()
+    }
+    single {
+        CustomLibraryScanner(
+            context = androidContext(),
+            libraryDao = get(),
+            mediaEventBus = get()
+        )
     }
     factory {
         BackupManager(
@@ -151,9 +162,14 @@ private val roomModule = module {
                 AudioDeckDatabase.MIGRATION_2_3,
                 AudioDeckDatabase.MIGRATION_3_4,
                 AudioDeckDatabase.MIGRATION_4_5,
-                AudioDeckDatabase.MIGRATION_5_6
+                AudioDeckDatabase.MIGRATION_5_6,
+                AudioDeckDatabase.MIGRATION_6_7
             )
             .build()
+    }
+
+    factory {
+        get<AudioDeckDatabase>().libraryDao()
     }
 
     factory {
@@ -196,12 +212,17 @@ private val dataModule = module {
             specialRepository = get(),
             playlistRepository = get(),
             searchRepository = get(),
-            networkRepository = get()
+            networkRepository = get(),
+            libraryScanner = get()
         )
     } bind Repository::class
 
     single {
-        RealSongRepository(context = get(), inclExclDao = get())
+        RealSongRepository(
+            context = androidContext(),
+            libraryDao = get(),
+            libraryScanner = get()
+        )
     } bind SongRepository::class
 
     single {
@@ -221,7 +242,7 @@ private val dataModule = module {
     } bind PlaylistRepository::class
 
     single {
-        RealGenreRepository(contentResolver = get(), songRepository = get())
+        RealGenreRepository(songRepository = get())
     } bind GenreRepository::class
 
     single {
@@ -243,12 +264,16 @@ private val dataModule = module {
             artistRepository = get(),
             historyDao = get(),
             playCountDao = get(),
-            database = get()
+            database = get(),
+            libraryScanner = get()
         )
     } bind SmartRepository::class
 
     single {
-        RealSpecialRepository(songRepository = get())
+        RealSpecialRepository(
+            songRepository = get(),
+            libraryScanner = get()
+        )
     } bind SpecialRepository::class
 
     single {
@@ -256,7 +281,8 @@ private val dataModule = module {
             context = androidContext(),
             preferences = get(),
             lyricsDownloadService = get(),
-            lyricsDao = get()
+            lyricsDao = get(),
+            libraryDao = get()
         )
     } bind LyricsRepository::class
 
@@ -296,7 +322,11 @@ private val dataModule = module {
 
 private val viewModule = module {
     viewModel {
-        LibraryViewModel(repository = get(), customPlaylistImageManager = get())
+        LibraryViewModel(
+            repository = get(),
+            customPlaylistImageManager = get(),
+            customLibraryScanner = get()
+        )
     }
 
     viewModel {

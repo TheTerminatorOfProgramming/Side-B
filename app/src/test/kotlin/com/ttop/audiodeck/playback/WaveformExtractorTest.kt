@@ -45,4 +45,17 @@ class WaveformExtractorTest {
         assertEquals(2, downsampled.size)
         assertTrue(downsampled.all { it in 0.05f..1.0f })
     }
+
+    @Test
+    fun `interpolateMissingPeaks heals isolated zero dips while preserving genuine silent runs`() {
+        val input = floatArrayOf(0.5f, 0f, 0.9f, 0f, 0f, 0.4f)
+        val healed = WaveformExtractor.interpolateMissingPeaks(input)
+
+        assertEquals(0.5f, healed[0], 0.001f)
+        assertEquals(0.7f, healed[1], 0.001f)
+        assertEquals(0.9f, healed[2], 0.001f)
+        assertEquals(0f, healed[3], 0.001f)
+        assertEquals(0f, healed[4], 0.001f)
+        assertEquals(0.4f, healed[5], 0.001f)
+    }
 }

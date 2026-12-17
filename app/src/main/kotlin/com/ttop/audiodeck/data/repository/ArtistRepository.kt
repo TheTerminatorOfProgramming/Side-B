@@ -17,11 +17,8 @@
 
 package com.ttop.audiodeck.data.repository
 
-import android.provider.MediaStore
-import android.provider.MediaStore.Audio.AudioColumns
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.ArtistSortMode
-import com.ttop.audiodeck.data.local.MediaQueryDispatcher
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
@@ -52,9 +49,7 @@ class RealArtistRepository(
         get() = Preferences.splitMultiArtists
 
     override fun artists(): List<Artist> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-        )
+        val songs = songRepository.songs()
         val artists = if (splitMultiArtists) {
             splitSongsIntoArtists(songs, isAlbumArtist = false)
         } else {
@@ -69,17 +64,10 @@ class RealArtistRepository(
         }
 
         if (splitMultiArtists) {
-            // If this is a synthetic multi-artist ID, locate it from split artists directly.
             if (isSyntheticArtistId(artistId)) {
                 return artists().firstOrNull { it.id == artistId } ?: Artist.empty
             }
-            val directSongs = songRepository.songs(
-                songRepository.makeSongCursor(
-                    AudioColumns.ARTIST_ID + "=?",
-                    arrayOf(artistId.toString()),
-                    DEFAULT_SORT_ORDER
-                )
-            )
+            val directSongs = songRepository.songsByArtistId(artistId)
             val firstSong = directSongs.firstOrNull()
             if (firstSong != null) {
                 val names = firstSong.artistName.splitArtistNames(enabled = true)
@@ -98,13 +86,7 @@ class RealArtistRepository(
             )
         }
 
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(
-                AudioColumns.ARTIST_ID + "=?",
-                arrayOf(artistId.toString()),
-                DEFAULT_SORT_ORDER
-            )
-        )
+        val songs = songRepository.songsByArtistId(artistId)
         return Artist(
             id = artistId,
             albums = albumRepository.splitIntoAlbums(
@@ -122,27 +104,9 @@ class RealArtistRepository(
             return variousArtists(isAlbumArtist = false)
         }
 
-        val candidateSongs = songRepository.songs(
-            songRepository.makeSongCursor(
-                "${AudioColumns.ARTIST} LIKE ?",
-                arrayOf("%$target%"),
-                DEFAULT_SORT_ORDER
-            )
-        )
-        val matchedSongs = candidateSongs.filter { song ->
+        val finalSongs = songRepository.songs().filter { song ->
             song.artistName.splitArtistNames(enabled = splitMultiArtists)
                 .any { it.equals(target, ignoreCase = true) }
-        }
-        val finalSongs = if (matchedSongs.isNotEmpty() || !splitMultiArtists) {
-            matchedSongs
-        } else {
-            // Fallback in case extra whitespace prevented SQL LIKE match
-            songRepository.songs(
-                songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-            ).filter { song ->
-                song.artistName.splitArtistNames(enabled = true)
-                    .any { it.equals(target, ignoreCase = true) }
-            }
         }
         if (finalSongs.isEmpty()) return Artist.empty
 
@@ -161,9 +125,9 @@ class RealArtistRepository(
     }
 
     override fun artists(query: String): List<Artist> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(AudioColumns.ARTIST + " LIKE ?", arrayOf("%$query%"), DEFAULT_SORT_ORDER)
-        )
+        val songs = songRepository.songs().filter {
+            it.artistName.contains(query, ignoreCase = true)
+        }
         val artists = if (splitMultiArtists) {
             splitSongsIntoArtists(songs, isAlbumArtist = false)
                 .filter { it.name.contains(query, ignoreCase = true) }
@@ -174,9 +138,7 @@ class RealArtistRepository(
     }
 
     override fun albumArtists(): List<Artist> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, "lower(${AudioColumns.ALBUM_ARTIST})")
-        )
+        val songs = songRepository.songs()
         val albumArtists = if (splitMultiArtists) {
             splitSongsIntoArtists(songs, isAlbumArtist = true)
         } else {
@@ -193,14 +155,7 @@ class RealArtistRepository(
         }
 
         if (splitMultiArtists) {
-            val candidateSongs = songRepository.songs(
-                songRepository.makeSongCursor(
-                    "${AudioColumns.ALBUM_ARTIST} LIKE ?",
-                    arrayOf("%$target%"),
-                    DEFAULT_SORT_ORDER
-                )
-            )
-            val matchedSongs = candidateSongs.filter { song ->
+            val matchedSongs = songRepository.songs().filter { song ->
                 song.albumArtistName.splitArtistNames(enabled = true)
                     .any { it.equals(target, ignoreCase = true) }
             }
@@ -219,13 +174,9 @@ class RealArtistRepository(
             )
         }
 
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(
-                "lower(${AudioColumns.ALBUM_ARTIST})=?",
-                arrayOf(target.lowercase()),
-                DEFAULT_SORT_ORDER
-            )
-        )
+        val songs = songRepository.songs().filter {
+            it.albumArtistName?.trim()?.collapseSpaces().equals(target, ignoreCase = true)
+        }
         return Artist(
             artistName = target,
             albums = albumRepository.splitIntoAlbums(
@@ -237,13 +188,9 @@ class RealArtistRepository(
     }
 
     override fun albumArtists(query: String): List<Artist> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(
-                "${AudioColumns.ALBUM_ARTIST} LIKE ?",
-                arrayOf("%$query%"),
-                DEFAULT_SORT_ORDER
-            )
-        )
+        val songs = songRepository.songs().filter {
+            it.albumArtistName?.contains(query, ignoreCase = true) == true
+        }
         val artists = if (splitMultiArtists) {
             splitSongsIntoArtists(songs, isAlbumArtist = true)
                 .filter { it.name.contains(query, ignoreCase = true) }
@@ -254,24 +201,16 @@ class RealArtistRepository(
     }
 
     override fun similarAlbumArtists(artist: Artist): List<Artist> {
-        val genreNames = artist.songs.mapNotNull { it.genreName }.distinct()
+        val genreNames = artist.songs.mapNotNull { it.genreName?.lowercase() }.toSet()
         if (genreNames.isEmpty()) {
             return arrayListOf()
         }
-        val selectionBuilder = StringBuilder("${AudioColumns.GENRE} IN(?")
-        for (i in 1 until genreNames.size) {
-            selectionBuilder.append(",?")
-        }
-        selectionBuilder.append(")")
-        val songs = songRepository.makeSongCursor(
-            MediaQueryDispatcher()
-                .setProjection(RealSongRepository.getBaseProjection())
-                .setSelection(selectionBuilder.toString())
-                .setSelectionArguments(genreNames.toTypedArray())
-                .addSelection("(${AudioColumns.ALBUM_ARTIST} NOT NULL AND ${AudioColumns.ALBUM_ARTIST} != ?)")
-                .addArguments(artist.name)
-        ).let {
-            songRepository.songs(it)
+        val songs = songRepository.songs().filter { song ->
+            val songGenre = song.genreName?.lowercase()
+            songGenre != null &&
+                songGenre in genreNames &&
+                !song.albumArtistName.isNullOrBlank() &&
+                !song.albumArtistName.equals(artist.name, ignoreCase = true)
         }
         return splitIntoAlbumArtists(albumRepository.splitIntoAlbums(songs, sorted = false))
             .filterNot { it.name.equals(artist.name, ignoreCase = true) }
@@ -279,9 +218,7 @@ class RealArtistRepository(
     }
 
     private fun variousArtists(isAlbumArtist: Boolean): Artist {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-        )
+        val songs = songRepository.songs()
         val albums = with(AlbumSortMode.ArtistAlbums) {
             albumRepository.splitIntoAlbums(songs)
                 .filter { Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(it.albumArtistName, ignoreCase = true) }
@@ -308,7 +245,6 @@ class RealArtistRepository(
             for (name in names) {
                 val key = name.lowercase()
                 grouped.getOrPut(key) { ArrayList() }.add(song)
-                // Prefer exact solo capitalization when available
                 val existing = canonicalNames[key]
                 if (existing == null || (names.size == 1 && rawName.trim().equals(name, ignoreCase = true))) {
                     canonicalNames[key] = name
@@ -414,11 +350,8 @@ class RealArtistRepository(
         private const val MAX_SIMILAR_ARTISTS = 10
         private const val SYNTHETIC_ID_FLAG = 0x4000_0000_0000_0000L
 
-        const val DEFAULT_SORT_ORDER =
-            MediaStore.Audio.Artists.ARTIST + ", " + MediaStore.Audio.Albums.ALBUM + ", " + MediaStore.Audio.Media.DEFAULT_SORT_ORDER
-
         internal fun syntheticArtistId(artistName: String): Long {
-            var hash = -0x340d631b7bdddcdbL // FNV-1a 64-bit offset basis
+            var hash = -0x340d631b7bdddcdbL
             for (ch in artistName.lowercase()) {
                 hash = hash xor ch.code.toLong()
                 hash *= 0x100000001b3L

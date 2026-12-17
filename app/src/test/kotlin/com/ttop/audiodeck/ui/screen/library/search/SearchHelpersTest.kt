@@ -6,7 +6,9 @@ import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.data.model.search.SearchQuery
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -209,5 +211,37 @@ class SearchHelpersTest {
         assertNull(searchDetailKeyFor(SearchListEntry.SectionHeader("Songs")))
         assertNull(searchDetailKeyFor(SearchListEntry.RecentHeader))
         assertNull(searchDetailKeyFor(SearchListEntry.RecentEntry("Daft")))
+    }
+
+    @Test
+    fun `shouldKeepSelectedSearchDetail clears detail when query, mode, or results no longer include it`() {
+        val albumItem = album(10L)
+        val artistItem = artist(20L, "Daft Punk")
+        val playlistItem = PlaylistWithSongs(PlaylistEntity(playListId = 7L, playlistName = "Mix"), emptyList())
+        val genreItem = Genre(id = 9L, name = "Electronic", songCount = 5)
+        val results = listOf("Albums", albumItem, "Artists", artistItem, "Playlists", playlistItem, "Genres", genreItem)
+
+        // Present in results and compatible mode -> keep detail pane open
+        assertTrue(shouldKeepSelectedSearchDetail("album_10", "Daft", null, results))
+        assertTrue(shouldKeepSelectedSearchDetail("album_10", "Daft", SearchQuery.FilterMode.Albums, results))
+        assertTrue(shouldKeepSelectedSearchDetail("artist_20_Daft Punk", "Daft", SearchQuery.FilterMode.Artists, results))
+        assertTrue(shouldKeepSelectedSearchDetail("playlist_7", "Mix", SearchQuery.FilterMode.Playlists, results))
+        assertTrue(shouldKeepSelectedSearchDetail("genre_9_Electronic", "Elec", SearchQuery.FilterMode.Genres, results))
+
+        // Blank query -> revert right pane to empty prompt
+        assertFalse(shouldKeepSelectedSearchDetail("album_10", "", null, results))
+        assertFalse(shouldKeepSelectedSearchDetail("album_10", "   ", SearchQuery.FilterMode.Albums, results))
+
+        // Incompatible filter mode -> revert right pane immediately
+        assertFalse(shouldKeepSelectedSearchDetail("album_10", "Daft", SearchQuery.FilterMode.Songs, results))
+        assertFalse(shouldKeepSelectedSearchDetail("album_10", "Daft", SearchQuery.FilterMode.Artists, results))
+        assertFalse(shouldKeepSelectedSearchDetail("artist_20_Daft Punk", "Daft", SearchQuery.FilterMode.Albums, results))
+        assertFalse(shouldKeepSelectedSearchDetail("playlist_7", "Mix", SearchQuery.FilterMode.Genres, results))
+        assertFalse(shouldKeepSelectedSearchDetail("genre_9_Electronic", "Elec", SearchQuery.FilterMode.Playlists, results))
+
+        // Item no longer present in search results -> revert right pane
+        assertFalse(shouldKeepSelectedSearchDetail("album_10", "Beatles", null, listOf(artistItem)))
+        assertFalse(shouldKeepSelectedSearchDetail("album_99", "Daft", SearchQuery.FilterMode.Albums, results))
+        assertFalse(shouldKeepSelectedSearchDetail(null, "Daft", null, results))
     }
 }

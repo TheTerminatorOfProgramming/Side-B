@@ -154,7 +154,6 @@ class GenresListFragment : AbsLibraryTabFragment() {
                                 isTablet = isTablet,
                                 isChecked = false,
                                 isMasterSelected = isMasterSelected,
-                                highlightSelectedItem = highlightSelectedItemState,
                                 showMenuButton = false,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,

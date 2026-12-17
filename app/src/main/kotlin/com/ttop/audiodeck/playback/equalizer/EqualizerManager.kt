@@ -79,6 +79,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
@@ -104,7 +105,9 @@ class EqualizerManager(
 ) {
 
     private val eqScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val sessionLock = Any()
     private var eqEngine: EQEngine? = null
+    @Volatile
     private var pendingDevice: AudioDevice? = null
 
     private val _bandCapabilities = MutableStateFlow(EqBandCapabilities.Empty)
@@ -151,6 +154,7 @@ class EqualizerManager(
         combine(soundSettings, _liveSoundPreview) { persisted, live -> live ?: persisted }
             .stateIn(eqScope, SharingStarted.Eagerly, SoundSettings.Unspecified)
 
+    @Volatile
     var eqSession = EqSession(SessionType.Internal, NO_SESSION_ID, false)
         private set
 
@@ -160,60 +164,76 @@ class EqualizerManager(
             .debounce(100.milliseconds)
             .onEach { newState ->
                 val isDisabled = newState.isDisabledByReason
-                if (eqEngine == null && eqSession.id != NO_SESSION_ID && !isDisabled) {
-                    eqEngine = createEngine(
-                        mode = newState.engineMode,
-                        sessionId = eqSession.id,
-                        bandCount = newState.preferredBandCount
-                    )
-                    if (pendingDevice != null) {
-                        setCurrentDevice(pendingDevice!!)
+                var deviceToApply: AudioDevice? = null
+                synchronized(sessionLock) {
+                    if (eqEngine == null && eqSession.id != NO_SESSION_ID && !isDisabled) {
+                        eqEngine = createEngine(
+                            mode = newState.engineMode,
+                            sessionId = eqSession.id,
+                            bandCount = newState.preferredBandCount
+                        )
+                        deviceToApply = pendingDevice
+                    }
+                    if (!isDisabled) {
+                        if (newState.isUsable) {
+                            setSessionLocked(eqSession.copy(type = SessionType.Internal), newState)
+                        } else {
+                            setSessionLocked(eqSession.copy(type = SessionType.External), newState)
+                        }
+                    } else {
+                        setSessionLocked(
+                            eqSession.copy(
+                                active = false,
+                                type = if (newState.enabled) SessionType.Internal else SessionType.External
+                            ),
+                            newState
+                        )
                     }
                 }
-                if (!isDisabled) {
-                    if (newState.isUsable) {
-                        setSession(eqSession.copy(type = SessionType.Internal), newState)
-                    } else {
-                        setSession(eqSession.copy(type = SessionType.External), newState)
-                    }
-                } else {
-                    setSessionIsActive(false, newState)
+                if (deviceToApply != null) {
+                    setCurrentDevice(deviceToApply)
                 }
             }
             .launchIn(eqScope)
 
-        liveSoundSettings.map { it.balance }
-            .onEach { balanceState ->
+        combine(
+            liveSoundSettings.map { it.balance },
+            audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+        ) { balanceState, bitPerfectActive ->
+            if (bitPerfectActive) {
+                balanceProcessor.setBalance(1f, 1f)
+            } else {
                 balanceProcessor.setBalance(balanceState.left, balanceState.right)
             }
+        }
             .flowOn(Dispatchers.Main)
             .launchIn(eqScope)
 
-        soundSettings.map { it.replayGain }
-            .filterNot { it == ReplayGainState.Unspecified }
-            .onEach { state ->
-                val activeMode = if (!state.mode.isOn) ReplayGainMode.Track else state.mode
-                if (activeMode.isOn) {
-                    replayGainProcessor.mode = activeMode
-                    replayGainProcessor.preAmpGain = state.preamp
-                    replayGainProcessor.preAmpGainWithoutTag = if (state.preampWithoutGain == 0f) -3f else state.preampWithoutGain
-                } else {
-                    replayGainProcessor.mode = ReplayGainMode.Off
-                    replayGainProcessor.preAmpGain = 0f
-                    replayGainProcessor.preAmpGainWithoutTag = 0f
-                }
+        combine(
+            soundSettings.map { it.replayGain }.filterNot { it == ReplayGainState.Unspecified },
+            audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+        ) { state, bitPerfectActive ->
+            if (!bitPerfectActive && state.mode.isOn) {
+                replayGainProcessor.mode = state.mode
+                replayGainProcessor.preAmpGain = state.preamp
+                replayGainProcessor.preAmpGainWithoutTag = state.preampWithoutGain
+            } else {
+                replayGainProcessor.mode = ReplayGainMode.Off
+                replayGainProcessor.preAmpGain = 0f
+                replayGainProcessor.preAmpGainWithoutTag = 0f
             }
+        }
             .flowOn(Dispatchers.Main)
             .launchIn(eqScope)
 
-        /*
-        bitPerfectAudio.debounce(100.milliseconds)
+        soundSettings.map { it.bitPerfect }
+            .distinctUntilChanged()
+            .debounce(100.milliseconds)
             .onEach { bitPerfectEnabled ->
                 audioOutputObserver.setBitPerfectEnabled(bitPerfectEnabled)
             }
             .flowOn(Dispatchers.Main)
             .launchIn(eqScope)
-         */
 
         audioOutputObserver.audioDevice
             .onEach { setCurrentDevice(it) }
@@ -255,9 +275,11 @@ class EqualizerManager(
     }
 
     fun release() {
-        setSession(EqSession(SessionType.Internal, NO_SESSION_ID, false))
-        eqEngine?.release()
-        eqEngine = null
+        synchronized(sessionLock) {
+            setSessionLocked(EqSession(SessionType.Internal, NO_SESSION_ID, false))
+            eqEngine?.release()
+            eqEngine = null
+        }
     }
 
     fun isProfileNameAvailable(profileName: String): Boolean {
@@ -268,7 +290,7 @@ class EqualizerManager(
         return equalizerSettings.value.autoEqProfiles.none { it.name.equals(profileName, ignoreCase = true) }
     }
 
-    fun getNewExportName(): String = getFormattedFileName("BoomingEQ", "json")
+    fun getNewExportName(): String = getFormattedFileName("AudioDeckEQ", "json")
 
     fun getEmptyCustomProfile(bandCount: Int): EqProfile {
         return EqProfile(EqProfile.CUSTOM_PROFILE_NAME, FloatArray(bandCount), isCustom = true)
@@ -642,33 +664,38 @@ class EqualizerManager(
     }
 
     fun setSessionId(audioSessionId: Int, eqState: EqState = this.equalizerSettings.value.eqState) {
-        setSession(
-            eqSession.copy(
-                id = audioSessionId,
-                type = if (eqState.enabled) {
-                    SessionType.Internal
-                } else {
-                    SessionType.External
-                }
+        synchronized(sessionLock) {
+            setSessionLocked(
+                newSession = eqSession.copy(
+                    id = audioSessionId,
+                    type = if (eqState.enabled) {
+                        SessionType.Internal
+                    } else {
+                        SessionType.External
+                    }
+                ),
+                eqState = eqState
             )
-        )
+        }
     }
 
     fun setSessionIsActive(isActive: Boolean, eqState: EqState = this.equalizerSettings.value.eqState) {
-        setSession(
-            newSession = eqSession.copy(
-                active = isActive,
-                type = if (eqState.enabled) {
-                    SessionType.Internal
-                } else {
-                    SessionType.External
-                }
-            ),
-            eqState = eqState
-        )
+        synchronized(sessionLock) {
+            setSessionLocked(
+                newSession = eqSession.copy(
+                    active = isActive,
+                    type = if (eqState.enabled) {
+                        SessionType.Internal
+                    } else {
+                        SessionType.External
+                    }
+                ),
+                eqState = eqState
+            )
+        }
     }
 
-    private fun setSession(newSession: EqSession, eqState: EqState = this.equalizerSettings.value.eqState) {
+    private fun setSessionLocked(newSession: EqSession, eqState: EqState = this.equalizerSettings.value.eqState) {
         val oldSession = this.eqSession
         if (newSession == oldSession)
             return
@@ -1328,8 +1355,10 @@ class EqualizerManager(
         context.eqDataStore.edit {
             it.clear()
         }
-        eqEngine?.release()
-        eqEngine = null
+        synchronized(sessionLock) {
+            eqEngine?.release()
+            eqEngine = null
+        }
         initializeEqualizer(newEngineMode)
     }
 

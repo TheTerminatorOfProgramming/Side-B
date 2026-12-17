@@ -60,9 +60,63 @@ class ReplayGainScannerTest {
     }
 
     @Test
+    fun `float and double PCM paths match 16-bit PCM loudness calculation`() {
+        val sampleRate = 48000
+        val totalFrames = sampleRate * 2
+        val pcm16 = ShortArray(totalFrames * 2)
+        val pcmFloat = FloatArray(totalFrames * 2)
+        val pcmDouble = DoubleArray(totalFrames * 2)
+        for (i in 0 until totalFrames) {
+            val s = 0.25 * sin(2.0 * PI * 1000.0 * i / sampleRate)
+            val s16 = (s * 32768.0).toInt().toShort()
+            pcm16[i * 2] = s16
+            pcm16[i * 2 + 1] = s16
+            pcmFloat[i * 2] = s.toFloat()
+            pcmFloat[i * 2 + 1] = s.toFloat()
+            pcmDouble[i * 2] = s
+            pcmDouble[i * 2 + 1] = s
+        }
+
+        val r16 = ReplayGainScanner.LoudnessAccumulator(sampleRate, 2).apply { processInterleavedPcm16(pcm16) }.finish()
+        val rFloat = ReplayGainScanner.LoudnessAccumulator(sampleRate, 2).apply { processInterleavedFloat(pcmFloat) }.finish()
+        val rDouble = ReplayGainScanner.LoudnessAccumulator(sampleRate, 2).apply { processInterleavedDouble(pcmDouble) }.finish()
+
+        assertNotNull(r16)
+        assertNotNull(rFloat)
+        assertNotNull(rDouble)
+        assertTrue(kotlin.math.abs(r16!!.trackGain - rFloat!!.trackGain) < 0.05f)
+        assertTrue(kotlin.math.abs(r16.trackGain - rDouble!!.trackGain) < 0.05f)
+    }
+
+    @Test
     fun `pure silence returns null`() {
         val acc = ReplayGainScanner.LoudnessAccumulator(48000, channelCount = 2)
         acc.processInterleavedPcm16(ShortArray(48000 * 2))
         assertNull(acc.finish())
+    }
+
+    @Test
+    fun `resolveIsOpus detects opus from fileName even when MediaStore URI has numeric segment`() {
+        assertTrue(
+            ReplayGainScanner.resolveIsOpus(
+                fileName = "/storage/emulated/0/Music/Track.opus",
+                uriLastSegmentOrPath = "12345",
+                mimeType = "audio/ogg"
+            )
+        )
+        assertTrue(
+            ReplayGainScanner.resolveIsOpus(
+                fileName = null,
+                uriLastSegmentOrPath = "12345",
+                mimeType = "audio/opus"
+            )
+        )
+        org.junit.Assert.assertFalse(
+            ReplayGainScanner.resolveIsOpus(
+                fileName = "/storage/emulated/0/Music/Track.flac",
+                uriLastSegmentOrPath = "12345",
+                mimeType = "audio/flac"
+            )
+        )
     }
 }

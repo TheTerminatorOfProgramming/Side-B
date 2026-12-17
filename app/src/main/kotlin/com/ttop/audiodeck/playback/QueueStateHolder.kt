@@ -40,7 +40,7 @@ const val QUEUE_DEBOUNCE = 150L
  */
 class QueueStateHolder {
 
-    private val _shuffleMode = MutableStateFlow(false)
+    private val _shuffleMode = MutableStateFlow(true)
     val shuffleMode = _shuffleMode.asStateFlow()
 
     private val _repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)

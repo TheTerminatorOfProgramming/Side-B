@@ -17,6 +17,9 @@
 
 package com.ttop.audiodeck.ui.component.compose
 
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
@@ -24,6 +27,10 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -54,12 +61,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -79,6 +88,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,11 +100,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
@@ -101,13 +117,21 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentContainerView
 import coil3.SingletonImageLoader
@@ -120,9 +144,10 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.palette.PaletteProcessor
-import com.ttop.audiodeck.extensions.resolveColor
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.theme.LocalUiEffect
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -491,15 +516,17 @@ fun LibraryTabScaffold(
                             items = indexItems,
                             selectedLabel = selectedIndexLabel,
                             isTablet = isTablet,
+                            surfaceColor = surfaceColor,
                             primaryColor = primaryColor,
                             onIndexSelected = onIndexSelected,
                             modifier = Modifier
                                 .padding(
+                                    start = 4.dp,
                                     top = 8.dp,
-                                    end = if (isTablet) 4.dp else 5.dp,
+                                    end = if (isTablet) 10.dp else 8.dp,
                                     bottom = totalBottomClearance + 80.dp
                                 )
-                                .width(40.dp)
+                                .width(if (isTablet) 44.dp else 40.dp)
                                 .fillMaxHeight()
                         )
                     }
@@ -590,15 +617,17 @@ fun LibraryTabScaffold(
                 items = indexItems,
                 selectedLabel = selectedIndexLabel,
                 isTablet = isTablet,
+                surfaceColor = surfaceColor,
                 primaryColor = primaryColor,
                 onIndexSelected = onIndexSelected,
                 modifier = Modifier
                     .padding(
+                        start = 4.dp,
                         top = 8.dp,
-                        end = 4.dp,
+                        end = 10.dp,
                         bottom = totalBottomClearance + 8.dp
                     )
-                    .width(40.dp)
+                    .width(44.dp)
                     .fillMaxHeight()
             )
         }
@@ -679,17 +708,124 @@ internal fun computeAlphabetIndexBarMetrics(
 ): AlphabetIndexBarMetrics {
     val safeCount = itemCount.coerceAtLeast(1)
     val safeAvailable = availableHeightDp.coerceAtLeast(1f)
-    val preferredSlotDp = if (isTablet) 24f else 20f
+    val preferredSlotDp = if (isTablet) 24f else 22f
     val barHeightDp = minOf(safeAvailable, safeCount * preferredSlotDp).coerceAtLeast(1f)
     val slotHeightDp = (barHeightDp / safeCount).coerceAtLeast(1f)
-    val maxNormalDp = if (isTablet) 18f else 14f
-    val maxSelectedDp = if (isTablet) 22f else 18f
-    val normalFontDp = minOf(maxNormalDp, slotHeightDp * 0.78f).coerceAtLeast(7f)
-    val selectedFontDp = minOf(maxSelectedDp, slotHeightDp * 0.94f).coerceAtLeast(normalFontDp)
+    val maxNormalDp = if (isTablet) 18f else 16f
+    val maxSelectedDp = if (isTablet) 22f else 20f
+    val normalScale = if (isTablet) 0.78f else 0.84f
+    val selectedScale = if (isTablet) 0.94f else 0.96f
+    val minNormalDp = if (isTablet) 7f else 9f
+    val normalFontDp = minOf(maxNormalDp, slotHeightDp * normalScale).coerceAtLeast(minNormalDp)
+    val selectedFontDp = minOf(maxSelectedDp, slotHeightDp * selectedScale).coerceAtLeast(normalFontDp)
     return AlphabetIndexBarMetrics(
         barHeightDp = barHeightDp,
         normalFontDp = normalFontDp,
         selectedFontDp = selectedFontDp,
+    )
+}
+
+internal fun computeAlphabetIndexFraction(
+    positionYPx: Float,
+    containerHeightPx: Float,
+    itemCount: Int,
+): Float {
+    if (itemCount <= 1 || containerHeightPx <= 0f) return 0f
+    val slotHeightPx = containerHeightPx / itemCount
+    return ((positionYPx / slotHeightPx) - 0.5f).coerceIn(0f, (itemCount - 1).toFloat())
+}
+
+internal fun computeAlphabetIndicatorTopPx(
+    indicatorIndex: Float,
+    slotHeightPx: Float,
+    pillHeightPx: Float,
+    containerHeightPx: Float,
+): Int {
+    val maxTop = (containerHeightPx - pillHeightPx).coerceAtLeast(0f)
+    val rawTop = slotHeightPx * (indicatorIndex + 0.5f) - pillHeightPx / 2f
+    return rawTop.coerceIn(0f, maxTop).roundToInt()
+}
+
+internal fun computeOpticalGlyphCenterOffset(
+    layoutSizePx: Float,
+    glyphOriginPx: Float,
+    glyphBoundsStartPx: Int,
+    glyphBoundsEndPx: Int,
+): Float {
+    if (layoutSizePx <= 0f || glyphBoundsEndPx <= glyphBoundsStartPx) return 0f
+    val visualCenter = glyphOriginPx + (glyphBoundsStartPx + glyphBoundsEndPx) / 2f
+    val maxOffset = layoutSizePx * 0.4f
+    return ((layoutSizePx / 2f) - visualCenter).coerceIn(-maxOffset, maxOffset)
+}
+
+@Composable
+private fun OpticallyCenteredIndexText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    fontSize: TextUnit,
+    fontWeight: FontWeight,
+    modifier: Modifier = Modifier,
+    scale: Float = 1f,
+) {
+    val density = LocalDensity.current
+    val fontFamilyResolver = LocalFontFamilyResolver.current
+    val resolvedTypeface by remember(fontFamilyResolver, style.fontFamily, fontWeight, style.fontStyle) {
+        fontFamilyResolver.resolve(
+            fontFamily = style.fontFamily,
+            fontWeight = fontWeight,
+            fontStyle = style.fontStyle ?: FontStyle.Normal
+        )
+    }
+    val fontSizePx = with(density) { fontSize.toPx() }
+    val glyphBounds = remember(text, resolvedTypeface, fontSizePx) {
+        Rect().also { rect ->
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = resolvedTypeface as? Typeface
+                textSize = fontSizePx
+            }
+            paint.getTextBounds(text, 0, text.length, rect)
+        }
+    }
+
+    var layoutWidthPx by remember { mutableFloatStateOf(0f) }
+    var layoutHeightPx by remember { mutableFloatStateOf(0f) }
+    var firstBaselinePx by remember { mutableFloatStateOf(0f) }
+    var lineLeftPx by remember { mutableFloatStateOf(0f) }
+
+    Text(
+        text = text,
+        style = style,
+        color = color,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        maxLines = 1,
+        softWrap = false,
+        textAlign = TextAlign.Center,
+        onTextLayout = { result ->
+            layoutWidthPx = result.size.width.toFloat()
+            layoutHeightPx = result.size.height.toFloat()
+            firstBaselinePx = result.firstBaseline
+            lineLeftPx = if (result.lineCount > 0) result.getLineLeft(0) else 0f
+        },
+        modifier = modifier.graphicsLayer {
+            val offsetX = computeOpticalGlyphCenterOffset(
+                layoutSizePx = layoutWidthPx,
+                glyphOriginPx = lineLeftPx,
+                glyphBoundsStartPx = glyphBounds.left,
+                glyphBoundsEndPx = glyphBounds.right
+            )
+            val offsetY = computeOpticalGlyphCenterOffset(
+                layoutSizePx = layoutHeightPx,
+                glyphOriginPx = firstBaselinePx,
+                glyphBoundsStartPx = glyphBounds.top,
+                glyphBoundsEndPx = glyphBounds.bottom
+            )
+            scaleX = scale
+            scaleY = scale
+            translationX = offsetX * scale
+            translationY = offsetY * scale
+        }
     )
 }
 
@@ -700,99 +836,287 @@ fun ComposeAlphabetIndexBar(
     isTablet: Boolean,
     primaryColor: Color,
     onIndexSelected: (String, Int) -> Unit,
+    surfaceColor: Color = MaterialTheme.colorScheme.surface,
     onTouchInteractingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty()) return
 
-    val context = LocalContext.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
-    val inactiveColor = Color(context.resolveColor(androidx.appcompat.R.attr.colorControlHighlight))
+    val uiEffect = LocalUiEffect.current
     val baseTextStyle = LocalTextStyle.current.copy(
-        platformStyle = PlatformTextStyle(includeFontPadding = false)
+        lineHeight = TextUnit.Unspecified,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both
+        )
     )
 
-    var draggedIndex by remember { mutableStateOf(-1) }
+    val containerBase = if (uiEffect.isEnabled) {
+        lerp(surfaceColor, primaryColor, 0.08f)
+    } else {
+        lerp(surfaceColor, primaryColor, 0.11f)
+    }
+
+    var isDragging by remember { mutableStateOf(false) }
+    var draggedIndex by remember { mutableIntStateOf(-1) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
     val currentOnIndexSelected by rememberUpdatedState(onIndexSelected)
     val currentOnTouchChange by rememberUpdatedState(onTouchInteractingChange)
 
-    val activeIndex = if (draggedIndex in items.indices) {
+    val selectedIndex = items.indexOf(selectedLabel)
+    val activeIndex = if (isDragging && draggedIndex in items.indices) {
         draggedIndex
     } else {
-        items.indexOf(selectedLabel)
+        selectedIndex
     }
+    val showIndicator = isDragging || selectedIndex in items.indices
+    val targetIndicatorIndex = if (isDragging) {
+        dragFraction.coerceIn(0f, (items.size - 1).coerceAtLeast(0).toFloat())
+    } else {
+        selectedIndex.coerceAtLeast(0).toFloat()
+    }
+
+    val animatedIndicatorIndex by animateFloatAsState(
+        targetValue = targetIndicatorIndex,
+        animationSpec = if (isDragging) {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessHigh
+            )
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        },
+        label = "alphabetIndexIndicatorPos"
+    )
+    val indicatorScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.06f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "alphabetIndexIndicatorScale"
+    )
+    val indicatorColor by animateColorAsState(
+        targetValue = primaryColor.copy(alpha = if (isDragging) 0.22f else 0.16f),
+        animationSpec = tween(160),
+        label = "alphabetIndexIndicatorColor"
+    )
+
+    val horizontalInnerPadding = 4.dp
+    val verticalInnerPadding = 6.dp
 
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
+        val availableInnerHeightDp = (maxHeight.value - verticalInnerPadding.value * 2).coerceAtLeast(1f)
         val metrics = computeAlphabetIndexBarMetrics(
-            availableHeightDp = maxHeight.value,
+            availableHeightDp = availableInnerHeightDp,
             itemCount = items.size,
             isTablet = isTablet
         )
+        val barWidth = maxWidth
+        val barCornerRadius = (barWidth / 2).coerceAtLeast(16.dp)
+        val innerWidth = (barWidth - horizontalInnerPadding * 2).coerceAtLeast(1.dp)
+        val slotHeightDp = (metrics.barHeightDp / items.size).dp
+        val pillHeight = slotHeightDp.coerceIn(12.dp, innerWidth)
+        val fallbackInnerHeightPx = with(density) { metrics.barHeightDp.dp.toPx() }
+        val pillHeightPx = with(density) { pillHeight.toPx() }
+        val capsuleHeightDp = metrics.barHeightDp.dp + verticalInnerPadding * 2
+        var measuredInnerHeightPx by remember { mutableIntStateOf(0) }
+        val effectiveInnerHeightPx = if (measuredInnerHeightPx > 0) {
+            measuredInnerHeightPx.toFloat()
+        } else {
+            fallbackInnerHeightPx
+        }
+        val effectiveSlotHeightPx = effectiveInnerHeightPx / items.size
 
-        Column(
+        UiEffectSurface(
+            shape = RoundedCornerShape(barCornerRadius),
+            baseColor = containerBase,
+            accentColor = primaryColor,
+            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+            cornerRadiusHintDp = barCornerRadius,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(metrics.barHeightDp.dp)
-                .pointerInput(items) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val heightPx = size.height.toFloat().coerceAtLeast(1f)
-                        val singleHeight = heightPx / items.size
+                .height(capsuleHeightDp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = horizontalInnerPadding, vertical = verticalInnerPadding)
+                    .onSizeChanged { measuredInnerHeightPx = it.height }
+                    .pointerInput(items) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val heightPx = size.height.toFloat().coerceAtLeast(1f)
+                            val singleHeight = heightPx / items.size
 
-                        fun dispatchForY(y: Float) {
-                            val idx = (y / singleHeight).toInt().coerceIn(0, items.lastIndex)
-                            if (draggedIndex != idx) {
-                                draggedIndex = idx
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                currentOnIndexSelected(items[idx], idx)
+                            fun dispatchForY(y: Float) {
+                                dragFraction = computeAlphabetIndexFraction(
+                                    positionYPx = y,
+                                    containerHeightPx = heightPx,
+                                    itemCount = items.size
+                                )
+                                val idx = (y / singleHeight).toInt().coerceIn(0, items.lastIndex)
+                                if (draggedIndex != idx) {
+                                    draggedIndex = idx
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    currentOnIndexSelected(items[idx], idx)
+                                }
+                            }
+
+                            isDragging = true
+                            currentOnTouchChange(true)
+                            try {
+                                dispatchForY(down.position.y)
+
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                        ?: event.changes.firstOrNull()
+                                    if (change != null && change.pressed) {
+                                        change.consume()
+                                        dispatchForY(change.position.y)
+                                    }
+                                } while (event.changes.any { it.pressed })
+                            } finally {
+                                isDragging = false
+                                draggedIndex = -1
+                                currentOnTouchChange(false)
                             }
                         }
-
-                        currentOnTouchChange(true)
-                        dispatchForY(down.position.y)
-
-                        do {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id }
-                                ?: event.changes.firstOrNull()
-                            if (change != null && change.pressed) {
-                                change.consume()
-                                dispatchForY(change.position.y)
-                            }
-                        } while (event.changes.any { it.pressed })
-
-                        draggedIndex = -1
-                        currentOnTouchChange(false)
                     }
-                },
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            items.forEachIndexed { index, text ->
-                val isSelected = index == activeIndex
-                val baseDp = if (isSelected) metrics.selectedFontDp else metrics.normalFontDp
-                val scaledDp = if (text.length > 2) baseDp * 0.7f else baseDp
-                val fontSp = with(density) { scaledDp.dp.toSp() }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = text,
-                        style = baseTextStyle,
-                        color = if (isSelected) primaryColor else inactiveColor,
-                        fontSize = fontSp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        softWrap = false,
-                        textAlign = TextAlign.Center,
-                        lineHeight = fontSp
+            ) {
+                if (showIndicator) {
+                    val indicatorTopPx = computeAlphabetIndicatorTopPx(
+                        indicatorIndex = animatedIndicatorIndex,
+                        slotHeightPx = effectiveSlotHeightPx,
+                        pillHeightPx = pillHeightPx,
+                        containerHeightPx = effectiveInnerHeightPx
                     )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset { IntOffset(0, indicatorTopPx) }
+                            .fillMaxWidth()
+                            .height(pillHeight)
+                            .graphicsLayer {
+                                scaleX = indicatorScale
+                                scaleY = indicatorScale
+                            }
+                            .clip(CircleShape)
+                            .background(indicatorColor)
+                    )
+                }
+
+                if (!isTablet && isDragging && draggedIndex in items.indices) {
+                    val activeDragText = items[draggedIndex]
+                    val bubbleSizeDp = 52.dp
+                    val bubbleSizePx = with(density) { bubbleSizeDp.toPx() }
+                    val bubbleGapPx = with(density) { 14.dp.toPx() }
+                    val barWidthPx = with(density) { barWidth.toPx() }
+                    val verticalPadPx = with(density) { verticalInnerPadding.toPx() }
+                    val capsuleHeightPx = effectiveInnerHeightPx + verticalPadPx * 2f
+                    val bubbleOffsetX = -(barWidthPx + bubbleGapPx).roundToInt()
+                    val bubbleTopPx = (
+                        verticalPadPx + effectiveSlotHeightPx * (animatedIndicatorIndex + 0.5f) - bubbleSizePx / 2f
+                    ).coerceIn(0f, (capsuleHeightPx - bubbleSizePx).coerceAtLeast(0f)).roundToInt()
+
+                    Popup(
+                        alignment = Alignment.TopEnd,
+                        offset = IntOffset(x = bubbleOffsetX, y = bubbleTopPx),
+                        properties = PopupProperties(
+                            focusable = false,
+                            clippingEnabled = false
+                        )
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(bubbleSizeDp / 2),
+                            color = containerBase,
+                            border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.24f)),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .height(bubbleSizeDp)
+                                .widthIn(min = bubbleSizeDp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                OpticallyCenteredIndexText(
+                                    text = activeDragText,
+                                    style = baseTextStyle,
+                                    color = primaryColor,
+                                    fontSize = if (activeDragText.length > 2) 16.sp else 22.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Layout(
+                    modifier = Modifier.fillMaxSize(),
+                    content = {
+                        items.forEachIndexed { index, text ->
+                            val isSelected = index == activeIndex
+                            val contentTint by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    primaryColor
+                                } else {
+                                    primaryColor.copy(alpha = 0.58f)
+                                },
+                                animationSpec = tween(160),
+                                label = "alphabetIndexTint"
+                            )
+                            val labelScale by animateFloatAsState(
+                                targetValue = if (isSelected) 1.06f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "alphabetIndexLabelScale"
+                            )
+                            val baseDp = if (isSelected) metrics.selectedFontDp else metrics.normalFontDp
+                            val scaledDp = if (text.length > 2) baseDp * 0.72f else baseDp
+                            val fontSp = with(density) { scaledDp.dp.toSp() }
+                            OpticallyCenteredIndexText(
+                                text = text,
+                                style = baseTextStyle,
+                                color = contentTint,
+                                fontSize = fontSp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                scale = labelScale
+                            )
+                        }
+                    }
+                ) { measurables, constraints ->
+                    val width = constraints.maxWidth
+                    val height = constraints.maxHeight
+                    val count = measurables.size.coerceAtLeast(1)
+                    val slotHeight = height.toFloat() / count
+                    val childConstraints = Constraints(
+                        minWidth = 0,
+                        maxWidth = width,
+                        minHeight = 0,
+                        maxHeight = Constraints.Infinity
+                    )
+                    val placeables = measurables.map { it.measure(childConstraints) }
+                    layout(width, height) {
+                        placeables.forEachIndexed { index, placeable ->
+                            val centerY = slotHeight * (index + 0.5f)
+                            val y = (centerY - placeable.height / 2f).roundToInt()
+                            val x = ((width - placeable.width) / 2f).roundToInt()
+                            placeable.placeRelative(x, y)
+                        }
+                    }
                 }
             }
         }
@@ -854,7 +1178,6 @@ fun LibraryMediaItem(
     isTablet: Boolean,
     isChecked: Boolean,
     isMasterSelected: Boolean,
-    highlightSelectedItem: Boolean,
     isPlayingIndicatorVisible: Boolean = false,
     showMenuButton: Boolean = true,
     primaryColor: Color,
@@ -865,10 +1188,9 @@ fun LibraryMediaItem(
 ) {
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
-    val indication = if (highlightSelectedItem || isChecked) ripple() else null
     val clickModifier = Modifier.combinedClickable(
         interactionSource = interactionSource,
-        indication = indication,
+        indication = ripple(),
         onClick = onClick,
         onLongClick = onLongClick?.let { handler ->
             {
@@ -878,7 +1200,7 @@ fun LibraryMediaItem(
         }
     )
 
-    val masterActive = !isChecked && isMasterSelected && highlightSelectedItem
+    val masterActive = !isChecked && isMasterSelected
     val highlightFill = when {
         isChecked -> primaryColor.copy(alpha = 0.20f)
         masterActive -> primaryColor.copy(alpha = 0.14f)
@@ -1293,7 +1615,6 @@ fun LibraryMediaItem(
                 isMasterDetailRow = style == LibraryItemStyle.FolderMasterDetailRow,
                 isChecked = isChecked,
                 isMasterSelected = isMasterSelected,
-                highlightSelectedItem = highlightSelectedItem,
                 showMenuButton = showMenuButton,
                 primaryColor = primaryColor,
                 surfaceColor = surfaceColor,
@@ -1316,7 +1637,6 @@ fun LibraryFolderRowItem(
     isMasterDetailRow: Boolean,
     isChecked: Boolean,
     isMasterSelected: Boolean,
-    highlightSelectedItem: Boolean,
     showMenuButton: Boolean,
     primaryColor: Color,
     surfaceColor: Color,
@@ -1326,10 +1646,9 @@ fun LibraryFolderRowItem(
 ) {
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
-    val indication = if (highlightSelectedItem || isChecked) ripple() else null
     val rowShape = RoundedCornerShape(12.dp)
 
-    val masterActive = !isChecked && isMasterSelected && highlightSelectedItem
+    val masterActive = !isChecked && isMasterSelected
     val highlightFill = when {
         isChecked -> primaryColor.copy(alpha = 0.20f)
         masterActive -> primaryColor.copy(alpha = 0.14f)
@@ -1360,7 +1679,7 @@ fun LibraryFolderRowItem(
             )
             .combinedClickable(
                 interactionSource = interactionSource,
-                indication = indication,
+                indication = ripple(),
                 onClick = onClick,
                 onLongClick = onLongClick?.let { handler ->
                     {

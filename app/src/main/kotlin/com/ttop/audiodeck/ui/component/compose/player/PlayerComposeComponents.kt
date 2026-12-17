@@ -565,6 +565,7 @@ fun ComposeAlbumCoverPager(
     artworkShape: Shape = RoundedCornerShape(18.dp),
     fullBleed: Boolean = false,
     artworkPadding: Dp = if (fullBleed) 0.dp else 16.dp,
+    lyricsBottomPadding: Dp = 0.dp,
     pageContent: (@Composable BoxScope.(song: Song, isCurrentPage: Boolean) -> Unit)? = null
 ) {
     val view = LocalView.current
@@ -803,7 +804,9 @@ fun ComposeAlbumCoverPager(
         ) {
             CoverLyricsScreen(
                 lyricsViewModel = lyricsViewModel,
+                nowPlayingScreen = state.screen,
                 isLimitedExperience = state.isLimitedExperience,
+                bottomOverlayPadding = lyricsBottomPadding,
                 onEditorClick = actions.onOpenLyricsEditor,
                 onTagClick = actions.onOpenTagEditor,
                 onToggleLyrics = {

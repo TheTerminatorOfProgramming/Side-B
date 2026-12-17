@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.mapper.toPlayCount
 import com.ttop.audiodeck.data.model.Album
@@ -94,25 +95,37 @@ class InfoViewModel(
             val replayGain = song.replayGainStr(context)
 
             val metadataReader = MetadataReader(song.uri)
+            val file = File(song.data)
+            val filePath = file.getPrettyAbsolutePath()
+            val fileSize = if (file.canRead() && file.length() > 0L) {
+                file.getHumanReadableSize()
+            } else {
+                song.size.asReadableFileSize()
+            }
+            val audioHeaderInfo = getAudioHeader(
+                header = file.takeIf { it.canRead() }?.toAudioFile()?.audioHeader,
+                metadataReader = metadataReader,
+                filePath = song.data
+            )
+
             if (!metadataReader.hasMetadata) {
                 SongInfo(
                     playCount = playCount,
                     skipCount = skipCount,
                     lastPlayedDate = lastPlayed,
-                    filePath = File(song.data).getPrettyAbsolutePath(),
-                    fileSize = song.size.asReadableFileSize(),
+                    filePath = filePath,
+                    fileSize = fileSize,
                     trackLength = trackLength,
                     dateModified = dateModified,
+                    audioHeaderInfo = audioHeaderInfo,
                     title = song.title,
+                    album = song.albumName,
+                    artist = song.artistName,
+                    albumArtist = song.albumArtistName,
                     albumYear = year,
                     replayGain = replayGain
                 )
             } else {
-                val file = File(song.data)
-                val filePath = file.getPrettyAbsolutePath()
-                val fileSize = file.getHumanReadableSize()
-
-                val audioHeaderInfo = getAudioHeader(file.toAudioFile()?.audioHeader, metadataReader)
 
                 val title = metadataReader.first(MetadataReader.TITLE)
                 val album = metadataReader.first(MetadataReader.ALBUM)
@@ -197,14 +210,22 @@ class InfoViewModel(
         }
     }
 
-    private fun getAudioHeader(header: AudioHeader?, metadataReader: MetadataReader): AudioHeaderInfo {
+    private fun getAudioHeader(
+        header: AudioHeader?,
+        metadataReader: MetadataReader,
+        filePath: String
+    ): AudioHeaderInfo {
+        val ext = AudioFormatSupport.extensionOf(filePath)
+        val format = header?.format?.takeIf { it.isNotBlank() }
+            ?: AudioFormatSupport.displayFormatName(filePath)
+        val isLossless = header?.isLossless == true || AudioFormatSupport.isLosslessExtension(ext)
         return AudioHeaderInfo(
-            format = header?.format,
+            format = format,
             bitrate = metadataReader.bitrate(),
             sampleRate = metadataReader.sampleRate(),
             channels = metadataReader.channelName(),
             variableBitrate = header?.isVariableBitRate == true,
-            lossless = header?.isLossless == true
+            lossless = isLossless
         )
     }
 }

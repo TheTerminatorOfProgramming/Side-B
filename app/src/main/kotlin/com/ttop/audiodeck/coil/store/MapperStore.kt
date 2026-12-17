@@ -12,12 +12,12 @@ import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.extensions.media.albumArtistName
-import com.ttop.audiodeck.util.IGNORE_MEDIA_STORE
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 
 class SongMapper(private val preferences: SharedPreferences) : Mapper<Song, AudioCover> {
     override fun map(data: Song, options: Options): AudioCover {
         return AudioCover(
+            songId = data.id,
             albumId = data.albumId,
             uri = data.uri,
             path = data.data,
@@ -26,7 +26,6 @@ class SongMapper(private val preferences: SharedPreferences) : Mapper<Song, Audi
             title = data.title,
             lastModified = data.rawDateModified,
             isAlbum = false,
-            isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
             isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
         )
     }
@@ -39,6 +38,7 @@ class AlbumMapper(private val preferences: SharedPreferences) : Mapper<Album, Au
     ): AudioCover {
         return data.safeGetFirstSong().let {
             AudioCover(
+                songId = it.id,
                 albumId = data.id,
                 uri = it.uri,
                 path = it.data,
@@ -47,7 +47,6 @@ class AlbumMapper(private val preferences: SharedPreferences) : Mapper<Album, Au
                 title = it.title,
                 lastModified = it.rawDateModified,
                 isAlbum = true,
-                isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
                 isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
             )
         }
@@ -56,11 +55,13 @@ class AlbumMapper(private val preferences: SharedPreferences) : Mapper<Album, Au
 
 class ArtistMapper : Mapper<Artist, ArtistImage> {
     override fun map(data: Artist, options: Options): ArtistImage {
+        val firstSong = data.safeGetFirstAlbum().safeGetFirstSong()
         return ArtistImage(
             id = data.id,
             name = data.name,
-            coverUri = data.safeGetFirstAlbum().albumCover,
-            isAlbumArtist = data.isAlbumArtist
+            coverUri = firstSong.uri,
+            isAlbumArtist = data.isAlbumArtist,
+            coverSongId = firstSong.id
         )
     }
 }
@@ -91,15 +92,15 @@ class FileMapper(private val preferences: SharedPreferences) : Mapper<FileSystem
         val song = data as? Song
         if (song != null) {
             return AudioCover(
-                albumId = data.albumId,
-                uri = data.uri,
-                path = data.data,
-                artistName = data.albumArtistName(),
-                albumName = data.albumName,
-                title = data.title,
-                lastModified = data.rawDateModified,
+                songId = song.id,
+                albumId = song.albumId,
+                uri = song.uri,
+                path = song.data,
+                artistName = song.albumArtistName(),
+                albumName = song.albumName,
+                title = song.title,
+                lastModified = song.rawDateModified,
                 isAlbum = false,
-                isIgnoreMediaStore = preferences.getBoolean(IGNORE_MEDIA_STORE, true),
                 isUseFolderArt = preferences.getBoolean(USE_FOLDER_ART, false)
             )
         }

@@ -452,6 +452,28 @@ fun SettingsColorPickerRow(
     )
 }
 
+@Composable
+fun SettingsColorSwatches(
+    colorInts: List<Int>,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        colorInts.forEach { colorInt ->
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(Color(colorInt))
+                    .border(1.dp, Color.Gray, CircleShape)
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsLoadingIndicator(colors: SettingsThemeColors) {

@@ -48,7 +48,6 @@ import com.ttop.audiodeck.ui.component.compose.resolveMaxGridSize
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
-import com.ttop.audiodeck.util.HIGHLIGHT_SELECTED_ITEM
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
@@ -83,7 +82,6 @@ abstract class AbsLibraryTabFragment :
 
     protected var selectedDetailKeyState by mutableStateOf<String?>(null)
     protected var navRailExpandedState by mutableStateOf(Preferences.navRailExpanded)
-    protected var highlightSelectedItemState by mutableStateOf(Preferences.highlightSelectedItem)
     protected var scrollToTopTrigger by mutableIntStateOf(0)
     protected var clearSelectionTrigger by mutableIntStateOf(0)
     protected var layoutPrefsVersion by mutableIntStateOf(0)
@@ -128,7 +126,6 @@ abstract class AbsLibraryTabFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         navRailExpandedState = Preferences.navRailExpanded
-        highlightSelectedItemState = Preferences.highlightSelectedItem
         Preferences.registerOnSharedPreferenceChangeListener(this)
 
         if (!isMasterDetailActive) {
@@ -173,7 +170,6 @@ abstract class AbsLibraryTabFragment :
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             NAV_RAIL_EXPANDED -> navRailExpandedState = Preferences.navRailExpanded
-            HIGHLIGHT_SELECTED_ITEM -> highlightSelectedItemState = Preferences.highlightSelectedItem
         }
     }
 

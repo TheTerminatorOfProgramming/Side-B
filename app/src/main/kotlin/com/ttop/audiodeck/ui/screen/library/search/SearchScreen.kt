@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -62,6 +63,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -270,6 +272,33 @@ internal fun searchDetailKeyFor(entry: SearchListEntry): String? = when (entry) 
     else -> null
 }
 
+internal fun isDetailKeyCompatibleWithSearchMode(
+    detailKey: String,
+    selectedMode: SearchQuery.FilterMode?
+): Boolean = when (selectedMode) {
+    null -> true
+    SearchQuery.FilterMode.Songs -> false
+    SearchQuery.FilterMode.Albums -> detailKey.startsWith("album_")
+    SearchQuery.FilterMode.Artists -> detailKey.startsWith("artist_")
+    SearchQuery.FilterMode.Playlists -> detailKey.startsWith("playlist_")
+    SearchQuery.FilterMode.Genres -> detailKey.startsWith("genre_")
+}
+
+internal fun shouldKeepSelectedSearchDetail(
+    selectedDetailKey: String?,
+    query: String,
+    selectedMode: SearchQuery.FilterMode?,
+    rawResults: List<Any>
+): Boolean {
+    if (selectedDetailKey == null) return false
+    if (query.isBlank()) return false
+    if (!isDetailKeyCompatibleWithSearchMode(selectedDetailKey, selectedMode)) return false
+    return rawResults.any { item ->
+        val entry = toSearchListEntry(item)
+        entry != null && searchDetailKeyFor(entry) == selectedDetailKey
+    }
+}
+
 internal fun isSelectableSearchEntry(entry: SearchListEntry): Boolean =
     entry !is SearchListEntry.SectionHeader && entry !is SearchListEntry.RecentHeader
 
@@ -356,7 +385,6 @@ fun SearchScreen(
     recentSearches: List<String>,
     isTablet: Boolean,
     isMasterDetailActive: Boolean,
-    highlightSelectedItem: Boolean,
     selectedDetailKey: String?,
     rootBottomMargin: Dp,
     windowLayoutInfo: WindowLayoutInfo?,
@@ -458,194 +486,16 @@ fun SearchScreen(
     }
     val dividerWidthDp = with(density) { twoPaneGeometry.dividerWidthPx.toDp() }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(surfaceColor)
-            .padding(
-                top = statusBarTopDp,
-                start = if (isRtl) rightPaddingDp else leftPaddingDp,
-                end = if (isRtl) leftPaddingDp else rightPaddingDp
-            )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { coords ->
-                    containerWidthPx = coords.size.width
-                    containerLeftInWindowPx = coords.positionInWindow().x.roundToInt()
-                }
-        ) {
-            SearchMasterPane(
-                query = query,
-                searchHint = searchHint,
-                hasActiveSearchFilter = hasActiveSearchFilter,
-                visibleModes = visibleModes,
-                selectedMode = selectedMode,
-                isModeSelectionRequired = isModeSelectionRequired,
-                filterCounts = filterCounts,
-                entries = entries,
-                highlightSelectedItem = isMasterDetailActive && highlightSelectedItem,
-                selectedDetailKey = if (isMasterDetailActive) selectedDetailKey else null,
-                bottomContainerPaddingDp = bottomContainerPaddingDp,
-                autoFocusKeyboard = autoFocusKeyboard,
-                focusAndScrollTopTrigger = focusAndScrollTopTrigger,
-                primaryColor = primaryColor,
-                surfaceColor = surfaceColor,
-                onQueryChange = onQueryChange,
-                onModeSelect = onModeSelect,
-                onBackClick = onBackClick,
-                onVoiceSearchClick = onVoiceSearchClick,
-                onSubmitQuery = onSubmitQuery,
-                onRecentSearchClick = onRecentSearchClick,
-                onRecentSearchRemove = onRecentSearchRemove,
-                onClearRecentSearches = onClearRecentSearches,
-                onSongClick = onSongClick,
-                onSongMenuClick = onSongMenuClick,
-                onSongsSelectionAction = onSongsSelectionAction,
-                onAlbumClick = onAlbumClick,
-                onAlbumMenuClick = onAlbumMenuClick,
-                onArtistClick = onArtistClick,
-                onArtistMenuClick = onArtistMenuClick,
-                onPlaylistClick = onPlaylistClick,
-                onPlaylistMenuClick = onPlaylistMenuClick,
-                onGenreClick = onGenreClick,
-                modifier = if (isMasterDetailActive) {
-                    Modifier
-                        .width(leftPaneWidthDp)
-                        .fillMaxHeight()
-                } else {
-                    Modifier.fillMaxSize()
-                }
-            )
-
-            if (isMasterDetailActive) {
-                Box(
-                    modifier = Modifier
-                        .width(dividerWidthDp)
-                        .fillMaxHeight(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(primaryColor.copy(alpha = 0.5f))
-                    )
-                }
-
-                var hasAttachedDetailView by remember { mutableStateOf(false) }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                ) {
-                    AndroidView(
-                        factory = { ctx ->
-                            FragmentContainerView(ctx).apply {
-                                id = R.id.search_detail_fragment_container
-                                setOnHierarchyChangeListener(
-                                    object : ViewGroup.OnHierarchyChangeListener {
-                                        override fun onChildViewAdded(parent: View?, child: View?) {
-                                            hasAttachedDetailView = childCount > 0
-                                        }
-
-                                        override fun onChildViewRemoved(parent: View?, child: View?) {
-                                            hasAttachedDetailView = childCount > 0
-                                        }
-                                    }
-                                )
-                                hasAttachedDetailView = childCount > 0
-                                onDetailContainerAttached(this)
-                            }
-                        },
-                        update = { container ->
-                            hasAttachedDetailView = container.childCount > 0
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-
-                    if (shouldShowMasterDetailEmptyState(selectedDetailKey, hasAttachedDetailView)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp)
-                                .padding(bottom = totalBottomClearance),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.master_detail_select_search_result),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = primaryColor.copy(alpha = 0.65f),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchMasterPane(
-    query: String,
-    searchHint: String,
-    hasActiveSearchFilter: Boolean,
-    visibleModes: List<SearchQuery.FilterMode>,
-    selectedMode: SearchQuery.FilterMode?,
-    isModeSelectionRequired: Boolean,
-    filterCounts: Map<SearchQuery.FilterMode, Int>,
-    entries: List<SearchListEntry>,
-    highlightSelectedItem: Boolean,
-    selectedDetailKey: String?,
-    bottomContainerPaddingDp: Dp,
-    autoFocusKeyboard: Boolean,
-    focusAndScrollTopTrigger: Int,
-    primaryColor: Color,
-    surfaceColor: Color,
-    onQueryChange: (String) -> Unit,
-    onModeSelect: (SearchQuery.FilterMode?) -> Unit,
-    onBackClick: () -> Unit,
-    onVoiceSearchClick: () -> Unit,
-    onSubmitQuery: (String) -> Unit,
-    onRecentSearchClick: (String) -> Unit,
-    onRecentSearchRemove: (String) -> Unit,
-    onClearRecentSearches: () -> Unit,
-    onSongClick: (Song) -> Unit,
-    onSongMenuClick: (Song) -> Unit,
-    onSongsSelectionAction: (List<Song>, onHandled: () -> Unit) -> Unit,
-    onAlbumClick: (Album) -> Unit,
-    onAlbumMenuClick: (Album) -> Unit,
-    onArtistClick: (Artist) -> Unit,
-    onArtistMenuClick: (Artist) -> Unit,
-    onPlaylistClick: (PlaylistWithSongs) -> Unit,
-    onPlaylistMenuClick: (PlaylistWithSongs) -> Unit,
-    onGenreClick: (Genre) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val searchFocusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
-
     var keyboardFocusedIndex by remember { mutableIntStateOf(-1) }
-    var selectedSongIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-
-    val allSongsInEntries = remember(entries) {
-        entries.mapNotNull { (it as? SearchListEntry.SongEntry)?.song }
-    }
 
     LaunchedEffect(entries) {
         keyboardFocusedIndex = -1
         if (entries.isNotEmpty()) {
             listState.scrollToItem(0)
-        }
-        if (selectedSongIds.isNotEmpty()) {
-            val validIds = allSongsInEntries.mapTo(HashSet(allSongsInEntries.size)) { it.id }
-            selectedSongIds = selectedSongIds.intersect(validIds)
         }
     }
 
@@ -677,11 +527,6 @@ private fun SearchMasterPane(
         }
     }
 
-    val inSelectionMode = selectedSongIds.isNotEmpty()
-    BackHandler(enabled = inSelectionMode) {
-        selectedSongIds = emptySet()
-    }
-
     fun activateEntry(entry: SearchListEntry) {
         when (entry) {
             is SearchListEntry.SongEntry -> onSongClick(entry.song)
@@ -711,9 +556,266 @@ private fun SearchMasterPane(
         }
     }
 
-    val density = LocalDensity.current
-    var bottomControlsHeightPx by remember { mutableIntStateOf(0) }
-    val bottomControlsHeightDp = with(density) { bottomControlsHeightPx.toDp() }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(surfaceColor)
+            .padding(
+                top = statusBarTopDp,
+                start = if (isRtl) rightPaddingDp else leftPaddingDp,
+                end = if (isRtl) leftPaddingDp else rightPaddingDp
+            )
+    ) {
+        if (isMasterDetailActive) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coords ->
+                            containerWidthPx = coords.size.width
+                            containerLeftInWindowPx = coords.positionInWindow().x.roundToInt()
+                        }
+                ) {
+                    SearchMasterPane(
+                        query = query,
+                        entries = entries,
+                        listState = listState,
+                        keyboardFocusedIndex = keyboardFocusedIndex,
+                        selectedDetailKey = selectedDetailKey,
+                        bottomListPaddingDp = 8.dp,
+                        emptyStateBottomPaddingDp = 0.dp,
+                        primaryColor = primaryColor,
+                        surfaceColor = surfaceColor,
+                        onRecentSearchClick = onRecentSearchClick,
+                        onRecentSearchRemove = onRecentSearchRemove,
+                        onClearRecentSearches = onClearRecentSearches,
+                        onSongClick = onSongClick,
+                        onSongMenuClick = onSongMenuClick,
+                        onSongsSelectionAction = onSongsSelectionAction,
+                        onAlbumClick = onAlbumClick,
+                        onAlbumMenuClick = onAlbumMenuClick,
+                        onArtistClick = onArtistClick,
+                        onArtistMenuClick = onArtistMenuClick,
+                        onPlaylistClick = onPlaylistClick,
+                        onPlaylistMenuClick = onPlaylistMenuClick,
+                        onGenreClick = onGenreClick,
+                        modifier = Modifier
+                            .width(leftPaneWidthDp)
+                            .fillMaxHeight()
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .width(dividerWidthDp)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(primaryColor.copy(alpha = 0.5f))
+                        )
+                    }
+
+                    var hasAttachedDetailView by remember { mutableStateOf(false) }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    ) {
+                        AndroidView(
+                            factory = { ctx ->
+                                FragmentContainerView(ctx).apply {
+                                    id = R.id.search_detail_fragment_container
+                                    setOnHierarchyChangeListener(
+                                        object : ViewGroup.OnHierarchyChangeListener {
+                                            override fun onChildViewAdded(parent: View?, child: View?) {
+                                                hasAttachedDetailView = childCount > 0
+                                            }
+
+                                            override fun onChildViewRemoved(parent: View?, child: View?) {
+                                                hasAttachedDetailView = childCount > 0
+                                            }
+                                        }
+                                    )
+                                    hasAttachedDetailView = childCount > 0
+                                    onDetailContainerAttached(this)
+                                }
+                            },
+                            update = { container ->
+                                hasAttachedDetailView = container.childCount > 0
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        if (shouldShowMasterDetailEmptyState(selectedDetailKey, hasAttachedDetailView)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.master_detail_select_search_result),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = primaryColor.copy(alpha = 0.65f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = primaryColor.copy(alpha = 0.16f)
+                )
+
+                SearchBottomControls(
+                    query = query,
+                    searchHint = searchHint,
+                    hasActiveSearchFilter = hasActiveSearchFilter,
+                    visibleModes = visibleModes,
+                    selectedMode = selectedMode,
+                    isModeSelectionRequired = isModeSelectionRequired,
+                    filterCounts = filterCounts,
+                    entries = entries,
+                    keyboardFocusedIndex = keyboardFocusedIndex,
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor,
+                    searchFocusRequester = searchFocusRequester,
+                    onQueryChange = onQueryChange,
+                    onModeSelect = onModeSelect,
+                    onBackClick = onBackClick,
+                    onVoiceSearchClick = onVoiceSearchClick,
+                    onSubmitQuery = onSubmitQuery,
+                    onKeyboardFocusedIndexChange = { keyboardFocusedIndex = it },
+                    onActivateEntry = ::activateEntry,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(surfaceColor)
+                        .padding(bottom = bottomContainerPaddingDp)
+                )
+            }
+        } else {
+            var bottomControlsHeightPx by remember { mutableIntStateOf(0) }
+            val bottomControlsHeightDp = with(density) { bottomControlsHeightPx.toDp() }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { coords ->
+                        containerWidthPx = coords.size.width
+                        containerLeftInWindowPx = coords.positionInWindow().x.roundToInt()
+                    }
+            ) {
+                SearchMasterPane(
+                    query = query,
+                    entries = entries,
+                    listState = listState,
+                    keyboardFocusedIndex = keyboardFocusedIndex,
+                    selectedDetailKey = null,
+                    bottomListPaddingDp = bottomControlsHeightDp + 8.dp,
+                    emptyStateBottomPaddingDp = bottomControlsHeightDp,
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor,
+                    onRecentSearchClick = onRecentSearchClick,
+                    onRecentSearchRemove = onRecentSearchRemove,
+                    onClearRecentSearches = onClearRecentSearches,
+                    onSongClick = onSongClick,
+                    onSongMenuClick = onSongMenuClick,
+                    onSongsSelectionAction = onSongsSelectionAction,
+                    onAlbumClick = onAlbumClick,
+                    onAlbumMenuClick = onAlbumMenuClick,
+                    onArtistClick = onArtistClick,
+                    onArtistMenuClick = onArtistMenuClick,
+                    onPlaylistClick = onPlaylistClick,
+                    onPlaylistMenuClick = onPlaylistMenuClick,
+                    onGenreClick = onGenreClick,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                SearchBottomControls(
+                    query = query,
+                    searchHint = searchHint,
+                    hasActiveSearchFilter = hasActiveSearchFilter,
+                    visibleModes = visibleModes,
+                    selectedMode = selectedMode,
+                    isModeSelectionRequired = isModeSelectionRequired,
+                    filterCounts = filterCounts,
+                    entries = entries,
+                    keyboardFocusedIndex = keyboardFocusedIndex,
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor,
+                    searchFocusRequester = searchFocusRequester,
+                    onQueryChange = onQueryChange,
+                    onModeSelect = onModeSelect,
+                    onBackClick = onBackClick,
+                    onVoiceSearchClick = onVoiceSearchClick,
+                    onSubmitQuery = onSubmitQuery,
+                    onKeyboardFocusedIndexChange = { keyboardFocusedIndex = it },
+                    onActivateEntry = ::activateEntry,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .onSizeChanged { bottomControlsHeightPx = it.height }
+                        .padding(bottom = bottomContainerPaddingDp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchMasterPane(
+    query: String,
+    entries: List<SearchListEntry>,
+    listState: LazyListState,
+    keyboardFocusedIndex: Int,
+    selectedDetailKey: String?,
+    bottomListPaddingDp: Dp,
+    emptyStateBottomPaddingDp: Dp,
+    primaryColor: Color,
+    surfaceColor: Color,
+    onRecentSearchClick: (String) -> Unit,
+    onRecentSearchRemove: (String) -> Unit,
+    onClearRecentSearches: () -> Unit,
+    onSongClick: (Song) -> Unit,
+    onSongMenuClick: (Song) -> Unit,
+    onSongsSelectionAction: (List<Song>, onHandled: () -> Unit) -> Unit,
+    onAlbumClick: (Album) -> Unit,
+    onAlbumMenuClick: (Album) -> Unit,
+    onArtistClick: (Artist) -> Unit,
+    onArtistMenuClick: (Artist) -> Unit,
+    onPlaylistClick: (PlaylistWithSongs) -> Unit,
+    onPlaylistMenuClick: (PlaylistWithSongs) -> Unit,
+    onGenreClick: (Genre) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    var selectedSongIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+
+    val allSongsInEntries = remember(entries) {
+        entries.mapNotNull { (it as? SearchListEntry.SongEntry)?.song }
+    }
+
+    LaunchedEffect(entries) {
+        if (selectedSongIds.isNotEmpty()) {
+            val validIds = allSongsInEntries.mapTo(HashSet(allSongsInEntries.size)) { it.id }
+            selectedSongIds = selectedSongIds.intersect(validIds)
+        }
+    }
+
+    val inSelectionMode = selectedSongIds.isNotEmpty()
+    BackHandler(enabled = inSelectionMode) {
+        selectedSongIds = emptySet()
+    }
 
     Column(modifier = modifier) {
         AnimatedVisibility(visible = inSelectionMode) {
@@ -749,7 +851,7 @@ private fun SearchMasterPane(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 24.dp)
-                        .padding(bottom = bottomControlsHeightDp),
+                        .padding(bottom = emptyStateBottomPaddingDp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -767,7 +869,7 @@ private fun SearchMasterPane(
                     reverseLayout = true,
                     contentPadding = PaddingValues(
                         top = 8.dp,
-                        bottom = bottomControlsHeightDp + 8.dp
+                        bottom = bottomListPaddingDp
                     ),
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -778,8 +880,7 @@ private fun SearchMasterPane(
                     ) { index, entry ->
                         val isKeyboardFocused = index == keyboardFocusedIndex
                         val detailKey = searchDetailKeyFor(entry)
-                        val isMasterSelected = highlightSelectedItem &&
-                            detailKey != null &&
+                        val isMasterSelected = detailKey != null &&
                             detailKey == selectedDetailKey
 
                         when (entry) {
@@ -980,128 +1081,152 @@ private fun SearchMasterPane(
                     }
                 }
             }
+        }
+    }
+}
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .onSizeChanged { bottomControlsHeightPx = it.height }
-                    .padding(bottom = bottomContainerPaddingDp)
-            ) {
-            if (visibleModes.size > 1) {
-                SearchFilterChipRow(
-                    modes = visibleModes,
-                    selectedMode = selectedMode,
-                    isSelectionRequired = isModeSelectionRequired,
-                    filterCounts = filterCounts,
-                    primaryColor = primaryColor,
-                    surfaceColor = surfaceColor,
-                    onModeSelect = { mode ->
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        onModeSelect(mode)
-                    }
-                )
-            }
+@Composable
+private fun SearchBottomControls(
+    query: String,
+    searchHint: String,
+    hasActiveSearchFilter: Boolean,
+    visibleModes: List<SearchQuery.FilterMode>,
+    selectedMode: SearchQuery.FilterMode?,
+    isModeSelectionRequired: Boolean,
+    filterCounts: Map<SearchQuery.FilterMode, Int>,
+    entries: List<SearchListEntry>,
+    keyboardFocusedIndex: Int,
+    primaryColor: Color,
+    surfaceColor: Color,
+    searchFocusRequester: FocusRequester,
+    onQueryChange: (String) -> Unit,
+    onModeSelect: (SearchQuery.FilterMode?) -> Unit,
+    onBackClick: () -> Unit,
+    onVoiceSearchClick: () -> Unit,
+    onSubmitQuery: (String) -> Unit,
+    onKeyboardFocusedIndexChange: (Int) -> Unit,
+    onActivateEntry: (SearchListEntry) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
-            BottomSearchBar(
-                query = query,
-                hint = searchHint,
-                showBackButton = hasActiveSearchFilter,
+    Column(modifier = modifier) {
+        if (visibleModes.size > 1) {
+            SearchFilterChipRow(
+                modes = visibleModes,
+                selectedMode = selectedMode,
+                isSelectionRequired = isModeSelectionRequired,
+                filterCounts = filterCounts,
                 primaryColor = primaryColor,
                 surfaceColor = surfaceColor,
-                focusRequester = searchFocusRequester,
-                onQueryChange = onQueryChange,
-                onBackClick = {
+                onModeSelect = { mode ->
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    keyboardController?.hide()
-                    focusManager.clearFocus()
-                    onBackClick()
-                },
-                onVoiceSearchClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    onVoiceSearchClick()
-                },
-                onClearClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    onQueryChange("")
-                    keyboardFocusedIndex = -1
-                    runCatching { searchFocusRequester.requestFocus() }
-                    keyboardController?.show()
-                },
-                onSubmit = {
-                    onSubmitQuery(query)
-                    keyboardController?.hide()
-                    focusManager.clearFocus()
-                },
-                onHardwareKeyEvent = { keyEvent ->
-                    if (keyEvent.type != KeyEventType.KeyDown) {
-                        false
-                    } else {
-                        when (keyEvent.key) {
-                            Key.Escape -> {
-                                if (query.isNotEmpty()) {
-                                    onQueryChange("")
-                                    keyboardFocusedIndex = -1
-                                } else {
-                                    keyboardController?.hide()
-                                    focusManager.clearFocus()
-                                }
+                    onModeSelect(mode)
+                }
+            )
+        }
+
+        BottomSearchBar(
+            query = query,
+            hint = searchHint,
+            showBackButton = hasActiveSearchFilter,
+            primaryColor = primaryColor,
+            surfaceColor = surfaceColor,
+            focusRequester = searchFocusRequester,
+            onQueryChange = onQueryChange,
+            onBackClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                keyboardController?.hide()
+                focusManager.clearFocus()
+                onBackClick()
+            },
+            onVoiceSearchClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                onVoiceSearchClick()
+            },
+            onClearClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                onQueryChange("")
+                onKeyboardFocusedIndexChange(-1)
+                runCatching { searchFocusRequester.requestFocus() }
+                keyboardController?.show()
+            },
+            onSubmit = {
+                onSubmitQuery(query)
+                keyboardController?.hide()
+                focusManager.clearFocus()
+            },
+            onHardwareKeyEvent = { keyEvent ->
+                if (keyEvent.type != KeyEventType.KeyDown) {
+                    false
+                } else {
+                    when (keyEvent.key) {
+                        Key.Escape -> {
+                            if (query.isNotEmpty()) {
+                                onQueryChange("")
+                                onKeyboardFocusedIndexChange(-1)
+                            } else {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                            }
+                            true
+                        }
+
+                        Key.DirectionUp -> {
+                            val nextPos = findNextSelectableSearchIndex(
+                                entries = entries,
+                                fromIndex = keyboardFocusedIndex,
+                                direction = +1
+                            )
+                            if (nextPos >= 0) {
+                                onKeyboardFocusedIndexChange(nextPos)
                                 true
+                            } else {
+                                false
                             }
+                        }
 
-                            Key.DirectionUp -> {
-                                val nextPos = findNextSelectableSearchIndex(
-                                    entries = entries,
-                                    fromIndex = keyboardFocusedIndex,
-                                    direction = +1
-                                )
-                                if (nextPos >= 0) {
-                                    keyboardFocusedIndex = nextPos
-                                    true
-                                } else {
-                                    false
-                                }
-                            }
-
-                            Key.DirectionDown -> {
-                                if (keyboardFocusedIndex >= 0) {
-                                    keyboardFocusedIndex = findNextSelectableSearchIndex(
+                        Key.DirectionDown -> {
+                            if (keyboardFocusedIndex >= 0) {
+                                onKeyboardFocusedIndexChange(
+                                    findNextSelectableSearchIndex(
                                         entries = entries,
                                         fromIndex = keyboardFocusedIndex,
                                         direction = -1
                                     )
-                                    true
-                                } else {
-                                    false
-                                }
+                                )
+                                true
+                            } else {
+                                false
                             }
-
-                            Key.Enter, Key.NumPadEnter -> {
-                                onSubmitQuery(query)
-                                val nativeDevice = keyEvent.nativeKeyEvent.device
-                                val isHardwareKeyboard = nativeDevice != null && !nativeDevice.isVirtual
-                                val focusedEntry = entries.getOrNull(keyboardFocusedIndex)
-                                if (focusedEntry != null && isSelectableSearchEntry(focusedEntry)) {
-                                    activateEntry(focusedEntry)
-                                    true
-                                } else if (isHardwareKeyboard && query.isNotBlank()) {
-                                    val firstIdx = findNextSelectableSearchIndex(entries, -1, +1)
-                                    entries.getOrNull(firstIdx)?.let(::activateEntry)
-                                    true
-                                } else {
-                                    keyboardController?.hide()
-                                    focusManager.clearFocus()
-                                    true
-                                }
-                            }
-
-                            else -> false
                         }
+
+                        Key.Enter, Key.NumPadEnter -> {
+                            onSubmitQuery(query)
+                            val nativeDevice = keyEvent.nativeKeyEvent.device
+                            val isHardwareKeyboard = nativeDevice != null && !nativeDevice.isVirtual
+                            val focusedEntry = entries.getOrNull(keyboardFocusedIndex)
+                            if (focusedEntry != null && isSelectableSearchEntry(focusedEntry)) {
+                                onActivateEntry(focusedEntry)
+                                true
+                            } else if (isHardwareKeyboard && query.isNotBlank()) {
+                                val firstIdx = findNextSelectableSearchIndex(entries, -1, +1)
+                                entries.getOrNull(firstIdx)?.let(onActivateEntry)
+                                true
+                            } else {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                                true
+                            }
+                        }
+
+                        else -> false
                     }
                 }
-            )
             }
-        }
+        )
     }
 }
 
@@ -1589,7 +1714,6 @@ private fun SearchScreenPreview() {
             recentSearches = listOf("Daft Punk", "Discovery", "Ambient"),
             isTablet = false,
             isMasterDetailActive = false,
-            highlightSelectedItem = true,
             selectedDetailKey = null,
             rootBottomMargin = 0.dp,
             windowLayoutInfo = null,
